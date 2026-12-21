@@ -19,7 +19,7 @@ Folder modul: `modules/<id>-<slug>/`. Setiap berkas maksimal 200 baris.
 | Langkah | Berkas |
 |---|---|
 | 1 Masalah, 2 Gambaran besar | bagian di bawah ini |
-| 3 Loop konsep | `k1-*.md`, `k2-*.md`, … (satu berkas per konsep, 2-6 konsep) |
+| 3 Loop konsep | `k1-*.md`, `k2-*.md`, … (satu berkas per konsep, 2-10 konsep) |
 | 4 Tugas mandiri | `lab.md` |
 | 5 Break-it | `break-it.md` |
 | 6 Review hasil | `review.md` |

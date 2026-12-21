@@ -9,7 +9,7 @@ grep -qE '^summary: *[^ ]' "$d/index.md" 2>/dev/null || f "index.md: frontmatter
 grep -qE '^env: *(any|vps)( |$)' "$d/index.md" 2>/dev/null || f "index.md: frontmatter 'env' harus any atau vps"
 ks=$(ls "$d"/k*.md 2>/dev/null)
 [ -z "$ks" ] && f "tidak ada berkas konsep k*.md"
-[ "$(echo "$ks" | grep -c .)" -gt 6 ] && f "lebih dari 6 konsep, pecah modul"
+[ "$(echo "$ks" | grep -c .)" -gt 10 ] && f "lebih dari 10 konsep, pecah modul"
 need() { # berkas pola label
   grep -qi -- "$3" "$1" 2>/dev/null || f "$1: bagian '$2' tidak ada"; }
 for k in $ks; do
