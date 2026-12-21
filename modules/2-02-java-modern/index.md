@@ -5,7 +5,7 @@ summary: Menguasai fitur Java yang dipakai di hampir semua kode backend modern, 
 track: 2
 level: W
 env: any
-est_time: 270m
+est_time: 310m
 prereqs: [2-01]
 status: draft
 ---
@@ -34,7 +34,7 @@ mahir bisa melompat.
 | Langkah | Berkas |
 |---|---|
 | 1 Masalah, 2 Gambaran besar | bagian di bawah ini |
-| 3 Loop konsep | `k1-lambda.md`, `k2-stream.md`, `k3-optional.md`, `k4-enum.md`, `k5-waktu.md`, `k6-membaca-kode.md` |
+| 3 Loop konsep | `k1-lambda.md`, `k2-stream.md`, `k3-optional.md`, `k4-enum.md`, `k5-waktu.md`, `k6-membaca-kode.md`, `k7-anotasi-dan-reflection.md` |
 | 4 Tugas mandiri | `lab.md` |
 | 5 Break-it | `break-it.md` |
 | 6 Review hasil | `review.md` |
@@ -66,10 +66,12 @@ memang dibuat untuk masalah itu.
          nilai dari himpunan tetap? ──► enum          ← K4
          tanggal dan jam?           ──► java.time     ← K5
          kode orang lain terasa asing? ► generics, static, final ← K6
+         framework "menjalankan" labelmu? ► anotasi, reflection, proxy ← K7
 ```
 
 Modul ini memberi bahasa yang sama dengan yang dipakai kode backend sungguhan.
 Setelah ini kamu bisa membaca, bukan hanya menyalin, contoh di modul lain.
+K7 menjadi jembatan ke Spring Boot: kamu tahu apa yang terjadi di balik `@Service` dan `@Transactional`.
 
 ## Catatan mentor
 TODO(mentor): cerita insiden nyata (mis. laporan harian meleset satu hari
