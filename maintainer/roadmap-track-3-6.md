@@ -20,7 +20,7 @@ Status modul: `todo` | `draft` | `tested`. Perbarui kolom status tiap selesai.
 
 | Id | Modul | Lab draf | Status |
 |---|---|---|---|
-| 3-01 | PostgreSQL di Compose dan seed 2 juta baris | 3.1 | todo |
+| 3-01 | PostgreSQL di Compose dan seed 2 juta baris | 3.1 | draft |
 | 3-02 | Data modeling: 3NF, denormalisasi terkendali, tipe data | 3.11 | todo |
 | 3-03 | Membaca EXPLAIN | 3.2 | todo |
 | 3-04 | Index dasar: B-tree, composite, covering | 3.3, 3.4, 3.5 | todo |
@@ -74,8 +74,8 @@ Total: 25 modul + 4 checkpoint.
 3. Tiap modul: skill `new-module`, uji semua perintah lab, `build-lesson`, `lint-module`.
 
 ## Keputusan terbuka
-- Versi PostgreSQL referensi. Lokal memakai versi 18, yang punya *skip scan*
-  untuk B-tree. Kalau dipakai, jadikan bagian pelajaran 3-04.
+- ~~Versi PostgreSQL referensi~~: diputuskan 18 (README). Karena punya *skip scan* untuk
+  B-tree, jadikan bagian pelajaran 3-04.
 - Modul testing (4-09): tambah atau sudah ada di week lain?
 - Modul pertama yang ditulis. Usulan: 3-01.
 

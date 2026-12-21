@@ -1,0 +1,68 @@
+# K5. Mengukur ukuran dan kondisi data [S]
+
+## Penjelasan (sumber kebenaran untuk Langkah 3a)
+- **Inti:** Sebelum mengoptimalkan, kamu perlu tahu seberapa besar datanya dan
+  apa yang PostgreSQL "percaya" tentang tabel itu. Dua hal berbeda: ukuran
+  di disk, dan **statistik** yang dipakai perencana query.
+- **Mekanisme:** `\dt+` menampilkan ukuran tiap tabel. `pg_size_pretty(...)`
+  mengubah angka byte menjadi "MB" yang terbaca. `pg_relation_size` hanya
+  tabelnya (heap), `pg_indexes_size` hanya index, `pg_total_relation_size`
+  tabel plus index plus data besar yang dipisah (TOAST). Sekarang tabel kita
+  hanya punya index primary key, jadi index kecil. Modul index nanti
+  menambahnya, dan kamu bisa melihat harganya di disk. Jumlah baris punya dua
+  versi. `count(*)` menghitung sungguhan, jadi akurat tetapi membaca tabel.
+  `reltuples` di `pg_class` adalah **perkiraan** yang diisi `ANALYZE` (atau
+  autovacuum). Pada tabel yang belum pernah dianalisis, nilainya `-1`. Statistik
+  per kolom ada di `pg_stats` (nilai tersering dan frekuensinya). Dari situ
+  perencana tahu bahwa COMPLETED sekitar 85%.
+- **Analogi:** `count(*)` seperti menghitung semua kursi di stadion satu per
+  satu. `reltuples` seperti angka kapasitas yang tertulis di tiket: cepat,
+  hampir selalu mendekati, tetapi bisa ketinggalan kalau stadion baru direnovasi.
+  Analogi ini berhenti di satu titik: `reltuples` diperbarui oleh proses
+  terpisah, jadi umurnya bergantung kapan terakhir ia dijalankan.
+- **Salah kaprah umum:** (1) "`\dt+` menampilkan ukuran total termasuk index."
+  Tidak selalu: gunakan `pg_total_relation_size` untuk total. (2) "`reltuples`
+  selalu sama dengan `count(*)`." Hanya setelah `ANALYZE`, dan tetap perkiraan.
+  (3) "Database 250 MB itu kecil, tidak perlu index." Ukuran saja tidak
+  menentukan, pola aksesnya yang menentukan. Modul EXPLAIN membahasnya.
+- **Pendalaman:** [S] `pg_stat_user_tables` (n_live_tup, last_autoanalyze).
+  [B] Bloat dan `VACUUM`.
+
+## Cek pemahaman (gerbang 1)
+- **Pertanyaan:** Tim ingin tahu "kira-kira berapa baris tabel X" di tabel
+  berisi ratusan juta baris, dan `count(*)` terlalu lama. Apa alternatifnya,
+  dan apa risikonya?
+- **Pertanyaan varian:** Kamu baru memuat data besar, query terasa lambat dan
+  `reltuples` bernilai `-1`. Apa yang kamu jalankan dan kenapa itu membantu?
+- **Kriteria tuntas:** Baca `reltuples` dari `pg_class`: cepat, tetapi hanya
+  perkiraan dan bisa usang kalau data baru berubah banyak setelah `ANALYZE`
+  terakhir. Varian: jalankan `ANALYZE nama_tabel`. Nilai `-1` berarti belum ada
+  statistik, jadi perencana menebak. Setelah `ANALYZE`, `reltuples` dan
+  `pg_stats` terisi.
+- **Jawaban keliru yang lazim:** "Pakai `count(1)` supaya lebih cepat."
+  "`reltuples` pasti persis."
+
+## Hands-on
+- **Prediksi (pertanyaan ke mentee):** Seberapa besar tabel `transactions`:
+  puluhan, ratusan, atau ribuan MB? Index lebih besar atau lebih kecil dari
+  tabel? Apa `reltuples` untuk tabel baru berisi 100.000 baris sebelum
+  `ANALYZE`?
+- **Perintah:** (di `~/labs/db-latihan`, data dari K4)
+  ```
+  cd ~/labs/db-latihan
+  docker compose exec db psql -U idp -d idplab -c '\dt+'
+  docker compose exec db psql -U idp -d idplab -c "SELECT pg_size_pretty(pg_total_relation_size('transactions')) AS total, pg_size_pretty(pg_relation_size('transactions')) AS tabel, pg_size_pretty(pg_indexes_size('transactions')) AS indeks"
+  docker compose exec db psql -U idp -d idplab -c "SELECT reltuples::bigint AS perkiraan FROM pg_class WHERE relname = 'transactions'" -c '\timing on' -c "SELECT count(*) FROM transactions"
+  docker compose exec db psql -U idp -d idplab -c "CREATE TABLE demo AS SELECT n FROM generate_series(1, 100000) AS n" -c "SELECT reltuples::bigint FROM pg_class WHERE relname = 'demo'" -c "ANALYZE demo" -c "SELECT reltuples::bigint FROM pg_class WHERE relname = 'demo'" -c "DROP TABLE demo"
+  docker compose exec db psql -U idp -d idplab -c "SELECT attname, n_distinct, most_common_vals FROM pg_stats WHERE tablename = 'transactions' AND attname IN ('status', 'payment_method')"
+  ```
+- **Hasil diharapkan:** `\dt+` menunjukkan `transactions` kurang lebih 200 MB.
+  Total kurang lebih 240 MB, tabel kurang lebih 200 MB, indeks kurang lebih 43 MB
+  (angka mesin lain bisa sedikit berbeda). `perkiraan` 2000000, dan `count(*)`
+  juga 2000000 dalam kurang lebih puluhan sampai ratusan milidetik. Untuk
+  `demo`: `-1` sebelum `ANALYZE`, `100000` sesudahnya. `pg_stats` menunjukkan
+  `status` dengan `n_distinct 4` dan `payment_method` dengan `n_distinct 5`;
+  nilai tersering `{COMPLETED,PENDING,FAILED,REFUNDED}` dan
+  `{QRIS,VA_BCA,EWALLET,CARD,VA_MANDIRI}`.
+- **Gerbang 2:** Kalau mentee menjawab bahwa `-1` berarti tabel kosong: minta
+  ia menjalankan `count(*)` pada `demo` sebelum `ANALYZE` dan membandingkannya.
