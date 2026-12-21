@@ -36,11 +36,15 @@ Benang merah: satu service nyata tumbuh di VPS sepanjang program.
 | Track | Fokus |
 |---|---|
 | 0 Fondasi | Linux, shell, SSH dan hardening, jaringan dasar, Git |
-| 1 Build | HTTP/REST, PostgreSQL, auth, error handling, testing (Java 21, Spring Boot) |
-| 2 Ship | Docker, Compose, reverse proxy, TLS, CI/CD, config dan secret, rollback |
-| 3 Operate | Log, metrik, health check, backup dan restore, incident, performa dasar |
-| 4 Depth | Redis dan cache, queue, konkurensi, idempotency, desain sistem kecil |
-| 5 Craft | Code review, dokumentasi, estimasi, komunikasi saat incident |
+| 1 Build tool | Maven, library sendiri, publish ke repository |
+| 2 Java | Dasar, modern, JVM dan memori, konkurensi, design pattern |
+| 3 Database | PostgreSQL di Compose, data modeling, index, EXPLAIN, SQL lanjutan, transaksi |
+| 4 Spring Boot: Fondasi | Spring Core, konfigurasi, JPA, Flyway, layering, validasi, transaksi, testing |
+| 5 Spring Boot: Layanan Siap Produksi | Upload aman, async, JWT, observability |
+| 6 Kafka | Event-driven, partisi, delivery semantics, idempotency, DLQ |
+
+Track berikutnya (Docker dan Compose lanjut, VPS, reverse proxy, TLS, CI/CD, operasi,
+code review) nomornya menyusul. Rencana Track 3 sampai 6 ada di `maintainer/roadmap-track-3-6.md`.
 
 Daftar modul akan mengisi folder `modules/` (satu file per modul, format di `templates/module.md`).
 
@@ -53,7 +57,7 @@ Satu-satunya tempat versi ditulis. Modul tidak boleh menyebut versi sendiri.
 | OS VPS | TODO(verify): Ubuntu LTS terbaru |
 | Java | 21 |
 | Spring Boot | TODO(verify) |
-| PostgreSQL | TODO(verify) |
+| PostgreSQL | 18 |
 | Redis | TODO(verify) |
 | Docker Engine + Compose plugin | TODO(verify) |
 
