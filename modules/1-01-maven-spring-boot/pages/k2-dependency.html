@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Dependency: satu baris, puluhan library · Modul 1-01 · Maven dan Spring Boot</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-21T03:54:44Z">
+<meta name="source-file" content="modules/1-01-maven-spring-boot/k2-dependency.md">
+<meta name="source-sha" content="55ec04be9a">
+<meta name="base-commit" content="a342afb+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 1-01 · Maven dan Spring Boot</div>
+<h1>Dependency: satu baris, puluhan library</h1>
+<div class="meta">Konsep 2 dari 4 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>kenapa satu baris di <code>pom.xml</code> bisa membawa puluhan library,</li>
+<li>bagaimana Maven memilih kalau dua library meminta versi yang berbeda,</li>
+<li>apa itu <b>scope</b>, dan kenapa library untuk test tidak ikut ke produksi.</li>
+</ul></div>
+
+<h2>Mulai dari cerita</h2>
+<div class="story">
+<p>Kamu butuh library untuk membuat aplikasi web. Di <code>pom.xml</code> kamu cuma menulis <b>satu</b> baris yang menyebut library itu. Beberapa saat kemudian, di hasil build ada puluhan file <code>.jar</code>. Kamu tidak pernah menyebut satu pun dari mereka.</p>
+<p>Dari mana asalnya? Jawabannya: library yang kamu pakai <em>juga</em> punya kebutuhan. Library itu butuh library lain, dan library lain itu butuh yang lain lagi. Maven mengikuti rantai itu sampai habis dan mengunduh semuanya untuk kamu.</p>
+</div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Dependency langsung</b><span>Yang kamu tulis sendiri di <code>pom.xml</code>.</span></div>
+<div class="term"><b>Transitive dependency</b><span>Dependency milik dependency. Kamu tidak menulisnya, Maven yang membawanya.</span></div>
+<div class="term"><b>Classpath</b><span>Daftar tempat Java mencari kelas saat mengompilasi atau menjalankan aplikasi.</span></div>
+<div class="term"><b>Scope</b><span>Kapan sebuah dependency dipakai: saat kompilasi, saat jalan, atau hanya saat test.</span></div>
+<div class="term"><b>Semantic versioning</b><span>Kesepakatan menulis versi sebagai MAJOR.MINOR.PATCH.</span></div>
+<div class="term"><b>SNAPSHOT</b><span>Versi yang masih dikerjakan: isinya bisa berubah walau nomornya sama.</span></div>
+<div class="term"><b>Konflik versi</b><span>Dua library meminta versi berbeda dari library yang sama.</span></div>
+</div>
+
+<h2>Pohon dependency</h2>
+<p>Bayangkan dependency sebagai pohon. Akarnya project kamu. Contoh di bawah memakai nama karangan, hanya untuk bentuknya:</p>
+<pre><code>catalog-service
+└── library-web                 <span class="c">← kamu yang menulis ini</span>
+    ├── library-server          <span class="c">← datang sendiri (transitive)</span>
+    │   └── library-logging     <span class="c">← datang juga</span>
+    └── library-json            <span class="c">← datang sendiri</span></code></pre>
+<p>Satu baris dari kamu, tiga library tambahan. Di project nyata, pohonnya jauh lebih besar. Itu wajar, bukan tanda ada yang salah.</p>
+
+<h2>Membaca nomor versi</h2>
+<p>Versi library biasanya ditulis tiga angka, misalnya <code>2.7.3</code>. Ini kesepakatan umum yang disebut <b>semantic versioning</b>: <code>MAJOR.MINOR.PATCH</code>.</p>
+<table>
+<tr><th>Angka</th><th>Naik kalau</th><th>Aman diperbarui?</th></tr>
+<tr><td><b>MAJOR</b> (2)</td><td>ada perubahan yang boleh merusak kode lama</td><td>Hati-hati, baca catatan rilis dulu</td></tr>
+<tr><td><b>MINOR</b> (7)</td><td>ada fitur baru, kode lama seharusnya tetap jalan</td><td>Biasanya aman</td></tr>
+<tr><td><b>PATCH</b> (3)</td><td>hanya perbaikan bug</td><td>Biasanya aman</td></tr>
+</table>
+<p>Kadang ada tambahan di belakang angka:</p>
+<ul>
+<li><code>-SNAPSHOT</code>, seperti <code>0.0.1-SNAPSHOT</code> di project kamu: artinya "masih dikerjakan". Isinya bisa berubah kapan saja walau nomornya sama. Cocok untuk project sendiri yang sedang dikembangkan, tapi jangan dijadikan dependency di produksi.</li>
+<li><code>-RC1</code>, <code>-M1</code>: versi pra-rilis (release candidate dan milestone). Belum final.</li>
+</ul>
+<div class="box bad"><b>Ingat:</b> semantic versioning itu <em>kesepakatan</em>, bukan aturan yang dipaksakan Maven. Tidak semua library mematuhinya, dan ada yang memakai pola lain, misalnya tanggal. Maven hanya membaca angkanya. Ia tidak tahu apakah pembaruan itu benar-benar aman.</div>
+
+<h2>Kalau versinya bentrok</h2>
+<p>Kadang dua cabang meminta versi berbeda dari library yang sama, sebut saja <code>C</code>:</p>
+<pre><code>project
+├── X
+│   └── C versi 1        <span class="c">← jalur: 2 langkah dari project</span>
+└── Y
+    └── Z
+        └── C versi 2    <span class="c">← jalur: 3 langkah dari project</span></code></pre>
+<p>Maven tidak mengambil versi tertinggi. Aturannya: pilih yang <b>jalurnya paling pendek</b> dari project (<em>nearest definition</em>). Pada contoh ini, yang dipakai <code>C</code> versi 1. Kalau panjang jalurnya sama, yang dideklarasikan <b>lebih dulu</b> di <code>pom.xml</code> yang menang.</p>
+<p>Kenapa ini penting? Kode yang dikompilasi dengan versi baru bisa memanggil sesuatu yang <em>tidak ada</em> di versi lama. Kalau yang terpasang ternyata versi lama, masalahnya baru ketahuan saat aplikasi jalan, bukan saat build.</p>
+<div class="box bad"><b>Hati-hati:</b> "terdekat" tidak sama dengan "terbaru". Karena itu kadang ada library yang versinya lebih lama dari yang kamu kira. Bab berikutnya menunjukkan bagaimana Spring Boot mengurangi masalah ini.</div>
+
+<h2>Scope: kapan sebuah library dipakai</h2>
+<table>
+<tr><th>Scope</th><th>Dipakai saat</th><th>Ikut dikemas?</th></tr>
+<tr><td><code>compile</code> (default)</td><td>kompilasi dan saat aplikasi jalan</td><td>Ya</td></tr>
+<tr><td><code>runtime</code></td><td>hanya saat aplikasi jalan</td><td>Ya</td></tr>
+<tr><td><code>provided</code></td><td>kompilasi, tapi disediakan oleh lingkungan</td><td>Tidak</td></tr>
+<tr><td><code>test</code></td><td>hanya saat menjalankan test</td><td>Tidak</td></tr>
+</table>
+<p>Contohnya ada di project kamu: library untuk pengujian ditulis dengan <code>&lt;scope&gt;test&lt;/scope&gt;</code>. Library itu penting saat kamu mengetes, tapi tidak ada gunanya di server, jadi tidak ikut dikemas.</p>
+
+<h2>Melihat pohonnya sendiri</h2>
+<p>Maven punya perintah untuk menampilkan pohon yang sudah dihitungnya. Nanti kamu jalankan sendiri:</p>
+<pre><code>./mvnw dependency:tree</code></pre>
+<p>Setiap baris berisi <code>groupId:artifactId:jar:versi:scope</code>. Kamu sudah kenal tiga bagian pertamanya dari konsep sebelumnya: itu GAV.</p>
+<p>Pohonnya bisa panjang. Untuk mencari satu library saja, saring dengan <code>-Dincludes</code>:</p>
+<pre><code>./mvnw dependency:tree -Dincludes=&lt;groupId&gt;:&lt;artifactId&gt;</code></pre>
+<p>Yang ditampilkan hanya cabang yang memuat library itu, lengkap dengan siapa yang membawanya. Ini alat utama kalau kamu curiga ada versi ganda, atau ada library yang datang dari tempat yang tidak kamu duga. Kamu akan mencobanya di hands-on.</p>
+<p>Library yang diunduh disimpan di <code>~/.m2/repository</code>, jadi tidak diunduh dua kali.</p>
+
+<h2>Salah kaprah yang sering terjadi</h2>
+<div class="box bad"><b>"Yang ada di pom.xml itu semua library yang dipakai."</b> Sebagian besar justru datang lewat transitive dependency.</div>
+<div class="box bad"><b>"Versi terbaru selalu menang."</b> Yang menang adalah jalur terdekat, atau yang dikelola parent (akan kita lihat di konsep berikutnya).</div>
+<div class="box bad"><b>"Library untuk test ikut ke server."</b> Tidak, selama scope-nya <code>test</code>.</div>
+
+<h2>Rangkuman</h2>
+<div class="box good"><ol style="margin:0;padding-left:1.2em">
+<li>Satu dependency membawa dependency lain (transitive), jadi pohonnya jauh lebih besar dari daftar di <code>pom.xml</code>.</li>
+<li>Kalau versi bentrok, Maven memilih jalur terpendek, lalu deklarasi pertama. Bukan versi tertinggi.</li>
+<li>Scope menentukan kapan library dipakai. Scope <code>test</code> tidak ikut dikemas.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil (tanpa kunci jawaban, cukup dipikirkan)</summary>
+<p>Kalau <code>pom.xml</code> kamu hanya punya 4 dependency tapi pohonnya berisi puluhan baris, apakah itu tanda ada yang salah? Kenapa?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari saya. Saya akan tanya beberapa hal untuk memastikan kamu paham, baru setelah itu kita praktik. Ada bagian yang masih kabur? Bilang saja, nanti saya jelaskan dengan cara lain.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 21 Des 2026, 10.54 WIB · sumber <code>modules/1-01-maven-spring-boot/k2-dependency.md</code> (sha 55ec04be9a) · commit dasar a342afb (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

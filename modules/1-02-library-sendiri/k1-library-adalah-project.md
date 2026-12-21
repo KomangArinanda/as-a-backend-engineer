@@ -1,0 +1,71 @@
+# K1. Library adalah project Maven biasa [W]
+
+## Penjelasan (sumber kebenaran untuk Langkah 3a)
+- **Inti:** Library adalah project Maven yang hasilnya **jar biasa** untuk dipakai project
+  lain. Ia punya GAV sendiri dan tidak punya `main` atau plugin pengemas aplikasi. Library
+  hanya membawa kodenya sendiri. Dependency-nya dicatat di `pom` dan dibawa konsumen lewat
+  transitive.
+- **Mekanisme:** `./mvnw package` pada packaging `jar` (default) menghasilkan jar yang berisi
+  kelas di path paket, misalnya `id/lab/greeting/Greeter.class`. Plugin Spring Boot
+  (`repackage`) justru memindahkan kelas ke `BOOT-INF/classes`, jadi jar hasilnya tidak bisa
+  dipakai sebagai dependency. Karena itu library **tidak memakai** plugin Boot.
+- **Analogi:** library itu komponen (mur dan baut) yang dijual terpisah. Aplikasi itu
+  produk jadi. Produk jadi tidak bisa dipasang sebagai komponen di produk lain.
+- **Contoh konkret:** `greeting-lib` dengan satu kelas `Greeter` dan satu method `greet`.
+- **Salah kaprah umum:** (1) "Semua project Maven punya `main`." Library tidak. (2) "Fat jar
+  lebih praktis dipakai sebagai library." Justru kelasnya tidak terbaca dan dependency
+  bisa ganda. (3) "Wrapper hanya untuk aplikasi." Library juga memakainya.
+- **Pendalaman:** [S] packaging lain (`pom`, `war`). [B] `maven.compiler.release` dibanding
+  `source` dan `target`.
+
+## Cek pemahaman (gerbang 1)
+- **Pertanyaan:** Kamu menambahkan `spring-boot-maven-plugin` ke project library, lalu
+  project lain memakainya sebagai dependency dan tidak menemukan kelas-kelasnya. Kenapa?
+- **Pertanyaan varian:** Kenapa sebuah library sebaiknya tidak mengemas semua
+  dependency-nya ke dalam jar-nya sendiri?
+- **Kriteria tuntas:** Plugin Boot membungkus ulang jar sehingga kelas aplikasi ada di
+  `BOOT-INF/classes`, yang tidak dibaca classloader biasa saat jar dipakai sebagai dependency.
+  Library harus jar biasa. Varian: konsumen sudah mengelola dependency lewat transitive,
+  mengemas ulang menyebabkan duplikasi dan konflik versi.
+- **Jawaban keliru yang lazim:** "Karena library harus kecil." (ukuran bukan penyebab utama)
+
+## Hands-on
+- **Prediksi (pertanyaan ke mentee):** Setelah `package`, di path mana kelas `Greeter`
+  berada di dalam jar? Apakah sama dengan jar `catalog-service`?
+- **Perintah:**
+  ```
+  mkdir -p ~/labs/greeting-lib/src/main/java/id/lab/greeting && cd ~/labs/greeting-lib
+  cp -R ~/labs/catalog-service/.mvn ~/labs/catalog-service/mvnw .
+  ```
+  Buat `pom.xml` (ganti `<versi Java README>` dengan versi Java dari README):
+  ```
+  <project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>id.lab</groupId>
+    <artifactId>greeting-lib</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <properties>
+      <maven.compiler.release><versi Java README></maven.compiler.release>
+      <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+  </project>
+  ```
+  Buat `src/main/java/id/lab/greeting/Greeter.java`:
+  ```
+  package id.lab.greeting;
+  public final class Greeter {
+      private Greeter() {}
+      public static String greet(String name) { return "Halo, " + name + "!"; }
+  }
+  ```
+  Lalu:
+  ```
+  ./mvnw -q clean package
+  ls -l target/*.jar
+  unzip -l target/greeting-lib-1.0.0-SNAPSHOT.jar | grep Greeter
+  ```
+- **Hasil diharapkan:** TODO(verify): belum dijalankan. Satu jar kecil (puluhan KB atau kurang)
+  di `target/`. `Greeter.class` berada di `id/lab/greeting/` langsung di akar jar, **bukan**
+  di `BOOT-INF/classes`.
+- **Gerbang 2:** Jelaskan kenapa jar ini jauh lebih kecil dari jar `catalog-service`, dan
+  kenapa letak `Greeter.class` berbeda.

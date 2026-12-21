@@ -1,0 +1,24 @@
+# Menulis atau mengubah modul
+
+- Gunakan `maintainer/templates/module/` (package, salin ke `modules/<id>-<slug>/` di root repo). Jangan menambah atau menghapus bagian bakunya.
+- Satu berkas maksimal 200 baris, berupa kerangka padat. Pengembangan dan variasi
+  dilakukan agen saat sesi. 2–4 konsep per modul, lebih dari itu dipecah.
+- Tiap konsep [W] harus lengkap: inti, mekanisme, analogi, salah kaprah, cek
+  pemahaman (pertanyaan, **pertanyaan varian**, **kriteria tuntas**), dan hands-on
+  (prediksi, perintah, hasil). Tiap modul punya satu **pertanyaan transfer** di Debrief.
+- Akhir tiap track punya modul `N-99-checkpoint` (gerbang 4) dari template yang sama.
+- Tiap modul wajib punya minimal satu skenario Break-it.
+- Tulis fakta yang sudah diverifikasi. Tandai `TODO(verify)` untuk yang belum.
+- **Catatan mentor** hanya diisi mentor manusia. Agen menyisakan `TODO(mentor)`.
+- Tulis dengan suara di `protocol/voice.md` (dibaca mentee, jadi sapaan "kamu", kalimat pendek, aktif).
+- Bahasa dokumen: Indonesia. Istilah teknis tetap bahasa Inggris.
+- Jangan menulis versi tool di modul. Rujuk "Versi referensi" di `README.MD`.
+- Pakai istilah mentoring: mentee, sesi, penjelasan, hands-on, review, debrief.
+- Jalankan `maintainer/skills/lint-module/lint.sh modules/<id>-<slug>` sebelum menandai modul `tested`.
+- Isi `env` di frontmatter. `env: vps` berarti lab memerlukan VPS. `env: any`
+  berarti bisa di laptop atau VPS: perintah yang tidak portabel (instalasi paket,
+  `ss`, `sed -i`) wajib diberi variasi per OS (Linux/VPS, macOS) atau diganti
+  yang portabel (mis. `sed -i.bak`). Windows diarahkan ke WSL2. Modul `vps`
+  tetap boleh dipelajari konsepnya tanpa VPS, hanya hands-on yang menunggu.
+- Jalankan `make-catalog.sh` setelah menambah atau mengubah frontmatter modul.
+- Tiap konsep wajib punya halaman materi `pages/<nama-k>.html`. Buat dengan skill `build-lesson`, jangan menulis HTML dari nol. Cap waktu, commit dasar, dan hash sumber dipasang otomatis.

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Peluncur: buka agen dengan pesan pertama "mulai" supaya mentor langsung menyapa.
+# Pilih agen: AGENT=codex ./belajar   (default: claude, lalu codex)
+cd "$(dirname "$0")" || exit 1
+agent="${AGENT:-}"
+if [ -z "$agent" ]; then
+  for a in claude codex; do command -v "$a" >/dev/null 2>&1 && { agent=$a; break; }; done
+fi
+if [ -z "$agent" ] || ! command -v "$agent" >/dev/null 2>&1; then
+  echo "Agen tidak ditemukan. Pasang Claude Code atau Codex, lalu jalankan lagi." >&2
+  echo "Atau buka agen manual di folder ini dan kirim pesan: halo" >&2
+  exit 1
+fi
+printf '\nAs a Backend Engineer. Membuka mentor (%s)...\n\n' "$agent"
+exec "$agent" "mulai"

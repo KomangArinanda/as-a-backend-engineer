@@ -1,0 +1,94 @@
+# As a Backend Engineer
+
+Silabus praktis untuk fresh graduate IT (dan siapa pun) yang ingin menjadi
+backend engineer. Belajar lewat **lab di VPS sendiri**, dipandu **AI agent**.
+Juga berguna bagi mentor sebagai pengingat hal-hal dasar.
+
+## Prasyarat
+
+- VPS baru dan kosong untuk modul yang membutuhkannya (ditandai `[butuh VPS]`).
+  Minimal **1 CPU / 2 GB RAM**, disarankan **2 CPU / 4 GB RAM**. **Tidak perlu di awal:**
+  banyak modul bisa dikerjakan di laptop, dan VPS bisa diatur kapan saja lewat menu Pengaturan.
+- Akses SSH ke VPS, dan komputer sendiri dengan terminal.
+- Satu AI agent yang bisa membaca repo ini (Claude Code atau Codex). Claude Code membaca `CLAUDE.md` (yang mengimpor `AGENTS.md`), Codex membaca `AGENTS.md`.
+
+## Cara memakai
+
+1. Clone repo ini. Jalankan **`./belajar`**: ia membuka agen (Claude Code atau Codex yang
+   terpasang) dengan pesan pertama otomatis, jadi mentor langsung menyapa. Pakai `AGENT=codex ./belajar`
+   untuk memilih agen. Tanpa peluncur, buka agen di folder ini lalu kirim "halo". Windows: gunakan WSL2.
+2. Mentee baru melihat pesan selamat datang dan daftar kemampuan. Mentee baru memilih setup **Cepat** (nama dan minat, langsung belajar) atau **Lengkap** (plus VPS dan mode), lalu diberi menu: mulai urut,
+   pilih sendiri dari peta materi, atau ceritakan minat. Mentee lama langsung melihat
+   menu lanjut, uji ulang, pilih modul, mock interview, review kerja, cek VPS, atau lihat progres.
+   Progres tersimpan di `progress.md` (lokal). Salin berkas itu untuk pindah komputer.
+3. Belajar satu modul per beberapa sesi (alur 8 langkah di `AGENTS.md`). Modul tuntas bila semua poin **[W]** tuntas di review hasil.
+
+Jenis sesi: **Sesi baru · Ulang · Break-it · Mock interview · Review kerja** (detail di `AGENTS.md`).
+
+## Level poin materi
+
+**[W]** Wajib · **[S]** Seharusnya tahu · **[B]** Bonus
+
+## Peta track
+
+Benang merah: satu service nyata tumbuh di VPS sepanjang program.
+
+| Track | Fokus |
+|---|---|
+| 0 Fondasi | Linux, shell, SSH dan hardening, jaringan dasar, Git |
+| 1 Build | HTTP/REST, PostgreSQL, auth, error handling, testing (Java 21, Spring Boot) |
+| 2 Ship | Docker, Compose, reverse proxy, TLS, CI/CD, config dan secret, rollback |
+| 3 Operate | Log, metrik, health check, backup dan restore, incident, performa dasar |
+| 4 Depth | Redis dan cache, queue, konkurensi, idempotency, desain sistem kecil |
+| 5 Craft | Code review, dokumentasi, estimasi, komunikasi saat incident |
+
+Daftar modul akan mengisi folder `modules/` (satu file per modul, format di `templates/module.md`).
+
+## Versi referensi
+
+Satu-satunya tempat versi ditulis. Modul tidak boleh menyebut versi sendiri.
+
+| Komponen | Versi |
+|---|---|
+| OS VPS | TODO(verify): Ubuntu LTS terbaru |
+| Java | 21 |
+| Spring Boot | TODO(verify) |
+| PostgreSQL | TODO(verify) |
+| Redis | TODO(verify) |
+| Docker Engine + Compose plugin | TODO(verify) |
+
+## Struktur repo
+
+```
+AGENTS.md           pintu masuk agen mentor (Codex membaca ini)
+CLAUDE.md           pointer ke AGENTS.md (Claude Code membaca ini)
+README.MD           pintu masuk manusia, peta track, versi referensi
+belajar             peluncur: buka agen dengan pesan pertama otomatis
+protocol/           aturan mentor, dipecah per kapan dibaca (index.md)
+skills/             skill mentee (sumber tunggal)
+.claude/skills/     symlink ke skills/ untuk Claude Code
+.agents/skills/     symlink ke skills/ untuk Codex
+templates/          progress.md
+modules/            modul, satu folder per modul (diisi bertahap)
+progress.md         milik mentee, tidak di-commit
+maintainer/         area penulis repo, BUKAN untuk mentee
+```
+
+Aturan dokumen: satu `.md` maksimal 200 baris. Isi yang panjang dipecah menjadi
+package (`index.md` + berkas pecahan).
+
+## Skill (mentee)
+
+`start` · `setup` · `doctor` · `preflight` · `vps-check` · `lab-verify` · `break-it`. Detail di `AGENTS.md`.
+
+## Bekerja mandiri
+
+Repo ini dirancang untuk dipakai mentee sendirian bersama agen mereka. Tidak ada
+manusia yang membaca progres Anda. Jika agen menemukan modul yang cacat, ia
+mencatatnya di bagian "Catatan untuk maintainer" di `progress.md`. Anda boleh
+mengirimnya sebagai issue, tetapi itu pilihan.
+
+## Untuk maintainer
+
+Buka agen dengan folder kerja `maintainer/` dan baca `maintainer/AGENTS.md`.
+Menulis modul, linting, dan draf lama ada di sana.

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Library adalah project Maven biasa · Modul 1-02 · Konsep 1 dari 3</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-21T04:08:19Z">
+<meta name="source-file" content="modules/1-02-library-sendiri/k1-library-adalah-project.md">
+<meta name="source-sha" content="2222ce6f55">
+<meta name="base-commit" content="a342afb+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 1-02 · Konsep 1 dari 3</div>
+<h1>Library adalah project Maven biasa</h1>
+<div class="meta">sekitar 7 menit baca</div>
+<div class="dots"><i class="on"></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>apa beda <b>aplikasi</b> dan <b>library</b> di Maven,</li>
+<li>kenapa <code>pom.xml</code> library jauh lebih pendek,</li>
+<li>kenapa library tidak boleh memakai plugin Spring Boot.</li>
+</ul></div>
+
+<h2>Mulai dari cerita</h2>
+<div class="story">
+<p>Kamu menulis fungsi kecil untuk menyusun kalimat sapaan. Dua project memerlukannya, jadi filenya kamu salin ke keduanya. Seminggu kemudian kamu menemukan bug dan memperbaikinya di satu project saja. Yang satunya lupa diperbaiki, dan tidak ada yang sadar sampai ada keluhan.</p>
+<ol class="pain"><li>Kode yang sama hidup di banyak tempat.</li><li>Perbaikan harus diulang manual.</li><li>Tidak ada yang tahu salinan mana yang paling baru.</li></ol>
+<p>Solusinya: jadikan kode itu <b>library</b>, satu project sendiri yang dipakai project lain lewat <code>&lt;dependency&gt;</code>, seperti kamu memakai library orang lain.</p>
+</div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Library</b><span>Kode yang dibuat untuk dipakai project lain. Hasilnya jar biasa.</span></div>
+<div class="term"><b>Aplikasi</b><span>Kode yang dijalankan sendiri, punya <code>main</code>. Hasilnya jar yang bisa dijalankan.</span></div>
+<div class="term"><b>Jar biasa</b><span>Arsip berisi kelas di susunan paketnya, mis. <code>id/lab/greeting/Greeter.class</code>.</span></div>
+<div class="term"><b>Fat jar</b><span>Jar aplikasi Spring Boot yang membungkus kelas dan semua library-nya.</span></div>
+</div>
+
+<h2>Library itu project Maven biasa</h2>
+<p>Tidak ada yang ajaib. Library punya <code>pom.xml</code>, GAV sendiri, dan folder <code>src</code>. Bedanya: tidak ada <code>main</code>, tidak ada parent Spring Boot, tidak ada plugin pengemas aplikasi.</p>
+<pre><code>&lt;project xmlns="http://maven.apache.org/POM/4.0.0"&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+  &lt;groupId&gt;id.lab&lt;/groupId&gt;            <span class="c">&lt;!-- G: pemilik --&gt;</span>
+  &lt;artifactId&gt;greeting-lib&lt;/artifactId&gt; <span class="c">&lt;!-- A: nama --&gt;</span>
+  &lt;version&gt;1.0.0-SNAPSHOT&lt;/version&gt;    <span class="c">&lt;!-- V: versi --&gt;</span>
+  &lt;properties&gt;
+    &lt;maven.compiler.release&gt;<span class="h">versi Java README</span>&lt;/maven.compiler.release&gt;
+  &lt;/properties&gt;
+&lt;/project&gt;</code></pre>
+
+<h2>Kenapa tanpa plugin Spring Boot?</h2>
+<div class="flow">
+<div><b>1. package</b>jar berisi kelas di akar</div><div class="ar">→</div>
+<div><b>2. plugin Boot</b>membungkus ulang jar</div><div class="ar">→</div>
+<div><b>3. hasilnya</b>kelas pindah ke <code>BOOT-INF/classes</code></div>
+</div>
+<p>Plugin Boot memindahkan kelas ke susunan khusus yang hanya dimengerti pemuat Spring Boot. Jar seperti itu tidak bisa dibaca sebagai dependency oleh project lain. Library harus tetap jar biasa.</p>
+<pre><code>unzip -l target/greeting-lib-1.0.0-SNAPSHOT.jar | grep Greeter
+<span class="c"># yang kamu harapkan: id/lab/greeting/Greeter.class (bukan BOOT-INF/...)</span></code></pre>
+
+<div class="box bad"><b>Salah kaprah:</b> "Semua project Maven punya <code>main</code>." Library tidak. "Fat jar lebih praktis sebagai library." Justru kelasnya tidak terbaca, dan dependency bisa ganda.</div>
+
+<div class="box good"><b>Rangkuman:</b><ol>
+<li>Library adalah project Maven biasa dengan hasil jar biasa.</li>
+<li>Aplikasi dikemas Boot, library tidak.</li>
+<li>Library hanya membawa kodenya, dependency-nya dibawa konsumen lewat transitive.</li></ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Menurutmu, kenapa jar library jauh lebih kecil daripada jar aplikasi kamu dari modul sebelumnya?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabarmu ke mentor. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 21 Des 2026, 11.08 WIB · sumber <code>modules/1-02-library-sendiri/k1-library-adalah-project.md</code> (sha 2222ce6f55) · commit dasar a342afb (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

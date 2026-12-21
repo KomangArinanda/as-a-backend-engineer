@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Build lifecycle: jalur produksi di balik ./mvnw package · Modul 1-01 · Maven dan Spring Boot</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-21T03:54:44Z">
+<meta name="source-file" content="modules/1-01-maven-spring-boot/k4-lifecycle.md">
+<meta name="source-sha" content="f2cfa32e13">
+<meta name="base-commit" content="a342afb+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 1-01 · Maven dan Spring Boot</div>
+<h1>Build lifecycle: jalur produksi di balik ./mvnw package</h1>
+<div class="meta">Konsep 4 dari 4 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>apa saja yang terjadi saat kamu menjalankan <code>./mvnw package</code>, dan urutannya,</li>
+<li>beda <b>phase</b>, <b>goal</b>, dan <b>plugin</b>,</li>
+<li>kenapa test ikut berjalan walau tidak kamu minta, dan kapan <code>-DskipTests</code> berbahaya.</li>
+</ul></div>
+
+<h2>Mulai dari cerita</h2>
+<div class="story">
+<p>Kamu menjalankan satu perintah: <code>./mvnw package</code>. Layar penuh tulisan yang bergerak: ada yang mengompilasi, ada yang menjalankan test, ada yang membuat jar. Kamu tidak pernah menyuruh Maven menjalankan test, tetapi test jalan. Kenapa?</p>
+<p>Jawabannya: Maven tidak sekadar menjalankan perintahmu. Ia menjalankan sebuah <b>jalur produksi</b> yang urutannya sudah baku, dan kamu hanya memilih sampai stasiun mana barangnya harus diproses.</p>
+</div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Lifecycle</b><span>Urutan tahapan baku sebuah build.</span></div>
+<div class="term"><b>Phase</b><span>Satu stasiun dalam lifecycle, misalnya <code>compile</code> atau <code>test</code>.</span></div>
+<div class="term"><b>Goal</b><span>Pekerjaan konkret milik sebuah plugin, yang dikerjakan di sebuah phase.</span></div>
+<div class="term"><b>Plugin</b><span>Alat yang membawa satu atau lebih goal, misalnya compiler atau test runner.</span></div>
+<div class="term"><b>Local repository</b><span>Cache library kamu di <code>~/.m2</code>.</span></div>
+</div>
+
+<h2>Jalur produksinya</h2>
+<div class="flow">
+<div><b>validate</b>cek project</div><div class="ar">→</div>
+<div><b>compile</b>kode jadi kelas</div><div class="ar">→</div>
+<div><b>test</b>jalankan test</div><div class="ar">→</div>
+<div><b>package</b>kemas jadi jar</div><div class="ar">→</div>
+<div><b>verify</b>cek hasil</div><div class="ar">→</div>
+<div><b>install</b>simpan di <code>~/.m2</code></div><div class="ar">→</div>
+<div><b>deploy</b>kirim ke repository remote</div>
+</div>
+<p><b>Aturan terpentingnya:</b> kalau kamu meminta sampai stasiun X, semua stasiun <em>sebelum</em> X ikut jalan, berurutan. Jadi <code>package</code> otomatis menjalankan <code>compile</code> dan <code>test</code> dulu. Kalau test gagal, build berhenti di situ dan jar tidak pernah dibuat.</p>
+
+<h2>Siapa yang bekerja di tiap stasiun?</h2>
+<p>Phase hanyalah nama stasiun. Pekerjaannya dilakukan <b>goal</b> milik plugin yang "dipasang" di stasiun itu. Untuk project Spring Boot, kurang lebih seperti ini:</p>
+<table>
+<tr><th>Phase</th><th>Yang bekerja</th></tr>
+<tr><td><code>compile</code></td><td>plugin resources (menyalin file konfigurasi), plugin compiler (mengompilasi kode)</td></tr>
+<tr><td><code>test</code></td><td>compiler untuk kode test, lalu plugin test runner (surefire) menjalankannya</td></tr>
+<tr><td><code>package</code></td><td>plugin jar (membuat jar biasa), lalu plugin Spring Boot (<em>repackage</em> jadi fat jar)</td></tr>
+</table>
+<p>Saat build berjalan, log menampilkan baris berpola <code>--- plugin:goal ... ---</code> untuk setiap pekerjaan, sesuai urutan di atas. Tampilan persisnya bisa sedikit berbeda antar versi Maven. Di hands-on, kamu akan melihatnya sendiri.</p>
+
+<h2>Perintah yang paling sering dipakai</h2>
+<table>
+<tr><th>Perintah</th><th>Artinya</th></tr>
+<tr><td><code>./mvnw compile</code></td><td>sampai stasiun compile. Belum ada jar.</td></tr>
+<tr><td><code>./mvnw test</code></td><td>sampai test. Hanya memeriksa, belum mengemas.</td></tr>
+<tr><td><code>./mvnw package</code></td><td>sampai jar jadi. Test ikut jalan.</td></tr>
+<tr><td><code>./mvnw clean</code></td><td>lifecycle <b>terpisah</b>: menghapus folder <code>target/</code>.</td></tr>
+<tr><td><code>./mvnw clean package</code></td><td>bersihkan dulu, lalu bangun dari nol. Paling sering dipakai.</td></tr>
+<tr><td><code>./mvnw install</code></td><td>sampai install: jar disalin ke <code>~/.m2</code> di <b>komputer kamu</b>, bukan ke server.</td></tr>
+</table>
+
+<h2>Soal melewati test</h2>
+<p><code>-DskipTests</code> membuat Maven melewati stasiun test, jadi build lebih cepat. Godaannya besar, terutama kalau build terasa lambat. Tapi test adalah satu-satunya pengaman sebelum jar dibuat. Kalau dilewati, bug yang seharusnya tertangkap ikut terkemas dan sampai ke server.</p>
+<div class="box bad"><b>Aturan praktis:</b> jangan jadikan kebiasaan. Pakai sesekali, sadar, dan sementara. Kalau test lambat atau sering gagal tanpa alasan, perbaiki test-nya.</div>
+
+<h2>Membaca error build</h2>
+<p>Suatu saat kamu akan melihat <code>BUILD FAILURE</code> dan tumpukan teks panjang. Tenang. Caranya:</p>
+<ol>
+<li>Gulir ke ringkasan di bawah, cari baris <code>[ERROR]</code> yang <b>pertama</b>. Biasanya itu inti masalahnya.</li>
+<li>Lihat <b>di stasiun mana</b> gagalnya: nama plugin dan goal tertulis di pesan itu. Dari situ kamu tahu tahap mana yang bermasalah.</li>
+<li>Baru baca detailnya. Kalau masih kurang jelas, jalankan lagi dengan <code>-e</code> untuk melihat stack trace.</li>
+</ol>
+<table>
+<tr><th>Pesan yang muncul</th><th>Artinya</th><th>Tahap</th></tr>
+<tr><td><code>COMPILATION ERROR</code></td><td>kodemu tidak bisa dikompilasi (salah ketik, versi Java tidak cocok)</td><td>compile</td></tr>
+<tr><td><code>Could not resolve dependencies</code></td><td>library tidak ditemukan: nama atau versi salah, atau repository tidak terjangkau</td><td>sebelum compile</td></tr>
+<tr><td><code>There are test failures</code></td><td>ada test yang gagal</td><td>test</td></tr>
+<tr><td><code>Failed to execute goal ...</code></td><td>pembuka umum: goal mana yang gagal, penjelasannya menyusul di baris sesudahnya</td><td>bermacam-macam</td></tr>
+</table>
+<p>Bunyi persis pesannya bisa sedikit berbeda antar versi. Pola membacanya yang penting.</p>
+
+<h2>Salah kaprah yang sering terjadi</h2>
+<div class="box bad"><b>"Maven hanya menjalankan perintah yang aku ketik."</b> Maven menjalankan semua stasiun sebelum yang kamu minta.</div>
+<div class="box bad"><b>"<code>mvn install</code> memasang aplikasi ke server."</b> Itu hanya menyalin ke cache lokal di komputermu. Mengirim ke repository remote adalah tugas <code>deploy</code>.</div>
+<div class="box bad"><b>"<code>clean</code> itu bagian dari <code>package</code>."</b> Bukan. <code>clean</code> lifecycle tersendiri, makanya sering ditulis berdampingan.</div>
+
+<h2>Rangkuman</h2>
+<div class="box good"><ol style="margin:0;padding-left:1.2em">
+<li>Build berjalan lewat phase berurutan. Meminta satu phase berarti menjalankan semua phase sebelumnya.</li>
+<li>Pekerjaan sesungguhnya dilakukan goal milik plugin yang terpasang di tiap phase.</li>
+<li>Test berjalan sebelum <code>package</code>, jadi test yang gagal menghentikan build. Melewatinya berarti melepas pengaman.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil (tanpa kunci jawaban, cukup dipikirkan)</summary>
+<p>Menurut kamu, kenapa Maven memasang stasiun test <em>sebelum</em> stasiun pengemasan, bukan sesudahnya?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari saya. Saya akan tanya beberapa hal untuk memastikan kamu paham, baru setelah itu kita praktik. Ada bagian yang masih kabur? Bilang saja, nanti saya jelaskan dengan cara lain.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 21 Des 2026, 10.54 WIB · sumber <code>modules/1-01-maven-spring-boot/k4-lifecycle.md</code> (sha f2cfa32e13) · commit dasar a342afb (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

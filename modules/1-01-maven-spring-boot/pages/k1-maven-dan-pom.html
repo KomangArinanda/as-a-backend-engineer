@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Maven: Tukang Rakit Project Java-mu · Modul 1-01 · Konsep 1</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-21T03:54:44Z">
+<meta name="source-file" content="modules/1-01-maven-spring-boot/k1-maven-dan-pom.md">
+<meta name="source-sha" content="39ec831f44">
+<meta name="base-commit" content="a342afb+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 1-01 · Maven dan Spring Boot</div>
+<h1>Maven: tukang rakit project Java-mu</h1>
+<div class="meta">Konsep 1 dari 4 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>masalah apa yang diselesaikan Maven, dan kenapa hampir semua project Java memakainya,</li>
+<li>apa isi <code>pom.xml</code> dan apa arti tiga huruf <b>GAV</b>,</li>
+<li>kenapa ada file <code>mvnw</code> dan apa bedanya dengan Maven biasa.</li>
+</ul></div>
+
+<h2>Mulai dari cerita</h2>
+<div class="story">
+<p>Bayangkan kamu menulis aplikasi Java kecil yang bisa menerima request dari browser. Kodemu cuma beberapa file. Tapi aplikasi itu butuh <b>library</b>: kode orang lain yang sudah jadi, misalnya untuk menjalankan web server. Tanpa alat bantu, ini yang harus kamu kerjakan sendiri:</p>
+<ol class="pain">
+<li>Cari library di internet, unduh file <code>.jar</code>-nya satu per satu.</li>
+<li>Ternyata library itu butuh library lain. Cari dan unduh juga. Lalu library lain lagi.</li>
+<li>Tulis perintah kompilasi panjang yang menyebut <b>semua</b> file <code>.jar</code> itu satu per satu.</li>
+<li>Jalankan pengujian dengan tangan.</li>
+<li>Gabungkan semuanya menjadi satu file yang bisa dikirim ke server.</li>
+<li>Temanmu minta "versi yang sama persis dengan punyamu". Kamu kirim folder berisi puluhan file <code>.jar</code> lewat chat.</li>
+</ol>
+<p>Capek, dan gampang salah. <b>Maven adalah alat yang mengerjakan semua langkah itu untuk kamu</b>, berdasarkan satu berkas catatan: <code>pom.xml</code>.</p>
+</div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Build</b><span>Mengubah kode sumber menjadi sesuatu yang bisa dijalankan: mengompilasi, menguji, lalu mengemas.</span></div>
+<div class="term"><b>Library / dependency</b><span>Kode orang lain yang kamu pakai. "Dependency" berarti project-mu bergantung padanya.</span></div>
+<div class="term"><b>Artifact</b><span>Hasil sebuah build, biasanya file <code>.jar</code>. Library pun adalah artifact.</span></div>
+<div class="term"><b>Repository</b><span>Gudang tempat artifact disimpan. Yang publik dan terbesar: Maven Central.</span></div>
+<div class="term"><b>pom.xml</b><span>"Project Object Model": berkas yang mendeskripsikan project-mu untuk Maven.</span></div>
+<div class="term"><b>GAV</b><span>Tiga data pengenal sebuah artifact: Group, Artifact, Version.</span></div>
+</div>
+
+<h2>Cara kerja Maven dalam 4 langkah</h2>
+<div class="flow">
+<div><b>1. Kamu menulis</b>pom.xml: "project-ku apa, butuh apa"</div><div class="ar">→</div>
+<div><b>2. Maven membaca</b>dan mengunduh library yang belum ada</div><div class="ar">→</div>
+<div><b>3. Maven membangun</b>dengan urutan baku: kompilasi, uji, kemas</div><div class="ar">→</div>
+<div><b>4. Hasilnya</b>muncul di folder <code>target/</code></div>
+</div>
+<p>Kamu tidak perlu menulis perintah kompilasi yang panjang. Cukup deskripsikan project kamu, Maven yang tahu urutannya. Pendekatan ini namanya <b>convention over configuration</b>: selama kamu mengikuti kebiasaan yang sudah disepakati, hampir tidak ada yang perlu diatur.</p>
+
+<h2>Isi pom.xml, baris per baris</h2>
+<p>Ini kerangka <code>pom.xml</code> milik <code>catalog-service</code>, service yang akan kamu bangun di modul ini (sudah disederhanakan):</p>
+<pre><code>&lt;project&gt;
+  &lt;groupId&gt;id.lab&lt;/groupId&gt;                 <span class="c">&lt;!-- G: pemilik (organisasi) --&gt;</span>
+  &lt;artifactId&gt;catalog-service&lt;/artifactId&gt;  <span class="c">&lt;!-- A: nama project ini --&gt;</span>
+  &lt;version&gt;0.0.1-SNAPSHOT&lt;/version&gt;         <span class="c">&lt;!-- V: versi project ini --&gt;</span>
+
+  &lt;dependencies&gt;                            <span class="c">&lt;!-- daftar belanja library --&gt;</span>
+    ...
+  &lt;/dependencies&gt;
+&lt;/project&gt;</code></pre>
+<p><b>GAV itu seperti alamat lengkap.</b> Group = nama kompleks, Artifact = nomor rumah, Version = kondisi rumah saat itu. Dengan ketiganya, Maven bisa menemukan <em>satu</em> artifact yang tepat di antara jutaan lainnya, di mana pun artifact itu berada. Arti angka seperti <code>0.0.1-SNAPSHOT</code> kita bahas di konsep 2.</p>
+
+<h2>Folder project: semua sudah ada tempatnya</h2>
+<pre><code>catalog-service/
+├── pom.xml                 <span class="c">← catatan project (kamu yang menulis)</span>
+├── mvnw, mvnw.cmd, .mvn/   <span class="c">← Maven Wrapper (dijelaskan di bawah)</span>
+├── src/
+│   ├── main/java/          <span class="c">← kode aplikasi</span>
+│   ├── main/resources/     <span class="c">← file konfigurasi</span>
+│   └── test/java/          <span class="c">← kode pengujian</span>
+└── target/                 <span class="c">← hasil build (muncul setelah build)</span></code></pre>
+<p>Karena Maven punya kebiasaan baku, kamu tidak perlu memberi tahu di mana kodemu. Dia sudah tahu harus mencarinya di <code>src/main/java</code>.</p>
+
+<h3>Mana yang disimpan di Git, mana yang boleh dihapus?</h3>
+<table>
+<tr><th>Berkas / folder</th><th>Jenis</th><th>Kalau dihapus?</th></tr>
+<tr><td><code>pom.xml</code>, <code>src/</code></td><td><b>Sumber</b> (disimpan di Git)</td><td>Pekerjaanmu hilang. Jangan.</td></tr>
+<tr><td><code>target/</code></td><td><b>Hasil</b> build</td><td>Aman. Maven membuatnya lagi.</td></tr>
+<tr><td><code>~/.m2/repository</code></td><td><b>Cache</b> library unduhan</td><td>Aman. Maven mengunduh ulang (butuh internet).</td></tr>
+</table>
+
+<h2>Maven Wrapper: supaya "di laptopku jalan" tidak terjadi</h2>
+<div class="box bad"><b>Masalah:</b> kamu memakai Maven versi lama, temanmu versi baru. Project yang sama bisa menghasilkan build yang berbeda, atau gagal di salah satunya.</div>
+<div class="box good"><b>Solusi:</b> project membawa catatan "pakai Maven versi ini" di folder <code>.mvn/</code>, plus skrip kecil <code>mvnw</code>. Saat dijalankan, <code>mvnw</code> mengunduh Maven yang diminta project, lalu memakainya. Semua orang memakai Maven yang sama, <b>tanpa perlu memasang Maven sendiri</b>.</div>
+<p>Contoh nyata. Di mesin yang belum punya Maven, perintah ini tetap berhasil:</p>
+<pre><code>./mvnw -v
+<span class="c"># Apache Maven &lt;versi&gt; ...</span>
+<span class="c"># Java version: &lt;versi&gt;, vendor: ...</span></code></pre>
+<p>Pertama kali dijalankan, dia mengunduh Maven dulu (beberapa detik). Setelah itu langsung jalan.</p>
+
+<h2>Salah kaprah yang sering terjadi</h2>
+<div class="box bad"><b>"Maven itu tempat menyimpan library."</b> Itu baru sebagian kecil kerjanya. Maven adalah alat <em>build</em>: dia mengunduh, mengompilasi, menguji, dan mengemas.</div>
+<div class="box bad"><b>"Maven dari package manager (apt/brew) sama saja dengan mvnw."</b> Versi dari package manager ditentukan sistem operasi kamu. Versi mvnw ditentukan project, jadi lebih bisa diandalkan.</div>
+<div class="box bad"><b>"Folder target/ harus ikut di-commit."</b> Itu hasil build. Siapa pun bisa membuatnya lagi dari sumbernya.</div>
+
+<h2>Rangkuman</h2>
+<div class="box good"><ol style="margin:0;padding-left:1.2em">
+<li>Maven membangun project Java berdasarkan <code>pom.xml</code>: mengunduh library, mengompilasi, menguji, mengemas.</li>
+<li><code>pom.xml</code> dan <code>src/</code> adalah <b>sumber</b>. <code>target/</code> dan <code>~/.m2</code> adalah <b>hasil dan cache</b> yang bisa dibuat ulang.</li>
+<li><code>mvnw</code> mengunci versi Maven per project, supaya hasil build sama di komputer siapa pun.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil (tanpa kunci jawaban, cukup dipikirkan)</summary>
+<p>Dari tiga ini, mana yang kamu simpan di Git: <code>pom.xml</code>, <code>target/</code>, <code>~/.m2</code>? Dan kenapa? Kalau kamu sudah punya jawabannya, bekalmu sudah cukup untuk lanjut.</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari saya. Saya akan tanya beberapa hal untuk memastikan kamu paham, baru setelah itu kita praktik. Ada bagian yang masih kabur? Bilang saja, nanti saya jelaskan dengan cara lain.</div>
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 21 Des 2026, 10.54 WIB · sumber <code>modules/1-01-maven-spring-boot/k1-maven-dan-pom.md</code> (sha 39ec831f44) · commit dasar a342afb (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

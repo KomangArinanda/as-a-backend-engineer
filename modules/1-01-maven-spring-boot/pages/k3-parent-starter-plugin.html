@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Spring Boot di pom.xml: parent, starter, dan plugin · Modul 1-01 · Maven dan Spring Boot</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-21T03:54:44Z">
+<meta name="source-file" content="modules/1-01-maven-spring-boot/k3-parent-starter-plugin.md">
+<meta name="source-sha" content="693933da15">
+<meta name="base-commit" content="a342afb+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 1-01 · Maven dan Spring Boot</div>
+<h1>Spring Boot di pom.xml: parent, starter, dan plugin</h1>
+<div class="meta">Konsep 3 dari 4 · sekitar 11 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>tiga potongan Spring Boot di <code>pom.xml</code>: parent, starter, dan plugin,</li>
+<li>kenapa dependency Spring Boot ditulis tanpa nomor versi,</li>
+<li>kenapa hasil build berupa satu file yang bisa langsung dijalankan.</li>
+</ul></div>
+
+<h2>Mulai dari cerita</h2>
+<div class="story">
+<p>Kamu sudah tahu Maven mengurus library. Sekarang kamu mau membuat aplikasi web memakai Spring Boot. Masalah baru muncul:</p>
+<ol class="pain">
+<li>Spring Boot terdiri dari puluhan library. Versi mana yang cocok satu sama lain?</li>
+<li>Kamu harus tahu library mana saja yang dibutuhkan untuk web, untuk monitoring, untuk test.</li>
+<li>Setelah dikemas, hasilnya jar yang hanya berisi kodemu. Untuk menjalankannya, server butuh semua library itu juga.</li>
+</ol>
+<p>Spring Boot menjawab ketiganya lewat tiga potongan kecil di <code>pom.xml</code>. Mari kita lihat satu per satu.</p>
+</div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Parent</b><span>Project induk yang diwarisi <code>pom.xml</code> kamu: membawa daftar versi dan pengaturan default.</span></div>
+<div class="term"><b>Dependency management</b><span>Daftar versi library yang sudah teruji cocok satu sama lain.</span></div>
+<div class="term"><b>Starter</b><span>Satu dependency yang membawa sepaket library untuk satu kebutuhan (web, monitoring, test).</span></div>
+<div class="term"><b>Plugin</b><span>Alat tambahan untuk Maven. Di sini: yang mengemas aplikasi.</span></div>
+<div class="term"><b>Fat jar</b><span>Satu file <code>.jar</code> yang berisi kodemu <em>dan</em> semua library-nya, siap dijalankan.</span></div>
+</div>
+
+<h2>Potongan 1: parent</h2>
+<pre><code>&lt;parent&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+  &lt;version&gt;...&lt;/version&gt;      <span class="c">&lt;!-- satu-satunya versi Spring Boot yang kamu tulis --&gt;</span>
+&lt;/parent&gt;</code></pre>
+<p>Parent ini seperti <b>paket bahan dengan takaran yang sudah diuji cocok</b>. Ia membawa daftar versi ratusan library. Karena itu, di bagian lain kamu cukup menulis nama library, tanpa versi. Parent juga mengatur default lain, misalnya properti <code>java.version</code> diteruskan ke compiler.</p>
+
+<h2>Potongan 2: starter</h2>
+<pre><code>&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;   <span class="c">&lt;!-- tidak ada &lt;version&gt; --&gt;</span>
+&lt;/dependency&gt;</code></pre>
+<p>Starter adalah <b>paket per kebutuhan</b>. Satu baris, dan semua library yang biasanya dibutuhkan untuk hal itu ikut datang (kamu sudah tahu caranya: transitive). Server web yang menjalankan aplikasimu pun hanyalah library yang dibawa starter web, bukan sihir.</p>
+<div class="box bad"><b>Catatan:</b> nama starter bisa berubah antar versi Spring Boot. Di generator terbaru, starter web bernama <code>spring-boot-starter-webmvc</code>. Di versi lebih lama, <code>spring-boot-starter-web</code>. Selalu baca <code>pom.xml</code> hasil generate, jangan menebak.</div>
+
+<h2>Potongan 3: plugin pengemas</h2>
+<pre><code>&lt;plugin&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+&lt;/plugin&gt;</code></pre>
+<p>Tanpa plugin ini, hasil <code>package</code> adalah <b>jar biasa</b> yang hanya berisi kelas kamu. Dengan plugin ini, jar tadi dibungkus ulang (<em>repackage</em>) bersama semua library, menjadi fat jar yang bisa dijalankan dengan <code>java -jar</code>.</p>
+<div class="flow">
+<div><b>Jar biasa</b>hanya kelas milikmu</div><div class="ar">→</div>
+<div><b>repackage</b>oleh plugin Spring Boot</div><div class="ar">→</div>
+<div><b>Fat jar</b>kelasmu + semua library + peluncur</div>
+</div>
+<p>Jar asli tidak dibuang. Ia disimpan di sebelahnya dengan akhiran <code>.original</code>, dan ukurannya jauh lebih kecil.</p>
+
+<h2>Dua cara menjalankan aplikasi</h2>
+<table>
+<tr><th>Perintah</th><th>Menjalankan</th><th>Dipakai untuk</th></tr>
+<tr><td><code>./mvnw spring-boot:run</code></td><td>langsung dari kode sumber</td><td>mengembangkan: ubah kode, jalankan, lihat hasilnya</td></tr>
+<tr><td><code>java -jar target/&lt;nama&gt;.jar</code></td><td>hasil kemasan (fat jar)</td><td>meniru apa yang akan jalan di server</td></tr>
+</table>
+
+<h2>Mengintip isi jar</h2>
+<p>File <code>.jar</code> sebenarnya hanya file zip. Kamu bisa melihat isinya tanpa menjalankan apa pun:</p>
+<pre><code>unzip -l target/catalog-service-*.jar | grep BOOT-INF/lib | head</code></pre>
+<p>Di dalam fat jar ada dua tempat penting: <code>BOOT-INF/classes/</code> berisi kode milikmu, dan <code>BOOT-INF/lib/</code> berisi semua library. Kalau suatu library "ada di pohon dependency tapi tidak ada di server", kamu bisa mengeceknya di sini.</p>
+
+<h2>Mengintip apa yang diwariskan parent</h2>
+<p>Parent mengatur banyak hal yang tidak tertulis di <code>pom.xml</code> kamu. Untuk melihatnya, minta Maven menampilkan <b>effective pom</b>, yaitu <code>pom.xml</code> hasil gabungan setelah parent ikut dihitung:</p>
+<pre><code>./mvnw help:effective-pom</code></pre>
+<p>Hasilnya jauh lebih panjang dari <code>pom.xml</code> aslimu. Semua tambahan itu adalah warisan dari parent: daftar versi, pengaturan plugin, dan default lainnya.</p>
+
+<h2>Jadi, siapa mengerjakan apa?</h2>
+<table>
+<tr><th></th><th>Kapan bekerja</th><th>Tugasnya</th></tr>
+<tr><td><b>Maven</b></td><td>saat <em>build</em></td><td>mengunduh, mengompilasi, menguji, mengemas</td></tr>
+<tr><td><b>Spring Boot</b></td><td>saat aplikasi <em>hidup</em></td><td>framework yang menjalankan aplikasimu</td></tr>
+</table>
+<p>Keduanya bertemu di <code>pom.xml</code>: parent dan starter menentukan <em>apa</em> dan <em>versi berapa</em>, plugin menentukan <em>bagaimana</em> hasilnya dikemas.</p>
+
+<h2>Salah kaprah yang sering terjadi</h2>
+<div class="box bad"><b>"Maven dan Spring Boot itu hal yang sama."</b> Beda. Maven membangun, Spring Boot berjalan saat aplikasi hidup.</div>
+<div class="box bad"><b>"<code>package</code> selalu menghasilkan jar yang bisa langsung dijalankan."</b> Hanya kalau ada plugin pengemas Spring Boot. Tanpa itu, jar-nya tidak berisi library.</div>
+<div class="box bad"><b>"Maven mengambil versi terbaru otomatis."</b> Versinya ditentukan parent, bukan "yang terbaru".</div>
+
+<h2>Rangkuman</h2>
+<div class="box good"><ol style="margin:0;padding-left:1.2em">
+<li><b>Parent</b> menentukan versi library dan default pengaturan, jadi dependency Spring Boot ditulis tanpa versi.</li>
+<li><b>Starter</b> membawa sepaket library untuk satu kebutuhan lewat satu baris.</li>
+<li><b>Plugin Spring Boot</b> mengubah jar biasa menjadi fat jar yang siap dijalankan.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil (tanpa kunci jawaban, cukup dipikirkan)</summary>
+<p>Dari tiga potongan tadi (parent, starter, plugin), mana yang baru bekerja di akhir proses, saat aplikasi dikemas, dan bukan saat kompilasi?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari saya. Saya akan tanya beberapa hal untuk memastikan kamu paham, baru setelah itu kita praktik. Ada bagian yang masih kabur? Bilang saja, nanti saya jelaskan dengan cara lain.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 21 Des 2026, 10.54 WIB · sumber <code>modules/1-01-maven-spring-boot/k3-parent-starter-plugin.md</code> (sha 693933da15) · commit dasar a342afb (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

@@ -30,3 +30,6 @@ Icon
 
 # Built Visual Studio Code Extensions
 *.vsix
+### Peserta
+/progress.md
+/progress.backup-*.md
