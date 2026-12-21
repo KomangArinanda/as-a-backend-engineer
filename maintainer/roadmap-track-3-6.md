@@ -22,7 +22,7 @@ Status modul: `todo` | `draft` | `tested`. Perbarui kolom status tiap selesai.
 |---|---|---|---|
 | 3-01 | PostgreSQL di Compose dan seed 2 juta baris | 3.1 | draft |
 | 3-02 | Data modeling: 3NF, denormalisasi terkendali, tipe data | 3.11 | draft |
-| 3-03 | Membaca EXPLAIN | 3.2 | todo |
+| 3-03 | Membaca EXPLAIN | 3.2 | draft |
 | 3-04 | Index dasar: B-tree, composite, covering | 3.3, 3.4, 3.5 | todo |
 | 3-05 | Index lanjut: sargability, partial, join dan sort, biaya write | 3.12-3.15 | todo |
 | 3-06 | SQL lanjutan: CTE, window function, recursive | 3.6, 3.7, 3.16 | todo |
