@@ -13,7 +13,7 @@ maintainer/skills/lint-module/make-catalog.sh                 # bangun ulang mod
 
 `lint.sh` memeriksa:
 - berkas wajib: `index.md`, `lab.md`, `break-it.md`, `review.md`, `debrief.md`, minimal satu `k*.md`
-- maksimal 4 berkas konsep
+- maksimal 6 berkas konsep
 - tiap `k*.md` punya `pages/<nama>.html` dengan cap `source-sha`; WARN `halaman usang` bila `.md` berubah sesudahnya
 - frontmatter `index.md` punya `summary` dan `env` (`any` atau `vps`)
 - tiap `k*.md` punya: Inti, Mekanisme, Analogi, Salah kaprah, Pertanyaan varian,

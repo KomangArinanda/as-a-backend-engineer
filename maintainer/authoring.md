@@ -2,7 +2,7 @@
 
 - Gunakan `maintainer/templates/module/` (package, salin ke `modules/<id>-<slug>/` di root repo). Jangan menambah atau menghapus bagian bakunya.
 - Satu berkas maksimal 200 baris, berupa kerangka padat. Pengembangan dan variasi
-  dilakukan agen saat sesi. 2–4 konsep per modul, lebih dari itu dipecah.
+  dilakukan agen saat sesi. 2–6 konsep per modul, dengan syarat: satu kelompok yang masuk akal, `est_time` sekitar 300 menit atau kurang, dan semua konsep muat dalam satu tugas mandiri dan satu skenario Break-it. Kalau tidak, pecah.
 - Tiap konsep [W] harus lengkap: inti, mekanisme, analogi, salah kaprah, cek
   pemahaman (pertanyaan, **pertanyaan varian**, **kriteria tuntas**), dan hands-on
   (prediksi, perintah, hasil). Tiap modul punya satu **pertanyaan transfer** di Debrief.

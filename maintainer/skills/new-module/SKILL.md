@@ -9,7 +9,7 @@ Aturan penulisan lengkap ada di `maintainer/authoring.md`. Baca dulu.
 
 ## Langkah
 1. Tanya: track (0–5), nomor, judul (slug kebab-case), level, dan konsep yang
-   diinginkan (2–4). Jika lebih dari 4, usulkan memecah modul.
+   diinginkan (2–6, satu kelompok yang masuk akal). Jika lebih dari 6, atau tidak muat satu tugas mandiri, usulkan memecah modul.
 2. Tanya bahan baku: berkas mana di `maintainer/drafts/foundation/` atau
    `maintainer/drafts/spring_boot_microservice/` yang relevan. Baca hanya itu.
 3. Salin `maintainer/templates/module/` ke `modules/<id>-<slug>/`. Ganti nama
