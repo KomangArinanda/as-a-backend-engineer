@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Class, object, dan record · Modul 2-01 · Java Dasar</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-21T08:05:56Z">
+<meta name="source-file" content="modules/2-01-java-dasar/k3-class-dan-record.md">
+<meta name="source-sha" content="a3dcf9b389">
+<meta name="base-commit" content="4790dd0+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 2-01 · Java Dasar</div>
+<h1>Class, object, dan record</h1>
+<div class="meta">Konsep 3 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>apa itu class, object, dan record,</li>
+<li>kapan dua objek dianggap "sama" oleh Java,</li>
+<li>kenapa <code>HashSet</code> bisa membiarkan duplikat lolos.</li>
+</ul></div>
+
+<h2>Mulai dari cerita</h2>
+<div class="story">
+<p>Aturan bisnis: satu kode kupon hanya boleh dipakai sekali. Kamu menyimpan kupon yang sudah dipakai di sebuah <code>Set</code>, lalu mengecek apakah kupon baru sudah ada di sana. Seorang pelanggan memakai <code>HEMAT10</code> dua kali, dan sistem mengizinkannya.</p>
+<p>Tidak ada error. Kodenya tampak benar. Java hanya punya definisi "sama" yang berbeda dari yang kamu kira.</p>
+</div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Class</b><span>Cetakan: gabungan data (field) dan perilaku (method).</span></div>
+<div class="term"><b>Object</b><span>Satu salinan hasil cetakan, dibuat dengan <code>new</code>.</span></div>
+<div class="term"><b>Enkapsulasi</b><span>Field dibuat <code>private</code>, diubah lewat method saja.</span></div>
+<div class="term"><b>Record</b><span>Class ringkas untuk data yang tidak berubah. <code>equals</code>, <code>hashCode</code>, <code>toString</code> dibuatkan compiler.</span></div>
+<div class="term"><b>equals / hashCode</b><span>Dua method yang menentukan kapan dua objek dianggap sama.</span></div>
+<div class="term"><b>final</b><span>Field yang tidak bisa diubah setelah objek dibuat.</span></div>
+</div>
+
+<h2>Dua formulir yang isinya sama</h2>
+<div class="flow">
+<div><b>Class biasa</b>"sama" = alamat objek sama</div><div class="ar">vs</div>
+<div><b>Record</b>"sama" = isi semua field sama</div>
+</div>
+<p>Class itu formulir kosong, object itu formulir yang sudah diisi. Dua formulir dengan isi sama tetap dua lembar kertas, kecuali kamu mendefinisikan "sama" sebagai "isinya sama". Record sudah mendefinisikannya untukmu.</p>
+
+<h2>Contoh nyata</h2>
+<pre><code>record Produk(int id, String nama, BigDecimal harga, int stok) {}
+
+Set&lt;Produk&gt; s = new HashSet&lt;&gt;();
+s.add(new Produk(1, "kaus", ...));
+s.add(new Produk(1, "kaus", ...));
+s.size();     <span class="c">// 1: isi sama, dianggap satu</span>
+
+<span class="c">// class biasa tanpa equals/hashCode: ukuran jadi 2</span></code></pre>
+<p><code>HashSet</code> mencari lewat <code>hashCode</code> dulu untuk memilih "rak", baru <code>equals</code> untuk membandingkan isi rak. Kalau kamu menulis <code>equals</code> tanpa <code>hashCode</code>, dua objek yang sama bisa berakhir di rak berbeda dan tidak pernah dibandingkan.</p>
+
+<h2>Salah kaprah</h2>
+<div class="box bad"><b>"Dua objek isi sama pasti <code>equals</code>."</b> Hanya kalau <code>equals</code> ditulis.</div>
+<div class="box bad"><b>"Cukup tulis <code>equals</code>."</b> <code>hashCode</code> juga wajib, dan konsisten dengannya.</div>
+<div class="box bad"><b>"Field <code>public</code> itu praktis."</b> Siapa pun bisa mengubahnya, termasuk lewat bug.</div>
+
+<div class="box good"><b>Rangkuman</b>
+<ol>
+<li>Class bawaan menganggap dua objek sama hanya kalau alamatnya sama.</li>
+<li>Record mendefinisikan "sama" sebagai "isinya sama" dan membuat semua field <code>final</code>.</li>
+<li>Kalau menulis <code>equals</code> sendiri, tulis <code>hashCode</code> juga.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary>
+<p>Kamu memakai objek <code>Pelanggan</code> sebagai kunci <code>HashMap</code>, lalu mengubah alamat emailnya (field yang ikut <code>equals</code>). Menurutmu apa yang terjadi saat kamu mencarinya lagi?</p>
+</details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kita bandingkan class biasa dan record dengan satu program kecil.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 21 Des 2026, 15.05 WIB · sumber <code>modules/2-01-java-dasar/k3-class-dan-record.md</code> (sha a3dcf9b389) · commit dasar 4790dd0 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Memori JVM: heap, stack, dan tiga jenis habis · Modul 2-03 · JVM dan Memori</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-21T06:06:47Z">
+<meta name="source-file" content="modules/2-03-jvm-dan-memori/k2-memori-jvm.md">
+<meta name="source-sha" content="cba2c51adf">
+<meta name="base-commit" content="4790dd0+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 2-03 · JVM dan Memori</div>
+<h1>Memori JVM: heap, stack, dan tiga jenis habis</h1>
+<div class="meta">Konsep 2 dari 4 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>area memori apa saja yang ada di dalam satu proses JVM,</li>
+<li>kenapa "memori habis" bisa berarti tiga hal yang berbeda,</li>
+<li>kenapa flag <code>-Xmx</code> bukan total memori yang dipakai service-mu.</li>
+</ul></div>
+
+<h2>Mulai dari cerita</h2>
+<div class="story">
+<p>Service kamu jalan di container berbatas 512 MB. Kamu set <code>-Xmx512m</code> supaya "pakai semua yang ada". Dua hari kemudian container mati sendiri. Log aplikasi bersih, tidak ada error sama sekali. Yang membunuhnya adalah sistem operasi.</p>
+<p>Di service lain, log penuh <code>StackOverflowError</code>, padahal memorinya masih longgar. Dua-duanya orang sebut "kehabisan memori", tetapi area yang habis berbeda, jadi obatnya juga berbeda.</p>
+</div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>JVM</b><span>Program yang menjalankan kode Java. Satu aplikasi Java = satu proses JVM.</span></div>
+<div class="term"><b>Heap</b><span>Area untuk semua objek (<code>new ...</code>). Dipakai bersama semua thread.</span></div>
+<div class="term"><b>Stack</b><span>Area kecil milik satu thread: variabel lokal dan jejak method yang sedang dipanggil.</span></div>
+<div class="term"><b>Metaspace</b><span>Area di luar heap untuk data kelas yang sudah dimuat.</span></div>
+<div class="term"><b>Thread</b><span>Satu jalur eksekusi. Satu proses bisa punya banyak thread.</span></div>
+<div class="term"><b>OutOfMemoryError</b><span>JVM tidak bisa meminta ruang lagi di salah satu area.</span></div>
+</div>
+
+<h2>Cara kerja: siapa tinggal di mana</h2>
+<div class="flow">
+<div><b>1. new Barang()</b>objek dibuat di <b>heap</b></div><div class="ar">→</div>
+<div><b>2. variabel</b>menyimpan alamatnya di <b>stack</b> thread</div><div class="ar">→</div>
+<div><b>3. method dipanggil</b>satu frame baru ditumpuk di stack</div><div class="ar">→</div>
+<div><b>4. kelas dimuat</b>datanya masuk <b>Metaspace</b></div>
+</div>
+<p>Bayangkan satu kantor. Heap adalah gudang bersama. Stack adalah meja kerja tiap orang: kecil, hanya untuk catatan yang sedang dikerjakan. Metaspace adalah lemari buku panduan. Analogi ini berhenti berlaku di satu hal: gudang di JVM punya petugas kebersihan otomatis, kita bahas di konsep berikutnya.</p>
+
+<h2>Tiga cara "habis"</h2>
+<table>
+<tr><th>Pesan</th><th>Area</th><th>Diatur flag</th></tr>
+<tr><td><code>OutOfMemoryError: Java heap space</code></td><td>Heap</td><td><code>-Xmx</code></td></tr>
+<tr><td><code>StackOverflowError</code></td><td>Stack satu thread</td><td><code>-Xss</code></td></tr>
+<tr><td><code>OutOfMemoryError: Metaspace</code></td><td>Metaspace</td><td><code>-XX:MaxMetaspaceSize</code></td></tr>
+</table>
+<p>Baca pesannya sampai habis. Satu kata di akhir pesan sudah memberi tahu area mana yang bermasalah.</p>
+
+<h2>Contoh nyata</h2>
+<pre><code>java -Xmx32m -XX:+HeapDumpOnOutOfMemoryError Leak.java
+<span class="c"># ...tersimpan: 10 MB</span>
+<span class="h">java.lang.OutOfMemoryError: Java heap space</span>
+<span class="c"># file .hprof dibuat otomatis di folder dump</span></code></pre>
+<p>Flag <code>-XX:+HeapDumpOnOutOfMemoryError</code> membuat JVM menyimpan isi heap tepat saat crash. Itu bukti yang bisa kamu baca setelah service mati. Di production, flag ini sebaiknya selalu menyala.</p>
+
+<h2>Salah kaprah</h2>
+<div class="box bad"><b>"Semua OutOfMemoryError artinya heap kurang."</b> Pesannya menyebut area mana yang habis.</div>
+<div class="box bad"><b>"<code>-Xmx</code> itu total memori proses."</b> Itu hanya batas heap. Stack tiap thread, Metaspace, dan memori JVM sendiri ada di luarnya.</div>
+<div class="box bad"><b>"Variabel lokal disimpan di heap."</b> Variabel lokal di stack. Yang di heap adalah objek yang ditunjuknya.</div>
+
+<div class="box good"><b>Rangkuman</b>
+<ol>
+<li>Heap untuk objek, stack untuk jejak method per thread, Metaspace untuk data kelas.</li>
+<li>Tiap area punya pesan error dan flag sendiri. Baca pesannya dulu.</li>
+<li>Batas heap harus lebih kecil dari batas container, karena JVM butuh memori di luar heap.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary>
+<p>Sebuah method memanggil dirinya sendiri tanpa kondisi berhenti. Heap-nya masih kosong hampir semua. Menurutmu apa yang akan terjadi, dan di area mana?</p>
+</details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang sudah jelas, bagian mana yang masih kabur. Kalau ada yang kabur, bilang saja. Setelah itu kita jalankan program yang sengaja menghabiskan memori.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 21 Des 2026, 13.06 WIB · sumber <code>modules/2-03-jvm-dan-memori/k2-memori-jvm.md</code> (sha cba2c51adf) · commit dasar 4790dd0 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

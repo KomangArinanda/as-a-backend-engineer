@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Race condition dan operasi atomik · Modul 2-04 · Konkurensi di JVM</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-21T06:06:47Z">
+<meta name="source-file" content="modules/2-04-konkurensi-di-jvm/k1-race-condition.md">
+<meta name="source-sha" content="ace1b048de">
+<meta name="base-commit" content="4790dd0+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 2-04 · Konkurensi di JVM</div>
+<h1>Race condition dan operasi atomik</h1>
+<div class="meta">Konsep 1 dari 3 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>kenapa <code>x++</code> bisa kehilangan hitungan kalau dipakai banyak thread,</li>
+<li>kenapa pola "cek lalu ubah" rusak walau tiap barisnya benar,</li>
+<li>alat mana yang membuat satu langkah menjadi atomik.</li>
+</ul></div>
+
+<h2>Mulai dari cerita</h2>
+<div class="story">
+<p>Toko online kamu menjual 10 kaus edisi terbatas. Kode pembeliannya sederhana: kalau stok lebih dari 0, kurangi satu. Di tes, semuanya benar. Saat peluncuran, 20 orang menekan "Beli" hampir bersamaan.</p>
+<p>Hasilnya: 20 kaus terjual dan stok akhir -10. Tidak ada error di log. Tidak ada satu baris pun yang "salah".</p>
+</div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Race condition</b><span>Hasil bergantung pada thread mana yang kebetulan lebih cepat.</span></div>
+<div class="term"><b>Lost update</b><span>Dua thread menulis, satu hasil tertimpa dan hilang.</span></div>
+<div class="term"><b>Atomik</b><span>Satu gerakan utuh yang tidak bisa disela thread lain.</span></div>
+<div class="term"><b>synchronized</b><span>Hanya satu thread pada satu waktu boleh masuk ke blok itu.</span></div>
+<div class="term"><b>AtomicInteger</b><span>Angka yang operasinya atomik, tanpa kunci.</span></div>
+<div class="term"><b>ConcurrentHashMap</b><span>Map yang aman dipakai banyak thread, per operasi.</span></div>
+</div>
+
+<h2>Cara kerja: kenapa x++ bukan satu langkah</h2>
+<div class="flow">
+<div><b>1. Baca</b>x = 5</div><div class="ar">→</div>
+<div><b>2. Tambah</b>5 + 1 = 6</div><div class="ar">→</div>
+<div><b>3. Tulis</b>x = 6</div>
+</div>
+<p>Kalau dua thread sama-sama membaca 5 sebelum salah satunya menulis, keduanya menulis 6. Dua penambahan, hasilnya naik satu. Seperti dua kasir yang melihat "sisa tiket: 1", lalu sama-sama menjualnya.</p>
+<p>Pola <code>if (stok &gt; 0) stok--;</code> sama. Antara "cek" dan "kurangi" ada celah, dan thread lain bisa masuk lewat celah itu. Analogi kasir ini berhenti di sini: thread bergerak jauh lebih cepat, jadi celah sekecil mikrodetik pun terkena.</p>
+
+<h2>Empat penghitung, satu percobaan</h2>
+<table>
+<tr><th>Cara</th><th>100 thread × 10.000 tambah</th></tr>
+<tr><td><code>int</code> biasa</td><td>Kurang dari 1.000.000, berubah tiap jalan</td></tr>
+<tr><td><code>HashMap</code> (<code>put(get+1)</code>)</td><td>Kurang dari 1.000.000, berubah tiap jalan</td></tr>
+<tr><td><code>AtomicInteger</code></td><td>1.000.000 selalu</td></tr>
+<tr><td><code>ConcurrentHashMap.merge</code></td><td>1.000.000 selalu</td></tr>
+</table>
+<p>Angkanya kamu ukur sendiri di hands-on. Perhatikan bahwa program yang rusak tidak melempar error. Ia diam-diam memberi hasil salah.</p>
+
+<h2>Memperbaiki cek-lalu-ubah</h2>
+<pre><code><span class="c">// atomik: coba ubah, hanya berhasil kalau nilainya belum berubah</span>
+while (true) {
+    int s = stok.get();
+    if (s &lt;= 0) return false;
+    if (stok.<span class="h">compareAndSet</span>(s, s - 1)) return true;
+}</code></pre>
+<p>Alternatif yang lebih sederhana: tandai method dengan <code>synchronized</code>. Untuk map, pakai <code>merge</code>, <code>compute</code>, atau <code>computeIfAbsent</code> alih-alih <code>get</code> lalu <code>put</code>.</p>
+
+<h2>Salah kaprah</h2>
+<div class="box bad"><b>"Kalau tes lulus, aman."</b> Race condition hampir tidak pernah muncul di tes satu thread.</div>
+<div class="box bad"><b>"<code>volatile</code> membuat <code>x++</code> aman."</b> <code>volatile</code> hanya soal thread lain melihat nilai terbaru, bukan menggabungkan baca dan tulis.</div>
+<div class="box bad"><b>"Pakai <code>ConcurrentHashMap</code> berarti semua aman."</b> Tiap operasinya atomik, tetapi dua operasi berurutan tetap bisa disela.</div>
+
+<div class="box good"><b>Rangkuman</b>
+<ol>
+<li>Banyak thread + data bersama + baca-lalu-tulis tanpa aturan = data rusak tanpa error.</li>
+<li>Perbaikan: jadikan langkah itu atomik (<code>AtomicInteger</code>, <code>merge</code>/<code>compute</code>, <code>synchronized</code>).</li>
+<li>Buktikan dengan tes banyak thread yang memeriksa hasil akhir, jangan percaya satu kali jalan.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary>
+<p>Kamu punya counter pengunjung di service dengan 8 thread request. Sekarang counter itu <code>int</code> biasa dan kamu ingin tahu seberapa jauh angkanya meleset. Bagaimana kamu mengukurnya tanpa menunggu production?</p>
+</details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kamu akan menjalankan percobaan empat penghitung dan melihat angkanya sendiri.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 21 Des 2026, 13.06 WIB · sumber <code>modules/2-04-konkurensi-di-jvm/k1-race-condition.md</code> (sha ace1b048de) · commit dasar 4790dd0 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>
