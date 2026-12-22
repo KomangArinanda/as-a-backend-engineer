@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Deadlock, urutan lock, dan transaksi yang menahan lock · Modul 3-07 · Transaksi, Isolation Level, dan Locking</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-22T04:19:55Z">
+<meta name="source-file" content="modules/3-07-transaksi-dan-locking/k5-deadlock.md">
+<meta name="source-sha" content="c8341d54f3">
+<meta name="base-commit" content="871d805+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 3-07 · Transaksi, Isolation Level, dan Locking</div>
+<h1>Deadlock, urutan lock, dan transaksi yang menahan lock</h1>
+<div class="meta">Konsep 5 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>apa itu deadlock dan kenapa terjadi hanya saat ramai,</li>
+<li>cara mencegahnya dengan urutan lock yang konsisten,</li>
+<li>cara menemukan siapa yang memblokir siapa dengan <code>pg_stat_activity</code>.</li>
+</ul></div>
+<h2>Cerita</h2>
+<div class="story">
+<p>Dua transfer berjalan hampir bersamaan: dari rekening 1 ke 2, dan dari 2 ke 1. Masing-masing mengurangi pengirim dulu. Transfer pertama memegang baris 1 dan menunggu baris 2. Transfer kedua memegang baris 2 dan menunggu baris 1. Tidak ada yang bisa maju. Di tes satu pengguna ini tidak pernah terjadi.</p>
+</div>
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Deadlock</b><span>dua transaksi atau lebih saling menunggu, tanpa ujung.</span></div>
+<div class="term"><b>40P01</b><span>kode error deadlock detected. Salah satu transaksi dibatalkan oleh database.</span></div>
+<div class="term"><b>deadlock_timeout</b><span>berapa lama sesi menunggu sebelum database memeriksa adanya deadlock.</span></div>
+<div class="term"><b>idle in transaction</b><span>sesi yang sudah <code>BEGIN</code> dan mengubah data, lalu diam tanpa <code>COMMIT</code>. Ia tetap memegang lock.</span></div>
+<div class="term"><b>pg_blocking_pids</b><span>fungsi yang menyebut siapa yang memblokir sebuah sesi.</span></div>
+</div>
+<h2>Cara kerja</h2>
+<div class="flow">
+<div><b>1. T1</b>kunci baris 1</div><div class="ar">→</div>
+<div><b>2. T2</b>kunci baris 2</div><div class="ar">→</div>
+<div><b>3. Silang</b>T1 minta 2, T2 minta 1</div><div class="ar">→</div>
+<div><b>4. Detektor</b>satu dibatalkan (40P01)</div>
+</div>
+<h2>Contoh nyata</h2>
+<pre><code><span class="c">-- sebelum mengubah apa pun, kunci kedua baris dalam urutan id</span>
+BEGIN;
+SELECT id FROM accounts WHERE id IN (1, 2) ORDER BY id FOR UPDATE;
+UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+COMMIT;</code></pre>
+<p>Kalau semua transaksi mengunci dalam urutan yang sama, siklus tunggu tidak mungkin terbentuk. Itu perbaikannya. Menaikkan <code>deadlock_timeout</code> hanya membuat kedua transaksi menunggu lebih lama sebelum salah satu dibatalkan.</p>
+<pre><code>SELECT pid, state, wait_event_type, pg_blocking_pids(pid)
+FROM pg_stat_activity WHERE datname = 'idpconc';</code></pre>
+<p>Sesi berstatus <code>idle in transaction</code> yang menahan lock sering lebih berbahaya daripada deadlock: semua yang menyentuh barisnya antre di belakangnya.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Deadlock berarti database kurang kuat." Itu bug urutan di aplikasi.</div>
+<div class="box bad"><b>Salah kaprah:</b> "<code>idle in transaction</code> tidak berbahaya karena diam." Ia memegang lock selama diam.</div>
+<div class="box good"><b>Rangkuman:</b>
+<ol>
+<li>Deadlock lahir dari urutan lock yang berbeda antar transaksi.</li>
+<li>Perbaikan: urutan konsisten. Retry hanya jaring pengaman.</li>
+<li>Transaksi pendek, dan pagar <code>lock_timeout</code> serta <code>idle_in_transaction_session_timeout</code>.</li>
+</ol></div>
+<details><summary>Pemanasan kecil</summary><p>Aplikasi membuka transaksi, mengubah satu baris, lalu memanggil layanan pembayaran yang butuh 5 detik sebelum <code>COMMIT</code>. Apa yang dialami pengguna lain yang ingin mengubah baris itu?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tebak siapa korban deadlock sebelum menjalankan. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 22 Des 2026, 11.19 WIB · sumber <code>modules/3-07-transaksi-dan-locking/k5-deadlock.md</code> (sha c8341d54f3) · commit dasar 871d805 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

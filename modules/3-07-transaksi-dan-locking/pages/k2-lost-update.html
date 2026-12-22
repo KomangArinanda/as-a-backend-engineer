@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Lost update dan oversell · Modul 3-07 · Transaksi, Isolation Level, dan Locking</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-22T04:19:54Z">
+<meta name="source-file" content="modules/3-07-transaksi-dan-locking/k2-lost-update.md">
+<meta name="source-sha" content="6ebe73e3d5">
+<meta name="base-commit" content="871d805+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 3-07 · Transaksi, Isolation Level, dan Locking</div>
+<h1>Lost update dan oversell</h1>
+<div class="meta">Konsep 2 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>kenapa pola "baca, hitung, tulis" salah untuk dua pembeli bersamaan,</li>
+<li>apa itu lost update dan oversell,</li>
+<li>kenapa bug ini tidak pernah muncul di tes satu pengguna.</li>
+</ul></div>
+<h2>Cerita</h2>
+<div class="story">
+<p>Sisa 5 tiket VIP. Ayu dan Budi masing-masing ingin membeli 3, dan mereka menekan tombol hampir bersamaan. Kode kamu: baca sisa tiket, cek cukup, hitung sisa baru, tulis. Untuk satu orang itu benar. Untuk dua orang, apa yang terjadi?</p>
+<ol class="pain">
+<li>Ayu membaca "sisa 5", Budi juga membaca "sisa 5".</li>
+<li>Keduanya lolos cek: 5 lebih dari 3.</li>
+<li>Keduanya menjual 3 tiket. Terjual 6 dari stok 5.</li>
+</ol>
+<p>Tidak ada error. Tidak ada log. Hanya laporan yang tidak cocok.</p>
+</div>
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Race condition</b><span>hasil bergantung pada siapa yang lebih dulu, dan urutannya tidak bisa diatur.</span></div>
+<div class="term"><b>Lost update</b><span>satu perubahan hilang karena tulisan kedua menimpa dengan nilai usang.</span></div>
+<div class="term"><b>Oversell</b><span>terjual lebih banyak dari stok.</span></div>
+<div class="term"><b>Stale</b><span>usang: data yang kamu pegang sudah tidak sama dengan isi database.</span></div>
+</div>
+<h2>Cara kerja</h2>
+<div class="flow">
+<div><b>1. Baca</b>kuota = 5</div><div class="ar">→</div>
+<div><b>2. Jarak</b>sesi lain bekerja</div><div class="ar">→</div>
+<div><b>3. Tulis</b>nilai dari bacaan lama</div><div class="ar">→</div>
+<div><b>4. Hasil</b>satu perubahan hilang</div>
+</div>
+<h2>Contoh nyata</h2>
+<pre><code>SELECT available_quota FROM event_ticket_tiers WHERE id = 1;     <span class="c"># 5</span>
+<span class="c">-- aplikasi menghitung 5 - 3 = 2</span>
+UPDATE event_ticket_tiers SET available_quota = 2 WHERE id = 1;  <span class="c"># dua sesi menulis 2</span></code></pre>
+<p>Hasil akhir: kuota 2, terjual 6. Varian kedua: cek dulu, lalu <code>quota = quota - 3</code>. Keduanya lolos cek, kuota akhirnya -1.</p>
+<p>Membungkus semuanya dengan <code>BEGIN ... COMMIT</code> tidak mengubah hasil. Transaksi tidak mengunci apa yang kamu <i>baca</i>. Di tes satu pengguna tidak ada pesaing, jadi jarak antara baca dan tulis tidak pernah terpakai. Di produksi, jarak itu cukup beberapa milidetik, dan bug muncul acak. Di lab, <code>pg_sleep</code> melebarkan jarak itu supaya kamu bisa mengulangnya persis sama.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Pakai transaksi saja sudah aman." Transaksi menjamin semua atau tidak sama sekali, bukan bahwa data yang kamu baca tidak berubah.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Peluangnya kecil." Flash sale justru membuat peluangnya besar.</div>
+<div class="box good"><b>Rangkuman:</b>
+<ol>
+<li>Baca, hitung, lalu tulis di aplikasi meninggalkan jarak yang bisa dimasuki sesi lain.</li>
+<li>Hasilnya: lost update, oversell, atau kuota negatif, tanpa error.</li>
+<li>Transaksi biasa dan tes satu pengguna tidak melihat masalah ini.</li>
+</ol></div>
+<details><summary>Pemanasan kecil</summary><p>Counter "jumlah pengunjung" dibaca ke aplikasi, ditambah satu, lalu ditulis kembali. Dua pengunjung datang bersamaan. Berapa yang tercatat?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tulis tebakan kuota akhir dulu, baru jalankan skripnya. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 22 Des 2026, 11.19 WIB · sumber <code>modules/3-07-transaksi-dan-locking/k2-lost-update.md</code> (sha 6ebe73e3d5) · commit dasar 871d805 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

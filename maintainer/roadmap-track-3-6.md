@@ -26,7 +26,7 @@ Status modul: `todo` | `draft` | `tested`. Perbarui kolom status tiap selesai.
 | 3-04 | Index dasar: B-tree, composite, covering | 3.3, 3.4, 3.5 | draft |
 | 3-05 | Index lanjut: sargability, partial, join dan sort, biaya write | 3.12-3.15 | draft |
 | 3-06 | SQL lanjutan: CTE, window function, recursive | 3.6, 3.7, 3.16 | draft |
-| 3-07 | Transaksi, isolation level, locking | 3.8, 3.17, 3.18 | todo |
+| 3-07 | Transaksi, isolation level, locking | 3.8, 3.17, 3.18 | draft |
 | 3-99 | Checkpoint | - | todo |
 
 ## Track 4. Spring Boot: Fondasi (Week 4 bagian 1, plus data access Week 3)
