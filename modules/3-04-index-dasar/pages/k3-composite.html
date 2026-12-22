@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Composite index: urutan kolom, leftmost prefix, dan skip scan · Modul 3-04 · Index Dasar</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-21T10:30:08Z">
+<meta name="source-file" content="modules/3-04-index-dasar/k3-composite.md">
+<meta name="source-sha" content="f03e521ea1">
+<meta name="base-commit" content="ffbafcf+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 3-04 · Index Dasar</div>
+<h1>Composite index: urutan kolom, leftmost prefix, dan skip scan</h1>
+<div class="meta">Konsep 3 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>kenapa urutan kolom di composite index menentukan segalanya,</li>
+<li>apa aturan leftmost prefix, dan apa yang diubah skip scan,</li>
+<li>cara menguji klaim ini sendiri di versimu.</li>
+</ul></div>
+<h2>Cerita</h2>
+<div class="story">
+<p>Tim punya index <code>(status, created_at)</code> dan percaya index itu tidak berguna untuk query yang hanya memfilter <code>created_at</code>. Seorang rekan mencoba di PostgreSQL versi baru, dan index itu ternyata dipakai. Siapa yang benar? Keduanya, tergantung versi dan bentuk data.</p>
+</div>
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Composite index</b><span>index dengan lebih dari satu kolom, terurut menurut kolom pertama, lalu kedua.</span></div>
+<div class="term"><b>Leftmost prefix</b><span>aturan klasik: index <code>(a, b)</code> hanya efektif kalau query menyebut <code>a</code>.</span></div>
+<div class="term"><b>Skip scan</b><span>fitur versi baru: kalau <code>a</code> hanya punya sedikit nilai, planner mencari <code>b</code> di tiap nilai <code>a</code>.</span></div>
+</div>
+<h2>Cara kerja</h2>
+<div class="flow">
+<div><b>(status, created_at)</b>per status, waktu terurut</div><div class="ar">→</div>
+<div><b>Filter status + waktu</b>satu rentang rapat</div><div class="ar">→</div>
+<div><b>Filter waktu saja</b>versi lama: Seq Scan. Versi baru: skip scan</div>
+</div>
+<p>Seperti buku telepon (nama belakang, nama depan). Kalau nama belakang cuma empat, mencari semua "Budi" masih murah. Kalau ada 50.000 nama belakang, lebih baik baca semuanya.</p>
+<h2>Contoh nyata</h2>
+<pre><code>Index Scan using idx_sc on transactions
+  Index Searches: 5   <span class="c"># 4 nilai status + 1</span></code></pre>
+<p>Untuk <code>(user_id, created_at)</code> dengan filter yang sama, planner tetap memakai Seq Scan. Kolom pertamanya punya 50.000 nilai, jadi skip scan terlalu mahal.</p>
+<p>Untuk <code>status = 'PENDING'</code> dan rentang 7 hari, urutan <code>(status, created_at)</code> kurang lebih dua kali lebih cepat daripada <code>(created_at, status)</code>. Equality dulu, range sesudahnya.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Skip scan membuat urutan kolom tidak penting." Urutan tetap penting. Skip scan hanya menyelamatkan kasus tertentu.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Aturan leftmost prefix selalu benar." Uji di versimu.</div>
+<div class="box good"><b>Rangkuman:</b>
+<ol>
+<li>Equality dulu, range sesudahnya.</li>
+<li>Skip scan hanya untuk kolom pertama berkardinalitas rendah.</li>
+<li>Jangan menghafal aturan, buktikan dengan EXPLAIN.</li>
+</ol></div>
+<details><summary>Pemanasan kecil</summary><p>Di buku telepon, kenapa mencari "semua Budi" jadi mahal kalau ada 50.000 nama belakang?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tebak dulu apakah index dipakai, lalu cek <code>Index Searches</code>. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 21 Des 2026, 17.30 WIB · sumber <code>modules/3-04-index-dasar/k3-composite.md</code> (sha f03e521ea1) · commit dasar ffbafcf (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>
