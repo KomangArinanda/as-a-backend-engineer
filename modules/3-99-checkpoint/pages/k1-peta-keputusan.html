@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Dari gejala ke alat: peta keputusan · Modul 3-99 · Checkpoint Track 3</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-22T04:58:53Z">
+<meta name="source-file" content="modules/3-99-checkpoint/k1-peta-keputusan.md">
+<meta name="source-sha" content="ead662f2d6">
+<meta name="base-commit" content="d856e63+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 3-99 · Checkpoint Track 3</div>
+<h1>Dari gejala ke alat: peta keputusan</h1>
+<div class="meta">Konsep 1 dari 1 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>kenapa di insiden nyata kamu harus memetakan gejala ke penyebab dulu, bukan langsung mencari alat</li>
+<li>enam langkah kerja yang sama untuk hampir semua insiden database</li>
+<li>satu peta yang mengikat tiap gejala ke bukti dan alat dari modul 3-02 sampai 3-07</li>
+</ul></div>
+
+<h2>Cerita: "pokoknya lambat"</h2>
+<div class="story">
+<p>Senin pagi, satu tiket masuk: "layanan lambat, tolong cepatkan." Seorang engineer langsung menambah index di kolom yang paling sering muncul di <code>WHERE</code>. Dashboard sedikit lebih cepat, jadi tiketnya ditutup.</p>
+<ol class="pain">
+<li>Seminggu kemudian dashboard lain melambat lagi, karena penyebab aslinya tidak pernah disentuh.</li>
+<li>Penulisan data jadi lebih berat, karena ada index baru yang tidak dipakai siapa pun.</li>
+<li>Di tiket yang sama ada laporan "stok minus", dan tidak ada yang mengerjakannya karena "kan yang diminta cepat".</li>
+</ol>
+<p>Masalahnya bukan kurang alat. Masalahnya melompat ke alat sebelum tahu penyakitnya. Karena itu halaman ini hanya berisi satu hal: peta dari gejala ke alat, dan cara memakainya.</p>
+</div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Gejala</b><span>apa yang dilihat orang: lambat, angka salah, error. Bukan penyebab.</span></div>
+<div class="term"><b>Hipotesis</b><span>tebakan satu kalimat tentang penyebab, yang bisa terbukti salah.</span></div>
+<div class="term"><b>Triase</b><span>mengurutkan pekerjaan: yang merusak data dulu, yang hanya lambat belakangan.</span></div>
+<div class="term"><b>Invarian</b><span>aturan yang harus selalu benar, misalnya "stok ditambah terjual sama dengan stok awal".</span></div>
+<div class="term"><b>Bukti</b><span>satu perintah yang hasilnya membedakan hipotesismu dari hipotesis lain.</span></div>
+</div>
+
+<h2>Cara kerja: enam langkah</h2>
+<div class="flow">
+<div><b>1. Klasifikasi</b>merusak data atau hanya lambat?</div><div class="ar">→</div>
+<div><b>2. Ukur</b>plan, statistik, dua sesi</div><div class="ar">→</div>
+<div><b>3. Hipotesis</b>satu kalimat</div><div class="ar">→</div>
+<div><b>4. Bukti</b>satu perintah pembeda</div>
+</div>
+<div class="flow">
+<div><b>5. Ubah satu hal</b>jangan tiga sekaligus</div><div class="ar">→</div>
+<div><b>6. Ukur lagi</b>bandingkan dengan langkah 2</div><div class="ar">→</div>
+<div><b>Ulangi</b>sampai semua gejala punya bukti</div>
+</div>
+<p>Satu penyebab bisa menimbulkan beberapa gejala, dan satu gejala bisa punya beberapa penyebab. Jadi jangan berhenti di perbaikan pertama yang membuat angka membaik.</p>
+
+<h2>Peta gejala ke alat</h2>
+<table>
+<tr><th>Gejala</th><th>Hipotesis pertama</th><th>Bukti pembeda</th><th>Alat (modul)</th></tr>
+<tr><td>Query lambat, <code>Seq Scan</code>, banyak baris dibuang</td><td>Predikat tidak bisa memakai index</td><td><code>Filter:</code> bukan <code>Index Cond:</code></td><td>Predikat sargable, composite, partial (3-03 sampai 3-05)</td></tr>
+<tr><td><code>rows=</code> jauh dari <code>actual rows</code>, plan berubah setelah bulk load</td><td>Statistik basi</td><td><code>reltuples</code>, <code>last_analyze</code>, <code>reloptions</code></td><td><code>ANALYZE</code>, autovacuum (3-03)</td></tr>
+<tr><td>Tulis melambat, index lebih besar dari tabel</td><td>Index berlebih, kembar, atau INVALID</td><td><code>pg_stat_user_indexes</code>, <code>indisvalid</code></td><td><code>DROP INDEX</code> terukur (3-05)</td></tr>
+<tr><td>Laporan tidak cocok, selisih sen</td><td>Tipe atau ejaan data</td><td><code>\d</code>, <code>GROUP BY</code> nilai</td><td><code>NUMERIC</code>, <code>CHECK</code> (3-02)</td></tr>
+<tr><td>Baris kembar</td><td>Tidak ada <code>UNIQUE</code></td><td><code>HAVING count(*) &gt; 1</code></td><td><code>UNIQUE</code>, <code>ON CONFLICT</code> (3-02, 3-07)</td></tr>
+<tr><td>Stok minus tanpa error</td><td>Baca-hitung-tulis bersamaan</td><td>Banyak klien, cek invarian</td><td>Atomic <code>UPDATE</code>, <code>FOR UPDATE</code>, <code>CHECK</code> (3-07)</td></tr>
+<tr><td>Peringkat aneh saat nilai sama</td><td>Fungsi ranking</td><td>Bandingkan tiga fungsi ranking</td><td>Window (3-06)</td></tr>
+<tr><td>Query rekursif tak selesai</td><td>Siklus di data</td><td><code>statement_timeout</code> pendek</td><td><code>CYCLE</code>, perbaiki data (3-06)</td></tr>
+<tr><td>Menggantung, lock timeout, deadlock</td><td>Sesi <code>idle in transaction</code> atau urutan lock</td><td><code>pg_stat_activity</code>, <code>pg_locks</code></td><td>Periksa sebelum mematikan, urutan lock (3-07)</td></tr>
+</table>
+<p>Peta ini sengaja tidak lengkap. Tiap kali kamu menemukan gejala baru, tambahkan barisnya sendiri.</p>
+
+<h2>Contoh: satu query, dua masalah</h2>
+<p>Query "20 transaksi PENDING terbaru milik satu merchant" ditulis begini:</p>
+<pre><code>SELECT id, amount FROM transactions
+WHERE merchant_id = 77 AND <span class="h">lower(status)</span> = 'pending'
+ORDER BY created_at DESC LIMIT 20;</code></pre>
+<p>Di tabel dua juta baris tanpa index, plan-nya <code>Seq Scan</code>. Ada dua hal yang mencurigakan: fungsi di sekitar kolom <code>status</code>, dan tidak adanya index di <code>merchant_id</code>. Dengan langkah 4 (bukti), kamu mencoba satu perbaikan, mengukur, lalu mencoba perbaikan lainnya. Tebak dulu mana yang menolong sebelum menjalankannya. Hasilnya di hands-on bisa berbeda dari tebakanmu.</p>
+
+<div class="box bad"><b>Salah kaprah:</b> "Lambat berarti tambah index." Index hanya membantu bila predikatnya bisa memakainya, statistiknya benar, dan harga tulisnya layak.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Perbaikan pertama yang membuat angka membaik adalah akar masalahnya." Bisa jadi hanya cache yang hangat.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Satu insiden, satu penyebab." Insiden besar hampir selalu gabungan beberapa masalah kecil.</div>
+
+<div class="box good"><b>Rangkuman:</b><ol>
+<li>Pisahkan dulu yang merusak data dari yang hanya lambat.</li>
+<li>Ukur, buat hipotesis, cari satu bukti pembeda, ubah satu hal, ukur lagi.</li>
+<li>Peta gejala ke alat membantu memilih hipotesis, bukan menggantikan bukti.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Kamu melihat dua query sama-sama lambat 300 ms. Satu <code>Seq Scan</code> dengan <code>Filter</code> besar, satu lagi <code>Index Scan</code> tapi <code>rows=</code> dan <code>actual rows</code> berbeda seribu kali. Apakah perbaikannya sama? Apa yang kamu ukur lebih dulu di masing-masing?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang masih kabur? Sesudahnya kita praktik satu query yang punya dua masalah sekaligus.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 22 Des 2026, 11.58 WIB · sumber <code>modules/3-99-checkpoint/k1-peta-keputusan.md</code> (sha ead662f2d6) · commit dasar d856e63 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>
