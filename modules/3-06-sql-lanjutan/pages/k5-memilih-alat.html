@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Memilih alat: GROUP BY, window, LATERAL · Modul 3-06 · SQL Lanjutan</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-22T03:52:47Z">
+<meta name="source-file" content="modules/3-06-sql-lanjutan/k5-memilih-alat.md">
+<meta name="source-sha" content="4ca9a31e08">
+<meta name="base-commit" content="59cd7af+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 3-06 · SQL Lanjutan</div>
+<h1>Memilih alat: GROUP BY, window, LATERAL</h1>
+<div class="meta">Konsep 5 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>pertanyaan yang membantumu memilih GROUP BY, window, atau LATERAL,</li>
+<li>cara membuat beberapa hitungan bersyarat dalam satu query dengan FILTER,</li>
+<li>cara mendapat subtotal dan total sekaligus dengan ROLLUP.</li>
+</ul></div>
+<h2>Cerita</h2>
+<div class="story">
+<p>Tiga transaksi terbesar per merchant. Ada 500 merchant dan 1,7 juta transaksi. Kamu bisa menulisnya dengan window function, dan benar. Rekanmu menulisnya dengan LATERAL, dan juga benar. Satu versi selesai dalam sekitar satu detik, versi lain dalam sepersepuluh detik, dan dalam keadaan tertentu versi kedua tidak selesai dalam setengah menit. Mana yang kamu pilih, dan kenapa?</p>
+</div>
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>LATERAL</b><span>subquery di <code>FROM</code> yang boleh merujuk kolom tabel di kirinya, dijalankan sekali per baris kiri.</span></div>
+<div class="term"><b>FILTER</b><span>syarat tambahan untuk satu agregat: <code>count(*) FILTER (WHERE status = 'FAILED')</code>.</span></div>
+<div class="term"><b>ROLLUP</b><span>agregasi bertingkat: per metode, per metode dan status, dan total.</span></div>
+<div class="term"><b>GROUPING SETS</b><span>daftar kelompok agregasi yang kamu pilih sendiri, dalam satu query.</span></div>
+</div>
+<h2>Cara memilih</h2>
+<div class="flow">
+<div><b>Butuh baris asal?</b>tidak: GROUP BY</div><div class="ar">→</div>
+<div><b>Ya, plus nilai kelompok?</b>window</div><div class="ar">→</div>
+<div><b>Top-N, grup sedikit, ada index?</b>LATERAL</div>
+</div>
+<h2>Contoh nyata</h2>
+<pre><code>SELECT m.merchant_id, t.id, t.amount
+FROM (SELECT DISTINCT merchant_id FROM transactions) m
+CROSS JOIN LATERAL (
+  SELECT id, amount FROM transactions
+  WHERE merchant_id = m.merchant_id AND status = 'COMPLETED'
+  ORDER BY amount DESC, id LIMIT 3) t;</code></pre>
+<p>Tanpa index, tiap merchant membaca seluruh tabel: 500 kali. Dalam batas waktu 5 detik, query ini dibatalkan. Dengan index <code>(merchant_id, amount DESC, id)</code>, tiap merchant membaca tiga entri lalu berhenti. Waktunya kira-kira 100 ms, dibanding sekitar satu sampai dua detik untuk window. Hasil kedua versi identik: 1500 baris.</p>
+<p>Dua alat lain yang sering menghemat query:</p>
+<pre><code>SELECT payment_method,
+       count(*) AS semua,
+       count(*) FILTER (WHERE status = 'FAILED') AS gagal,
+       sum(amount) FILTER (WHERE status = 'COMPLETED') AS omzet
+FROM transactions
+GROUP BY ROLLUP (payment_method);   <span class="c"># baris terakhir: total, payment_method kosong</span></code></pre>
+<p>Satu pembacaan tabel menghasilkan jumlah, jumlah gagal, omzet, dan baris total. Di baris subtotal <code>ROLLUP</code>, kolom yang dirangkum bernilai <code>NULL</code>. Fungsi <code>GROUPING(kolom)</code> membedakan "NULL karena rangkuman" dari "NULL di data".</p>
+<div class="box bad"><b>Salah kaprah:</b> "Window selalu lebih modern, jadi lebih baik." Untuk grup sedikit dengan index, LATERAL bisa jauh lebih cepat.</div>
+<div class="box bad"><b>Salah kaprah:</b> "LATERAL selalu lebih cepat." Tanpa index, ia bisa jauh lebih lambat.</div>
+<div class="box good"><b>Rangkuman:</b>
+<ol>
+<li>Pilih alat dari kebutuhan: baris asal, jumlah grup, index.</li>
+<li><code>FILTER</code> menggantikan beberapa query dengan satu pembacaan.</li>
+<li><code>ROLLUP</code> memberi subtotal dan total tanpa <code>UNION ALL</code>.</li>
+</ol></div>
+<details><summary>Pemanasan kecil</summary><p>Kamu perlu "tiga artikel terbaru per penulis" dari 20 penulis dan jutaan artikel. Apa yang kamu periksa dulu sebelum memilih alatnya?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tebak mana yang lebih cepat sebelum mengukur. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 22 Des 2026, 10.52 WIB · sumber <code>modules/3-06-sql-lanjutan/k5-memilih-alat.md</code> (sha 4ca9a31e08) · commit dasar 59cd7af (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

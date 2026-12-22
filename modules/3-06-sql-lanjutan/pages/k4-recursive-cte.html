@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Recursive CTE: hierarki dan penghentian · Modul 3-06 · SQL Lanjutan</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-22T03:52:46Z">
+<meta name="source-file" content="modules/3-06-sql-lanjutan/k4-recursive-cte.md">
+<meta name="source-sha" content="a0b9bf50b8">
+<meta name="base-commit" content="59cd7af+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 3-06 · SQL Lanjutan</div>
+<h1>Recursive CTE: hierarki dan penghentian</h1>
+<div class="meta">Konsep 4 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>tiga bagian recursive CTE: anchor, langkah rekursif, dan penghentian,</li>
+<li>cara membawa kedalaman dan jalur di tiap putaran,</li>
+<li>kenapa data siklik membuat query tak berhenti, dan empat cara menghentikannya.</li>
+</ul></div>
+<h2>Cerita</h2>
+<div class="story">
+<p>Toko online punya kategori bersarang: Elektronik berisi beberapa subkategori, tiap subkategori berisi subkategori lagi. Tabelnya hanya <code>id</code>, <code>parent_id</code>, dan <code>name</code>. Dengan JOIN biasa kamu hanya bisa turun satu tingkat. Berapa tingkat? Tidak ada yang tahu sebelumnya. Alatnya: recursive CTE, yang mengulang dirinya sampai tidak ada anak baru.</p>
+</div>
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Anchor</b><span>SELECT awal yang menentukan titik mulai, misalnya semua root (<code>parent_id IS NULL</code>).</span></div>
+<div class="term"><b>Langkah rekursif</b><span>SELECT yang meng-JOIN tabel dengan CTE itu sendiri untuk mencari anak dari baris putaran sebelumnya.</span></div>
+<div class="term"><b>Siklus</b><span>rantai induk yang kembali ke dirinya: A anak B, B anak C, C anak A.</span></div>
+<div class="term"><b>Jalur</b><span>array id dari root sampai baris ini. Berguna untuk urutan dan deteksi siklus.</span></div>
+</div>
+<h2>Cara kerja</h2>
+<div class="flow">
+<div><b>1. Anchor</b>root, depth 1</div><div class="ar">→</div>
+<div><b>2. Cari anak</b>dari baris putaran sebelumnya, depth + 1</div><div class="ar">→</div>
+<div><b>3. Ulangi</b>putaran berikutnya hanya melihat baris baru</div><div class="ar">→</div>
+<div><b>4. Berhenti</b>saat putaran tidak menghasilkan baris</div>
+</div>
+<h2>Contoh nyata</h2>
+<pre><code>WITH RECURSIVE pohon AS (
+  SELECT id, name, 1 AS depth, ARRAY[id] AS jalur
+  FROM categories WHERE parent_id IS NULL           <span class="c"># anchor</span>
+  UNION ALL
+  SELECT c.id, c.name, p.depth + 1, p.jalur || c.id
+  FROM categories c JOIN pohon p ON c.parent_id = p.id  <span class="c"># langkah rekursif</span>
+)
+SELECT repeat('  ', depth - 1) || name AS pohon
+FROM pohon ORDER BY jalur;</code></pre>
+<p>Di lab, tabelnya 85 baris: 5 root, 20 di tingkat dua, 40 di tingkat tiga, dan 20 di tingkat empat. <code>ORDER BY jalur</code> membuat induk selalu muncul sebelum anaknya, dan <code>repeat</code> memberi indentasi per tingkat.</p>
+<h3>Kalau datanya berputar</h3>
+<p>Rekursi tidak peduli apakah data benar-benar pohon. Kalau <code>parent_id</code> membentuk siklus, putaran tidak pernah kosong. Query berjalan terus dan menulis baris sementara ke disk. Empat cara menghentikannya:</p>
+<table>
+<tr><th>Cara</th><th>Kapan cocok</th></tr>
+<tr><td><code>CYCLE id SET is_cycle USING jejak</code></td><td>Pilihan utama: baris yang kembali ke simpul lama ditandai dan tidak diperluas.</td></tr>
+<tr><td>Array jalur dan <code>WHERE c.id &lt;&gt; ALL (jalur)</code></td><td>Cara manual, hasil yang sama.</td></tr>
+<tr><td><code>WHERE depth &lt; 10</code></td><td>Jaring pengaman terakhir. Hasilnya tetap berisi baris ulang.</td></tr>
+<tr><td><code>UNION</code> bukan <code>UNION ALL</code></td><td>Hanya kalau baris tidak membawa kolom yang selalu berubah seperti <code>depth</code>.</td></tr>
+</table>
+<p>Tambahkan <code>statement_timeout</code> sebagai pengaman umum. Constraint tidak cukup: <code>CHECK (parent_id &lt;&gt; id)</code> hanya menolak simpul yang menunjuk dirinya sendiri.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Recursive CTE pasti berhenti karena datanya terbatas." Hanya kalau datanya benar-benar pohon.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Anchor <code>parent_id IS NULL</code> selalu mengambil semuanya." Kalau sebuah root dirusak jadi anak turunannya sendiri, satu subpohon hilang tanpa pesan.</div>
+<div class="box good"><b>Rangkuman:</b>
+<ol>
+<li>Anchor, langkah rekursif, <code>UNION ALL</code>, berhenti saat putaran kosong.</li>
+<li>Bawa <code>depth</code> dan <code>jalur</code> untuk indentasi dan urutan.</li>
+<li>Selalu pasang proteksi siklus. Data nyata bisa rusak.</li>
+</ol></div>
+<details><summary>Pemanasan kecil</summary><p>Sebuah organisasi punya karyawan yang atasannya adalah dirinya sendiri karena salah ketik. Apa yang akan terjadi pada query hierarki dengan <code>UNION ALL</code> tanpa proteksi?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tebak jumlah baris tiap kedalaman sebelum menjalankan. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 22 Des 2026, 10.52 WIB · sumber <code>modules/3-06-sql-lanjutan/k4-recursive-cte.md</code> (sha a0b9bf50b8) · commit dasar 59cd7af (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

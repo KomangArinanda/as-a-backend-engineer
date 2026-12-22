@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Window function: ranking dan Top-N per grup · Modul 3-06 · SQL Lanjutan</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-22T03:52:47Z">
+<meta name="source-file" content="modules/3-06-sql-lanjutan/k2-window-dasar.md">
+<meta name="source-sha" content="c694416e66">
+<meta name="base-commit" content="59cd7af+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 3-06 · SQL Lanjutan</div>
+<h1>Window function: ranking dan Top-N per grup</h1>
+<div class="meta">Konsep 2 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>apa yang membedakan window function dari GROUP BY,</li>
+<li>perbedaan ROW_NUMBER, RANK, dan DENSE_RANK saat ada nilai sama,</li>
+<li>kenapa filter ranking harus di luar, dan cara menulis Top-N per grup.</li>
+</ul></div>
+<h2>Cerita</h2>
+<div class="story">
+<p>Bisnis minta "tiga pelanggan teratas per metode pembayaran". Dengan GROUP BY kamu bisa mendapat total per pelanggan, tetapi tidak bisa mengatakan "ini nomor berapa di antara pelanggan metode yang sama". Kamu butuh angka peringkat yang tetap menempel di tiap baris. Alatnya: window function.</p>
+</div>
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Window function</b><span>fungsi yang menghitung atas sekelompok baris tetapi tetap mengembalikan satu baris per baris asal.</span></div>
+<div class="term"><b>PARTITION BY</b><span>membagi baris ke kelompok. Peringkat dihitung ulang tiap kelompok.</span></div>
+<div class="term"><b>Tie</b><span>dua baris atau lebih punya nilai urut yang sama persis.</span></div>
+<div class="term"><b>Top-N per grup</b><span>N baris teratas di tiap kelompok, bukan N teratas keseluruhan.</span></div>
+</div>
+<h2>Cara kerja</h2>
+<div class="flow">
+<div><b>1. Ringkas</b>CTE: total per user dan metode</div><div class="ar">→</div>
+<div><b>2. Beri peringkat</b>CTE: window per metode</div><div class="ar">→</div>
+<div><b>3. Saring</b>di luar: peringkat &lt;= 3</div>
+</div>
+<h2>Tiga fungsi, tiga jawaban</h2>
+<p>Skor 100, 90, 90, 90, 80, diurutkan menurun:</p>
+<table>
+<tr><th>Skor</th><th>ROW_NUMBER</th><th>RANK</th><th>DENSE_RANK</th></tr>
+<tr><td>100</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>90</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>90</td><td>3</td><td>2</td><td>2</td></tr>
+<tr><td>90</td><td>4</td><td>2</td><td>2</td></tr>
+<tr><td>80</td><td>5</td><td>5</td><td>3</td></tr>
+</table>
+<p><code>ROW_NUMBER</code> selalu unik, tetapi urutan di antara tiga baris 90 tidak ditentukan. <code>RANK</code> memberi nomor sama lalu melompat. <code>DENSE_RANK</code> memberi nomor sama tanpa lompat.</p>
+<pre><code>SELECT user_id, rank() OVER (ORDER BY amount DESC) AS r
+FROM transactions WHERE r &lt;= 3;
+<span class="c"># ERROR: column "r" does not exist</span>
+
+SELECT user_id FROM transactions
+WHERE rank() OVER (ORDER BY amount DESC) &lt;= 3;
+<span class="c"># ERROR: window functions are not allowed in WHERE</span></code></pre>
+<p>Window function dihitung sesudah <code>WHERE</code>. Saat <code>WHERE</code> berjalan, peringkat belum ada. Jalannya: simpan peringkat di CTE atau subquery, lalu saring di luar.</p>
+<p>Di data lab, kita memeringkat user per metode berdasarkan jumlah transaksi COMPLETED. Hasil filter <code>&lt;= 3</code>: <code>ROW_NUMBER</code> memberi 3 baris untuk tiap metode. <code>RANK</code> memberi 6 untuk VA_MANDIRI. <code>DENSE_RANK</code> memberi 86. Semuanya "benar", hanya menjawab pertanyaan yang berbeda.</p>
+<div class="box bad"><b>Salah kaprah:</b> "<code>DENSE_RANK &lt;= 3</code> memberi tiga baris." Ia memberi tiga peringkat, dan peringkat bisa dipegang banyak baris.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Tambah <code>LIMIT 15</code> untuk lima grup kali tiga." <code>LIMIT</code> memotong urutan global dan tidak menyelesaikan seri.</div>
+<div class="box good"><b>Rangkuman:</b>
+<ol>
+<li>Window mempertahankan baris. <code>PARTITION BY</code> menentukan kelompoknya.</li>
+<li>Pilih fungsi sesuai arti "teratas" saat seri. Itu keputusan bisnis.</li>
+<li>Filter peringkat lewat CTE atau subquery, tidak di <code>WHERE</code> yang sama.</li>
+</ol></div>
+<details><summary>Pemanasan kecil</summary><p>Perpustakaan memberi hadiah untuk "lima peminjam teratas bulan ini", tetapi hadiahnya hanya lima. Dua peminjam seri di peringkat lima. Apa pertanyaan pertama yang kamu ajukan sebelum menulis query?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tebak berapa baris yang lolos filter untuk tiap fungsi, lalu jalankan. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 22 Des 2026, 10.52 WIB · sumber <code>modules/3-06-sql-lanjutan/k2-window-dasar.md</code> (sha c694416e66) · commit dasar 59cd7af (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>
