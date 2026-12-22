@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Membuat index di tabel hidup: CONCURRENTLY dan INVALID · Modul 3-05 · Index Lanjut</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-22T03:24:51Z">
+<meta name="source-file" content="modules/3-05-index-lanjut/k6-index-produksi.md">
+<meta name="source-sha" content="2f15832b6f">
+<meta name="base-commit" content="be3c2b4+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 3-05 · Index Lanjut</div>
+<h1>Membuat index di tabel hidup: CONCURRENTLY dan INVALID</h1>
+<div class="meta">Konsep 6 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>kenapa <code>CREATE INDEX</code> biasa berbahaya di tabel yang sedang dipakai,</li>
+<li>apa yang <code>CONCURRENTLY</code> ubah, dan harganya,</li>
+<li>apa itu index <code>INVALID</code>, cara mendeteksi dan membersihkannya.</li>
+</ul></div>
+<h2>Cerita</h2>
+<div class="story">
+<p>Jam 10 pagi, seseorang menjalankan <code>CREATE INDEX</code> di tabel transaksi. "Cuma beberapa menit." Selama beberapa menit itu tidak ada transaksi baru yang bisa ditulis. Antrean menumpuk, aplikasi timeout, pelanggan menelepon.</p>
+</div>
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Lock</b><span>penanda yang menahan operasi lain pada tabel agar tidak bentrok.</span></div>
+<div class="term"><b>CONCURRENTLY</b><span>membangun index tanpa menahan tulis. Lebih lama, dengan syarat.</span></div>
+<div class="term"><b>INVALID</b><span>index yang gagal selesai. Tidak dipakai planner, tetapi masih ada.</span></div>
+<div class="term"><b>indisvalid</b><span>kolom di <code>pg_index</code> yang menandai index valid atau tidak.</span></div>
+</div>
+<h2>Cara kerja</h2>
+<div class="flow">
+<div><b>Biasa</b>tahan tulis sampai selesai</div><div class="ar">→</div>
+<div><b>CONCURRENTLY</b>tulis tetap jalan, build lebih lama</div><div class="ar">→</div>
+<div><b>Gagal</b>index <code>INVALID</code> tertinggal</div><div class="ar">→</div>
+<div><b>Bersihkan</b>buang, lalu ulangi</div>
+</div>
+<pre><code>CREATE INDEX CONCURRENTLY idx_x ON transactions (merchant_id);
+<span class="c">-- tidak boleh di dalam BEGIN ... COMMIT</span>
+
+SELECT indexrelid::regclass, indisvalid, indisready
+FROM pg_index WHERE NOT indisvalid;
+
+DROP INDEX CONCURRENTLY idx_x;</code></pre>
+<p>Membangun jalan baru di jalan yang masih ramai: cara biasa menutup jalan, selesai cepat, semua mobil berhenti. Cara <code>CONCURRENTLY</code> membuka satu lajur, lebih lama, dan kalau pekerjanya pergi di tengah, setengah jalan tertinggal dan harus kamu bongkar.</p>
+<p>Menjalankannya lewat migrasi (Flyway) butuh pengaturan transaksi tersendiri. Itu dibahas di Track 4.</p>
+<div class="box bad"><b>Salah kaprah:</b> "<code>CONCURRENTLY</code> pasti aman." Ia bisa gagal dan meninggalkan index <code>INVALID</code> yang harus kamu buang sendiri.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Index <code>INVALID</code> tidak masalah karena tidak dipakai." Ia bisa tetap menambah biaya tulis dan selalu memakan disk.</div>
+<div class="box good"><b>Rangkuman:</b>
+<ol>
+<li><code>CREATE INDEX</code> biasa menahan tulis. Di tabel yang sibuk, pakai <code>CONCURRENTLY</code> di luar jam puncak.</li>
+<li>Selalu cek <code>pg_index.indisvalid</code> sesudahnya.</li>
+<li>Index <code>INVALID</code> dibuang dengan <code>DROP INDEX CONCURRENTLY</code>, lalu build diulang.</li>
+</ol></div>
+<details><summary>Pemanasan kecil</summary><p>Kenapa menurutmu <code>CONCURRENTLY</code> tidak boleh dijalankan di dalam blok transaksi yang bisa di-rollback?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tebak: saat build biasa berjalan, apakah <code>SELECT</code> ikut tertahan? Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 22 Des 2026, 10.24 WIB · sumber <code>modules/3-05-index-lanjut/k6-index-produksi.md</code> (sha 2f15832b6f) · commit dasar be3c2b4 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>
