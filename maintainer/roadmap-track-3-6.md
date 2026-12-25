@@ -47,7 +47,7 @@ Status modul: `todo` | `draft` | `tested`. Perbarui kolom status tiap selesai.
 | 4-05 | Flyway dan migrasi | 3.10, 3.20 | draft |
 | 4-06 | Layering, DTO, MapStruct, ArchUnit | 4.1, 4.2, 4.14 | draft |
 | 4-07 | Validasi dan error handling RFC 7807 | 4.5, 4.6 | draft |
-| 4-08 | Transaksi di Spring: rollback, `REQUIRES_NEW`, self-invocation | 4.3, 4.4, 4.13 | todo |
+| 4-08 | Transaksi di Spring: rollback, `REQUIRES_NEW`, self-invocation | 4.3, 4.4, 4.13 | draft |
 | 4-99 | Checkpoint | - | todo |
 
 ## Track 5. Testing (dipisah dari Track 4, keputusan 2026-12-22)
