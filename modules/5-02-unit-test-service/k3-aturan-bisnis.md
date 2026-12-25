@@ -1,0 +1,156 @@
+# K3. Menguji aturan bisnis OrderService: jalur sukses, gagal, dan tepi [W]
+
+## Penjelasan (sumber kebenaran untuk Langkah 3a)
+- **Inti:** Nilai tes service ada di aturan bisnis: hitung total, transisi status yang
+  sah, stok atau pembayaran yang gagal. Jalur gagal sama pentingnya dengan jalur sukses,
+  karena di sanalah uang dan stok bocor. Satu tes membuktikan satu perilaku.
+- **Mekanisme:** Bagi `OrderService` per perilaku: `buat`, `bayar`, `kirim`, `batal`,
+  `batalkanKedaluwarsa`. Per perilaku, daftar tiga hal. (1) **Sukses**: hasil dan efek
+  keluar (stok dikurangi, pesanan disimpan). (2) **Penolakan**: input atau keadaan yang tidak
+  sah. Tegaskan jenis exception **dan** pesannya, lalu pastikan **tidak ada efek samping**
+  (`never()` untuk `simpan` dan `ubahStok`). (3) **Kegagalan kolaborator**: payment menolak.
+  Di `bayar`, penolakan memicu **kompensasi**: stok dikembalikan dan status `GAGAL_BAYAR`.
+  Error yang tidak dikenal (mis. timeout) sengaja **tidak** dikompensasi, karena uang mungkin
+  sudah ditarik. Tes menegaskan itu juga. Titik tepi: stok pas sama dengan jumlah (diterima),
+  kurang satu (ditolak), item kedua yang kurang (item pertama tidak boleh sudah dikurangi),
+  transisi dari tiap status yang tidak sah. Transisi yang sah:
+  BARU ke DIBAYAR, DIBAYAR ke DIKIRIM, BARU atau DIBAYAR ke DIBATALKAN.
+  Nama tes menyebut perilaku, dan Given/When/Then tetap berlaku (5-01). Transaksi database
+  tidak ikut diuji di sini: ia milik 4-08 dan integration test.
+- **Analogi:** Petugas kasir yang diuji dengan kejadian ganjil: kartu ditolak, barang habis,
+  struk dibatalkan setelah dibayar. Uji jalur lancar saja tidak cukup untuk mempercayainya.
+  Analogi ini berhenti di satu titik: kasir punya akal sehat, kode tidak.
+- **Contoh konkret:** `K3Test` menguji `bayar` di tiga jalur: sukses, ditolak (kompensasi), dan
+  dua kali bayar. Lalu kita rusak kompensasinya dan membaca pesan gagal `verify`.
+- **Salah kaprah umum:** (1) "Jalur sukses sudah cukup, error itu jarang." Error justru
+  tempat bug mahal. (2) "Cukup `assertThatThrownBy(...).isInstanceOf(...)`." Tanpa pesan
+  dan tanpa cek efek samping, tes bisa lulus karena exception yang salah. (3) "Kompensasi
+  itu urusan database." Aturan memanggilnya ada di service, dan tes service yang menjaganya.
+- **Pendalaman:** [S] Tes bersarang `@Nested` per method service. [B] Tes berbasis properti.
+
+## Cek pemahaman (gerbang 1)
+- **Pertanyaan:** Daftar semua tes untuk `batal(id)`. Untuk tiap tes sebut satu kalimat
+  perilaku, dan sebut mana yang tes state dan mana yang tes interaksi. Kenapa tes batal
+  dari `DIBAYAR` harus memeriksa `refund` **dan** pengembalian stok, bukan salah satu?
+- **Pertanyaan varian:** Spesifikasi berubah: pesanan `DIKIRIM` boleh dibatalkan dalam
+  tiga hari. Tes mana yang harus berubah dan tes baru apa yang kamu tambah?
+- **Kriteria tuntas:** Minimal: dari BARU (stok kembali, tanpa refund), dari DIBAYAR
+  (refund dengan referensi yang benar, stok kembali), dari DIKIRIM, DIBATALKAN dan
+  GAGAL_BAYAR (ditolak, tanpa efek samping), id tidak ada. Refund menyangkut
+  uang dan stok menyangkut barang: keduanya efek terpisah, dan menghilangkan salah satunya
+  tidak membuat tes lain merah. Tes memeriksa keduanya terjadi.
+  Varian: tes "DIKIRIM ditolak" diubah menjadi dua tes (dalam tiga hari diterima, lewat
+  tiga hari ditolak) dengan `Clock` tetap di batas.
+- **Jawaban keliru yang lazim:** "Satu tes besar yang menjalankan semua transisi berurutan."
+  (Gagal di tengah tidak menunjukkan sebabnya, dan tes bergantung urutan.)
+
+## Hands-on
+- **Prediksi (pertanyaan ke mentee):** Ketiga tes lulus? Kalau kompensasi di `bayar` kita
+  rusak (stok dikembalikan 0 buah), tes mana yang gagal, dan apa isi pesannya?
+- **Perintah:**
+  ```
+  cat > src/test/java/lab/idp/latihan/K3Test.java <<'EOF'
+  package lab.idp.latihan;
+
+  import static org.assertj.core.api.Assertions.assertThat;
+  import static org.assertj.core.api.Assertions.assertThatThrownBy;
+  import static org.mockito.ArgumentMatchers.any;
+  import static org.mockito.ArgumentMatchers.anyLong;
+  import static org.mockito.Mockito.verify;
+  import static org.mockito.Mockito.when;
+
+  import java.math.BigDecimal;
+  import java.time.Clock;
+  import java.time.Instant;
+  import java.time.ZoneOffset;
+  import java.util.List;
+  import java.util.Optional;
+
+  import lab.idp.toko.HitungOrder;
+  import lab.idp.toko.HitungOrder.Item;
+  import lab.idp.toko.OrderRepository;
+  import lab.idp.toko.OrderService;
+  import lab.idp.toko.PaymentClient;
+  import lab.idp.toko.PaymentClient.PembayaranGagalException;
+  import lab.idp.toko.Pesanan;
+  import lab.idp.toko.Pesanan.Status;
+  import org.junit.jupiter.api.BeforeEach;
+  import org.junit.jupiter.api.Test;
+  import org.junit.jupiter.api.extension.ExtendWith;
+  import org.mockito.Mock;
+  import org.mockito.junit.jupiter.MockitoExtension;
+
+  @ExtendWith(MockitoExtension.class)
+  class K3Test {
+
+      @Mock OrderRepository repo;
+      @Mock PaymentClient payment;
+      OrderService service;
+      Instant sekarang = Instant.parse("2026-03-01T10:00:00Z");
+
+      @BeforeEach
+      void siap() {
+          service = new OrderService(repo, payment, new HitungOrder(), Clock.fixed(sekarang, ZoneOffset.UTC));
+      }
+
+      Pesanan pesananBaru() {
+          var p = new Pesanan("budi", List.of(new Item("A", new BigDecimal("250000"), 2)),
+                  new BigDecimal("475000.00"), sekarang);
+          p.setId(7L);
+          return p;
+      }
+
+      @Test
+      void bayarBerhasil_jalurSukses() {
+          var p = pesananBaru();
+          when(repo.cariById(7)).thenReturn(Optional.of(p));
+          when(payment.charge(7, new BigDecimal("475000.00"))).thenReturn("REF-7");
+          when(repo.simpan(p)).thenReturn(p);
+
+          var hasil = service.bayar(7);
+
+          assertThat(hasil.getStatus()).isEqualTo(Status.DIBAYAR);
+          assertThat(hasil.getReferensiBayar()).isEqualTo("REF-7");
+      }
+
+      @Test
+      void bayarDitolak_jalurGagalMengembalikanStok() {
+          var p = pesananBaru();
+          when(repo.cariById(7)).thenReturn(Optional.of(p));
+          when(payment.charge(anyLong(), any())).thenThrow(new PembayaranGagalException("saldo tidak cukup"));
+          when(repo.simpan(p)).thenReturn(p);
+
+          var hasil = service.bayar(7);
+
+          assertThat(hasil.getStatus()).isEqualTo(Status.GAGAL_BAYAR);
+          verify(repo).ubahStok("A", 2);
+      }
+
+      @Test
+      void bayarDuaKali_transisiTidakSah() {
+          var p = pesananBaru();
+          p.setStatus(Status.DIBAYAR);
+          when(repo.cariById(7)).thenReturn(Optional.of(p));
+
+          assertThatThrownBy(() -> service.bayar(7))
+                  .isInstanceOf(OrderService.TransisiTidakSahException.class)
+                  .hasMessage("transisi tidak sah: DIBAYAR -> DIBAYAR");
+      }
+  }
+  EOF
+  ```
+  ```
+  ./mvnw test -Dtest=K3Test 2>&1 | grep -E "Tests run:|BUILD"
+  cp src/main/java/lab/idp/toko/OrderService.java OrderService.asli
+  sed -i.bak 's/repo.ubahStok(item.kode(), item.jumlah());/repo.ubahStok(item.kode(), 0);/' src/main/java/lab/idp/toko/OrderService.java
+  ./mvnw test -Dtest=K3Test 2>&1 | sed -n '/Argument(s) are different/,/^$/p' | head -20
+  cp OrderService.asli src/main/java/lab/idp/toko/OrderService.java
+  rm -f src/main/java/lab/idp/toko/*.bak
+  ```
+- **Hasil diharapkan:** Tiga tes lulus (`Tests run: 3, Failures: 0`). Setelah perusakan,
+  `bayarDitolak_jalurGagalMengembalikanStok` gagal dengan `Argument(s) are different! Wanted:
+  repo.ubahStok("A", 2)`, lalu daftar `Actual invocations` yang menunjukkan `ubahStok("A", 0)`.
+  Dua tes lain tetap hijau: jalur sukses tidak menyentuh kompensasi. Itu alasan jalur gagal
+  perlu tesnya sendiri. Kode dikembalikan dari `OrderService.asli`.
+- **Gerbang 2:** Kalau mentee heran kenapa tes sukses tetap hijau: tanya "baris mana di
+  tes itu yang akan merah kalau kompensasi rusak?"
