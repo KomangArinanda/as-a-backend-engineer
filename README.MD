@@ -39,12 +39,13 @@ Benang merah: satu service nyata tumbuh di VPS sepanjang program.
 | 1 Build tool | Maven, library sendiri, publish ke repository |
 | 2 Java | Dasar, modern, JVM dan memori, konkurensi, design pattern |
 | 3 Database | PostgreSQL di Compose, data modeling, index, EXPLAIN, SQL lanjutan, transaksi |
-| 4 Spring Boot: Fondasi | Spring Core, konfigurasi, JPA, Flyway, layering, validasi, transaksi, testing |
-| 5 Spring Boot: Layanan Siap Produksi | Upload aman, async, JWT, observability |
-| 6 Kafka | Event-driven, partisi, delivery semantics, idempotency, DLQ |
+| 4 Spring Boot: Fondasi | Spring Core, konfigurasi, JPA, Flyway, layering, validasi, transaksi |
+| 5 Testing | Unit test per layer, integration test, automation API |
+| 6 Spring Boot: Layanan Siap Produksi | Upload aman, async, JWT, observability |
+| 7 Kafka | Event-driven, partisi, delivery semantics, idempotency, DLQ |
 
 Track berikutnya (Docker dan Compose lanjut, VPS, reverse proxy, TLS, CI/CD, operasi,
-code review) nomornya menyusul. Rencana Track 3 sampai 6 ada di `maintainer/roadmap-track-3-6.md`.
+code review) nomornya menyusul. Rencana Track 3 sampai 7 ada di `maintainer/roadmap-track-3-6.md`.
 
 Daftar modul akan mengisi folder `modules/` (satu file per modul, format di `templates/module.md`).
 
@@ -56,7 +57,7 @@ Satu-satunya tempat versi ditulis. Modul tidak boleh menyebut versi sendiri.
 |---|---|
 | OS VPS | TODO(verify): Ubuntu LTS terbaru |
 | Java | 21 |
-| Spring Boot | TODO(verify) |
+| Spring Boot | 4.2.1 |
 | PostgreSQL | 18 |
 | Redis | TODO(verify) |
 | Docker Engine + Compose plugin | TODO(verify) |

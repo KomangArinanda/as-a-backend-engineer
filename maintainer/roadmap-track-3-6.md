@@ -1,4 +1,4 @@
-# Roadmap Track 3-6 (database, Spring Boot, Kafka)
+# Roadmap Track 3-7 (database, Spring Boot, testing, produksi, Kafka)
 
 Dicatat 2026-12-21. Untuk maintainer. Dikerjakan bertahap, Track 3 lebih dulu.
 Status modul: `todo` | `draft` | `tested`. Perbarui kolom status tiap selesai.
@@ -14,6 +14,13 @@ Status modul: `todo` | `draft` | `tested`. Perbarui kolom status tiap selesai.
 - SQL murni dipisah dari JPA: JPA, N+1, dan Flyway butuh project Spring Boot, jadi
   masuk Track 4 sesudah Spring Core dan Konfigurasi.
 - Tiap track berakhir dengan `N-99-checkpoint` (aturan di `authoring.md`).
+- Spring Boot referensi 4.2.1 (default stabil start.spring.io per 2026-12-22; seri 3.5 sudah tidak
+  ditawarkan). Slide dan banyak tutorial ditulis untuk seri lama: verifikasi nama starter, package,
+  properti, dan anotasi test pada versi referensi sebelum menulis klaim.
+- Modul testing dipisah ke Track 5 (tabel level di bawah). Track 4 tidak punya modul testing;
+  ArchUnit di 4-06 hanya menjalankan satu tes yang diberikan.
+- Urutan Track 4: JPA (4-03 sampai 4-05) memakai runner dan log, bukan HTTP. REST dasar baru
+  diajarkan di 4-06; 4-01 hanya memakai controller minimal untuk memperlihatkan server tertanam.
 - Versi tool hanya di `README.MD` "Versi referensi". Isi dulu sebelum menulis Track 3.
 
 ## Track 3. Database (SQL murni, Week 3)
@@ -41,34 +48,60 @@ Status modul: `todo` | `draft` | `tested`. Perbarui kolom status tiap selesai.
 | 4-06 | Layering, DTO, MapStruct, ArchUnit | 4.1, 4.2, 4.14 | todo |
 | 4-07 | Validasi dan error handling RFC 7807 | 4.5, 4.6 | todo |
 | 4-08 | Transaksi di Spring: rollback, `REQUIRES_NEW`, self-invocation | 4.3, 4.4, 4.13 | todo |
-| 4-09 | Testing Spring Boot (JUnit, Mockito, MockMvc). Belum ada di draf | - | todo, perlu konfirmasi |
 | 4-99 | Checkpoint | - | todo |
 
-## Track 5. Spring Boot: Layanan Siap Produksi (Week 4 bagian 2)
+## Track 5. Testing (dipisah dari Track 4, keputusan 2026-12-22)
+
+Konsep inti yang harus dipahami mentee: apa yang diuji di tiap level, apa yang di-mock, dan kapan dipakai.
+
+| Level | Yang nyata | Yang di-mock | Menjawab | Kecepatan |
+|---|---|---|---|---|
+| Unit test service | logika service | repository dan outbound | "rumus dan aturan bisnis benar?" | milidetik |
+| Unit test controller (slice web) | routing, JSON, validasi, error handling | service | "kontrak HTTP benar?" | cepat |
+| Unit test repository (slice data) | query, constraint, mapping, database nyata (container) | tidak ada | "SQL dan skema benar?" | beberapa detik |
+| Integration test | semua layer dan database nyata | hanya outbound (HTTP, Kafka, email) | "layer bekerja bersama?" | puluhan detik |
+| Automation API | seluruh service berjalan (Compose), dipanggil lewat HTTP | tidak ada (atau stub outbound) | "service yang dirilis memenuhi kontrak?" | paling lambat |
+
+Aturan pilih: bug logika di service, unit test. Bug kontrak HTTP, slice controller. Bug query, slice
+repository. Bug sambungan antar layer (transaksi, mapping, konfigurasi), integration test. Bug yang
+hanya muncul di service sungguhan (konfigurasi produksi, image, jaringan), automation API. Mock
+repository tidak menguji SQL, jadi "unit test repository" memakai database nyata.
 
 | Id | Modul | Lab draf | Status |
 |---|---|---|---|
-| 5-01 | Upload file aman (Tika), tanpa S3 | 4.7, 4.15 | todo |
-| 5-02 | `@Async` dan thread pool | 4.8, 4.16, 4.19 | todo |
-| 5-03 | Keamanan JWT stateless | 4.9, 4.17 | todo |
-| 5-04 | Observability: Actuator, healthcheck Compose, MDC | 4.10, 4.18 | todo |
-| 5-99 | Checkpoint (lab 4.20, ADR kesiapan produksi) | 4.20 | todo |
+| 5-01 | Dasar testing: piramida, apa diuji di tiap level, JUnit 5, AssertJ, Given/When/Then | - | todo |
+| 5-02 | Unit test service: Mockito, mock repository dan outbound | - | todo |
+| 5-03 | Unit test controller: slice web (MockMvc), mock service, validasi dan error handling | - | todo |
+| 5-04 | Unit test repository: slice data dengan database nyata (Testcontainers) | - | todo |
+| 5-05 | Integration test: semua layer nyata, hanya outbound di-mock (WireMock) | - | todo |
+| 5-06 | Automation API: black-box ke service di Compose, smoke dan regresi | - | todo |
+| 5-99 | Checkpoint | - | todo |
 
-## Track 6. Event-Driven dengan Kafka (Week 6)
+## Track 6. Spring Boot: Layanan Siap Produksi (Week 4 bagian 2)
 
 | Id | Modul | Lab draf | Status |
 |---|---|---|---|
-| 6-01 | Konsep Kafka, setup Compose, ADR RabbitMQ vs Kafka | 6.1, 6.2, 6.11, 6.12 | todo |
-| 6-02 | Partisi, key, dan urutan | 6.13, 6.14 | todo |
-| 6-03 | Producer, consumer, delivery semantics | 6.3, 6.4, 6.5, 6.15, 6.19 | todo |
-| 6-04 | Idempotency (tabel `processed_event`), retry, DLQ | 6.6, 6.7, 6.8, 6.16, 6.17, 6.18 | todo |
-| 6-05 | Saga dan outbox ([S]) | 6.9, 6.20 | todo |
-| 6-99 | Checkpoint | 6.10 | todo |
+| 6-01 | Upload file aman (Tika), tanpa S3 | 4.7, 4.15 | todo |
+| 6-02 | `@Async` dan thread pool | 4.8, 4.16, 4.19 | todo |
+| 6-03 | Keamanan JWT stateless | 4.9, 4.17 | todo |
+| 6-04 | Observability: Actuator, healthcheck Compose, MDC | 4.10, 4.18 | todo |
+| 6-99 | Checkpoint (lab 4.20, ADR kesiapan produksi) | 4.20 | todo |
 
-Total: 25 modul + 4 checkpoint.
+## Track 7. Event-Driven dengan Kafka (Week 6)
+
+| Id | Modul | Lab draf | Status |
+|---|---|---|---|
+| 7-01 | Konsep Kafka, setup Compose, ADR RabbitMQ vs Kafka | 6.1, 6.2, 6.11, 6.12 | todo |
+| 7-02 | Partisi, key, dan urutan | 6.13, 6.14 | todo |
+| 7-03 | Producer, consumer, delivery semantics | 6.3, 6.4, 6.5, 6.15, 6.19 | todo |
+| 7-04 | Idempotency (tabel `processed_event`), retry, DLQ | 6.6, 6.7, 6.8, 6.16, 6.17, 6.18 | todo |
+| 7-05 | Saga dan outbox ([S]) | 6.9, 6.20 | todo |
+| 7-99 | Checkpoint | 6.10 | todo |
+
+Total: 30 modul + 5 checkpoint (Track 3 sampai 7).
 
 ## Urutan kerja
-1. Track 3 (semua track lain bergantung padanya), lalu 4, 5, 6.
+1. Track 3 (semua track lain bergantung padanya), lalu 4, 5, 6, 7.
 2. Sebelum menulis: perbarui peta track di `README.MD` (masih peta lama: Track 1 Build,
    Track 2 Ship) dan isi "Versi referensi" (PostgreSQL, Spring Boot, Kafka, Compose).
 3. Tiap modul: skill `new-module`, uji semua perintah lab, `build-lesson`, `lint-module`.
@@ -76,7 +109,6 @@ Total: 25 modul + 4 checkpoint.
 ## Keputusan terbuka
 - ~~Versi PostgreSQL referensi~~: diputuskan 18 (README). Karena punya *skip scan* untuk
   B-tree, jadikan bagian pelajaran 3-04.
-- Modul testing (4-09): tambah atau sudah ada di week lain?
 - Modul pertama yang ditulis. Usulan: 3-01.
 
 ## Koreksi untuk draf (jadikan TODO(verify) atau perbaiki saat menulis)
@@ -120,4 +152,4 @@ Total: 25 modul + 4 checkpoint.
 ## Celah di modul yang sudah ada
 - Track 2 belum membahas SOLID dan clean architecture (ada di Week 2 slide). Strategy
   sudah ada di `2-05`. Putuskan nanti: lewat review kode di Track 4, atau modul sendiri.
-- Dependency injection dan logging masuk `4-01` dan `5-04`, bukan Track 2.
+- Dependency injection masuk `4-01`, logging dasar di `4-01` dan `4-02`, logging terstruktur di `6-04`, bukan Track 2.
