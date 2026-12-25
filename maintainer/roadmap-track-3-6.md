@@ -40,7 +40,7 @@ Status modul: `todo` | `draft` | `tested`. Perbarui kolom status tiap selesai.
 
 | Id | Modul | Lab draf | Status |
 |---|---|---|---|
-| 4-01 | Spring Core: IoC, DI, bean lifecycle, starter | 4.11 | todo |
+| 4-01 | Spring Core: IoC, DI, bean lifecycle, starter | 4.11 | draft |
 | 4-02 | Konfigurasi: profile, `@ConfigurationProperties`, fail-fast | 4.12 | todo |
 | 4-03 | JPA internals: lifecycle, L1 cache, dirty checking (L2 = [S]) | Week 3 slide 05 | todo |
 | 4-04 | N+1 dan fetching | 3.9, 3.19 | todo |
