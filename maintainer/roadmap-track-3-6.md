@@ -75,7 +75,7 @@ repository tidak menguji SQL, jadi "unit test repository" memakai database nyata
 | 5-04 | Unit test repository: slice data dengan database nyata (Testcontainers) | - | draft |
 | 5-05 | Integration test: semua layer nyata, hanya outbound di-mock (WireMock) | - | draft |
 | 5-06 | Automation API: black-box ke service di Compose, smoke dan regresi | - | draft |
-| 5-99 | Checkpoint | - | todo |
+| 5-99 | Checkpoint | - | draft |
 
 ## Track 6. Spring Boot: Layanan Siap Produksi (Week 4 bagian 2)
 
