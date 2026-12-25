@@ -42,7 +42,7 @@ rm -rf "$W"
 | Mutasi tertangkap | (keluaran blok mutasi) | Empat baris, semuanya berakhir `tertangkap` |
 | Kode produksi utuh | `diff -q src/main/java/lab/idp/toko/OrderService.java $REPO/modules/5-02-unit-test-service/aset/OrderService.java; echo $?` | Tanpa keluaran `differ`, lalu `0` |
 | Tidak ada sisa mutasi | `find src -name '*.bak' \| wc -l \| tr -d ' '` | `0` |
-| Tabel level terisi | `grep -cE '^\| (Unit service\|Unit controller\|Unit repository\|Integration\|Automation API)' CATATAN.md` | `5` |
+| Tabel level terisi | `grep -cE '^. (Unit service\|Unit controller\|Unit repository\|Integration\|Automation API)' CATATAN.md` | `5` |
 | Tabel tanpa sisa placeholder | `grep -c '\.\.\.' CATATAN.md` | `0` |
 | Catatan mutasi dan SQL | `grep -ci 'mutasi' CATATAN.md; grep -ci 'SQL' CATATAN.md` | Dua angka, masing-masing `1` atau lebih |
 

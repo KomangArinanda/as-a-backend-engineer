@@ -72,7 +72,7 @@ repository tidak menguji SQL, jadi "unit test repository" memakai database nyata
 | 5-01 | Dasar testing: piramida, apa diuji di tiap level, JUnit 5, AssertJ, Given/When/Then | - | draft |
 | 5-02 | Unit test service: Mockito, mock repository dan outbound | - | draft |
 | 5-03 | Unit test controller: slice web (MockMvc), mock service, validasi dan error handling | - | draft |
-| 5-04 | Unit test repository: slice data dengan database nyata (Testcontainers) | - | todo |
+| 5-04 | Unit test repository: slice data dengan database nyata (Testcontainers) | - | draft |
 | 5-05 | Integration test: semua layer nyata, hanya outbound di-mock (WireMock) | - | todo |
 | 5-06 | Automation API: black-box ke service di Compose, smoke dan regresi | - | todo |
 | 5-99 | Checkpoint | - | todo |
