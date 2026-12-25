@@ -1,0 +1,57 @@
+services:
+  db:
+    image: postgres:${PG_TAG}
+    environment:
+      POSTGRES_DB: toko
+      POSTGRES_USER: toko
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${DB_PORT}:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U toko -d toko"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  gateway:
+    image: wiremock/wiremock:${WIREMOCK_TAG}
+    ports:
+      - "127.0.0.1:${WM_PORT}:8080"
+    volumes:
+      - ./wiremock/mappings:/home/wiremock/mappings:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/__admin/mappings > /dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      args:
+        JAVA_VERSION: ${JAVA_VERSION}
+    image: idp-lab-5-06-toko
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/toko
+      DB_USER: toko
+      DB_PASSWORD: ${DB_PASSWORD}
+      PAYMENT_URL: http://gateway:8080
+      PAYMENT_TIMEOUT_MS: ${PAYMENT_TIMEOUT_MS}
+      PAYMENT_MAX_PERCOBAAN: ${PAYMENT_MAX_PERCOBAAN}
+    ports:
+      - "127.0.0.1:${APP_PORT}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/actuator/health > /dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  dbdata:

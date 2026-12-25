@@ -1,0 +1,26 @@
+CREATE TABLE IF NOT EXISTS customers (
+  id        BIGSERIAL PRIMARY KEY,
+  email     VARCHAR(128) NOT NULL UNIQUE,
+  full_name VARCHAR(128) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id           BIGSERIAL PRIMARY KEY,
+  order_no     VARCHAR(20)   NOT NULL UNIQUE,
+  customer_id  BIGINT        NOT NULL REFERENCES customers(id),
+  status       VARCHAR(16)   NOT NULL CHECK (status IN ('BARU', 'DIBAYAR', 'DIBATALKAN')),
+  total_amount NUMERIC(15,2) NOT NULL CHECK (total_amount >= 0),
+  created_at   TIMESTAMPTZ   NOT NULL,
+  payment_ref  VARCHAR(64),
+  version      BIGINT        NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id           BIGSERIAL PRIMARY KEY,
+  order_id     BIGINT        NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_name VARCHAR(64)   NOT NULL,
+  quantity     INTEGER       NOT NULL CHECK (quantity > 0),
+  unit_price   NUMERIC(12,2) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
