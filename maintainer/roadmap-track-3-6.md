@@ -43,7 +43,7 @@ Status modul: `todo` | `draft` | `tested`. Perbarui kolom status tiap selesai.
 | 4-01 | Spring Core: IoC, DI, bean lifecycle, starter | 4.11 | draft |
 | 4-02 | Konfigurasi: profile, `@ConfigurationProperties`, fail-fast | 4.12 | draft |
 | 4-03 | JPA internals: lifecycle, L1 cache, dirty checking (L2 = [S]) | Week 3 slide 05 | draft |
-| 4-04 | N+1 dan fetching | 3.9, 3.19 | todo |
+| 4-04 | N+1 dan fetching | 3.9, 3.19 | draft |
 | 4-05 | Flyway dan migrasi | 3.10, 3.20 | todo |
 | 4-06 | Layering, DTO, MapStruct, ArchUnit | 4.1, 4.2, 4.14 | todo |
 | 4-07 | Validasi dan error handling RFC 7807 | 4.5, 4.6 | todo |
