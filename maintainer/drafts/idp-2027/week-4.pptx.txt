@@ -1,0 +1,349 @@
+Week 4
+Backend Engineering Mentorship
+Ignition Development Program 2027
+Enterprise Spring Boot Mastery & Observability
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Highlight
+Content
+01
+Spring Core: IoC Container, Starters & Bean Lifecycle
+02
+Configuration & Profiles: Multi-Env YAML & ConfigurationProperties
+03
+Layered Architecture, DTOs & High-Speed MapStruct Mapping
+04
+Transaction Management: @Transactional Internals & Propagation
+05
+Advanced Web: Secure File Uploads with Apache Tika Validation
+06
+Asynchronous Processing: @Async & Custom ThreadPoolTaskExecutor
+07
+Centralized RFC 7807 Error Handling & Stateless JWT Security
+08
+Observability: Actuator, K8s Probes, MDC Tracing & 20 Hands-On Labs
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Spring Core & Configuration
+
+Spring Core: IoC Container & Bean Lifecycle
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Inversion of Control Standar EDTS
+Constructor Injection Wajib: Memastikan dependensi immutable dan mudah diuji mandiri dengan Mockito.
+Lombok @RequiredArgsConstructor: Menghilangkan boilerplate constructor tanpa merusak prinsip type safety.
+Bean Lifecycle Hooks: @PostConstruct untuk inisialisasi awal, @PreDestroy untuk graceful cleanup.
+• • •   OrderService.java
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class OrderService {
+        // Dependensi immutable diinjeksi via constructor oleh Spring IoC
+        private final OrderRepository orderRepository;
+        private final PaymentClient paymentClient;
+        private final RedisTemplate<String, Object> redisTemplate;
+        @PostConstruct
+        public void init() {
+                log.info("OrderService initialized and ready to serve requests.");
+        }
+        @PreDestroy
+        public void cleanup() {
+                log.info("Graceful shutdown: closing pending order processing threads...");
+        }
+}
+
+Multi-Profile Configuration & Type-Safe Properties
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Hierarki YAML Multi-Environment
+application.yml: Konfigurasi umum di-override oleh application-staging.yml dan application-prod.yml.
+@ConfigurationProperties: Binding hierarki konfigurasi ke class POJO yang type-safe dan tervalidasi.
+Secret Management: Dilarang commit password ke Git. Gunakan environment variables di Kubernetes pod.
+• • •   application-staging.yml & Config.java
+# src/main/resources/application-staging.yml
+app:
+    payment-gateway:
+        base-url: "https://staging-api.payment.id"
+        api-key: "${PAYMENT_API_KEY}" # Injected from K8s Secret
+        timeout-ms: 5000
+// Type-Safe POJO Configuration Class
+@Configuration
+@ConfigurationProperties(prefix = "app.payment-gateway")
+@Validated
+@Getter @Setter
+public class PaymentGatewayProperties {
+        @NotBlank
+        private String baseUrl;
+        @NotBlank
+        private String apiKey;
+        @Min(1000)
+        private int timeoutMs;
+}
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Architecture & Transactions
+
+Layered Architecture & MapStruct DTO Mapping
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Pemisahan Lapisan & Performa Mapping
+Isolasi Entity: Dilarang mengekspos JPA Entity langsung ke response controller REST API!
+MapStruct Compiler Engine: Menghasilkan kode Java murni saat compile-time (nol refleksi runtime).
+Type-Safe & Cepat: Jauh lebih cepat dan aman dibanding ModelMapper atau Apache BeanUtils.
+• • •   OrderMapper.java
+@Mapper(componentModel = "spring")
+public interface OrderMapper {
+        // Transformasi Entity Database -> Response DTO
+        @Mapping(target = "orderId", source = "id")
+        @Mapping(target = "customerName", source = "customer.fullName")
+        @Mapping(target = "formattedDate", source = "createdAt", dateFormat = "yyyy-MM-dd HH:mm:ss")
+        OrderResponse toResponse(Order order);
+        // Transformasi Request DTO -> Entity Database
+        @Mapping(target = "id", ignore = true)
+        @Mapping(target = "status", constant = "PENDING")
+        Order toEntity(CreateOrderRequest request);
+}
+
+Transaction Management: Propagation & Rollback
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Prinsip Transaksi di Spring
+Rollback Rules Default: Spring hanya rollback RuntimeException. Gunakan rollbackFor = Exception.class.
+Propagation.REQUIRES_NEW: Membuat transaksi terisolasi baru (cocok untuk audit logging independen).
+Self-Invocation Caveat: Pemanggilan method @Transactional dari dalam class yang sama tidak memicu proxy!
+• • •   TransactionManagerService.java
+@Service
+@RequiredArgsConstructor
+public class CheckoutService {
+        private final OrderRepository orderRepository;
+        private final AuditLogService auditLogService;
+        @Transactional(rollbackFor = Exception.class)
+        public Order checkout(CheckoutRequest req) {
+                Order order = orderRepository.save(new Order(req));
+                // Simpan audit log di transaksi terpisah yang tidak ikut rollback
+                auditLogService.logAuditRecord("ORDER_CREATED", order.getId());
+                if (req.getAmount() <= 0) {
+                        throw new InvalidAmountException("Amount must be positive"); // Triggers rollback!
+                }
+                return order;
+        }
+}
+@Service
+@RequiredArgsConstructor
+public class AuditLogService {
+        @Transactional(propagation = Propagation.REQUIRES_NEW)
+        public void logAuditRecord(String action, Long entityId) {
+                // Berhasil di-commit ke DB meskipun checkout() di atas melempar exception!
+        }
+}
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Web, Async & Validation
+
+Multipart File Upload dengan Validasi Apache Tika
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Penanganan File Aman
+Bahaya Ekstensi Palsu: File malware dapat dinamai .jpg palsu untuk mengelabui filter ekstensi.
+Deteksi Magic Bytes: Apache Tika memeriksa header biner file asli untuk memastikan MIME type riil.
+Streaming Object Storage: Dilarang simpan file di disk lokal container. Stream ke MinIO / S3.
+• • •   FileUploadController.java
+@RestController
+@RequestMapping("/api/v1/documents")
+public class DocumentUploadController {
+        private final Tika tika = new Tika();
+        @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+        public ResponseEntity<BaseWebResponse<String>> upload(@RequestParam("file") MultipartFile file) 
+                        throws IOException {
+                // Validasi ukuran berkas
+                if (file.getSize() > 5 * 1024 * 1024) {
+                        throw new PayloadTooLargeException("File size exceeds 5 MB");
+                }
+                // Verifikasi Magic Bytes (MIME Type Asli)
+                String detectedMime = tika.detect(file.getInputStream());
+                if (!List.of("image/jpeg", "image/png", "application/pdf").contains(detectedMime)) {
+                        throw new UnsupportedMediaTypeException("Real MIME type not allowed: " + detectedMime);
+                }
+                String fileUrl = storageService.upload(file.getInputStream(), file.getOriginalFilename());
+                return ResponseEntity.ok(BaseWebResponse.success(fileUrl));
+        }
+}
+
+Asynchronous Processing: Custom Thread Pool
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Eksekusi Non-Blocking @Async
+Bahaya Default Executor: Default @Async membuat thread baru tanpa batas (rawan OOM memori).
+Custom ThreadPoolTaskExecutor: Konfigurasi corePool, maxPool, queue, dan CallerRunsPolicy.
+Return Type: Gunakan void (fire-and-forget) atau CompletableFuture<T>.
+• • •   AsyncConfiguration.java
+@Configuration
+@EnableAsync
+public class AsyncConfiguration {
+        @Bean(name = "notificationTaskExecutor")
+        public Executor notificationTaskExecutor() {
+                ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+                executor.setCorePoolSize(10);
+                executor.setMaxPoolSize(50);
+                executor.setQueueCapacity(1000);
+                executor.setThreadNamePrefix("NotificationWorker-");
+                // Jika antrean penuh, caller thread yang mengeksekusi (backpressure)
+                executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+                executor.initialize();
+                return executor;
+        }
+}
+@Service
+public class EmailNotificationService {
+        @Async("notificationTaskExecutor")
+        public void sendEmailAsync(String to, String message) {
+                // Berjalan di background thread pool "NotificationWorker-X"
+        }
+}
+
+Centralized RFC 7807 Error Handling
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Penanganan Exception Terpusat
+@RestControllerAdvice: Menangani exception secara global tanpa try-catch berulang di controller.
+RFC 7807 Problem Details: Standar internasional struktur pesan error: title, status, detail, errors.
+Custom BusinessException: Memetakan exception domain ke HTTP status code yang sesuai.
+• • •   GlobalExceptionHandler.java
+@RestControllerAdvice
+@Slf4j
+public class GlobalExceptionHandler {
+        @ExceptionHandler(MethodArgumentNotValidException.class)
+        public ResponseEntity<ProblemDetail> handleValidation(MethodArgumentNotValidException ex) {
+                ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+                problem.setTitle("Validation Failure");
+                Map<String, String> errors = new HashMap<>();
+                ex.getBindingResult().getFieldErrors().forEach(f -> errors.put(f.getField(), f.getDefaultMessage()));
+                problem.setProperty("errors", errors);
+                problem.setProperty("timestamp", Instant.now());
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(problem);
+        }
+        @ExceptionHandler(ResourceNotFoundException.class)
+        public ResponseEntity<ProblemDetail> handleNotFound(ResourceNotFoundException ex) {
+                ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+                problem.setTitle("Resource Not Found");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+        }
+}
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Security & Observability
+
+Stateless Security: JWT Authentication Filter
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Arsitektur Keamanan Stateless
+OncePerRequestFilter: Mengekstrak Bearer token dari HTTP Authorization header.
+Validasi Token: Verifikasi masa berlaku (exp) dan tanda tangan kriptografis HMAC/RSA.
+SecurityContextHolder: Set objek Authentication ke SecurityContext untuk otorisasi @PreAuthorize.
+• • •   JwtAuthenticationFilter.java
+@Component
+@RequiredArgsConstructor
+public class JwtAuthenticationFilter extends OncePerRequestFilter {
+        private final JwtTokenProvider tokenProvider;
+        @Override
+        protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+                        throws ServletException, IOException {
+                String bearerToken = req.getHeader("Authorization");
+                if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
+                        String token = bearerToken.substring(7);
+                        if (tokenProvider.validateToken(token)) {
+                                Claims claims = tokenProvider.getClaims(token);
+                                var auth = new UsernamePasswordAuthenticationToken(
+                                        claims.getSubject(), null, tokenProvider.getAuthorities(claims));
+                                SecurityContextHolder.getContext().setAuthentication(auth);
+                        }
+                }
+                chain.doFilter(req, res);
+        }
+}
+
+Production Observability & Kubernetes Probes
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Health Probes & Structured Logging
+Actuator Probes: /actuator/health/liveness dan /actuator/health/readiness.
+Kubernetes Restarts: Jika liveness probe gagal, K8s me-restart pod. Jika readiness gagal, traffic dialihkan.
+MDC Distributed Tracing: Sisipkan traceId dan spanId pada setiap baris log JSON.
+• • •   k8s-deployment.yaml & Logback
+# Kubernetes Deployment Pod Spec
+spec:
+    containers:
+    - name: order-service
+        image: registry.edts.id/core/order-service:1.4.0
+        resources:
+            requests: { memory: "512Mi", cpu: "250m" }
+            limits:   { memory: "1024Mi", cpu: "1000m" }
+        livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+        readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 5
+# Log Output Terstruktur (JSON):
+# {"@timestamp":"2027-10-09T10:15:30Z","level":"INFO","traceId":"9b2a1","message":"Order processed"}
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Hands-On Assignments
+
+Hands-on Lab Week 4: 20 Modul Praktikum (1/2)
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Modul Praktikum 1 — 5
+LAB 4.1  Refactor Strict Layered Architecture
+Target: Pemisahan controller, service, repository, dto, entity.
+LAB 4.2  Pemetaan DTO Cepat dengan MapStruct
+Target: Membuat interface mapper DTO compile-time tanpa refleksi.
+LAB 4.3  Eksperimen @Transactional Self-Invocation
+Target: Membuktikan dan mengatasi proxy bypass pada panggilan internal.
+LAB 4.4  Audit Logging dengan REQUIRES_NEW
+Target: Membuat audit log terisolasi yang tidak ikut ter-rollback.
+LAB 4.5  Jakarta Bean Validation Berlapis
+Target: Menerapkan anotasi validasi input pada DTO dan @Valid.
+Modul Praktikum 6 — 10
+LAB 4.6  Global RFC 7807 Exception Handler
+Target: Mengembalikan Problem Details seragam pada MethodArgumentNotValid.
+LAB 4.7  Secure File Upload dengan Apache Tika
+Target: Memverifikasi magic bytes berkas untuk menolak MIME palsu.
+LAB 4.8  Background Notification dengan @Async
+Target: Konfigurasi custom ThreadPoolTaskExecutor dan CallerRunsPolicy.
+LAB 4.9  Stateless JWT Auth Filter & Security
+Target: Implementasi OncePerRequestFilter dan anotasi @PreAuthorize.
+LAB 4.10  Actuator K8s Probes & MDC JSON Logging
+Target: Mengaktifkan health probes dan menyematkan traceId ke log.
+
+Hands-on Lab Week 4: 20 Modul Praktikum (2/2)
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Modul Praktikum 11 — 15
+LAB 4.11  Analisis IoC & Bean Lifecycle
+Target: Membaca error startup dan menyelesaikan circular dependency dengan constructor injection.
+LAB 4.12  Konfigurasi Type-Safe & Fail-Fast
+Target: Membuat @ConfigurationProperties tervalidasi agar aplikasi gagal start saat konfigurasi salah.
+LAB 4.13  Rollback Rules & Rollback-Only
+Target: Membuktikan perilaku rollback pada checked exception dan transaksi bersarang.
+LAB 4.14  Penjaga Arsitektur dengan ArchUnit
+Target: Menulis aturan ArchUnit yang menjaga dependensi antar lapisan tetap benar.
+LAB 4.15  Desain Upload Aman
+Target: Menyusun matriks ancaman upload dan desain penyimpanan streaming dengan mitigasi berlapis.
+Modul Praktikum 16 — 20
+LAB 4.16  Sizing ThreadPoolTaskExecutor
+Target: Menghitung konkurensi dan memverifikasi perilaku pool, queue, dan rejection.
+LAB 4.17  Security Review Filter JWT
+Target: Menemukan minimal 8 celah keamanan pada filter JWT dan menyusun perbaikannya.
+LAB 4.18  Review K8s Probe, Resource & Shutdown
+Target: Menilai konfigurasi probe, resource, dan graceful shutdown pada manifest Kubernetes.
+LAB 4.19  Propagasi MDC traceId ke @Async
+Target: Memastikan traceId ikut terbawa ke thread async dan muncul di log.
+LAB 4.20  Production Readiness Review & ADR
+Target: Mereview 12 potongan kode Order Service lalu menulis ADR kesiapan produksi.
+
+Fokus Lab Utama Minggu 4: Error Handling & Observability
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 4
+Lab 4.6: RFC 7807 Global Exception
+Skenario Kasus: Membangun endpoint POST /api/v1/orders dengan validasi request DTO.
+Tugas: Implementasikan @ControllerAdvice yang memformat error validasi ke format RFC 7807 EDTS.
+Deliverable: Seluruh test case validasi gagal (status 400 & 422) mengembalikan response JSON konsisten.
+Lab 4.10: Setup Actuator & MDC Logging
+Skenario Kasus: Menyiapkan endpoint observabilitas produksi dan tracking log terdistribusi.
+Tugas: Konfigurasi liveness/readiness probes di Actuator dan buat MDC HTTP filter untuk inject traceId.
+Deliverable: /actuator/health/readiness lolos pengujian dan semua baris log mencetak traceId.
+
+Together Ape Strong 🦍
+Terima kasih! Ada pertanyaan seputar Week 4?
+Next Week: Week 5 — In-Memory Caching (Redis) & Distributed Search (Elasticsearch)

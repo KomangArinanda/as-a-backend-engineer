@@ -1,0 +1,289 @@
+Week 2
+Backend Engineering Mentorship
+Ignition Development Program 2027
+Advanced Java Core, Concurrency, Memory & Clean Code
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Highlight
+Content
+01
+Java Memory Model: Heap, Stack & Metaspace Internals
+02
+Garbage Collection Mechanics & Memory Leak Prevention
+03
+Collections Deep-Dive: HashMap vs ConcurrentHashMap
+04
+Modern Functional Java: Streams, Lambdas & Optional Pattern
+05
+Multithreading & Concurrency with CompletableFuture
+06
+Java 21 Modern Concurrency: Virtual Threads Benchmark
+07
+Clean Architecture, SOLID Principles & Strategy Pattern
+08
+Hands-On Lab Assignment: 20 Modul Praktikum
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Memory & Performance
+
+Java Memory Model: Heap vs Stack & OOM
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Struktur Memori JVM
+Heap Memory: Penyimpanan semua objek Java. Dibagi: Young Gen (Eden, S0, S1) dan Old Gen. Dikelola oleh Garbage Collector.
+Stack Memory: Setiap thread memiliki stack sendiri menyimpan primitive values dan pointer referensi.
+Metaspace: Metadata kelas, method, constant pool (di luar heap, native OS RAM). Nilai static field ada di heap.
+Simulasi OOM Heap: Memicu OutOfMemoryError untuk menganalisis alokasi memory leak.
+• • •   HeapOomSimulation.java
+public class HeapOomSimulation {
+        // Static collection menahan referensi objek selamanya (GC Root leak)
+        private static final List<byte[]> MEMORY_LEAK_LIST = new ArrayList<>();
+        public static void main(String[] args) {
+                System.out.println("Memulai simulasi alokasi memori...");
+                try {
+                        while (true) {
+                                // Alokasi 1 MB payload secara terus-menerus
+                                MEMORY_LEAK_LIST.add(new byte[1024 * 1024]);
+                                Thread.sleep(10);
+                        }
+                } catch (OutOfMemoryError oom) {
+                        System.err.println("CRASH: java.lang.OutOfMemoryError: Java heap space!");
+                }
+        }
+}
+// Jalankan dengan flag batas memori dan auto heap dump:
+// $ java -Xms32m -Xmx32m -XX:+HeapDumpOnOutOfMemoryError HeapOomSimulation
+
+Garbage Collection & Deteksi Memory Leaks
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Mekanisme GC & Profiling
+Mark, Sweep & Compact: GC menandai objek yang terhubung dari GC Roots dan membersihkan objek yatim.
+G1GC vs ZGC: G1GC (default). ZGC di Java 17/21 memberikan pause time sub-millisecond (< 1ms).
+Unclosed Resources: Database connection, socket, dan file stream yang bocor wajib ditangani try-with-resources.
+ThreadLocal Leaks: Wajib panggil ThreadLocal.remove() saat request selesai pada thread pool Tomcat.
+• • •   ResourceLeakPrevention.java
+// CONTOH: Try-With-Resources Mencegah Connection Leak
+public class DatabaseExportService {
+        public void exportData(DataSource ds, String sql) throws SQLException {
+                // Objek Connection dan PreparedStatement otomatis ditutup deterministik
+                try (Connection conn = ds.getConnection();
+                          PreparedStatement ps = conn.prepareStatement(sql);
+                          ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                                // Proses streaming data...
+                        }
+                } // <- conn.close() otomatis dipanggil meskipun ada SQLException!
+        }
+        // ThreadLocal cleanup di Filter / Interceptor
+        private static final ThreadLocal<UserContext> USER_HOLDER = new ThreadLocal<>();
+        public void cleanupRequest() {
+                USER_HOLDER.remove(); // WAJIB untuk mencegah leak di thread pool
+        }
+}
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Collections & Concurrency
+
+Collections: HashMap vs Concurrent
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Internals & Thread-Safety
+HashMap Internals: Array of buckets. Sejak Java 8, bucket bertransformasi menjadi Red-Black Tree jika node > 8 (TREEIFY_THRESHOLD).
+Bahaya Race Condition: HashMap TIDAK aman untuk multithreading. Akses konkurensi menyebabkan silent data corruption atau lost updates.
+ConcurrentHashMap: Lock-free reads (volatile memory) dan segment/bucket-level locking menggunakan Compare-And-Swap (CAS).
+• • •   ConcurrentMapBenchmark.java
+// 1. UNSAFE: HashMap standar pada lingkungan multithreading
+Map<String, Integer> unsafeMap = new HashMap<>(); // Rawan data loss!
+// 2. SAFE: ConcurrentHashMap untuk pemrosesan paralel tingkat tinggi
+Map<String, Integer> safeMap = new ConcurrentHashMap<>();
+// Operasi Atomik Thread-Safe tanpa synchronized manual:
+safeMap.compute("order_counter", (key, val) -> (val == null) ? 1 : val + 1);
+// Thread-safe caching: hanya load jika belum ada di map
+safeMap.computeIfAbsent("product:101", id -> fetchProductFromDatabase(id));
+// Hindari synchronizedMap / Hashtable karena mengunci SELURUH map:
+// Map<String, Object> slow = Collections.synchronizedMap(new HashMap<>());
+
+Functional Programming: Stream API & Optional
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Pipeline Pemrosesan Deklaratif
+Eliminasi Loop Imperatif: Ubah loop bertingkat menjadi declarative stream: filter, map, flatMap, collect.
+Lazy Evaluation: Operasi intermediate baru dieksekusi saat terminal operation (toList, count) dipanggil.
+Optional Pattern: Bungkus nilai berpotensi null dengan Optional. Gunakan orElseThrow() untuk validasi ekspresif.
+• • •   StreamRefactoring.java
+// SEBELUM (Imperatif & Rawan NullPointerException):
+List<String> vipEmails = new ArrayList<>();
+for (Customer c : customers) {
+        if (c != null && "VIP".equals(c.getTier()) && c.getEmail() != null) {
+                vipEmails.add(c.getEmail().toLowerCase());
+        }
+}
+// SESUDAH (Deklaratif Stream API & Optional):
+List<String> vipEmailsRefactored = customers.stream()
+        .filter(Objects::nonNull)
+        .filter(c -> "VIP".equalsIgnoreCase(c.getTier()))
+        .map(Customer::getEmail)
+        .filter(Objects::nonNull)
+        .map(String::toLowerCase)
+        .toList();
+// Safe Lookup dengan Optional (RFC 7807 Exception):
+Customer customer = customerRepository.findById(customerId)
+        .orElseThrow(() -> new ResourceNotFoundException("Customer not found: " + customerId));
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Threads & Async Flow
+
+Multithreading & CompletableFuture Parallel Flow
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Non-Blocking Asynchronous Flow
+ExecutorService: Gunakan ThreadPool terukur (ThreadPoolTaskExecutor), dilarang membuat 'new Thread()' manual.
+CompletableFuture.allOf: Memanggil 3 microservice secara paralel dan menggabungkan hasilnya.
+Exception Fallback: Tangani timeout atau kegagalan dengan method .exceptionally() secara anggun.
+• • •   AsyncAggregatorService.java
+@Service
+@RequiredArgsConstructor
+public class DashboardAggregatorService {
+        private final ExecutorService customThreadPool; // Custom sizing pool
+        public AggregatedDashboard getDashboard(Long userId) {
+                // Panggil 3 remote service secara paralel non-blocking
+                CompletableFuture<UserProfile> userFuture = CompletableFuture
+                        .supplyAsync(() -> userServiceClient.getProfile(userId), customThreadPool);
+                CompletableFuture<List<Order>> ordersFuture = CompletableFuture
+                        .supplyAsync(() -> orderServiceClient.getRecentOrders(userId), customThreadPool);
+                CompletableFuture<Wallet> walletFuture = CompletableFuture
+                        .supplyAsync(() -> walletServiceClient.getBalance(userId), customThreadPool);
+                // Tunggu hingga semua panggilan paralel selesai
+                CompletableFuture.allOf(userFuture, ordersFuture, walletFuture).join();
+                return new AggregatedDashboard(userFuture.join(), ordersFuture.join(), walletFuture.join());
+        }
+}
+
+Java 21 Modern Concurrency: Virtual Threads
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Revolusi Throughput JVM
+Platform Thread: 1:1 dengan Kernel OS Thread. Memakan ~1 MB stack memori. Kapasitas terbatas ~2.000 thread.
+Virtual Thread (Java 21): M:N carrier thread di ruang pengguna JVM. Memakan ~2 KB memori. Mendukung 1.000.000+ thread.
+Cocok untuk I/O-Bound: Saat menunggu database / network response, carrier thread otomatis dialihkan ke task lain.
+• • •   VirtualThreadsBenchmark.java
+public class VirtualThreadsBenchmark {
+        public static void main(String[] args) {
+                long startTime = System.currentTimeMillis();
+                // Membuat 10.000 concurrent Virtual Threads secara instan
+                try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+                        IntStream.range(0, 10_000).forEach(i -> {
+                                executor.submit(() -> {
+                                        // Simulasi I/O blocking call (misal: HTTP API / DB query)
+                                        Thread.sleep(Duration.ofMillis(200));
+                                        return "Task " + i + " completed";
+                                });
+                        });
+                } // executor.close() otomatis menunggu seluruh 10k task selesai!
+                long duration = System.currentTimeMillis() - startTime;
+                System.out.println("10.000 I/O tasks selesai dalam: " + duration + " ms");
+                // Output pada Virtual Threads: ~350 ms!
+                // Output pada Platform Thread Pool (200 threads): ~10.200 ms!
+        }
+}
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Architecture & SOLID
+
+Clean Code & Strategy Pattern di Enterprise
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Penerapan SOLID Principles
+Open/Closed Principle: Terbuka untuk ekstensi promo baru, tertutup dari modifikasi kode order yang ada.
+Strategy Pattern: Menggantikan deretan switch-case / nested if diskon yang rawan regresi.
+Dependency Inversion: Service bergantung pada abstraksi interface DiscountStrategy, bukan class konkrit.
+• • •   DiscountStrategyPattern.java
+// 1. Abstraksi Strategy Interface
+public interface DiscountStrategy {
+        boolean isApplicable(OrderContext context);
+        BigDecimal calculateDiscount(OrderContext context);
+}
+// 2. Concrete Strategy: Diskon Persentase Flash Sale
+@Component
+public class PercentageFlashSaleStrategy implements DiscountStrategy {
+        public boolean isApplicable(OrderContext ctx) { return "FLASH".equals(ctx.getPromoType()); }
+        public BigDecimal calculateDiscount(OrderContext ctx) {
+                return ctx.getTotalAmount().multiply(new BigDecimal("0.20"));
+        }
+}
+// 3. Strategy Factory / Resolving Engine
+@Service
+@RequiredArgsConstructor
+public class DiscountCalculationService {
+        private final List<DiscountStrategy> strategies; // Otomatis diinjeksi Spring
+        public BigDecimal applyDiscount(OrderContext ctx) {
+                return strategies.stream()
+                        .filter(s -> s.isApplicable(ctx)).findFirst()
+                        .map(s -> s.calculateDiscount(ctx))
+                        .orElse(BigDecimal.ZERO);
+        }
+}
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Hands-On Assignments
+
+Hands-on Lab Week 2: 20 Modul Praktikum (1/2)
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Modul Praktikum 1 — 5
+LAB 2.1  Simulasi Heap OutOfMemoryError (-Xmx32m)
+Target: Memicu OOM dan mengkonfigurasi flag auto heap dump .hprof.
+LAB 2.2  Deteksi Memory Leak dengan Profiler
+Target: Membuka .hprof di Eclipse MAT/VisualVM untuk mencari dominator tree.
+LAB 2.3  Benchmark HashMap vs ConcurrentHashMap
+Target: Membuktikan data loss pada HashMap dan thread-safety di ConcurrentHashMap.
+LAB 2.4  Refactor Loop ke Stream API & Optional
+Target: Mengubah imperative nested for-loop ke deklaratif stream pipeline.
+LAB 2.5  Multi-API Asinkron dengan CompletableFuture
+Target: Memanggil 3 service eksternal paralel dengan CompletableFuture.allOf().
+Modul Praktikum 6 — 10
+LAB 2.6  Kustomisasi ThreadPoolExecutor Terukur
+Target: Konfigurasi corePool, maxPool, queue, dan CallerRunsPolicy.
+LAB 2.7  Eksperimen Java 21 Virtual Threads
+Target: Benchmark 10.000 task Virtual Threads vs Platform Thread pool.
+LAB 2.8  Pencegahan Leak dengan AutoCloseable
+Target: Membuat custom AutoCloseable untuk pembersihan resource deterministik.
+LAB 2.9  Refactor Spaghetti Code dengan Strategy Pattern
+Target: Mendekomposisi LegacyOrderProcessingService ke Clean Architecture.
+LAB 2.10  Comprehensive Unit Testing JUnit 5 & Mockito
+Target: Menulis parameterized unit test dengan target code coverage > 90%.
+
+Hands-on Lab Week 2: 20 Modul Praktikum (2/2)
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Modul Praktikum 11 — 15
+LAB 2.11  Benchmark Sequential vs Parallel vs CF
+Target: Mengukur waktu empat pendekatan pemrosesan dan menjelaskan konsistensi hasil antar run.
+LAB 2.12  Analisis Log GC: G1GC vs ZGC
+Target: Membandingkan pause time dan throughput kedua collector dari log GC pada workload yang sama.
+LAB 2.13  Debugging ThreadLocal Leak pada Pool
+Target: Mereproduksi kebocoran data antar request pada thread pool dan memperbaikinya dengan remove().
+LAB 2.14  Debugging Race Condition Stok
+Target: Membuktikan stok rusak pada reservasi paralel lalu memperbaikinya dengan mekanisme atomik.
+LAB 2.15  CompletableFuture: Timeout & Fallback
+Target: Menggabungkan tiga client async dengan timeout, fallback, dan penanganan exception.
+Modul Praktikum 16 — 20
+LAB 2.16  Keputusan Ukuran Thread Pool (ADR)
+Target: Menghitung ukuran pool dengan Hukum Little dan mendokumentasikan keputusannya sebagai ADR.
+LAB 2.17  Review Migrasi Virtual Threads
+Target: Menemukan pinning dan anti-pattern pada kode sebelum migrasi ke Virtual Threads Java 21.
+LAB 2.18  Code Review SOLID: PaymentService
+Target: Mengidentifikasi pelanggaran prinsip SOLID pada empat potongan kode dan usulan refaktor.
+LAB 2.19  Refactor Pipeline Stream: Laporan
+Target: Merefaktor laporan penjualan imperatif ke Stream API dengan output identik (golden output).
+LAB 2.20  StackOverflow & Metaspace OOM
+Target: Mereproduksi dan mendiagnosis StackOverflowError serta OOM Metaspace beserta flag JVM-nya.
+
+Fokus Lab Utama Minggu 2: Concurrency & Refactoring
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 2
+Lab 2.3: Benchmark ConcurrentHashMap
+Skenario Kasus: Memproses kalkulasi akumulasi data nasabah dari 100 thread serentak.
+Eksperimen: Bandingkan HashMap (terjadi lost updates) vs ConcurrentHashMap (hasil deterministik).
+Analisis CPU & Memori: Pantau penggunaan thread synchronization overhead selama eksekusi.
+Deliverable: Laporan benchmark performa dan pemahaman CAS atomic operations.
+Lab 2.9: Refactoring Legacy Service
+Skenario Kasus: File LegacyOrderProcessingService spaghetti code (300 baris nested if).
+Tugas Refactor: Dekomposisi menjadi Clean Architecture dengan Strategy Pattern untuk kalkulasi diskon.
+Test Suite Wajib: Tulis unit test menyeluruh menggunakan JUnit 5 dengan minimal 90% coverage.
+Deliverable: Pull request bersih hasil refactoring beserta laporan test pass 100%.
+
+Together Ape Strong 🦍
+Terima kasih! Ada pertanyaan seputar Week 2?
+Next Week: Week 3 — High-Performance SQL, Data Modeling & JPA/Hibernate Tuning

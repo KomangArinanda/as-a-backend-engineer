@@ -1,0 +1,291 @@
+Week 3
+Backend Engineering Mentorship
+Ignition Development Program 2027
+High-Performance SQL, Indexing & JPA/Hibernate Tuning
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Highlight
+Content
+01
+Relational Data Modeling: 3NF vs Controlled Denormalization
+02
+Indexing Strategies: B-Tree, Composite & Covering Indexes
+03
+Query Profiling: Reading EXPLAIN (ANALYZE, BUFFERS) Plans
+04
+Advanced SQL: Window Functions, CTE & ACID Concurrency
+05
+JPA / Hibernate Internals: Entity Lifecycle & L1/L2 Caching
+06
+Eliminating the N+1 Query Problem with JOIN FETCH
+07
+Database Migrations: Flyway Schema Versioning Standards
+08
+Hands-On Lab Assignment: 20 Modul Praktikum
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Relational Modeling & Indexing
+
+Relational Modeling: 3NF vs Denormalisasi Terkendali
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Normalisasi Dulu, Denormalisasi dengan Alasan
+1NF / 2NF / 3NF: Nilai atomik, kolom bergantung penuh pada PK, tanpa dependensi transitif.
+Anomali yang Dicegah: Data pelanggan berulang di tiap order mudah tidak konsisten saat diubah.
+Denormalisasi Terkendali: Hanya untuk kebutuhan baca terukur (mis. snapshot harga), sumber kebenaran jelas.
+Index FK: PostgreSQL tidak otomatis membuat index di kolom FK; tambahkan untuk JOIN.
+• • •   normalized_orders.sql
+-- SEBELUM (orders_legacy): data pelanggan berulang tiap order, item_names CSV,
+--   total_amount FLOAT, status TEXT 'PAID'/'paid' tidak konsisten
+-- SESUDAH (3NF):
+CREATE TABLE customers (
+        id BIGSERIAL PRIMARY KEY,
+        email VARCHAR(128) NOT NULL UNIQUE,
+        full_name VARCHAR(128) NOT NULL
+);
+CREATE TABLE orders (
+        id BIGSERIAL PRIMARY KEY, order_no VARCHAR(32) NOT NULL UNIQUE,
+        customer_id BIGINT NOT NULL REFERENCES customers(id),
+        status VARCHAR(16) NOT NULL CHECK (status IN ('PENDING','PAID')),
+        total_amount NUMERIC(15, 2) NOT NULL  -- denormalisasi terkendali
+);
+-- order_items(order_id FK, quantity CHECK > 0, unit_price NUMERIC snapshot)
+CREATE INDEX idx_orders_customer_id ON orders(customer_id);  -- index sisi FK
+
+Relational Data Modeling & Indexing Strategies
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Desain Skema Transaksional OLTP
+Tipe Data Tepat: Gunakan BIGINT untuk ID transaksi, VARCHAR terukur (bukan TEXT tanpa batas), TIMESTAMPTZ.
+B-Tree Index: Struktur default pohon seimbang untuk equality (=) dan range query (<, >, BETWEEN).
+Composite Index: Aturan Leftmost Prefix: indeks (user_id, status) hanya efektif jika query memfilter user_id.
+Covering Index: Menambahkan klausa INCLUDE kolom non-key untuk mencapai performa Index Only Scan.
+• • •   schema_and_indexes.sql
+-- 1. Skema Tabel Transaksi (sama dengan seed lab Week 3, 2 juta baris)
+CREATE TABLE transactions (
+        id BIGSERIAL PRIMARY KEY,
+        trx_code VARCHAR(32) NOT NULL,
+        user_id BIGINT NOT NULL,  merchant_id BIGINT NOT NULL,
+        payment_method VARCHAR(30) NOT NULL, -- QRIS, VA_BCA, EWALLET, ...
+        amount NUMERIC(15, 2) NOT NULL,
+        status VARCHAR(20) NOT NULL, -- COMPLETED/PENDING/FAILED/REFUNDED
+        created_at TIMESTAMPTZ NOT NULL
+);
+-- 2. Composite Index dengan Aturan Leftmost Prefix:
+-- Efektif untuk: WHERE user_id = ? AND status = ?
+-- TIDAK efektif untuk: WHERE status = ?
+CREATE INDEX idx_transactions_user_status ON transactions(user_id, status);
+-- 3. Covering Index: Index Only Scan tanpa membaca heap (setelah VACUUM)
+CREATE INDEX idx_transactions_cov ON transactions(created_at, status) 
+INCLUDE (payment_method, amount);
+
+Profiling Query: Membaca EXPLAIN ANALYZE
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Diagnosa Bottleneck Query
+Seq Scan vs Index Scan: Seq Scan membaca seluruh disk heap baris-per-baris. Index Scan mencari pointer di B-Tree.
+Index Only Scan: Semua kolom SELECT ada di index. Butuh VACUUM (visibility map) agar Heap Fetches mendekati 0.
+Buffer Hit vs Read: Buffer Hit = data sudah ada di RAM shared buffer. Buffer Read = pembacaan fisik lambat dari SSD/disk.
+• • •   explain_analyze_output.txt
+-- Kueri Lab 3.5: SELECT payment_method, COUNT(*), SUM(amount) FROM transactions
+--   WHERE created_at >= NOW() - INTERVAL '7 days' AND status = 'COMPLETED' ...
+-- HASIL SEBELUM INDEKS (angka ilustrasi, tergantung mesin):
+Seq Scan on transactions (cost=0.00..45281.00 rows=152000 width=40)
+    Filter: ((created_at >= (now() - '7 days')) AND ((status)::text = 'COMPLETED'))
+    Buffers: shared hit=1200 read=34080
+Execution Time: 3840.124 ms  <-- ilustrasi; laptop modern ~100-200 ms
+-- HASIL SESUDAH COVERING INDEX + VACUUM (ANALYZE) transactions:
+Index Only Scan using idx_transactions_cov on transactions (cost=0.43..210.15)
+    Index Cond: ((created_at >= (now() - '7 days')) AND (status = 'COMPLETED'))
+    Heap Fetches: 0
+    Buffers: shared hit=412 read=0
+Execution Time: 18.450 ms    <-- ukur sendiri: sebelum vs sesudah
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Advanced SQL & Transactions
+
+Advanced SQL: CTE & Window Functions
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Analitik Transaksional Lanjut
+Klausa WITH (CTE): Membuat modularitas kueri kompleks menjadi bersih dibanding subquery bersarang.
+Window Functions: Menghitung agregasi atau ranking per partisi tanpa mengurangi jumlah baris data.
+DENSE_RANK & LAG: Ranking urutan transaksi dan melacak fluktuasi nilai saldo sebelumnya.
+• • •   advanced_analytics.sql
+-- 1. Top 3 User dengan Pengeluaran Terbesar per Metode Pembayaran (Lab 3.6)
+WITH payment_summary AS (
+        SELECT user_id, payment_method,
+                SUM(amount) AS total_spent,
+                COUNT(*) AS transaction_count
+        FROM transactions
+        WHERE status = 'COMPLETED'
+        GROUP BY user_id, payment_method
+), ranked AS (
+        SELECT user_id, payment_method, total_spent,
+                -- Window function: ranking pengeluaran user per channel bayar
+                DENSE_RANK() OVER (PARTITION BY payment_method
+                                   ORDER BY total_spent DESC) AS rank_in_channel
+        FROM payment_summary
+)
+SELECT user_id, payment_method, total_spent, rank_in_channel
+FROM ranked
+WHERE rank_in_channel <= 3  -- filter rank tidak bisa di WHERE level yang sama
+ORDER BY payment_method, rank_in_channel;
+
+Transaksi Database & ACID Concurrency Locking
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Pencegahan Race Condition di Database
+Pessimistic Locking: SELECT ... FOR UPDATE mengunci baris data di PostgreSQL hingga transaksi commit.
+Optimistic Locking: Kolom @Version di JPA. Tidak mengunci baris; melempar exception jika ada update bersamaan.
+Isolation Levels: Read Committed (default), Repeatable Read (snapshot), Serializable (SSI: bentrok = error 40001, retry).
+• • •   pessimistic_locking.sql
+-- Skenario: Pemotongan Kuota Tiket / Saldo Dompet
+BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED;
+-- 1. Kunci baris spesifik agar tidak dapat dimodifikasi oleh transaksi lain
+SELECT available_quota 
+FROM event_ticket_tiers 
+WHERE id = 501 
+FOR UPDATE; -- <- Transaksi lain yang mengakses baris ini akan MENUNGGU
+-- 2. Validasi di aplikasi: jika available_quota >= 2, lakukan pemotongan
+UPDATE event_ticket_tiers 
+SET available_quota = available_quota - 2, 
+        updated_at = NOW()
+WHERE id = 501;
+-- 3. Simpan mutasi dan rilis lock
+COMMIT;
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+JPA Tuning & Migrations
+
+JPA Internals: Entity Lifecycle & L1/L2 Cache
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Persistence Context & Cache Hibernate
+Entity Lifecycle: transient -> managed -> detached -> removed; hanya entity managed yang di-dirty-check.
+L1 Cache (Persistence Context): Aktif per transaksi; find() kedua untuk ID sama tidak memicu query.
+L2 Cache (Opsional): Lintas transaksi, butuh provider + invalidasi; risiko data basi antar instance.
+• • •   PersistenceContextDemo.java
+@Transactional
+public void demoL1Cache() {
+        Customer a = em.find(Customer.class, 1L); // SELECT ke database
+        Customer b = em.find(Customer.class, 1L); // tanpa SQL: hit L1
+        assert a == b;                 // instance sama (managed)
+        a.setFullName("Budi S");     // dirty checking: UPDATE saat commit
+        em.clear();                    // semua entity menjadi detached
+        Customer c = em.find(Customer.class, 1L); // SELECT lagi
+}
+// L2 cache (opsional): butuh provider, mis. Ehcache atau Redis
+// hibernate.cache.use_second_level_cache=true
+@Entity @Cacheable
+public class Customer { /* hanya untuk data jarang berubah */ }
+
+Membasmi N+1 Query: JOIN FETCH & EntityGraph
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Solusi Masalah Kueri Berulang
+Penyebab N+1 Query: Lazy loading: 50 Order memicu 50 query Customer + 50 query Items (1 + N + N).
+Solusi: JOIN FETCH: Memaksa Hibernate melakukan SQL INNER/LEFT JOIN dalam 1 round-trip database tunggal.
+Deteksi di Log: Aktifkan spring.jpa.properties.hibernate.generate_statistics=true di application.yml.
+• • •   OrderRepository.java
+public interface OrderRepository extends JpaRepository<Order, Long> {
+        // BURUK: findAll() memicu N+1 query saat getCustomer() atau getItems() diakses
+        // List<Order> findAll();
+        // SOLUSI 1: JPQL JOIN FETCH (1 Query Tunggal)
+        @Query("SELECT DISTINCT o FROM Order o " +
+                      "JOIN FETCH o.customer c " +
+                      "JOIN FETCH o.items i " +
+                      "WHERE o.status = :status")
+        List<Order> findAllWithCustomerAndItems(@Param("status") OrderStatus status);
+        // SOLUSI 2: Spring Data @EntityGraph deklaratif
+        @EntityGraph(attributePaths = {"customer", "items"})
+        List<Order> findByCustomerId(Long customerId);
+}
+
+Database Migrations: Flyway Versioning
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Standar Manajemen Skema Enterprise
+Dilarang ddl-auto=update: Penggunaan update otomatis JPA dilarang di staging dan produksi! Gunakan ddl-auto=validate.
+Penamaan File Flyway: Format: V<Version>__<Description>.sql (Contoh: V1__init_schema.sql, V2__add_customer_phone.sql).
+Tabel flyway_schema_history: Flyway melacak checksum script yang telah dieksekusi untuk audit kepatuhan.
+• • •   V1__init_schema.sql & application.yml
+# application.yml
+spring:
+    jpa:
+        hibernate:
+            ddl-auto: validate # Wajib validasi skema terhadap class entity
+        show-sql: false
+    flyway:
+        enabled: true
+        baseline-on-migrate: true
+        locations: classpath:db/migration
+-- resources/db/migration/V1__init_schema.sql
+CREATE TABLE customers (
+        id BIGSERIAL PRIMARY KEY,
+        email VARCHAR(128) NOT NULL UNIQUE,  -- UNIQUE sudah membuat index
+        full_name VARCHAR(128) NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- resources/db/migration/V2__add_customer_phone.sql (aditif; jangan ubah V1)
+ALTER TABLE customers ADD COLUMN phone_number VARCHAR(20);
+
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Hands-On Assignments
+
+Hands-on Lab Week 3: 20 Modul Praktikum (1/2)
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Modul Praktikum 1 — 5
+LAB 3.1  Seed 2 Juta Data Transaksi di PostgreSQL
+Target: Import dataset 2.000.000 baris memanfaatkan generate_series().
+LAB 3.2  Profiling Query Lambat dengan EXPLAIN
+Target: Profiling Seq Scan awal dan shared hit/read (angka tergantung mesin).
+LAB 3.3  Optimasi Single B-Tree Index
+Target: Index created_at dan amati pilihan planner (Bitmap/Index vs Seq Scan).
+LAB 3.4  Uji Leftmost Prefix pada Composite Index
+Target: Membuktikan indeks (status, created_at) tidak terpakai jika hanya filter date.
+LAB 3.5  Covering Index & Index Only Scan
+Target: Index Only Scan, Heap Fetches ~0 setelah VACUUM.
+Modul Praktikum 6 — 10
+LAB 3.6  Analitik Transaksi dengan Window Functions
+Target: Top 3 user per metode bayar dengan CTE + DENSE_RANK().
+LAB 3.7  Hierarki Kategori dengan Recursive CTE
+Target: Menyusun struktur pohon kategori produk dalam satu query tunggal.
+LAB 3.8  Simulasi ACID Concurrency & Row Lock
+Target: Reproduksi lost update, perbaiki dengan SELECT ... FOR UPDATE.
+LAB 3.9  Eliminasi JPA N+1 Query Problem
+Target: Refactoring repository menggunakan JOIN FETCH dan @EntityGraph.
+LAB 3.10  Migrasi Skema Terkontrol dengan Flyway
+Target: Menyusun script migrasi V1 s/d V3 dan memverifikasi schema history.
+
+Hands-on Lab Week 3: 20 Modul Praktikum (2/2)
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Modul Praktikum 11 — 15
+LAB 3.11  Review Skema: 3NF & Denormalisasi
+Target: Menemukan masalah tipe data dan normalisasi pada skema legacy lalu mengusulkan perbaikan.
+LAB 3.12  Sargability: Tulis Ulang Predikat
+Target: Menulis ulang query yang mematikan index dan membuktikan perbaikannya dengan EXPLAIN.
+LAB 3.13  Partial Index untuk Status Minoritas
+Target: Merancang partial index untuk job berstatus langka dan membandingkan ukuran serta plan.
+LAB 3.14  Index untuk Join, Sorting & Pagination
+Target: Mendesain index komposit yang mendukung filter, sorting, dan pagination sekaligus.
+LAB 3.15  Benchmark Biaya Index pada Write
+Target: Mengukur dampak jumlah index terhadap kecepatan INSERT dan menyimpulkan trade-off-nya.
+Modul Praktikum 16 — 20
+LAB 3.16  Analitik User: LAG & Moving Average
+Target: Menghitung selisih, running total, dan moving average per user memakai window function.
+LAB 3.17  Eksperimen Isolation Level
+Target: Mendemonstrasikan anomali pada Read Committed, Repeatable Read, dan Serializable.
+LAB 3.18  Memilih Strategi Locking (ADR)
+Target: Membandingkan locking pessimistic, optimistic, dan atomic UPDATE lalu menulis ADR.
+LAB 3.19  Hibernate Statistics & Fetch Join
+Target: Mengukur jumlah query dengan Hibernate Statistics dan memperbaiki pagination pada fetch join.
+LAB 3.20  Insiden Migrasi Flyway
+Target: Menangani checksum mismatch, ddl-auto=validate, dan pembuatan index secara online.
+
+Fokus Lab Utama Minggu 3: SQL Tuning & N+1
+EDTS Ignition Development Program 2027  |  Backend Track  |  Week 3
+Lab 3.5: Covering Index Optimization
+Skenario Kasus: Query laporan 7 hari terakhir pada 2 juta transaksi masih Seq Scan.
+Tugas: Jalankan EXPLAIN ANALYZE, identifikasi bottleneck heap fetches, dan buat covering index yang tepat.
+Target Deliverable: Index Only Scan, Heap Fetches ~0, latency turun satu orde (ukur sendiri).
+Lab 3.9: Mengatasi JPA N+1 Query
+Skenario Kasus: GET /orders (50 order) memicu ~101 query saat serialisasi customer dan item.
+Tugas: Refactor query JPQL menggunakan JOIN FETCH dan aktifkan hibernate statistics.
+Target Deliverable: Log Hibernate membuktikan hanya 1 query SQL yang dieksekusi ke database.
+
+Together Ape Strong 🦍
+Terima kasih! Ada pertanyaan seputar Week 3?
+Next Week: Week 4 — Enterprise Spring Boot Mastery & Resilience Patterns

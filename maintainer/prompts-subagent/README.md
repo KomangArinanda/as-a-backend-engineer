@@ -15,4 +15,4 @@ Cara melanjutkan roadmap (`maintainer/roadmap-track-3-6.md`) dengan satu subagen
 - Track 5, 6, 7 belum punya spesifikasi. Rancangannya ada di roadmap (tabel level pengujian, koreksi slide). Tulis `specs/` baru dengan pola yang sama dan tambah brief per track.
 
 ## Sumber di luar repo
-Draf slide IDP 2027 Week 2/3/4/6 (`.pptx.txt`) ada di folder Downloads maintainer. Koreksi untuk draf itu sudah dicatat di roadmap.
+Draf slide IDP 2027 Week 2/3/4/6 ada di `maintainer/drafts/idp-2027/week-<n>.pptx.txt`. Koreksi untuk draf itu sudah dicatat di roadmap.
