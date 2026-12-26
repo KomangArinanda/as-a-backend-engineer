@@ -2,77 +2,315 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Liveness dan readiness · Modul 6-04 · Observability</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T01:09:25Z">
+<meta name="generated-at" content="2026-12-26T14:20:15Z">
 <meta name="source-file" content="modules/6-04-observability/k2-liveness-readiness.md">
-<meta name="source-sha" content="1eac0465b6">
-<meta name="base-commit" content="f5a86be+uncommitted">
+<meta name="source-sha" content="85389b698f">
+<meta name="base-commit" content="c191081+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 6-04 · Observability</div>
 <h1>Liveness dan readiness</h1>
-<div class="meta">Konsep 2 dari 6 · sekitar 6 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 2 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul><li>bedanya liveness dan readiness</li><li>apa isi keduanya secara bawaan</li><li>apa yang dilakukan healthcheck Compose</li></ul></div>
-<h2>Ceritanya</h2><div class="story"><p>Database melambat sebentar. Sesuatu memutuskan aplikasi "sakit" dan menghidupkannya ulang, berkali-kali.</p><ol class="pain"><li>Gangguan kecil jadi gangguan besar.</li></ol><p>Akarnya: satu pertanyaan dipakai untuk dua keputusan.</p></div>
-<h2>Istilah baru</h2><div class="terms"><div class="term"><b>Liveness</b><span>perlu dimulai ulang atau tidak</span></div><div class="term"><b>Readiness</b><span>siap menerima request atau tidak</span></div><div class="term"><b>Healthcheck</b><span>perintah Compose yang memberi label sehat atau tidak</span></div></div>
-<h2>Cara kerjanya</h2><div class="flow"><div><b>1. Probe bertanya</b>memanggil URL health</div><div class="ar">→</div><div><b>2. Aplikasi menjawab</b>UP atau DOWN</div><div class="ar">→</div><div><b>3. Ada yang bertindak</b>menunggu, mengalihkan, atau restart</div></div>
-<h2>Contoh nyata</h2><table><tr><th>URL</th><th>Isi bawaan</th></tr><tr><td><code>/actuator/health</code></td><td>semua, termasuk database</td></tr><tr><td><code>/actuator/health/liveness</code></td><td>status aplikasi saja</td></tr><tr><td><code>/actuator/health/readiness</code></td><td>status aplikasi saja, database kamu tambahkan</td></tr></table>
-<pre><code>management.endpoint.health.group.readiness.include=readinessState,db</code></pre>
-<p>Di Compose, container <code>unhealthy</code> hanya diberi label. Compose tidak menghidupkannya ulang. Kasir yang mesin kartunya rusak cukup pasang papan "tutup sebentar", tidak perlu diganti orangnya.</p>
-<h2>Yang sering salah</h2><div class="box bad"><b>Salah kaprah:</b> "Readiness otomatis cek database." Tidak.</div><div class="box bad"><b>Salah kaprah:</b> "Unhealthy pasti di-restart." Di Compose tidak.</div>
-<h2>Rangkuman</h2><div class="box good"><ol><li>Liveness: apakah restart akan menolong?</li><li>Readiness: bisakah melayani sekarang?</li><li>Database masuk readiness, bukan liveness.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Kalau printer struk rusak, apakah tokomu harus tutup?</p></details>
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan bilang ke mentor kamu siap mencoba. Ada bagian yang masih kabur? Bilang saja.</div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>dua pertanyaan berbeda yang dijawab liveness dan readiness</li>
+<li>apa saja yang diperiksa keduanya secara bawaan</li>
+<li>apa yang Compose lakukan, dan tidak lakukan, dengan hasil healthcheck</li>
+</ul></div>
+
+<h2 data-pip="Sehat itu ternyata bukan satu pertanyaan. Yuk lihat.">Cerita</h2>
+<div class="story">
+<p>Bayangkan kasir di toko. Mesin kartunya rusak. Ada dua hal yang bisa kamu tanyakan.</p>
+<ol class="pain">
+<li>"Orangnya masih bisa bekerja?" Bisa. Dia tidak perlu diganti.</li>
+<li>"Bisa melayani pembeli sekarang?" Belum, kalau semua pembeli bayar pakai kartu.</li>
+</ol>
+<p>Jawaban yang tepat: pasang papan "tutup sebentar", bukan memecat lalu merekrut kasir baru. Aplikasi butuh dua pertanyaan yang sama.</p>
+<p>Analogi ini berhenti di satu titik: aplikasi tidak bisa menjelaskan keadaannya sendiri. Kamu yang menentukan apa yang diperiksa.</p>
+</div>
+
+<h2 data-pip="Liveness dan readiness mirip namanya. Perhatikan pertanyaan di baliknya.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>probe</b><span>pemeriksaan berulang dari luar: panggil sesuatu, lihat berhasil atau gagal</span></div>
+<div class="term"><b>liveness</b><span>"proses ini perlu dimulai ulang?"</span></div>
+<div class="term"><b>readiness</b><span>"proses ini siap menerima request sekarang?"</span></div>
+<div class="term"><b>health group</b><span>kumpulan pemeriksaan yang diberi satu alamat sendiri</span></div>
+<div class="term"><b>healthcheck</b><span>probe milik Docker, ditulis di Compose</span></div>
+<div class="term"><b>503</b><span>status HTTP "belum bisa melayani"</span></div>
+</div>
+
+<h2 data-pip="Tiga alamat mirip, isinya beda. Lihat tabelnya.">Tiga alamat, tiga isi</h2>
+<table>
+<tr><th>Alamat</th><th>Bawaannya memeriksa</th></tr>
+<tr><td><code>/actuator/health</code></td><td>semua komponen, termasuk database</td></tr>
+<tr><td><code>/actuator/health/liveness</code></td><td>status aplikasi sendiri saja</td></tr>
+<tr><td><code>/actuator/health/readiness</code></td><td>status aplikasi sendiri saja</td></tr>
+</table>
+<p>Baris ketiga sering mengejutkan. Namanya "siap", tetapi ia tidak otomatis melihat database. Spring tidak tahu komponen mana yang wajib supaya aplikasimu bisa melayani. Itu keputusanmu.</p>
+<p>Kalau database wajib, masukkan ke group readiness:</p>
+<pre><code>management.endpoint.health.group.readiness.include=<span class="h">readinessState,db</span></code></pre>
+<p><code>readinessState</code> adalah status dari aplikasi sendiri. <code>db</code> adalah pemeriksaan koneksi database. Kalau salah satu gagal, group menjawab <code>503</code>.</p>
+<p>Liveness dibiarkan sempit. Alasannya: pertanyaan liveness adalah "apakah memulai ulang akan menolong?". Kalau database yang mati, aplikasi yang baru dinyalakan menghadapi database yang sama matinya.</p>
+
+<aside class="bot"><p><b>Bit:</b> Sebelum menambah komponen ke sebuah probe, tanya: kalau ini gagal, tindakan apa yang menyusul?</p></aside>
+
+<h2 data-pip="Siapa membaca hasil, lalu berbuat apa. Itu kuncinya.">Siapa berbuat apa</h2>
+<p>Probe hanya menghasilkan jawaban. Yang bertindak adalah pihak yang membaca jawaban itu. Di Compose urutannya begini:</p>
+<div class="flow">
+<div><b>1. Jalankan</b>Docker menjalankan perintah di dalam container</div><div class="ar">→</div>
+<div><b>2. Nilai exit code</b>0 berhasil, selain itu gagal</div><div class="ar">→</div>
+<div><b>3. Hitung</b>gagal sebanyak <code>retries</code> berturut-turut</div><div class="ar">→</div>
+<div><b>4. Label</b><code>healthy</code> atau <code>unhealthy</code></div>
+</div>
+<div class="stepper"><div class="lanes"><span class="nk">Docker</span><span class="arrow"></span><span class="ns">Container</span></div>
+<ol>
+<li data-a="k" data-s="→">Container baru jalan. Labelnya <code>starting</code>.</li>
+<li data-a="k" data-s="→">Tiap <code>interval</code>, Docker menjalankan perintah healthcheck.</li>
+<li data-a="s" data-s="←">Perintah selesai dengan exit code 0: label jadi <code>healthy</code>.</li>
+<li data-a="s" data-s="←">Beberapa kali berturut-turut gagal: label jadi <code>unhealthy</code>.</li>
+<li data-a="k" data-s="!">Prosesnya tetap jalan. Compose tidak me-restart container hanya karena labelnya.</li>
+</ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Label itu dipakai oleh <code>depends_on: condition: service_healthy</code>: service lain menunggu sampai yang ini sehat sebelum dinyalakan. Kebijakan <code>restart</code> bereaksi pada hal lain: saat proses di dalam container keluar.</p>
+<p>Di Kubernetes lain lagi: liveness yang gagal memicu restart, readiness yang gagal menghentikan kiriman request. Nama probenya sama, pembacanya berbeda.</p>
+<p>Percobaan di lab dengan healthcheck yang sengaja selalu gagal:</p>
+<pre><code>unhealthy restart=0</code></pre>
+
+<aside class="bot"><p><b>Bit:</b> Label cuma label. Cari tahu siapa yang membacanya sebelum berharap sesuatu terjadi.</p></aside>
+
+<h2 data-pip="Database-nya kita diamkan sebentar. Tebak angka tiap baris.">Ditelusuri: database di-pause</h2>
+<p>Aplikasi yang sama, database dibekukan dengan <code>docker compose pause db</code>.</p>
+<h3>1. Setelan bawaan</h3>
+<pre><code>/actuator/health            503
+/actuator/health/liveness   200
+<span class="h">/actuator/health/readiness  200</span></code></pre>
+<p>Baris terakhir bilang "siap". Padahal request yang butuh database akan gagal. Load balancer yang percaya jawaban ini terus mengirim pengguna ke sana.</p>
+<h3>2. <code>db</code> masuk group readiness</h3>
+<pre><code>/actuator/health            503
+/actuator/health/liveness   200
+<span class="h">/actuator/health/readiness  503</span></code></pre>
+<p>Sekarang ketiganya jujur: proses tidak perlu diganti, tetapi belum siap.</p>
+<h3>3. Sesudah <code>unpause</code></h3>
+<pre><code>/actuator/health            200
+/actuator/health/liveness   200
+/actuator/health/readiness  200</code></pre>
+<p>Tidak ada yang di-restart. Begitu database menjawab lagi, readiness pulih sendiri.</p>
+
+<h2 data-pip="Empat angka menentukan kapan labelnya berubah.">Mengatur waktunya</h2>
+<p>Healthcheck Compose punya empat setelan waktu. Tanpa memahaminya, label bisa berubah terlalu cepat atau terlalu lambat.</p>
+<table>
+<tr><th>Setelan</th><th>Artinya</th></tr>
+<tr><td><code>interval</code></td><td>jeda antar pemeriksaan</td></tr>
+<tr><td><code>timeout</code></td><td>lama paling lama satu pemeriksaan; lewat itu dihitung gagal</td></tr>
+<tr><td><code>retries</code></td><td>berapa gagal berturut-turut sebelum <code>unhealthy</code></td></tr>
+<tr><td><code>start_period</code></td><td>masa awal: kegagalan di sini belum dihitung</td></tr>
+</table>
+<p>Misalnya <code>interval: 10s</code> dan <code>retries: 3</code>. Aplikasi yang rusak baru berlabel <code>unhealthy</code> sesudah kurang lebih setengah menit. Angka kecil cepat bereaksi, tetapi satu jeda sesaat sudah dianggap rusak. Angka besar tenang, tetapi lambat tahu.</p>
+<p><code>timeout</code> juga penting untuk pemeriksaan database. Kalau database tidak menjawab, koneksi menunggu dulu sebelum menyerah. Batas tunggu di aplikasi sebaiknya lebih pendek daripada <code>timeout</code> healthcheck, supaya kamu mendapat jawaban <code>503</code> yang jelas, bukan pemeriksaan yang menggantung. Di lab, <code>connection-timeout</code> dibuat dua detik.</p>
+<p>Status <code>readinessState</code> sendiri juga bisa berubah dari dalam aplikasi. Saat dimatikan dengan graceful shutdown, Spring menandainya tidak siap supaya request baru tidak dikirim lagi.</p>
+
+<h2 data-pip="Bandingkan kiri dan kanan. Mana yang cocok dengan proyekmu?">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Readiness pasti sudah cek database." Bawaannya tidak.</div>
+<div class="box good"><b>Benar:</b> tentukan sendiri komponen wajib, masukkan ke group readiness, lalu uji dengan mematikannya.</div>
+<div class="box bad"><b>Salah:</b> "Container <code>unhealthy</code> nanti di-restart Compose." Tidak.</div>
+<div class="box bad"><b>Salah:</b> memakai satu alamat untuk dua pertanyaan tanpa berpikir siapa pembacanya.</div>
+
+<h2 data-pip="Label hijau belum tentu benar. Selidiki yang ini.">Studi kasus: hijau, padahal menolak</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 14.05.</b> Tim operasi: <i>"Dashboard bilang katalog <code>healthy</code>. Pengguna bilang katalog error."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p><code>db</code> sudah masuk group readiness. Perintah healthcheck-nya:</p>
+<pre><code>curl -s -m 5 http://localhost:8080/actuator/health/readiness</code></pre>
+<h3>Gejala</h3>
+<ul><li>Database sedang tidak menjawab.</li><li>Dipanggil dengan <code>curl</code>, readiness menjawab <code>{"status":"DOWN"}</code> dengan status <code>503</code>.</li><li>Label container tetap <code>healthy</code>.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa labelnya tidak berubah?<div class="opts"><button type="button" data-ok="0">Docker menyimpan hasil lama</button><button type="button" data-ok="1">Perintahnya selesai dengan exit code 0</button><button type="button" data-ok="0">Readiness di dalam container berbeda</button></div><p class="why">Docker tidak membaca isi jawaban maupun status HTTP. Ia hanya melihat exit code perintah.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Jalankan dua perintah di dalam container yang sama saat database dibekukan:</p>
+<pre><code>curl -s  ...  exit=0
+curl -sf ...  exit=22</code></pre>
+<h3>Akar masalah</h3>
+<p>Bagi <code>curl</code>, menerima jawaban <code>503</code> tetap "berhasil menghubungi server". Opsi <code>-s</code> cuma mendiamkan tampilan. Tanpa <code>-f</code>, status error tidak mengubah exit code.</p>
+<h3>Perbaikan</h3>
+<pre><code>curl <span class="h">-sf</span> -m 5 http://localhost:8080/actuator/health/readiness</code></pre>
+<h3>Bukti</h3>
+<pre><code><span class="c"># database dibekukan</span>
+unhealthy restart=0
+<span class="c"># database hidup lagi</span>
+healthy restart=0</code></pre>
+<h3>Pelajaran</h3>
+<p>Healthcheck yang belum pernah kamu lihat gagal belum terbukti bekerja. Matikan sesuatu di lab, lalu lihat labelnya berubah.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Uji healthcheck saat keadaan buruk, bukan hanya saat semuanya baik.</p></aside>
+
+<h2 data-pip="Dua pertanyaan, dua jawaban. Kamu sudah bisa membedakannya!">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Liveness bertanya soal perlu tidaknya mulai ulang, readiness soal siap tidaknya melayani.</li>
+<li>Keduanya bawaannya tidak memeriksa database. Kamu yang mengatur isi group.</li>
+<li>Compose memberi label dari exit code, dan tidak me-restart karena label.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Di proyek terakhirmu, bagaimana kamu tahu aplikasinya sehat? Siapa yang bertanya, dan seberapa sering?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 09.09 CST · sumber <code>modules/6-04-observability/k2-liveness-readiness.md</code> (sha 1eac0465b6) · commit dasar f5a86be (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 22.20 CST · sumber <code>modules/6-04-observability/k2-liveness-readiness.md</code> (sha 85389b698f) · commit dasar c191081 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

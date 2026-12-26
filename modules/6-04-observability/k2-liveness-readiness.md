@@ -9,7 +9,8 @@
   `management.endpoint.health.group.readiness.include=readinessState,db`. `/actuator/health` polos
   memeriksa semuanya, termasuk database. Di Compose, `healthcheck` hanya memberi label `healthy`
   atau `unhealthy`. Label itu dipakai `depends_on: condition: service_healthy`, tetapi Compose
-  **tidak** me-restart container `unhealthy`. `restart` bereaksi saat prosesnya keluar.
+  **tidak** me-restart container `unhealthy`. `restart` bereaksi saat prosesnya keluar. Healthcheck
+  dinilai dari exit code: `curl -s` tanpa `-f` tetap keluar `0` saat jawabannya `503`.
 - **Analogi:** Kasir yang mesin kartunya rusak pasang papan "tutup sebentar" (readiness). Kamu
   tidak memecat lalu merekrut ulang kasirnya (liveness).
 - **Contoh konkret:** Hands-on: `pause` database, lalu baca tiga endpoint.
@@ -20,12 +21,12 @@
   traffic. [B] Readiness yang bergantung pada layanan luar bisa mematikan semua instance sekaligus.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Database mati lima menit. Apa jawaban yang benar dari liveness dan readiness, dan
-  kenapa?
+- **Pertanyaan:** Sesudah start, aplikasimu butuh dua menit mengisi cache. HTTP sudah hidup, tetapi
+  jawabannya masih salah. Apa yang seharusnya dijawab liveness dan readiness, dan kenapa?
 - **Pertanyaan varian:** Layanan email pihak ketiga mati. Fitur utama tetap jalan. Masukkan ke
   readiness atau tidak?
-- **Kriteria tuntas:** Liveness tetap `UP` (restart tidak memperbaiki database, malah menambah
-  beban saat pulih), readiness `DOWN`. Varian: tidak, karena request utama masih bisa dilayani;
+- **Kriteria tuntas:** Liveness `UP` (restart cuma mengulang pengisian dari awal), readiness
+  belum siap (`503`) sampai cache terisi. Varian: tidak, karena request utama masih bisa dilayani;
   pantau lewat metrik atau alert.
 - **Jawaban keliru yang lazim:** "Dua-duanya `DOWN`, biar jelas ada masalah."
 

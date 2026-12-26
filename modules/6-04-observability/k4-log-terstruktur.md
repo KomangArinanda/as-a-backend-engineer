@@ -6,7 +6,8 @@
 - **Mekanisme:** `logging.structured.format.console=ecs` mengubah tiap baris jadi satu objek JSON.
   Isi MDC dan `addKeyValue(...)` menjadi field sendiri. Objek yang di-log ikut memanggil
   `toString()`, dan `toString()` bawaan `record` mencetak semua field. Catat hanya field yang perlu
-  (id, status, jumlah), bukan objek request utuh.
+  (id, status, jumlah), bukan objek request utuh. Exception sebagai argumen terakhir ditulis
+  bersama stack trace. URL yang memuat key di query string juga rahasia.
 - **Analogi:** Formulir berkolom lebih mudah dicari daripada surat panjang. Tetapi formulir yang
   memuat nomor kartu tetap berbahaya kalau ditaruh di meja depan.
 - **Contoh konkret:** Hands-on: `record` utuh lawan field pilihan, format teks lawan ECS.
@@ -17,11 +18,15 @@
   kedua, bukan pengganti disiplin di kode.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `log.info("login {}", loginRequest)` dengan `record LoginRequest(String email,
-  String password)`. Apa yang tersimpan, dan bagaimana memperbaikinya?
-- **Pertanyaan varian:** Kamu sudah pindah ke log JSON. Apakah risiko tadi hilang?
-- **Kriteria tuntas:** Email dan password tercetak utuh. Catat field yang perlu saja (misalnya id
-  user). Varian: tidak, JSON hanya mengubah bentuk; isi pesan tetap sama.
+- **Pertanyaan:** Kamu menulis `log.error("bayar gagal id={}", id, e)`, dengan `e` dari library
+  pihak lain. Di pesanmu cuma ada id. Apa yang harus kamu periksa sebelum bilang baris ini aman?
+- **Pertanyaan varian:** Dengan format ECS, rekanmu menulis
+  `log.atInfo().addKeyValue("pelanggan", pelanggan).log("baru")`, `pelanggan` sebuah `record`
+  berisi id, nama, dan nomor KTP. Apa yang tersimpan?
+- **Kriteria tuntas:** Pesan exception, penyebabnya (`cause`), dan stack trace ikut tertulis, dan
+  pesannya bisa memuat data request (misalnya email di error constraint). Picu errornya dengan data
+  palsu lalu cari di log; kalau bocor, catat jenis atau kode error saja. Varian: seluruh isi record
+  lewat `toString()`, termasuk nomor KTP, sebagai teks di field `pelanggan`; kirim id saja.
 - **Jawaban keliru yang lazim:** "Pakai JSON supaya aman."
 
 ## Hands-on

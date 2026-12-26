@@ -18,12 +18,13 @@
   standar W3C `traceparent`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kenapa `MDC.remove` ada di `finally`, bukan sesudah `chain.doFilter` biasa?
-- **Pertanyaan varian:** Client mengirim header `X-Trace-Id: abc ERROR saldo dikurangi`. Apa
-  risikonya kalau langsung dicatat?
-- **Kriteria tuntas:** Exception melompati baris biasa, lalu thread membawa `traceId` lama ke
-  request lain. Varian: isi log bisa dipalsukan (log injection) atau dibuat sangat panjang; terima
-  hanya pola yang aman, selain itu buat baru.
+- **Pertanyaan:** Job terjadwal jalan tiap jam dan menulis puluhan baris log. Tidak ada request
+  HTTP. Bagaimana baris satu kali jalan bisa dikumpulkan, dan apa yang tidak boleh lupa?
+- **Pertanyaan varian:** Client yang rajin mencoba ulang mengirim `X-Trace-Id` yang sama untuk tiga
+  request. Id-nya lolos validasi. Apa akibatnya saat kamu menyelidiki, dan apa usulmu?
+- **Kriteria tuntas:** Buat id per jalan, `MDC.put` di awal job dan `remove` di `finally` (filter
+  web tidak dilewati job). Varian: ketiga percobaan tercampur di satu id, karena nilainya dikuasai
+  client; tambahkan id buatan server per request sebagai field lain, id client tetap disimpan.
 - **Jawaban keliru yang lazim:** "MDC otomatis bersih saat request selesai."
 
 ## Hands-on

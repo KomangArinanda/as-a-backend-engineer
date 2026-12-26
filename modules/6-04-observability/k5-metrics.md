@@ -7,7 +7,8 @@
   tag. Tag `metode` dengan tiga nilai berarti tiga deret. Tag `userId` berarti satu deret per user,
   disimpan di memori aplikasi dan di server monitoring. Itu **kardinalitas**. Actuator sudah
   membuat timer `http.server.requests` dengan `uri` berbentuk pola, misalnya `/pesanan/{id}`.
-  Lihat lewat `/actuator/metrics/<nama>`.
+  Lihat lewat `/actuator/metrics/<nama>`. `e.getMessage()` sebagai nilai tag sering memuat id,
+  jadi pakai enum.
 - **Analogi:** Turnstile menghitung orang lewat (counter). Satu turnstile per pintu masuk akal,
   satu turnstile per pengunjung tidak.
 - **Contoh konkret:** Hands-on: 200 request, tag `metode` lawan tag `userId`.
@@ -16,11 +17,14 @@
 - **Pendalaman:** [S] Persentil dan histogram. [B] Ekspor ke Prometheus dan `rate()`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu mau tahu berapa pembayaran gagal per metode. Metrik apa, dan tag apa?
-- **Pertanyaan varian:** Tim ingin tag `merchantId` (50 ribu merchant). Apa saranmu?
-- **Kriteria tuntas:** Counter dengan tag terbatas (`metode`, `hasil`). Varian: jangan; 50 ribu
-  nilai dikali tag lain meledakkan memori. Taruh `merchantId` di log, atau kelompokkan jadi
-  kategori.
+- **Pertanyaan:** Kamu curiga salah satu dari tiga penyedia SMS makin lambat. Metrik apa yang kamu
+  pasang, dengan tag apa, dan kenapa counter saja tidak cukup?
+- **Pertanyaan varian:** Sebuah counter sudah punya tag `metode` (4 nilai) dan `hasil` (2 nilai).
+  Tim ingin menambah `kota` (500 nilai). Berapa deret paling banyak, dan apa yang kamu tanyakan
+  sebelum setuju?
+- **Kriteria tuntas:** Timer dengan tag `penyedia` (tiga nilai); counter hanya menghitung kejadian,
+  tidak menyimpan lamanya. Varian: 4 x 2 x 500 = 4000 deret; tanya keputusan apa yang butuh angka
+  per kota, apakah daftarnya benar terbatas, dan apakah cukup per wilayah atau lewat log.
 - **Jawaban keliru yang lazim:** "Satu counter per user supaya bisa di-debug." Itu tugas log.
 
 ## Hands-on

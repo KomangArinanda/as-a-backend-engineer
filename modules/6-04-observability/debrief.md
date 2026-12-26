@@ -7,14 +7,17 @@
 4. Endpoint Actuator mana yang kamu buka, dan kenapa hanya itu?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Layanan notifikasi membaca antrean dan memanggil API SMS. Tidak ada endpoint
-  untuk pengguna. Tim memasang healthcheck yang memanggil API SMS, me-restart kalau gagal, dan
-  mencatat isi pesan lengkap untuk debug." Apa yang salah, dan rancang ulang observabilitasnya.
-- **Kriteria tuntas:** (1) Liveness tidak bergantung pada API SMS; restart tidak memperbaikinya.
-  (2) Isi pesan dan nomor telepon tidak dicatat; catat id dan status. (3) Jejak dibawa dari pesan
-  antrean, karena tidak ada request HTTP. (4) Metrik terbatas: terkirim, gagal, lama kirim, umur
-  antrean; tanpa tag nomor telepon. (5) Alert pada rasio gagal atau antrean yang menua, dengan
-  langkah pertama. TODO(mentor): bobot tiap poin.
+- **Skenario:** "Job impor stok jalan tiap malam, tanpa pengguna HTTP. Pagi ini gudang bilang
+  separuh barang masih memakai angka kemarin, padahal job tercatat 'sukses'. Lognya puluhan ribu
+  baris 'baris diproses' berisi baris CSV utuh, termasuk harga beli dari pemasok. Metriknya satu
+  counter bertag kode barang." Apa yang salah, dan rancang ulang observabilitasnya.
+- **Kriteria tuntas:** (1) Tiap jalan punya id di MDC, dipasang di awal dan dilepas di akhir.
+  (2) Harga beli dan baris utuh tidak dicatat; yang dicatat id jalan, jumlah, dan alasan tolak.
+  (3) Counter diproses, ditolak, dan gagal dengan tag dari daftar pendek, bukan kode barang; timer
+  lama job. (4) Alert dari sisi hasil: tidak ada jalan yang lengkap sampai jam tertentu, atau rasio
+  baris ditolak melewati ambang, dengan pemilik dan langkah pertama. Nilai tambah (tidak wajib):
+  "sukses" baru dipercaya kalau jumlah masuk sama dengan yang diproses ditambah yang ditolak.
+  TODO(mentor): bobot tiap poin.
 
 ## Kriteria tuntas modul
 - Semua poin [W] di `review.md` lolos.

@@ -2,79 +2,313 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Log terstruktur tanpa rahasia · Modul 6-04 · Observability</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T01:09:25Z">
+<meta name="generated-at" content="2026-12-26T14:20:15Z">
 <meta name="source-file" content="modules/6-04-observability/k4-log-terstruktur.md">
-<meta name="source-sha" content="6ff66d8c01">
-<meta name="base-commit" content="f5a86be+uncommitted">
+<meta name="source-sha" content="0827b7107d">
+<meta name="base-commit" content="c191081+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 6-04 · Observability</div>
 <h1>Log terstruktur tanpa rahasia</h1>
-<div class="meta">Konsep 4 dari 6 · sekitar 6 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 4 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul><li>apa itu log terstruktur</li><li>bagaimana rahasia bisa masuk log tanpa sengaja</li><li>apa yang sebaiknya dicatat</li></ul></div>
-<h2>Ceritanya</h2><div class="story"><p>Untuk debug, seseorang mencatat seluruh request. Berbulan-bulan kemudian log itu dibaca banyak orang.</p><ol class="pain"><li>Di dalamnya ada data pelanggan.</li></ol></div>
-<h2>Istilah baru</h2><div class="terms"><div class="term"><b>Log terstruktur</b><span>tiap baris berupa objek dengan field, biasanya JSON</span></div><div class="term"><b>ECS</b><span>salah satu susunan field JSON yang didukung Spring Boot</span></div><div class="term"><b>toString</b><span>bentuk teks sebuah objek saat dicetak</span></div></div>
-<h2>Cara kerjanya</h2><div class="flow"><div><b>1. Kode mencatat</b>pesan dan field</div><div class="ar">→</div><div><b>2. Format dipilih</b>teks atau JSON</div><div class="ar">→</div><div><b>3. Disimpan</b>apa adanya, tanpa disaring</div></div>
-<h2>Contoh nyata</h2><pre><code>logging.structured.format.console=ecs
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa bedanya log teks dan log terstruktur</li>
+<li>dari mana isi sebuah baris log berasal</li>
+<li>kenapa format JSON tidak menjaga rahasia, dan apa yang menjaganya</li>
+</ul></div>
 
-log.atInfo().addKeyValue("userId", 7).log("pilihan");
-<span class="c">// {..., "message":"pilihan", "userId":7, ...}</span></code></pre>
-<p>Formulir berkolom lebih mudah dicari. Tetapi formulir berisi nomor kartu tetap berbahaya di meja depan.</p>
-<h2>Yang sering salah</h2><div class="box bad"><b>Salah kaprah:</b> "Log JSON otomatis aman." JSON hanya mengubah bentuk.</div><div class="box bad"><b>Salah kaprah:</b> mencatat objek request utuh. <code>record</code> mencetak semua field.</div>
-<h2>Rangkuman</h2><div class="box good"><ol><li>Catat field yang perlu saja.</li><li>JSON memudahkan pencarian, bukan menyembunyikan.</li><li>Anggap log dibaca banyak orang.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Field apa di request login yang tidak pernah boleh tertulis?</p></details>
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan bilang ke mentor kamu siap mencoba. Ada bagian yang masih kabur? Bilang saja.</div>
+<h2 data-pip="Cari satu baris di ribuan baris? Ada cara yang lebih enak.">Cerita</h2>
+<div class="story">
+<p>Support minta: "Tolong cari semua kejadian milik pengguna nomor 7." Log-mu berisi kalimat bebas.</p>
+<ol class="pain">
+<li>Kamu mencari angka 7. Ikut ketemu 17, 70, dan jam 07.00.</li>
+<li>Tiap developer menulis kalimatnya beda: "user 7", "uid=7", "pengguna: 7".</li>
+<li>Saat akhirnya ketemu, di sebelahnya tercetak password seseorang.</li>
+</ol>
+<p>Dua yang pertama soal <b>bentuk</b>. Yang ketiga soal <b>isi</b>. Keduanya diselesaikan dengan cara berbeda.</p>
+<p>Formulir berkolom lebih mudah dicari daripada surat panjang. Tetapi formulir berisi nomor kartu tetap berbahaya kalau ditaruh di meja depan.</p>
+</div>
+
+<h2 data-pip="ECS cuma nama untuk susunan field. Santai.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>log terstruktur</b><span>log yang tiap baris berupa data ber-field, bukan kalimat bebas</span></div>
+<div class="term"><b>field</b><span>satu pasangan nama dan nilai, misalnya <code>"userId":7</code></span></div>
+<div class="term"><b>ECS</b><span>Elastic Common Schema: kesepakatan nama field untuk log</span></div>
+<div class="term"><b>key-value</b><span>field tambahan yang kamu sisipkan lewat <code>addKeyValue</code></span></div>
+<div class="term"><b>toString()</b><span>method Java yang mengubah objek jadi teks</span></div>
+<div class="term"><b>retensi</b><span>berapa lama log disimpan sebelum dibuang</span></div>
+</div>
+
+<h2 data-pip="Satu setelan mengubah bentuk. Lihat hasilnya sebentar lagi.">Bentuk: dari kalimat ke field</h2>
+<p>Log teks ditulis untuk dibaca mata. Mesin harus menebaknya dengan pola. Log JSON ditulis supaya bisa difilter: "tampilkan semua yang <code>userId</code>-nya 7".</p>
+<pre><code>logging.structured.format.console=<span class="h">ecs</span></code></pre>
+<p>Dengan setelan ini tiap baris jadi satu objek JSON. Isinya datang dari tiga sumber:</p>
+<table>
+<tr><th>Sumber di kode</th><th>Jadi apa</th></tr>
+<tr><td>pesan <code>log.info("...")</code></td><td>field <code>message</code></td></tr>
+<tr><td>isi MDC</td><td>field sendiri, misalnya <code>traceId</code></td></tr>
+<tr><td><code>addKeyValue("userId", 7)</code></td><td>field <code>userId</code></td></tr>
+</table>
+<p>Nilai yang akan kamu cari sebaiknya jadi field, bukan dirangkai ke dalam <code>message</code>. Field bisa dicocokkan persis.</p>
+
+<aside class="bot"><p><b>Bit:</b> Yang akan kamu cari, jadikan field. Yang cuma untuk dibaca, biarkan di pesan.</p></aside>
+
+<h2 data-pip="Ikuti perjalanan satu objek sampai jadi teks di berkas.">Isi: perjalanan sebuah objek</h2>
+<div class="stepper"><div class="lanes"><span class="nk">Kode</span><span class="arrow"></span><span class="ns">Log</span></div>
+<ol>
+<li data-a="k" data-s="→">Kode memanggil <code>log.info("utuh {}", login)</code>.</li>
+<li data-a="s" data-s="?">Level INFO aktif? Kalau tidak, selesai di sini.</li>
+<li data-a="s" data-s="!">Logger memanggil <code>login.toString()</code> untuk mengisi <code>{}</code>.</li>
+<li data-a="s" data-s="←">Teks hasilnya menjadi pesan.</li>
+<li data-a="s" data-s="←">Formatter membungkus pesan jadi teks biasa atau JSON, lalu menuliskannya.</li>
+</ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Langkah ketiga yang sering terlupa. <code>toString()</code> bawaan sebuah <code>record</code> mencetak <b>semua</b> field. Kamu tidak pernah menulis kata "password" di baris log, tetapi ia ikut.</p>
+<p>Langkah kelima hanya membungkus. Ia tidak membaca arti isinya dan tidak tahu mana yang rahasia.</p>
+<p>Satu hal lagi: kalau argumen terakhir sebuah panggilan log adalah exception, ia ditulis bersama stack trace-nya. Baris log bisa jauh lebih panjang daripada kalimat yang kamu ketik.</p>
+
+<h2 data-pip="Kode yang sama, dua format. Cari kata yang tidak seharusnya ada.">Ditelusuri: teks lawan ECS</h2>
+<pre><code>record Login(String email, String password) {}
+
+MDC.put("traceId", "jejak4");
+log.info("utuh {}", new Login("sari@contoh.id", "kunci-sari"));
+log.atInfo().addKeyValue("userId", 7).log("pilihan");</code></pre>
+<h3>Format teks</h3>
+<pre><code>utuh Login[email=sari@contoh.id, password=kunci-sari]
+pilihan</code></pre>
+<h3>Format ECS (dipangkas)</h3>
+<pre><code>{"log":{"level":"INFO"},
+ "message":"utuh Login[email=sari@contoh.id, <span class="h">password=kunci-sari</span>]",
+ "traceId":"jejak4"}
+{"log":{"level":"INFO"},
+ "message":"pilihan",
+ "traceId":"jejak4",
+ <span class="h">"userId":7</span>}</code></pre>
+<p>ECS memberi dua hal: <code>traceId</code> dan <code>userId</code> bisa difilter. Password tetap di sana, sekarang di dalam JSON yang rapi.</p>
+<p>Perhatikan juga <code>userId</code> di format teks: baris <code>pilihan</code> tidak memperlihatkannya sama sekali.</p>
+
+<h2 data-pip="Catat sedikit tapi pas. Itu lebih enak diselidiki.">Apa yang layak dicatat</h2>
+<p>Takut bocor bukan alasan berhenti mencatat. Log yang kosong sama menyusahkannya. Bayangkan kamu menyelidiki satu kejadian besok pagi. Kamu butuh empat hal.</p>
+<table>
+<tr><th>Pertanyaan</th><th>Contoh field</th></tr>
+<tr><td>Request yang mana?</td><td><code>traceId</code></td></tr>
+<tr><td>Data yang mana?</td><td><code>pesananId</code>, <code>userId</code> (id internal)</td></tr>
+<tr><td>Apa yang terjadi?</td><td>pesan pendek yang tetap, ditambah <code>status</code></td></tr>
+<tr><td>Berapa lama?</td><td><code>durasiMs</code></td></tr>
+</table>
+<p>Id internal jauh lebih aman daripada email atau nomor telepon. Orang yang berwenang masih bisa mencari pemiliknya di database, orang yang cuma membaca log tidak.</p>
+<p>Pakai level dengan konsisten. <code>INFO</code> untuk kejadian normal yang ingin kamu lacak, <code>WARN</code> untuk hal aneh yang masih tertangani, <code>ERROR</code> untuk yang gagal dan perlu dilihat. Kalau semuanya <code>ERROR</code>, tidak ada yang menonjol.</p>
+<p>Pesan yang baik bersifat tetap: <code>pesanan tersimpan</code>, bukan kalimat yang berubah tiap kali. Nilai yang berubah masuk ke field. Dengan begitu kamu bisa menghitung berapa kali kejadian yang sama muncul, dan menyaringnya tanpa menebak susunan kata.</p>
+<p>Uji juga log-mu seperti menguji fitur. Kirim request berisi data palsu yang gampang dikenali, lalu cari teks itu di keluaran log. Kalau ketemu, ada baris yang membawa lebih banyak daripada niatmu.</p>
+<p>Ingat juga bahwa log punya umur dan pembaca. Makin lama disimpan dan makin banyak yang bisa membuka, makin mahal satu rahasia yang terlanjur masuk.</p>
+
+<h2 data-pip="Aturan emasnya pendek. Catat yang perlu saja.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> mencatat objek request utuh, header <code>Authorization</code>, atau body mentah "untuk debug".</div>
+<div class="box good"><b>Benar:</b> pilih field yang kamu butuhkan untuk menyelidiki: id, status, jumlah.</div>
+<div class="box bad"><b>Salah:</b> "Ini cuma <code>DEBUG</code>." Level bisa dinaikkan kapan saja.</div>
+<div class="box bad"><b>Salah:</b> "Dashboard sudah menyamarkannya." Berkas aslinya sudah berisi rahasia, dan dibaca orang lain selama masa retensi.</div>
+<p>Penyamaran otomatis boleh jadi lapis kedua. Lapis pertama tetap kode yang tidak menyerahkan rahasia ke logger.</p>
+
+<aside class="bot"><p><b>Bit:</b> Sebelum mencatat sebuah objek, tanya apa saja yang akan keluar dari <code>toString()</code>-nya.</p></aside>
+
+<h2 data-pip="Baris yang kelihatannya biasa. Lihat lebih dekat.">Studi kasus: kunci yang ikut tercetak</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Senin, 16.00.</b> Mitra kurir: <i>"Ada yang memakai API key kalian dari tempat asing."</i> Kode di repository bersih dari key itu.</p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>String url = kurirUrl + "/v1/kirim?apiKey=" + apiKey + "&amp;resi=" + resi;
+log.warn("kurir lambat, url={}", url);</code></pre>
+<p>Log dikumpulkan ke satu dashboard yang bisa dibaca seluruh tim.</p>
+<h3>Gejala</h3>
+<ul><li>Key tidak ada di git.</li><li>Log sudah berformat ECS.</li><li>Peringatan "kurir lambat" sering muncul minggu ini.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> dari mana key itu bisa terbaca?<div class="opts"><button type="button" data-ok="0">Dari berkas JAR</button><button type="button" data-ok="1">Dari baris log yang memuat URL lengkap</button><button type="button" data-ok="0">Dari database pesanan</button></div><p class="why">URL dirangkai bersama key, lalu seluruhnya diserahkan ke logger.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Cari nama parameternya di log. Di lab, dengan key palsu:</p>
+<pre><code>{"log":{"level":"WARN"},
+ "message":"kurir lambat, url=https://kurir.contoh.id/v1/kirim?<span class="h">apiKey=kunci-rahasia-123</span>&amp;resi=A77"}</code></pre>
+<h3>Akar masalah</h3>
+<p>Rahasia menempel di dalam string yang terlihat tidak berbahaya. Nama variabelnya <code>url</code>, bukan <code>password</code>, jadi lolos dari mata reviewer.</p>
+<h3>Perbaikan</h3>
+<pre><code>log.atWarn().addKeyValue("tujuan", "kurir")
+   .addKeyValue("resi", resi).log("kurir lambat");</code></pre>
+<p>Ganti juga key-nya. Yang sudah tercatat harus dianggap bocor, karena salinan log bisa sudah ke mana-mana. Kalau bisa, minta mitra menerima key lewat header, bukan lewat URL.</p>
+<h3>Bukti</h3>
+<pre><code>{"log":{"level":"WARN"},"message":"kurir lambat","tujuan":"kurir","resi":"A77"}</code></pre>
+<p>Informasi untuk menyelidiki tetap ada: tujuan dan nomor resi.</p>
+<h3>Pelajaran</h3>
+<p>Periksa isi string, bukan hanya nama variabelnya.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Rahasia yang sudah tercatat perlu diganti. Menghapus baris lognya tidak cukup.</p></aside>
+
+<h2 data-pip="Rapi bentuknya, hati-hati isinya. Mantap!">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Log terstruktur memberi field yang bisa difilter.</li>
+<li>Logger menulis apa pun yang kamu serahkan, termasuk semua field sebuah <code>record</code>.</li>
+<li>Rahasia dijaga dengan memilih apa yang dicatat, bukan dengan format.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Buka satu baris log dari proyekmu. Bagian mana yang benar-benar membantu saat menyelidiki masalah?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 09.09 CST · sumber <code>modules/6-04-observability/k4-log-terstruktur.md</code> (sha 6ff66d8c01) · commit dasar f5a86be (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 22.20 CST · sumber <code>modules/6-04-observability/k4-log-terstruktur.md</code> (sha 0827b7107d) · commit dasar c191081 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

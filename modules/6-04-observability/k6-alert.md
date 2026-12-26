@@ -4,7 +4,8 @@
 - **Inti:** Alert yang baik menandakan pengguna sedang terdampak, dan penerimanya tahu langkah
   pertama. Selain itu cukup jadi grafik.
 - **Mekanisme:** Pilih gejala, bukan penyebab: rasio error, lama respons, pekerjaan menumpuk.
-  Hitung **rasio** dalam satu jendela waktu, bukan angka mentah sejak start. Beri syarat jumlah
+  Hitung **rasio** dalam satu jendela waktu, bukan angka mentah sejak start (di uji: 15 gagal dari
+  30 request terbaca 50% per jendela, tetapi 1% dari total 1030). Beri syarat jumlah
   sampel minimum supaya 1 error dari 2 request tidak membangunkan orang. Tiap alert punya ambang,
   jendela, pemilik, dan langkah pertama. Tanpa server monitoring pun aturannya bisa diuji dengan
   membaca `/actuator/metrics` dua kali.
@@ -16,12 +17,16 @@
 - **Pendalaman:** [S] SLI, SLO, dan error budget. [B] Alert multi-jendela di server monitoring.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Mana yang layak membangunkan orang: heap 80 persen, atau 10 persen pembayaran
-  gagal selama lima menit? Kenapa?
-- **Pertanyaan varian:** Jam tiga pagi ada 3 request dan 1 gagal. Aturan "error di atas 5 persen"
-  berbunyi. Perbaiki aturannya.
-- **Kriteria tuntas:** Pembayaran gagal, karena pengguna terdampak dan bisa ditindak. Varian:
-  tambah jumlah sampel minimum atau perpanjang jendela, dan sebut siapa melakukan apa.
+- **Pertanyaan:** Pekerja pengirim email berhenti mengambil antrean sejak jam dua. Tidak ada error,
+  jadi alert rasio error diam. Alert apa yang kurang?
+- **Pertanyaan varian:** Aturanmu: rasio error di atas 5 persen, minimal 20 request per 5 menit.
+  Tengah malam hanya ada 4 request per 5 menit dan semuanya gagal sejak jam satu. Apa yang terjadi,
+  dan bagaimana menutup celahnya?
+- **Kriteria tuntas:** Alert pada gejala pekerjaan tidak selesai: umur pesan tertua atau tidak ada
+  yang terkirim padahal antrean berisi, dengan ambang, jendela, pemilik, dan langkah pertama.
+  Varian: tidak pernah bunyi karena sampel tidak cukup; tambah aturan kedua (misalnya gagal
+  berturut-turut, jendela lebih panjang, atau request uji berkala) tanpa sekadar membuang sampel
+  minimum.
 - **Jawaban keliru yang lazim:** "Heap 80 persen, supaya sempat mencegah." Heap naik turun itu
   normal.
 
