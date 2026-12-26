@@ -37,27 +37,27 @@
   mana saja." Ia melewati pengecekan tipe saat kompilasi, jadi salah nama baru
   ketahuan saat jalan. (4) "`@Transactional` bekerja pada semua pemanggilan."
   Hanya yang melewati proxy.
+- **Tambahan di halaman:** Handler proxy menerima `Method` milik interface.
+  Label yang ditempel di class tidak terbaca lewat objek itu (studi kasus
+  audit); ambil padanannya dengan `asli.getClass().getMethod(...)`.
 - **Pendalaman:** [S] membuat anotasi dengan beberapa atribut dan nilai bawaan.
   [S] `Field.setAccessible` dan kenapa framework bisa mengisi field `private`.
   [B] anotasi di waktu kompilasi (annotation processor, mis. Lombok) dan
   bedanya dengan reflection saat jalan.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Method `simpan()` ditandai `@Transactional`, tetapi data tetap
-  tidak ter-rollback saat error. Kamu menemukan bahwa `simpan()` dipanggil dari
-  method lain di class yang sama. Jelaskan kenapa, memakai kata anotasi,
-  reflection, dan proxy.
-- **Pertanyaan varian:** Kamu membuat anotasi `@Jalankan` dan menaruhnya di
-  method, tetapi kode pembacanya tidak menemukan apa pun. Apa dua kemungkinan
-  penyebabnya?
-- **Kriteria tuntas:** Anotasi hanya label. Yang bekerja adalah proxy yang
-  dibuat framework: ia menyela pemanggilan dari luar, membaca label lewat
-  reflection, dan menambah transaksi di sekitar method. Pemanggilan dari dalam
-  class yang sama (`this.simpan()`) tidak lewat proxy, jadi tidak ada transaksi.
-  Varian: (a) `@Retention(RUNTIME)` tidak ada, jadi label hilang saat jalan.
-  (b) pembaca tidak memeriksa method itu (salah `Target` atau salah kelas).
-- **Jawaban keliru yang lazim:** "Anotasi `@Transactional` itu sendiri yang
-  membuka transaksi." "Spring membaca kode sumber kita."
+- **Pertanyaan:** Kamu membuat proxy pencatat waktu seperti `ProxyDemo`. Rekanmu
+  menaruh labelnya di method `private hitung()` dan menunggu catatannya muncul.
+  Bisakah? Jelaskan dari cara proxy bekerja.
+- **Pertanyaan varian:** Di `ProxyDemo`, apa yang dialami pemanggil kalau bagian
+  `catch` mencetak `ROLLBACK` tetapi tidak melempar ulang penyebabnya?
+- **Kriteria tuntas:** Tidak bisa. Proxy hanya menyela method interface yang
+  dipanggil lewat proxy. Method `private` tidak ada di interface dan hanya
+  dipanggil dari dalam objek asli. Pindahkan ke method publik di objek lain
+  yang dibungkus. Varian: pemanggil mengira berhasil (handler mengembalikan
+  `null`), jadi kegagalan tertelan.
+- **Jawaban keliru yang lazim:** "Bisa, asal `RUNTIME`." "Reflection bisa
+  membaca `private`, jadi proxy otomatis menyelanya."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Program pertama mendaftar method dan
@@ -140,7 +140,6 @@
   ada keluaran. `ProxyDemo`: `BEGIN simpan`, `simpan data`, `COMMIT`, lalu
   `BEGIN lapor`, `lapor`, `simpan data`, `COMMIT`. Hanya satu `BEGIN` untuk
   `lapor`, karena panggilan `simpan()` di dalamnya tidak lewat proxy.
-  TODO(verify): keluaran persis di versi referensi.
 - **Gerbang 2:** Kalau mentee heran kenapa `BEGIN simpan` tidak muncul dua kali
   di `p.lapor()`: minta ia menunjuk siapa yang memanggil `simpan()` (objek
   `asli`, bukan `p`). Kaitkan ke `@Transactional` yang "tidak jalan".

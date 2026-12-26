@@ -9,8 +9,8 @@
   konstruktor, dan method (`aktif()`, `label()`). `values()` mengembalikan semua
   konstanta, `valueOf("NAMA")` mengubah teks jadi konstanta (melempar
   `IllegalArgumentException` kalau tidak ada). `switch` pada enum boleh tanpa
-  `default` kalau semua konstanta tercakup, dan compiler memperingatkan bila
-  ada yang terlewat. Bandingkan enum dengan `==` (aman, karena tunggal).
+  `default` kalau semua konstanta tercakup. Pada `switch` yang menghasilkan
+  nilai, compiler menolak kalau ada yang terlewat. Bandingkan enum dengan `==` (aman, karena tunggal).
   `EnumMap` adalah Map cepat untuk kunci enum.
 - **Analogi:** enum itu tombol pilihan di formulir (radio button): pengguna
   hanya bisa memilih yang tersedia, tidak bisa mengetik bebas. Analogi ini
@@ -25,22 +25,26 @@
   Urutan konstanta berubah kalau ada yang disisipkan, dan data lama jadi
   salah. Simpan namanya. (4) "`valueOf` mengembalikan `null` kalau tidak
   ada." Ia melempar exception.
+- **Tambahan di halaman:** `valueOf` membedakan huruf besar dan kecil. Studi
+  kasus: status disimpan sebagai `ordinal()`, satu konstanta disisipkan, dan
+  data lama terbaca sebagai status lain. Perbaikan: simpan `name()`, konversi
+  data lama memakai urutan lama.
 - **Pendalaman:** [S] `EnumMap` dan `EnumSet`. [S] enum dengan method abstrak
   per konstanta. [B] enum sebagai singleton.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim menyimpan status pesanan sebagai `String`. Ada baris di
-  database dengan `"DIBAYARR"` (salah ketik) dan laporan diam-diam melewatkannya.
-  Bagaimana enum mencegah ini, dan di titik mana kamu masih perlu berhati-hati?
-- **Pertanyaan varian:** Kenapa menyimpan `ordinal()` ke database itu berbahaya?
-- **Kriteria tuntas:** Dengan enum, kode hanya bisa menyebut konstanta yang
-  ada, jadi salah ketik gagal saat kompilasi. Titik berhati-hati: saat
-  mengubah teks dari luar (database, JSON) ke enum, `valueOf` melempar
-  `IllegalArgumentException` bila tidak cocok, jadi tangani. Varian:
-  `ordinal()` adalah nomor urut, yang bergeser kalau konstanta baru
-  disisipkan, sehingga data lama berubah makna. Simpan nama konstanta.
-- **Jawaban keliru yang lazim:** "Pakai `static final String` saja, sama."
-  "Simpan angka, lebih hemat."
+- **Pertanyaan:** Sistem pembayaran luar mengirim status sebagai teks huruf
+  kecil (`"dibayar"`), dan suatu hari menambah status `"refund"` yang belum ada
+  di enum-mu. Rancang cara membacanya. Apa yang tidak boleh terjadi?
+- **Pertanyaan varian:** Rekanmu ingin mengganti nama konstanta `KILAT` menjadi
+  `EKSPRES`, padahal nama itu sudah tersimpan di database. Apa akibatnya?
+- **Kriteria tuntas:** Ada satu tempat penerjemah di perbatasan: normalkan
+  huruf lalu `valueOf` (atau pemetaan eksplisit), dan tangani teks tak dikenal
+  dengan error atau status khusus yang tercatat. Tidak boleh diam-diam
+  dianggap `BARU` atau dilewati. Varian: data lama gagal dibaca (`valueOf`
+  melempar exception), jadi perlu migrasi data atau pemetaan nama lama.
+- **Jawaban keliru yang lazim:** "`catch` lalu pakai status bawaan." "Ganti
+  nama aman, yang disimpan objeknya."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Enum `Pesanan` punya label dan method

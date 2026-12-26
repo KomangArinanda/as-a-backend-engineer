@@ -2,127 +2,324 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Enum: himpunan nilai yang tetap · Modul 2-02 · Java Modern</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T07:25:16Z">
+<meta name="generated-at" content="2026-12-26T04:32:12Z">
 <meta name="source-file" content="modules/2-02-java-modern/k4-enum.md">
-<meta name="source-sha" content="5fd3c16219">
-<meta name="base-commit" content="4790dd0+uncommitted">
+<meta name="source-sha" content="ed87562e7f">
+<meta name="base-commit" content="a3dd4a6+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 2-02 · Java Modern</div>
 <h1>Enum: himpunan nilai yang tetap</h1>
-<div class="meta">Konsep 4 dari 7 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 4 dari 7 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>apa itu enum dan kapan memakainya,</li>
-<li>kenapa enum lebih aman daripada String untuk status,</li>
-<li>kenapa jangan menyimpan <code>ordinal()</code> ke database.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa itu enum dan apa saja yang bisa ia simpan</li>
+<li>bagaimana enum menangkap kesalahan sebelum program jalan</li>
+<li>bagaimana menyimpan dan membaca enum tanpa merusak data lama</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Satu huruf salah ketik bisa bikin data hilang dari laporan.">Cerita</h2>
 <div class="story">
-<p>Status pesanan disimpan sebagai teks. Di database ada satu baris dengan <code>"DIBAYARR"</code> (salah ketik). Laporan melewatkannya diam-diam, karena kode hanya mencari <code>"DIBAYAR"</code>. Tidak ada error.</p>
-<p>Kalau statusnya adalah tipe dengan himpunan nilai yang tetap, salah ketik seperti itu tidak akan lolos kompilasi.</p>
+<p>Metode pengiriman disimpan sebagai teks: <code>"REGULER"</code>, <code>"KILAT"</code>.</p>
+<ol class="pain">
+<li>Seseorang menulis <code>"KILLAT"</code>. Kompilasi lolos.</li>
+<li>Ongkirnya tidak cocok dengan <code>if</code> mana pun, jadi jatuh ke angka bawaan.</li>
+<li>Tidak ada error. Selisihnya baru ketahuan di akhir bulan.</li>
+</ol>
+<p>Pilihannya cuma tiga, tetapi tipe <code>String</code> menerima teks apa saja. <b>Enum</b> menutup celah itu.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Istilahnya sedikit. Sebentar juga hafal sendiri.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Enum</b><span>Tipe dengan himpunan nilai tetap yang kamu sebutkan sendiri.</span></div>
-<div class="term"><b>Konstanta enum</b><span>Satu nilai, mis. <code>BATAL</code>. Objek tunggal.</span></div>
-<div class="term"><b>values()</b><span>Semua konstanta, sebagai array.</span></div>
-<div class="term"><b>valueOf</b><span>Teks jadi konstanta. Salah nama = <code>IllegalArgumentException</code>.</span></div>
-<div class="term"><b>ordinal()</b><span>Nomor urut konstanta. Berubah kalau urutan berubah.</span></div>
-<div class="term"><b>EnumMap</b><span>Map cepat dengan kunci enum.</span></div>
+<div class="term"><b>Enum</b><span>tipe dengan daftar nilai tetap yang kamu sebutkan sendiri</span></div>
+<div class="term"><b>Konstanta</b><span>satu nilai dalam daftar itu, misalnya <code>KILAT</code></span></div>
+<div class="term"><b>values()</b><span>semua konstanta, menurut urutan deklarasi</span></div>
+<div class="term"><b>valueOf</b><span>ubah teks jadi konstanta</span></div>
+<div class="term"><b>name() / ordinal()</b><span>nama konstanta, dan nomor urutnya mulai dari 0</span></div>
+<div class="term"><b>switch ekspresi</b><span><code>switch</code> yang menghasilkan nilai</span></div>
+<div class="term"><b>EnumMap</b><span>Map khusus untuk kunci enum</span></div>
 </div>
 
-<h2>Contoh nyata</h2>
-<pre><code>enum Status {
-    BARU, DIBAYAR, DIKIRIM, BATAL;
-    boolean aktif() { return this != BATAL; }    <span class="c">// aturan di satu tempat</span>
-}
+<h2 data-pip="Enum itu lebih dari daftar nama. Lihat isinya.">Wujud sebuah enum</h2>
+<pre><code>enum Kurir {
+    REGULER(9000), KILAT(18000), AMBIL_SENDIRI(0);
 
-return switch (status) {
-    case BARU    -&gt; "tunggu pembayaran";
-    case DIBAYAR -&gt; "siapkan barang";
-    case DIKIRIM -&gt; "pantau kurir";
-    case BATAL   -&gt; "tidak ada";   <span class="c">// hapus satu case: compiler protes</span>
-};</code></pre>
-<p>Enum itu seperti tombol pilihan di formulir: pengguna hanya bisa memilih yang tersedia. Analogi ini berhenti di data dari luar: teks dari JSON atau database tetap bisa salah, jadi <code>valueOf</code> perlu ditangani.</p>
+    private final int tarif;
+    Kurir(int tarif) { this.tarif = tarif; }
 
-<h2>Jebakan: ordinal</h2>
-<table>
-<tr><th>Sekarang</th><th>Besok (konstanta baru disisipkan)</th></tr>
-<tr><td><code>DIBAYAR</code> = 1</td><td><code>DIBAYAR</code> = 2, dan data lama yang tersimpan 1 sekarang berarti <code>MENUNGGU</code></td></tr>
-</table>
-<p>Simpan <b>nama</b> konstanta, bukan nomor urutnya.</p>
+    int tarif() { return tarif; }
+    boolean diantar() { return this != AMBIL_SENDIRI; }
+}</code></pre>
+<p>Tiap konstanta adalah <b>satu objek</b>. Java membuatnya sekali, dan kamu tidak bisa membuat yang keempat dengan <code>new</code>. Itu jaminannya: variabel bertipe <code>Kurir</code> hanya bisa berisi salah satu dari tiga (atau <code>null</code>).</p>
+<p>Karena objek, ia boleh punya field, konstruktor, dan method. Tarif menempel pada kurirnya. Kamu tidak perlu mencari <code>if</code> yang tersebar untuk tahu ongkir kilat.</p>
+<p>Membandingkan enum cukup dengan <code>==</code>. Tiap nilai hanya punya satu objek, jadi "sama nilai" berarti "objek yang sama".</p>
 
-<h2>Salah kaprah</h2>
-<div class="box bad"><b>"String konstan sudah cukup."</b> <code>"DIBAYAR"</code> dan <code>"DIBAYARR"</code> sama-sama lolos kompilasi.</div>
-<div class="box bad"><b>"Enum hanya daftar nama."</b> Ia bisa punya field dan method.</div>
-<div class="box bad"><b>"<code>valueOf</code> mengembalikan <code>null</code> kalau tidak ada."</b> Ia melempar exception.</div>
+<aside class="bot"><p><b>Bit:</b> Aturan yang bergantung pada nilai enum enaknya tinggal di dalam enum itu.</p></aside>
 
-<div class="box good"><b>Rangkuman</b>
-<ol>
-<li>Enum untuk himpunan nilai tetap. Salah ketik gagal saat kompilasi.</li>
-<li>Letakkan aturan terkait (<code>aktif()</code>) di dalam enum, satu tempat.</li>
-<li>Simpan nama konstanta ke database, bukan <code>ordinal()</code>. Tangani <code>valueOf</code> untuk data dari luar.</li>
+<h2 data-pip="Compiler jadi teman periksamu di sini.">Apa yang diperiksa compiler</h2>
+<p>Salah ketik nama konstanta, misalnya <code>Kurir.KILLAT</code>, gagal saat kompilasi karena nama itu tidak ada.</p>
+<p><code>switch</code> ekspresi atas enum juga diperiksa kelengkapannya. Ia harus menghasilkan nilai untuk <b>setiap</b> konstanta. Kalau satu terlewat:</p>
+<pre><code>return switch (k) {
+    case REGULER -&gt; "2-3 hari";
+    case KILAT   -&gt; "besok";
+};   <span class="c">// AMBIL_SENDIRI belum ditangani</span></code></pre>
+<pre><code>error: the switch expression does not cover
+all possible input values</code></pre>
+<p>Ini berguna saat daftar bertambah. Compiler menunjukkan tempat yang belum tahu soal nilai baru. Rangkaian <code>if</code> atas <code>String</code> tidak pernah memberi tahu.</p>
+<p>Enum mirip pilihan bulat (radio button) di formulir: kamu hanya bisa memilih yang tersedia. Analogi ini berhenti di data dari luar. Teks dari database atau JSON tetap bisa berisi apa saja.</p>
+
+<h2 data-pip="Di perbatasan inilah kamu harus waspada.">Keluar dan masuk program</h2>
+<p>Database dan jaringan tidak mengenal objek Java. Enum harus jadi teks atau angka dulu, lalu diubah balik.</p>
+<div class="flow">
+<div><b>1. Simpan</b><code>kurir.name()</code> menghasilkan <code>"KILAT"</code></div><div class="ar">→</div>
+<div><b>2. Tunggu</b>data tinggal di database, mungkin bertahun-tahun</div><div class="ar">→</div>
+<div><b>3. Baca</b><code>Kurir.valueOf(teks)</code></div>
+</div>
+<p><code>valueOf</code> mencocokkan teks <b>persis</b>, termasuk besar kecil huruf. Kalau tidak cocok, ia melempar <code>IllegalArgumentException</code>, bukan mengembalikan <code>null</code>. Kenapa? Supaya data rusak tidak diam-diam mengalir ke perhitungan.</p>
+<p><code>ordinal()</code> adalah posisi konstanta di deklarasi. Angka itu milik urutan kode saat ini, bukan identitas tetap. Ingat baik-baik saat memilih apa yang disimpan.</p>
+
+<h2 data-pip="Satu enum, beberapa keluaran. Cocokkan dengan kodenya.">Ditelusuri: enum Kurir</h2>
+<h3>1. Semua konstanta</h3>
+<pre><code>REGULER ordinal=0 tarif=9000 diantar=true
+KILAT ordinal=1 tarif=18000 diantar=true
+AMBIL_SENDIRI ordinal=2 tarif=0 diantar=false</code></pre>
+<h3>2. Teks yang cocok dan tidak cocok</h3>
+<pre><code>Kurir.valueOf("KILAT") == Kurir.KILAT   <span class="c">// true</span>
+Kurir.valueOf("kilat")                  <span class="c">// IllegalArgumentException</span>
+
+No enum constant K4Telusur.Kurir.kilat</code></pre>
+<h3>3. Menghitung per konstanta</h3>
+<pre><code>Map&lt;Kurir, Integer&gt; jumlah = new EnumMap&lt;&gt;(Kurir.class);
+jumlah.merge(Kurir.KILAT, 1, Integer::sum);
+jumlah.merge(Kurir.REGULER, 1, Integer::sum);
+jumlah.merge(Kurir.KILAT, 1, Integer::sum);
+
+{REGULER=1, KILAT=2}</code></pre>
+<p><code>merge</code> berarti: kalau kuncinya belum ada, isi 1. Kalau sudah ada, jumlahkan. Urutan cetaknya mengikuti urutan deklarasi enum, bukan urutan masuk.</p>
+
+<h2 data-pip="Kumpulan konstanta juga punya alat sendiri.">Sekelompok nilai: EnumSet</h2>
+<p>Sering kamu butuh "beberapa dari daftar", misalnya hari akhir pekan. <code>EnumSet</code> adalah <code>Set</code> khusus untuk itu.</p>
+<pre><code>enum Hari { SENIN, SELASA, RABU, KAMIS, JUMAT, SABTU, MINGGU }
+
+Set&lt;Hari&gt; akhirPekan = EnumSet.of(Hari.SABTU, Hari.MINGGU);
+akhirPekan.contains(Hari.SABTU);   <span class="c">// true</span>
+EnumSet.complementOf((EnumSet&lt;Hari&gt;) akhirPekan);
+<span class="c">// [SENIN, SELASA, RABU, KAMIS, JUMAT]</span></code></pre>
+<p><code>complementOf</code> memberi semua konstanta yang tidak ada di set asal. Kamu tidak perlu mengetik ulang lima hari, dan tidak bisa salah mengetiknya.</p>
+<p>Kenapa tidak memakai beberapa <code>boolean</code>, seperti <code>sudahDibayar</code> dan <code>sudahDikirim</code>? Dua <code>boolean</code> punya empat kombinasi, termasuk "dikirim tetapi belum dibayar". Kalau keadaan itu tidak boleh ada, satu enum status lebih jujur: hanya keadaan yang kamu sebut yang bisa ditulis.</p>
+<p>Kenapa juga tidak angka, misalnya 1 untuk reguler? Pembaca harus membuka tabel rahasia untuk tahu artinya, dan angka 99 tetap lolos kompilasi. Nama konstanta menjelaskan dirinya sendiri.</p>
+
+<h2 data-pip="Bandingkan cara lama dan cara enum.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "<code>static final String</code> sudah cukup." Parameternya tetap <code>String</code>, jadi teks apa pun lolos.</div>
+<div class="box good"><b>Benar:</b> parameter bertipe <code>Kurir</code>. Pemanggil tidak bisa mengirim nilai karangan.</div>
+<div class="box bad"><b>Salah:</b> "Enum cuma daftar nama." Ia bisa punya data dan perilaku.</div>
+<div class="box bad"><b>Salah:</b> "<code>valueOf</code> memberi <code>null</code> kalau tidak ketemu." Ia melempar exception, jadi tangani di perbatasan.</div>
+
+<aside class="bot"><p><b>Bit:</b> Di dalam program pakai enum. Di perbatasan, periksa teksnya.</p></aside>
+
+<h2 data-pip="Datanya tidak diubah siapa pun, tetapi artinya berubah. Kok bisa?">Studi kasus: pesanan lunas yang belum dibayar</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Senin, 09.15.</b> Gudang: <i>"Sejak rilis Jumat, pesanan lama yang sudah dibayar muncul sebagai menunggu pembayaran."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Status disimpan sebagai angka supaya "hemat". Rilis Jumat menyisipkan satu status.</p>
+<pre><code><span class="c">// sebelum Jumat</span>
+enum Lama { BARU, DIBAYAR, DIKIRIM }
+<span class="c">// sesudah Jumat</span>
+enum Sekarang { BARU, <span class="h">MENUNGGU_BAYAR</span>, DIBAYAR, DIKIRIM }
+
+simpan(status.ordinal());
+baca = Sekarang.values()[angka];</code></pre>
+<p>Dua nama enum dipakai supaya kedua versi bisa dijalankan dalam satu program.</p>
+<h3>Gejala</h3>
+<pre><code>tersimpan: 1, 2
+1 dibaca sebagai MENUNGGU_BAYAR
+2 dibaca sebagai DIBAYAR</code></pre>
+<ul><li>Tidak ada error.</li><li>Isi database tidak berubah.</li><li>Pesanan baru tampil benar, hanya yang lama keliru.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> apa penyebabnya?<div class="opts"><button type="button" data-ok="0">Database mengubah angkanya</button><button type="button" data-ok="0">values() mengacak urutan</button><button type="button" data-ok="1">Konstanta sisipan menggeser nomor urut</button></div><p class="why">Angka 1 dulu berarti DIBAYAR. Sekarang posisi 1 diisi MENUNGGU_BAYAR.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Kolomnya masih berisi 1 dan 2, sama seperti sebelum rilis. Jadi datanya utuh. Yang berubah adalah kamus untuk membacanya: deklarasi enum.</p>
+<h3>Akar masalah</h3>
+<p><code>ordinal()</code> adalah posisi. Menyisipkan konstanta di tengah menggeser semua posisi sesudahnya, dan data lama ikut berubah makna.</p>
+<h3>Perbaikan</h3>
+<p>Simpan namanya.</p>
+<pre><code>simpan(status.name());
+baca = Sekarang.valueOf(teks);</code></pre>
+<p>Data lama yang sudah berupa angka perlu dikonversi sekali, memakai urutan <b>lama</b>. Baris yang ditulis sesudah rilis memakai urutan baru, jadi pisahkan menurut waktu tulisnya.</p>
+<h3>Bukti</h3>
+<pre><code>tersimpan: DIBAYAR, DIKIRIM
+DIBAYAR dibaca sebagai DIBAYAR
+DIKIRIM dibaca sebagai DIKIRIM</code></pre>
+<h3>Pelajaran</h3>
+<p>Apa pun yang disimpan harus tetap berarti sama sesudah kode berubah. Nama konstanta ikut aturan itu selama kamu tidak menggantinya.</p>
+</div>
+
+<h2 data-pip="Sampai juga! Salah ketik sekarang punya penjaga.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Enum membatasi nilai ke daftar tetap, dan tiap konstanta bisa punya data serta method.</li>
+<li>Compiler menolak nama yang tidak ada dan <code>switch</code> ekspresi yang tidak lengkap.</li>
+<li>Simpan nama konstanta, dan periksa teks dari luar sebelum memakainya.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Di project-mu, nilai apa saja yang sekarang berupa String atau angka ajaib tetapi sebenarnya himpunan tetap (status, jenis, level)? Pilih satu dan bayangkan bentuk enum-nya.</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Nilai apa di project-mu yang sekarang berupa teks atau angka ajaib, padahal pilihannya tetap? Bayangkan bentuk enum-nya.</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kamu akan menghapus satu <code>case</code> dan membaca protes compiler.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 14.25 WIB · sumber <code>modules/2-02-java-modern/k4-enum.md</code> (sha 5fd3c16219) · commit dasar 4790dd0 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.32 CST · sumber <code>modules/2-02-java-modern/k4-enum.md</code> (sha ed87562e7f) · commit dasar a3dd4a6 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

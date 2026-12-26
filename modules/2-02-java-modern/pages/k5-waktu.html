@@ -2,124 +2,320 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Waktu: java.time dan zona waktu · Modul 2-02 · Java Modern</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T07:25:16Z">
+<meta name="generated-at" content="2026-12-26T04:32:12Z">
 <meta name="source-file" content="modules/2-02-java-modern/k5-waktu.md">
-<meta name="source-sha" content="4fd37632af">
-<meta name="base-commit" content="4790dd0+uncommitted">
+<meta name="source-sha" content="c72b2dc157">
+<meta name="base-commit" content="a3dd4a6+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 2-02 · Java Modern</div>
 <h1>Waktu: java.time dan zona waktu</h1>
-<div class="meta">Konsep 5 dari 7 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 5 dari 7 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>beda <code>Instant</code>, <code>LocalDate</code>, dan <code>ZonedDateTime</code>,</li>
-<li>kenapa laporan harian bisa meleset satu hari,</li>
-<li>apa yang sebaiknya disimpan di database.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>beda titik waktu dengan tulisan tanggal dan jam di dinding</li>
+<li>tipe <code>java.time</code> mana untuk pertanyaan yang mana</li>
+<li>kenapa berhitung dengan tanggal tidak sesederhana menambah angka</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Jam 9 pagi itu jam 9 di mana? Itu pertanyaan hari ini.">Cerita</h2>
 <div class="story">
-<p>Laporan penjualan 1 Maret kamu menunjukkan 350.000. Tim keuangan di Jakarta bilang angkanya 150.000. Datanya sama persis. Server kamu berjalan di UTC, tim keuangan menghitung menurut jam Jakarta.</p>
-<p>Satu pesanan dibuat pukul 17:30 UTC. Itu masih 1 Maret di UTC, tetapi sudah 2 Maret pukul 00:30 di Jakarta. Pesanan itu pindah hari.</p>
+<p>Kamu menulis "rapat 15 Juli pukul 09.00" di grup tim.</p>
+<ol class="pain">
+<li>Rekan di Jakarta datang pukul 09.00 waktunya.</li>
+<li>Rekan di Tokyo juga datang pukul 09.00 waktunya, dua jam lebih dulu.</li>
+<li>Keduanya merasa benar.</li>
+</ol>
+<p>Tulisan tanggal dan jam belum menunjuk satu saat. Ia butuh <b>zona</b>. Java memisahkan keduanya ke tipe yang berbeda di paket <code>java.time</code>.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Banyak nama, tetapi tiap nama menjawab satu pertanyaan.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Instant</b><span>Satu titik waktu absolut. Sama bagi siapa pun.</span></div>
-<div class="term"><b>LocalDate</b><span>Tanggal di kalender, tanpa zona. Bergantung kamu berdiri di mana.</span></div>
-<div class="term"><b>LocalDateTime</b><span>Tanggal dan jam tanpa zona. Bukan titik waktu.</span></div>
-<div class="term"><b>ZoneId</b><span>Nama zona waktu, mis. <code>Asia/Jakarta</code>.</span></div>
-<div class="term"><b>ZonedDateTime</b><span>Tanggal, jam, dan zona sekaligus.</span></div>
-<div class="term"><b>Duration</b><span>Selang waktu: jam, menit, detik.</span></div>
+<div class="term"><b>UTC</b><span>jam acuan dunia. Akhiran <code>Z</code> berarti UTC</span></div>
+<div class="term"><b>Instant</b><span>satu titik di garis waktu, sama untuk semua orang</span></div>
+<div class="term"><b>LocalDate / LocalDateTime</b><span>tanggal, atau tanggal dan jam, tanpa zona</span></div>
+<div class="term"><b>ZoneId</b><span>nama wilayah waktu, misalnya <code>Asia/Jakarta</code></span></div>
+<div class="term"><b>ZonedDateTime</b><span>tanggal, jam, dan zona sekaligus</span></div>
+<div class="term"><b>Offset</b><span>selisih dari UTC saat itu, misalnya <code>+07:00</code></span></div>
+<div class="term"><b>Duration / Period</b><span>selang jam dan menit / selang tahun, bulan, hari kalender</span></div>
+<div class="term"><b>Waktu musim panas</b><span>aturan di sebagian negara yang memajukan jam selama beberapa bulan</span></div>
 </div>
 
-<h2>Dua pertanyaan yang berbeda</h2>
+<h2 data-pip="Pisahkan dua pertanyaan ini, separuh masalah waktu beres.">Dua pertanyaan yang berbeda</h2>
+<table>
+<tr><th>Pertanyaan</th><th>Tipe</th></tr>
+<tr><td>Kapan persisnya?<br>"pembayaran masuk"</td><td><code>Instant</code></td></tr>
+<tr><td>Tanggal berapa?<br>"tanggal lahir"</td><td><code>LocalDate</code></td></tr>
+<tr><td>Jam berapa di dinding?<br>"toko buka 09.00"</td><td><code>LocalDateTime</code> atau <code>LocalTime</code></td></tr>
+<tr><td>Saat tertentu, dilihat dari satu wilayah</td><td><code>ZonedDateTime</code></td></tr>
+</table>
+<p>Untuk kejadian yang sudah terjadi, simpan dan kirim <code>Instant</code>. Kenapa? Ia tidak bisa ditafsirkan dua cara. Siapa pun yang membacanya bisa mengubahnya ke jam setempat.</p>
+<p><code>Instant</code> mirip koordinat GPS: sama bagi siapa pun. Tulisan di kalender dinding bergantung kota tempat kamu berdiri. Analogi ini berhenti di aturan zona: batas "kota" waktu bisa diubah pemerintah, koordinat tidak.</p>
+
+<aside class="bot"><p><b>Bit:</b> Sebelum memilih tipe, tanya dulu: ini satu saat, atau tulisan di kalender?</p></aside>
+
+<h3>Kenapa tidak menyimpan jam lokal saja?</h3>
+<p>Misalkan database hanya berisi <code>2026-07-15 09:00</code>. Enam bulan kemudian service kedua membacanya. Ia tidak tahu jam itu ditulis oleh server di zona mana. Ia harus menebak, dan tebakan yang salah tidak menghasilkan error apa pun. Angkanya terlihat wajar, hanya meleset beberapa jam.</p>
+<p>Dengan <code>Instant</code>, tidak ada yang perlu ditebak. Urutan kejadian juga tetap benar walau dua mesin berada di wilayah berbeda, karena keduanya menulis di garis waktu yang sama.</p>
+
+<h2 data-pip="Zona adalah jembatan di antara keduanya.">Menyeberang lewat zona</h2>
 <div class="flow">
-<div><b>"Kapan persisnya?"</b><code>Instant</code> (simpan ini)</div><div class="ar">→</div>
-<div><b>+ zona</b><code>atZone(zona)</code></div><div class="ar">→</div>
-<div><b>"Tanggal berapa di sana?"</b><code>toLocalDate()</code></div>
+<div><b>Instant</b>titik absolut</div><div class="ar">→</div>
+<div><b>atZone(zona)</b>tempelkan wilayah</div><div class="ar">→</div>
+<div><b>toLocalDate()</b>tanggal di wilayah itu</div>
 </div>
-<p><code>Instant</code> itu seperti koordinat GPS: sama bagi siapa pun. <code>LocalDate</code> itu seperti tulisan di kalender dinding yang bergantung kota. Analogi ini berhenti di aturan zona: ada waktu musim panas dan aturan yang berubah, jadi pakai nama zona, bukan angka selisih sendiri.</p>
+<p>Arah sebaliknya juga lewat zona: <code>dinding.atZone(zona).toInstant()</code>. <code>LocalDateTime</code> tidak membawa zona, jadi kamu yang harus menyebutkannya.</p>
+<p>Pakai <b>nama</b> zona seperti <code>Europe/London</code>, bukan angka selisih karangan sendiri. Nama zona membawa aturan lengkap, termasuk kapan selisihnya berubah.</p>
+<p>Hati-hati dengan <code>LocalDate.now()</code> tanpa argumen. Ia memakai zona <b>mesin</b> tempat program jalan. Laptopmu dan server bisa menjawab beda. Tulis <code>LocalDate.now(zona)</code> supaya pilihanmu terlihat.</p>
 
-<h2>Contoh nyata</h2>
-<pre><code>Instant t = Instant.parse("2026-03-01T17:30:00Z");
-ZoneId jakarta = ZoneId.of("Asia/Jakarta");
+<h2 data-pip="Satu saat, empat jam dinding. Perhatikan tanggalnya juga.">Ditelusuri: satu saat di empat kota</h2>
+<p>Saatnya <code>2026-07-14T20:15:00Z</code>.</p>
+<h3>1. Dilihat dari empat zona</h3>
+<pre><code>UTC              2026-07-14T20:15Z
+Asia/Jakarta     2026-07-15T03:15+07:00
+Asia/Tokyo       2026-07-15T05:15+09:00
+America/New_York 2026-07-14T16:15-04:00</code></pre>
+<p>Empat tulisan, satu saat. Dua sudah tanggal 15, dua masih tanggal 14.</p>
+<h3>2. Satu tulisan, dua saat</h3>
+<p>Sekarang dibalik. Tulisan "15 Juli 09.00" ditempeli zona:</p>
+<pre><code>09:00 Jakarta = 2026-07-15T02:00:00Z
+09:00 Tokyo   = 2026-07-15T00:00:00Z</code></pre>
+<p>Selisihnya dua jam. Inilah yang terjadi di cerita rapat tadi.</p>
 
-t.atZone(ZoneOffset.UTC).toLocalDate();   <span class="c">// 2026-03-01</span>
-t.atZone(jakarta).toLocalDate();          <span class="h">// 2026-03-02</span>
+<h2 data-pip="Satu hari tidak selalu 24 jam. Serius.">Berhitung dengan waktu</h2>
+<p><code>Duration</code> menghitung jam yang benar-benar berlalu. <code>Period</code> menghitung kotak di kalender. Di London, jam dimajukan pada 29 Maret 2026. Mulai dari 28 Maret pukul 09.00:</p>
+<pre><code>awal            2026-03-28T09:00Z
+Period 1 hari   2026-03-29T09:00+01:00
+Duration 1 hari 2026-03-29T10:00+01:00</code></pre>
+<p><code>Period</code> menjaga jam dinding tetap 09.00, walau yang berlalu hanya 23 jam. <code>Duration</code> menambah tepat 24 jam, jadi jam dindingnya bergeser. Tidak ada yang salah. Pertanyaannya beda.</p>
+<p>Bulan juga tidak sama panjang. 31 Januari ditambah satu bulan menghasilkan 28 Februari 2026, karena 31 Februari tidak ada. Java menyesuaikan ke hari terakhir bulan itu.</p>
+<p>Semua objek <code>java.time</code> tidak bisa diubah. <code>tanggal.plusDays(1)</code> mengembalikan objek baru. Kalau hasilnya tidak kamu tampung, tidak ada yang berubah.</p>
 
-LocalDate.of(2026, 1, 31).plusMonths(1);  <span class="c">// 2026-02-28 (disesuaikan)</span></code></pre>
-<p>Dua jebakan lagi: <code>LocalDate.now()</code> memakai zona <b>mesin</b>, jadi hasilnya berbeda di server lain. Dan <code>LocalDateTime</code> tidak bisa langsung jadi <code>Instant</code>, karena tidak ada zona.</p>
+<h2 data-pip="Membandingkan, mengukur, dan menampilkan. Ini yang harian.">Membandingkan dan menampilkan</h2>
+<p>Dua <code>Instant</code> bisa langsung dibandingkan, tanpa urusan zona. Selangnya diukur dengan <code>Duration</code>.</p>
+<pre><code>Instant bayar = Instant.parse("2026-07-14T20:15:00Z");
+Instant kirim = Instant.parse("2026-07-15T01:45:00Z");
+bayar.isBefore(kirim);            <span class="c">// true</span>
+Duration.between(bayar, kirim);   <span class="c">// PT5H30M</span></code></pre>
+<p><code>PT5H30M</code> dibaca "5 jam 30 menit". Untuk angka saja, pakai <code>toMinutes()</code>.</p>
+<p>Tampilan untuk manusia dibuat paling akhir, dengan <code>DateTimeFormatter</code>:</p>
+<pre><code>DateTimeFormatter f = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
+bayar.atZone(ZoneId.of("Asia/Jakarta")).format(f);
+<span class="c">// 15-07-2026 03:15</span></code></pre>
+<p>Huruf besar dan kecil di pola itu berarti: <code>MM</code> bulan, <code>mm</code> menit, <code>HH</code> jam 0 sampai 23. Tertukar satu saja, hasilnya salah tanpa error.</p>
+<p>Kenapa memformat paling akhir? Teks sulit dibandingkan dan dihitung. Selama data masih berupa objek waktu, kamu masih bisa mengurutkan, menambah, dan memindah zona. Begitu jadi teks, semua itu harus diurai ulang.</p>
 
-<h2>Salah kaprah</h2>
-<div class="box bad"><b>"<code>LocalDateTime</code> cukup untuk semua."</b> Ia tidak tahu zona, jadi tidak jelas kapan persisnya.</div>
-<div class="box bad"><b>"Simpan jam lokal di database."</b> Simpan <code>Instant</code> atau UTC.</div>
-<div class="box bad"><b>"Ubah zona server jadi Jakarta."</b> Menyembunyikan masalah dan merusak bagian lain.</div>
+<h2 data-pip="Kalau pernah menyimpan jam lokal, kamu tidak sendirian.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "<code>LocalDateTime</code> cukup untuk semua." Ia tidak tahu zona, jadi tidak jelas kapan persisnya.</div>
+<div class="box bad"><b>Salah:</b> menyimpan jam lokal tanpa keterangan di database.</div>
+<div class="box good"><b>Benar:</b> simpan <code>Instant</code>, sebut zona secara eksplisit saat menampilkan atau mengelompokkan.</div>
+<div class="box bad"><b>Salah:</b> memakai <code>Date</code> dan <code>Calendar</code> lama di kode baru. Keduanya bisa diubah diam-diam dan mudah salah pakai.</div>
 
-<div class="box good"><b>Rangkuman</b>
-<ol>
-<li>Simpan <code>Instant</code> (titik absolut). Ubah ke tanggal hanya saat menampilkan atau mengelompokkan.</li>
-<li>Selalu sebut zona secara eksplisit. Jangan bergantung pada zona mesin.</li>
-<li>"Hari" dalam laporan bisnis mengikuti zona bisnis, bukan zona server.</li>
+<aside class="bot"><p><b>Bit:</b> Objek <code>java.time</code> tidak berubah. Tampung hasil <code>plus</code> di variabel.</p></aside>
+
+<h2 data-pip="Tanggalnya bergeser sendiri. Ikuti jejaknya.">Studi kasus: tagihan yang maju tiga hari</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Selasa, 28 April.</b> Pelanggan: <i>"Saya berlangganan tanggal 31 Januari. Kenapa ditagih tanggal 28?"</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Tiap sesudah menagih, tanggal berikutnya dihitung dari tanggal terakhir.</p>
+<pre><code>LocalDate tagihan = LocalDate.of(2026, 1, 31);
+for (int i = 0; i &lt; 4; i++) {
+    System.out.println("tagihan " + tagihan);
+    tagihan = tagihan.plusMonths(1);
+}</code></pre>
+<h3>Gejala</h3>
+<pre><code>tagihan 2026-01-31
+tagihan 2026-02-28
+tagihan 2026-03-28
+tagihan 2026-04-28</code></pre>
+<ul><li>Februari tanggal 28 itu wajar.</li><li>Maret punya tanggal 31, tetapi tetap ditagih 28.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa Maret ikut tanggal 28?<div class="opts"><button type="button" data-ok="1">Maret dihitung dari hasil Februari yang sudah dipotong</button><button type="button" data-ok="0">plusMonths berarti tambah 28 hari</button><button type="button" data-ok="0">Zona server salah</button></div><p class="why">Sesudah Februari, angka 31 sudah hilang dari variabel. Yang tersisa 28.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Ini <code>LocalDate</code>, jadi tidak ada jam dan tidak ada zona yang terlibat. Lihat apa yang dimasukkan ke <code>plusMonths</code> di putaran ketiga: <code>2026-02-28</code>, bukan <code>2026-01-31</code>.</p>
+<h3>Akar masalah</h3>
+<p>Penyesuaian akhir bulan membuang informasi. Menghitung berantai membawa potongan itu ke semua bulan sesudahnya.</p>
+<h3>Perbaikan</h3>
+<p>Simpan tanggal mulai, lalu hitung tiap tagihan dari sana.</p>
+<pre><code>LocalDate mulai = LocalDate.of(2026, 1, 31);
+for (int i = 0; i &lt; 4; i++) {
+    System.out.println("tagihan " + mulai.plusMonths(i));
+}</code></pre>
+<h3>Bukti</h3>
+<pre><code>tagihan 2026-01-31
+tagihan 2026-02-28
+tagihan 2026-03-31
+tagihan 2026-04-30</code></pre>
+<h3>Pelajaran</h3>
+<p>Untuk jadwal berulang, simpan titik awal dan hitung dari situ. Uji dengan tanggal akhir bulan, bukan hanya tanggal 10.</p>
+</div>
+
+<h2 data-pip="Sampai juga! Waktu memang licin, tetapi kamu sudah pegang pegangannya.">Rangkuman</h2>
+<div class="box good"><ol>
+<li><code>Instant</code> adalah satu saat. Tipe <code>Local...</code> adalah tulisan yang butuh zona.</li>
+<li>Sebut zona secara eksplisit, dengan nama wilayah.</li>
+<li><code>Period</code> mengikuti kalender, <code>Duration</code> mengikuti jam yang berlalu.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Pengguna di Jakarta membuat pesanan pukul 23:50. Server di UTC. Di laporan harian bisnis, pesanan itu masuk tanggal berapa dan kenapa?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan satu tanggal di aplikasi yang kamu pakai. Menurutmu ia disimpan sebagai satu saat atau sebagai tanggal kalender?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kamu akan mengubah satu Instant jadi dua tanggal berbeda dengan tanganmu sendiri.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 14.25 WIB · sumber <code>modules/2-02-java-modern/k5-waktu.md</code> (sha 4fd37632af) · commit dasar 4790dd0 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.32 CST · sumber <code>modules/2-02-java-modern/k5-waktu.md</code> (sha c72b2dc157) · commit dasar a3dd4a6 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

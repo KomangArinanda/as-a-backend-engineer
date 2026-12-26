@@ -24,22 +24,28 @@
   kali." Kamu akan mendapat `IllegalStateException`. (3) "`peek` atau efek samping
   di dalam `map` itu wajar." Hasilnya sulit ditebak, hindari. (4) "Pakai
   `parallelStream` supaya cepat." Itu berbahaya tanpa memahami konkurensi (`2-04`).
+- **Tambahan di halaman:** Untuk `filter` dan `map`, elemen pertama melewati
+  seluruh rantai sebelum elemen kedua. Library boleh melewati tahap yang tidak
+  memengaruhi jawaban: `list.stream().map(f).count()` bisa tidak memanggil `f`
+  sama sekali (studi kasus email). Tindakan wajib ditulis sebagai loop atau
+  `forEach`, bukan di `map`/`peek`.
 - **Pendalaman:** [S] `flatMap`, `limit`, `distinct`. [S] kapan loop biasa
   lebih jelas daripada stream. [B] stream tak hingga (`iterate`, `generate`).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu menulis `Stream<Integer> s = list.stream().peek(print).filter(...)`
-  dan belum memanggil operasi akhir. Apakah ada yang tercetak? Lalu apa yang
-  terjadi kalau `s.toList()` dipanggil dua kali?
-- **Pertanyaan varian:** Kapan sebaiknya kamu tetap memakai loop biasa
-  daripada stream?
-- **Kriteria tuntas:** Tidak ada yang tercetak, karena operasi perantara malas
-  dan baru jalan saat operasi akhir. Panggilan kedua melempar
-  `IllegalStateException` (stream sudah dipakai). Varian: ketika logikanya
-  butuh banyak variabel yang berubah, `break`/`continue` rumit, atau
-  stream-nya jadi lebih sulit dibaca daripada loop.
-- **Jawaban keliru yang lazim:** "Tercetak semua langsung." "Stream bisa
-  di-reset."
+- **Pertanyaan:** Rekanmu menulis
+  `pesanan.stream().map(this::validasi).findFirst()` dan yakin semua pesanan
+  sudah divalidasi. `validasi` mencatat satu baris log tiap dipanggil. Berapa
+  baris log untuk tiga pesanan, dan bagaimana kamu menulisnya ulang?
+- **Pertanyaan varian:** Kalau `sorted()` diselipkan sebelum `findFirst()`,
+  apakah jumlah log berubah? Kenapa?
+- **Kriteria tuntas:** Satu baris: `findFirst` hanya butuh satu elemen dan
+  elemen mengalir satu per satu. Kalau semua wajib divalidasi, jalankan
+  validasi untuk semuanya dulu (loop, atau `map(...).toList()`), baru ambil
+  yang pertama. Varian: menjadi tiga, karena `sorted` harus menerima semua
+  hasil `map` sebelum bisa mengeluarkan yang pertama.
+- **Jawaban keliru yang lazim:** "Tiga, karena `map` memproses semua dulu."
+  "`sorted` tidak berpengaruh ke `map`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Jumlah kuadrat angka genap 1..10 dengan
