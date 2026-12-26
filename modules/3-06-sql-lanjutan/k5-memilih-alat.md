@@ -38,22 +38,29 @@
 - **Pendalaman:** [S] `CUBE` (semua kombinasi), `DISTINCT ON` untuk "satu
   baris per grup". [B] `FILTER` pada window function.
 
+## Tambahan untuk halaman
+`CROSS JOIN LATERAL` membuang baris kiri yang subquery-nya kosong, seperti
+inner join. `DISTINCT ON (kolom)` mengambil baris pertama tiap grup menurut
+`ORDER BY`. Studi kasus di halaman: dashboard yang menggabung dua `GROUP BY`
+kehilangan kanal tanpa kegagalan; `FILTER` memperbaikinya.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tiga transaksi COMPLETED terbesar per merchant (500
-  merchant, 1,7 juta baris). Tulis dua cara, dan jelaskan kapan masing-masing
-  menang.
-- **Pertanyaan varian:** Laporan perlu jumlah transaksi, jumlah gagal, dan omzet
-  COMPLETED per metode bayar, ditambah satu baris total. Bagaimana tanpa
-  tiga query terpisah?
-- **Kriteria tuntas:** Cara 1: `ROW_NUMBER() OVER (PARTITION BY merchant_id
-  ORDER BY amount DESC, id)`, saring `<= 3` di luar (membaca dan mengurutkan
-  seluruh tabel). Cara 2: daftar merchant `CROSS JOIN LATERAL (... ORDER BY
-  amount DESC, id LIMIT 3)`. Dengan index `(merchant_id, amount DESC, id)`
-  cara 2 puluhan kali lebih cepat. Tanpa index, cara 2 jauh lebih lambat.
-  Varian: `count(*) FILTER (WHERE ...)` dan `sum(amount) FILTER (...)` plus
-  `GROUP BY ROLLUP (payment_method)` untuk baris total.
-- **Jawaban keliru yang lazim:** "`LATERAL` pasti menang." "Pakai tiga
-  subquery per kolom." "Tambah `LIMIT 1500`."
+- **Pertanyaan:** Dua kebutuhan: (a) beranda menampilkan 5 pesanan terbaru untuk
+  20 toko pilihan dari 10 juta pesanan, (b) laporan malam: pesanan terbesar tiap
+  pelanggan, 400 ribu pelanggan, tanpa index yang cocok. Pilih alat untuk
+  masing-masing, sebut index bila perlu, dan bagaimana kamu membuktikan
+  pilihanmu.
+- **Pertanyaan varian:** Tiap baris pesanan harus menampilkan persentasenya
+  terhadap omzet tokonya. Rekanmu memakai `GROUP BY` lalu join balik. Alat apa
+  yang lebih pas, dan kapan `GROUP BY` saja tetap pilihan benar?
+- **Kriteria tuntas:** (a) `LATERAL ... ORDER BY dibuat DESC LIMIT 5` dengan
+  index `(toko_id, dibuat DESC)`. (b) Window `ROW_NUMBER` (atau `DISTINCT ON`),
+  satu kali baca dan urut; `LATERAL` 400 ribu putaran tanpa index buruk. Bukti:
+  `EXPLAIN (ANALYZE)` pada data seukuran nyata. Varian:
+  `amount / sum(amount) OVER (PARTITION BY toko_id)`; `GROUP BY` cukup kalau
+  hanya butuh satu baris per toko.
+- **Jawaban keliru yang lazim:** "`LATERAL` pasti menang." "Window tidak bisa
+  dipakai tanpa index."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Window tanpa index untuk 500 merchant:
@@ -93,12 +100,13 @@
   pl -c "SELECT payment_method, status, count(*) FROM transactions GROUP BY GROUPING SETS ((payment_method), (status), ()) ORDER BY 1, 2"
   ```
 - **Hasil diharapkan:** Window tanpa index: `Sort` besar (`external merge`, puluhan
-  MB) dan `Seq Scan`, kurang lebih 1 sampai 1,5 detik. `LATERAL` tanpa index:
+  MB) dan `Seq Scan`, kurang lebih 1 sampai 5 detik. `LATERAL` tanpa index:
   `ERROR:  canceling statement due to statement timeout` (tanpa batas ia
   butuh puluhan detik karena 500 kali membaca tabel). Dengan index: window kini
   memakai `Index Scan using idx_tmp_m` tetapi tetap membaca 1,7 juta baris,
-  kurang lebih 2 sampai 3 detik (tidak lebih baik, bahkan bisa lebih lambat). `LATERAL`: `Index Scan using
-  idx_tmp_m` dengan `Index Searches: 500` dan `Limit`, kurang lebih 100 ms.
+  kurang lebih 2 sampai 10 detik (tidak lebih baik, bahkan bisa lebih lambat). `LATERAL`: `Index Scan using
+  idx_tmp_m` dengan `Index Searches: 500` dan `Limit`, kurang lebih 0,1 sampai 1 detik
+  (sebagian besar untuk membuat daftar merchant lewat `DISTINCT`).
   Kedua hash sama, dan `1500` baris (500 x 3). `FILTER`: `CARD 300853|15065|5.01`,
   `EWALLET 400324|20051|5.01`, `QRIS 700161|35076|5.01`, `VA_BCA 498913|24925|5.00`,
   `VA_MANDIRI 99749|5053|5.07`, ditambah baris total `2000000|100170|5.01`

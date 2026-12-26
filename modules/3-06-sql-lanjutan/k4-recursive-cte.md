@@ -46,25 +46,27 @@
   join. [B] materialized path dan `ltree` sebagai alternatif untuk pohon
   yang jarang berubah.
 
+## Studi kasus di halaman
+Ringkasan untuk mentor: grup bersarang tanpa siklus, tetapi satu subgrup
+dipakai dua grup, sehingga `UNION ALL` menghitung 6 anggota padahal 4 orang.
+Perbaikan: `UNION` (baris hanya membawa nama) atau `DISTINCT` di luar.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tabel `categories` punya baris `(1, NULL)`, `(2, 1)`,
-  `(3, 2)`. Gambarkan isi CTE di tiap putaran untuk anchor `parent_id IS
-  NULL`, dan kapan rekursi berhenti. Lalu bagaimana kalau seseorang
-  mengubah baris 1 menjadi `parent_id = 3`?
-- **Pertanyaan varian:** Kamu ingin menampilkan pohon dengan indentasi per
-  kedalaman dan urutan induk-sebelum-anak. Kolom apa yang kamu bawa di
-  langkah rekursif, dan bagaimana mengurutkannya?
-- **Kriteria tuntas:** Putaran 0: `{1}`. Putaran 1: `{2}`. Putaran 2: `{3}`.
-  Putaran 3 kosong, berhenti. Setelah baris 1 menunjuk 3, anchor
-  `parent_id IS NULL` tidak menemukan apa pun (hasil kosong, tanpa error).
-  Kalau titik awal diganti `id = 1`: putaran 1 = `{2}`, 2 = `{3}`, 3 = `{1}`,
-  dan seterusnya tanpa henti. Perbaikan: `CYCLE`, atau array jalur. Varian:
-  bawa `depth` dan `jalur` (array id); `repeat('  ', depth - 1) || name` untuk
-  indentasi; `ORDER BY jalur` (atau `SEARCH DEPTH FIRST`) supaya induk datang
-  sebelum anaknya.
-- **Jawaban keliru yang lazim:** "Pakai `LIMIT` di query luar." (Rekursi
-  tidak berhenti, `LIMIT` hanya kadang menolong.) "Tambah `CHECK` di tabel."
-  "Pakai `UNION` saja" (gagal begitu ada `depth`).
+- **Pertanyaan:** Tabel `karyawan` berisi `(id, atasan_id)`: `(10, NULL),
+  (11, 10), (12, 10), (13, 12)`. Kamu menelusuri **ke atas** mulai dari 13.
+  Apa isi tiap putaran dan kapan berhenti? Lalu seseorang mengubah atasan 10
+  menjadi 12. Apa yang terjadi, dan proteksi apa yang kamu pasang?
+- **Pertanyaan varian:** Komentar berbalas harus tampil induk sebelum balasan,
+  dan sesama balasan urut menurut **waktu dibuat**, bukan `id`. Apa yang kamu
+  bawa di tiap putaran atau tulis supaya urutannya benar?
+- **Kriteria tuntas:** Putaran: {13}, {12}, {10}, lalu kosong. Setelah diubah:
+  {13}, {12}, {10}, {12}, {10}, dan seterusnya (siklus 12 dan 10, 13 di
+  luarnya). Proteksi: `CYCLE id SET ... USING ...` atau array jalur, plus
+  `statement_timeout`, lalu perbaiki datanya. Varian: jalur yang berisi kunci
+  urut dari waktu (misalnya nomor urut per induk berdasarkan waktu, lalu id)
+  atau `SEARCH DEPTH FIRST BY dibuat_pada, id SET urut` dan `ORDER BY urut`.
+- **Jawaban keliru yang lazim:** "Pakai `LIMIT` di luar." "`ORDER BY waktu`
+  saja" (balasan terpisah dari induknya).
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Pohon 85 kategori dengan tiga sampai

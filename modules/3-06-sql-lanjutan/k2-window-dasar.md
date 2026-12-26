@@ -38,23 +38,28 @@
 - **Pendalaman:** [S] `PERCENT_RANK`, `NTILE(4)` (kuartil), `CUME_DIST`.
   [B] `WINDOW w AS (...)` bernama supaya definisi tidak diulang.
 
+## Studi kasus di halaman
+Ringkasan untuk mentor: beranda "2 penjual teratas per kota" ditulis dengan
+`ORDER BY omzet DESC LIMIT 6`, sehingga satu kota mengambil tiga baris dan kota
+lain kekurangan. Perbaikan: `PARTITION BY kota` di CTE, saring di luar.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Skor `a=100, b=90, c=90, d=90, e=80`, diurutkan menurun.
-  Tulis nomor yang diberikan `ROW_NUMBER`, `RANK`, dan `DENSE_RANK` untuk
-  tiap baris, lalu jelaskan kenapa `WHERE dense_rank() OVER (...) <= 3`
-  ditolak PostgreSQL dan apa cara yang benar.
-- **Pertanyaan varian:** Bisnis minta "tiga teratas" dan ada empat pelanggan
-  seri di peringkat dua. Sebutkan dua jawaban yang masuk akal dan fungsi
-  untuk masing-masing.
-- **Kriteria tuntas:** `ROW_NUMBER` 1,2,3,4,5 (urutan antar b, c, d tidak
-  terjamin). `RANK` 1,2,2,2,5. `DENSE_RANK` 1,2,2,2,3. Window function
-  dievaluasi sesudah `WHERE`, jadi tidak boleh ada di sana. Benar: CTE atau
-  subquery yang menghitung ranking, filter di luar. Varian: (a) "tepat tiga
-  baris" memakai `ROW_NUMBER` dengan tie-breaker eksplisit di `ORDER BY`
-  (misalnya `user_id`), (b) "semua yang seri ikut" memakai `RANK <= 3`. Dua-duanya
-  sah, yang salah adalah tidak memutuskan.
-- **Jawaban keliru yang lazim:** "Pakai `LIMIT 3`." "`DENSE_RANK` supaya aman
-  dari seri." "`ROW_NUMBER` cukup, seri jarang terjadi."
+- **Pertanyaan:** Waktu lomba (menit) `7, 7, 9, 9, 11`, makin kecil makin baik.
+  Tulis nomor `ROW_NUMBER`, `RANK`, dan `DENSE_RANK`. Lalu: query memberi
+  `rank()` atas skor peserta dengan `WHERE status = 'hadir'` di query yang sama.
+  Peringkat itu dihitung di antara siapa? Bagaimana kalau yang diminta adalah
+  peringkat di antara **semua** peserta, tetapi yang tampil hanya yang hadir?
+- **Pertanyaan varian:** Sertifikat diberikan ke semua peserta yang skornya
+  termasuk dua skor berbeda tertinggi. Fungsi apa, dan berapa orang paling
+  banyak bisa menerimanya?
+- **Kriteria tuntas:** `ROW_NUMBER` 1,2,3,4,5 (urutan di dalam seri tidak
+  terjamin), `RANK` 1,1,3,3,5, `DENSE_RANK` 1,1,2,2,3. `WHERE` jalan sebelum
+  window, jadi peringkat hanya di antara yang hadir. Untuk peringkat di antara
+  semua: hitung `rank()` di CTE/subquery tanpa filter itu, saring `status` di
+  luar. Varian: `DENSE_RANK <= 2`, jumlah orang tidak terbatas (semua yang
+  memegang dua skor itu).
+- **Jawaban keliru yang lazim:** "`WHERE` tidak memengaruhi peringkat."
+  "`DENSE_RANK <= 2` berarti dua orang." "`ROW_NUMBER` cukup, seri jarang."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Untuk lima skor di atas, apa nomor
@@ -103,6 +108,6 @@
   baris peringkat 1 per metode: user `5846` (CARD), `48129` (EWALLET),
   `12637` (QRIS), `28074` (VA_BCA), `46259` (VA_MANDIRI). Plan `top.sql`:
   `WindowAgg` dengan `Run Condition: (rank() OVER w1 <= 1)`, kurang lebih
-  700 sampai 900 ms (milikmu berbeda).
+  0,7 sampai 6 detik tergantung mesin (milikmu berbeda).
 - **Gerbang 2:** Kalau mentee menduga `RANK <= 3` selalu tiga baris: minta
   ia membaca baris `VA_MANDIRI` di `tie.sql` dan menjelaskan kenapa enam.

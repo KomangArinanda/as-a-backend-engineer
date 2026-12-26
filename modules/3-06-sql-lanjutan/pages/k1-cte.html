@@ -2,115 +2,337 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>CTE: memberi nama pada langkah query · Modul 3-06 · SQL Lanjutan</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-22T03:52:46Z">
+<meta name="generated-at" content="2026-12-26T05:36:40Z">
 <meta name="source-file" content="modules/3-06-sql-lanjutan/k1-cte.md">
-<meta name="source-sha" content="e60d0d7c42">
-<meta name="base-commit" content="59cd7af+uncommitted">
+<meta name="source-sha" content="12ed26ce43">
+<meta name="base-commit" content="19818d9+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 3-06 · SQL Lanjutan</div>
 <h1>CTE: memberi nama pada langkah query</h1>
-<div class="meta">Konsep 1 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>apa itu CTE dan kenapa ia bukan tabel,</li>
-<li>kapan CTE dihitung sekali dan kapan ditempel ke query utama,</li>
-<li>cara membuktikannya dari plan, bukan dari ingatan.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa itu CTE, dan kenapa ia bukan tabel</li>
+<li>kapan isi CTE ditempel ke query utama dan kapan dihitung tersendiri</li>
+<li>cara membuktikannya dari plan, bukan dari ingatan</li>
 </ul></div>
-<h2>Cerita</h2>
-<div class="story">
-<p>Kamu diminta mencari user yang total belanjanya di atas rata-rata semua user. Untuk menghitung rata-rata, kamu butuh total per user dulu. Jadi blok "total per user" kamu tulis dua kali: sekali sebagai daftar, sekali di dalam hitungan rata-rata. Query-nya panjang, bagian yang sama tertulis dua kali, dan database mungkin membaca tabel dua kali. Kita ingin memberi nama pada blok itu dan memakainya dua kali. Alatnya: CTE.</p>
-</div>
-<h2>Istilah baru</h2>
-<div class="terms">
-<div class="term"><b>CTE</b><span>Common Table Expression. Sebuah SELECT yang diberi nama lewat <code>WITH nama AS (...)</code>, hidup selama satu statement.</span></div>
-<div class="term"><b>Inline</b><span>isi CTE ditempel ke query utama seolah-olah ia subquery biasa.</span></div>
-<div class="term"><b>Materialize</b><span>isi CTE dihitung sekali, hasilnya disimpan sementara, lalu dibaca ulang.</span></div>
-<div class="term"><b>View</b><span>query yang disimpan dengan nama di database. Yang disimpan resepnya, bukan datanya.</span></div>
-</div>
-<h2>Cara kerja</h2>
-<div class="flow">
-<div><b>1. Tulis WITH</b>beri nama pada langkah antara</div><div class="ar">→</div>
-<div><b>2. Dipakai berapa kali?</b>sekali atau lebih</div><div class="ar">→</div>
-<div><b>3. Planner memutuskan</b>sekali: inline. Berkali-kali: hitung sekali</div><div class="ar">→</div>
-<div><b>4. Kamu bisa memaksa</b>MATERIALIZED atau NOT MATERIALIZED</div>
-</div>
-<h2>Contoh nyata</h2>
-<pre><code>WITH per_user AS (
-  SELECT user_id, sum(amount) AS total
-  FROM transactions WHERE status = 'COMPLETED' GROUP BY user_id
-)
-SELECT count(*) FROM per_user
-WHERE total &gt; (SELECT avg(total) FROM per_user);</code></pre>
-<p>Hasilnya sama dengan versi subquery: <code>24339</code> user. Bedanya ada di plan. Versi subquery punya dua <code>Parallel Seq Scan</code> pada <code>transactions</code>. Versi CTE punya satu, lalu dua <code>CTE Scan</code> yang membaca hasil yang sama. Waktunya kira-kira setengah.</p>
-<p>Sekarang CTE yang dipakai sekali, dengan filter di luar:</p>
-<pre><code>WITH r AS (SELECT * FROM transactions WHERE status = 'REFUNDED')
-SELECT count(*) FROM r WHERE user_id = 12345;   <span class="c"># di plan: tidak ada node CTE, filter masuk ke dalam</span>
 
-WITH r AS MATERIALIZED (SELECT * FROM transactions WHERE status = 'REFUNDED')
-SELECT count(*) FROM r WHERE user_id = 12345;   <span class="c"># di plan: CTE r dihitung penuh dulu</span></code></pre>
-<p>Dengan index di <code>user_id</code>, yang pertama selesai kurang dari satu milidetik. Yang kedua membaca semua baris REFUNDED dulu, puluhan milidetik. Di versi lama PostgreSQL, CTE selalu dihitung dulu. Banyak artikel masih menulis begitu. Cek plan di versi yang kamu pakai.</p>
-<div class="box bad"><b>Salah kaprah:</b> "CTE selalu lebih lambat dari subquery." Untuk versi referensi, CTE yang dipakai sekali diperlakukan sama dengan subquery.</div>
-<div class="box bad"><b>Salah kaprah:</b> "CTE membuat query lebih cepat." Ia membuatnya lebih rapi. Cepat datang dari dihitung sekali saat dipakai berulang.</div>
-<div class="box good"><b>Rangkuman:</b>
-<ol>
-<li>CTE memberi nama pada langkah. Ia bukan tabel dan tidak punya index.</li>
-<li>Dipakai sekali: inline. Dipakai lebih dari sekali: dihitung sekali.</li>
-<li>Percayai <code>EXPLAIN</code>, bukan artikel lama.</li>
+<h2 data-pip="Pernah menulis blok SELECT yang sama dua kali? Kita rapikan.">Cerita</h2>
+<div class="story">
+<p>Kamu diminta mencari toko yang penjualannya di atas rata-rata semua toko. Sebelum bisa merata-ratakan, kamu butuh total per toko.</p>
+<p>Jadi blok "total per toko" kamu tulis dua kali: sekali sebagai daftar, sekali di dalam hitungan rata-rata. Masalahnya:</p>
+<ol class="pain">
+<li>Kalau aturan "penjualan" berubah, kamu harus ingat mengubah dua tempat.</li>
+<li>Pembaca harus membaca query dari dalam ke luar.</li>
+<li>Kamu tidak tahu apakah database menghitung blok itu sekali atau dua kali.</li>
+</ol>
+<p>Kita ingin memberi nama pada blok itu. Alatnya: <b>CTE</b>.</p>
+</div>
+
+<h2 data-pip="Empat istilah ini dipakai terus di halaman ini.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>CTE</b><span>Common Table Expression: sebuah SELECT yang diberi nama lewat <code>WITH nama AS (...)</code></span></div>
+<div class="term"><b>planner</b><span>bagian database yang memilih cara menjalankan query</span></div>
+<div class="term"><b>plan</b><span>cara yang dipilih itu, ditampilkan oleh <code>EXPLAIN</code></span></div>
+<div class="term"><b>inline</b><span>isi CTE ditempel ke query utama, seperti subquery biasa</span></div>
+<div class="term"><b>materialize</b><span>isi CTE dihitung, hasilnya ditampung sementara, lalu dibaca</span></div>
+<div class="term"><b>CTE Scan</b><span>langkah di plan yang membaca tampungan hasil CTE</span></div>
+<div class="term"><b>view</b><span>query yang disimpan dengan nama di database; yang disimpan resepnya, bukan datanya</span></div>
+</div>
+
+<h2 data-pip="Bentuknya sederhana: nama, lalu SELECT di dalam kurung.">Wujudnya</h2>
+<pre><code>WITH nama_langkah AS (
+  SELECT ...                  <span class="c">-- SELECT biasa</span>
+), langkah_berikut AS (
+  SELECT ... FROM nama_langkah
+)
+SELECT ... FROM langkah_berikut;</code></pre>
+<p>Kamu membacanya dari atas ke bawah, satu langkah per nama. Tiap isi CTE tetap SELECT biasa, jadi kamu bisa menyalinnya dan menjalankannya sendiri saat debugging.</p>
+<p>CTE <b>bukan tabel</b>. Ia hidup selama satu statement saja. Sesudah titik koma, namanya hilang. Ia juga tidak punya index.</p>
+<aside class="bot"><p><b>Bit:</b> Query membingungkan? Jalankan tiap CTE sendiri dulu, dari yang paling atas.</p></aside>
+
+<h2 data-pip="Satu contoh kecil. Telusuri pelan-pelan dengan jarimu.">Ditelusuri: toko di atas rata-rata</h2>
+<pre><code>WITH t(toko, nilai) AS (
+  VALUES ('Ani',40),('Ani',60),('Beni',30),('Cici',90),('Cici',80)
+), per_toko AS (
+  SELECT toko, sum(nilai) AS total FROM t GROUP BY toko
+)
+SELECT toko, total FROM per_toko
+WHERE total &gt; (SELECT avg(total) FROM per_toko);</code></pre>
+<table>
+<tr><th>Langkah</th><th>Isinya</th></tr>
+<tr><td><code>t</code></td><td>5 baris penjualan</td></tr>
+<tr><td><code>per_toko</code></td><td>Ani 100, Beni 30, Cici 170</td></tr>
+<tr><td>rata-rata</td><td>(100 + 30 + 170) / 3 = 100</td></tr>
+<tr><td>saring <code>&gt; 100</code></td><td>tinggal Cici</td></tr>
+</table>
+<pre><code> toko | total
+------+-------
+ Cici |   170</code></pre>
+<p>Ani persis 100, jadi tidak lolos. Perhatikan <code>per_toko</code> disebut dua kali, tetapi ditulis sekali.</p>
+
+<h2 data-pip="Ini inti konsepnya: kapan CTE dihitung.">Kapan CTE dihitung</h2>
+<div class="flow">
+<div><b>1. Hitung pemakai</b>planner melihat berapa kali nama CTE disebut</div><div class="ar">→</div>
+<div><b>2. Sekali</b>tanpa efek samping: inline</div><div class="ar">→</div>
+<div><b>3. Lebih dari sekali</b>dihitung sekali, lalu dibaca ulang</div>
+</div>
+<p><b>Kenapa inline kalau dipakai sekali?</b> Planner jadi melihat satu query utuh. Syarat di luar bisa <b>masuk ke dalam</b>. Kalau ada index yang cocok, index itu bisa dipakai.</p>
+<p><b>Kenapa dihitung sekali kalau dipakai berulang?</b> Supaya pekerjaan yang sama tidak diulang. Harganya: hasilnya harus ditampung. Kalau besar, tampungan itu bisa tumpah ke disk.</p>
+<p>Satu pengecualian penting: CTE yang berisi <code>INSERT</code>, <code>UPDATE</code>, atau <code>DELETE ... RETURNING</code> dijalankan tepat sekali, berapa pun pemakainya. Perubahan data tidak boleh terulang.</p>
+
+<h2 data-pip="Tekan Lanjut pelan-pelan, lihat siapa mengerjakan apa.">Langkah demi langkah: CTE dipakai dua kali</h2>
+<div class="stepper"><div class="lanes"><span class="nk">Planner</span><span class="arrow"></span><span class="ns">Eksekutor</span></div><ol>
+<li data-a="k" data-s="?">Planner melihat nama CTE disebut dua kali di query utama.</li>
+<li data-a="k" data-s="→">Ia memilih materialize: isi CTE jadi satu cabang plan tersendiri.</li>
+<li data-a="s" data-s="▼">Eksekutor menjalankan cabang itu satu kali dan menampung hasilnya.</li>
+<li data-a="s" data-s="↻">CTE Scan pertama membaca tampungan.</li>
+<li data-a="s" data-s="↻">CTE Scan kedua membaca tampungan yang sama. Tabel asal tidak disentuh lagi.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+
+<h2 data-pip="Kamu boleh tidak setuju dengan planner. Begini caranya.">Memaksa pilihan</h2>
+<pre><code>WITH x AS MATERIALIZED (...)      <span class="c">-- hitung tersendiri dulu</span>
+WITH x AS NOT MATERIALIZED (...)  <span class="c">-- tempel salinan ke tiap pemakai</span></code></pre>
+<p><code>MATERIALIZED</code> menutup jalan masuk syarat dari luar. Itu berguna kalau isinya mahal dan dipakai berulang, atau kamu sengaja membatasi apa yang dilihat planner. <code>NOT MATERIALIZED</code> membuka jalan itu, tetapi tiap pemakai menjalankan salinannya sendiri.</p>
+<table>
+<tr><th>Bentuk</th><th>Cocok untuk</th></tr>
+<tr><td>subquery di <code>FROM</code></td><td>satu pemakaian kecil; selalu di-inline</td></tr>
+<tr><td>CTE</td><td>langkah bernama, atau hasil yang dipakai berulang</td></tr>
+<tr><td>view</td><td>logika yang dipakai banyak query, satu definisi; di-inline seperti subquery</td></tr>
+</table>
+<p>Di versi lama PostgreSQL, CTE <b>selalu</b> dihitung dulu. Banyak artikel masih menulis begitu. Cek dengan <code>EXPLAIN</code> di versi yang kamu pakai.</p>
+<aside class="bot"><p><b>Bit:</b> Jangan menebak. Cari baris <code>CTE nama</code> di plan: ada atau tidak.</p></aside>
+
+<h2 data-pip="Versi salahnya sering terdengar masuk akal. Cek satu per satu.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "CTE selalu lebih lambat dari subquery." CTE yang dipakai sekali tanpa efek samping diperlakukan seperti subquery.</div>
+<div class="box bad"><b>Salah:</b> "CTE membuat query cepat." Ia membuatnya rapi. Hemat baru muncul kalau hasil yang mahal dipakai berulang.</div>
+<div class="box bad"><b>Salah:</b> "Hasil CTE bisa diberi index." Tidak bisa. Kalau hasilnya besar dan dipakai berkali-kali, pertimbangkan tabel sementara.</div>
+<div class="box good"><b>Benar:</b> pilih CTE untuk keterbacaan, lalu baca plan untuk tahu biayanya.</div>
+
+<h2 data-pip="Query ini tadinya cepat. Cari apa yang berubah.">Studi kasus: angka kedua membuat lambat</h2>
+<h3>Laporan</h3>
+<div class="story"><p><i>"Halaman merchant tadinya langsung tampil. Sejak ditambah angka omzet, terasa tersendat."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Tabel <code>transactions</code> berisi 2 juta baris, dan ada index di <code>merchant_id</code>. Versi lama:</p>
+<pre><code>WITH lunas AS (
+  SELECT merchant_id, amount FROM transactions
+  WHERE status = 'COMPLETED'
+)
+SELECT count(*) AS jumlah FROM lunas WHERE merchant_id = 7;</code></pre>
+<p>Versi baru:</p>
+<pre><code>WITH lunas AS (
+  SELECT merchant_id, amount FROM transactions
+  WHERE status = 'COMPLETED'
+)
+SELECT (SELECT count(*) FROM lunas WHERE merchant_id = 7) AS jumlah,
+       (SELECT sum(amount) FROM lunas WHERE merchant_id = 7) AS omzet;</code></pre>
+<h3>Gejala</h3>
+<p>Di server uji, versi lama sekitar 10 ms. Versi baru sekitar 840 ms. Angkanya benar, index-nya masih ada.</p>
+<div class="quiz"><b>Tebak dulu:</b> apa penyebabnya?<div class="opts"><button type="button" data-ok="0">sum() jauh lebih berat daripada count()</button><button type="button" data-ok="1">CTE sekarang dipakai dua kali, jadi cara menghitungnya berubah</button><button type="button" data-ok="0">Index rusak karena ada dua subquery</button></div><p class="why">Isi CTE tidak diubah satu huruf pun. Yang berubah jumlah pemakainya.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Plan versi baru, dipotong ke baris penting:</p>
+<pre><code>CTE lunas
+  -&gt;  Seq Scan on transactions  (rows=1699843.00)
+-&gt;  CTE Scan on lunas
+      Filter: (merchant_id = 7)
+      Rows Removed by Filter: 1696433
+      Storage: Disk  Maximum Storage: 44781kB
+Execution Time: 839.190 ms</code></pre>
+<p>Plan versi lama tidak punya baris <code>CTE</code>. Ia memakai <code>Bitmap Index Scan</code> dengan <code>Index Cond: (merchant_id = 7)</code>.</p>
+<h3>Akar masalah</h3>
+<p>Dua pemakaian berarti materialize. Seluruh transaksi lunas, 1,7 juta baris, ditampung dulu dan tumpah ke disk. Baru sesudah itu disaring untuk merchant 7. Index tidak bisa membantu karena syaratnya ada di luar CTE.</p>
+<h3>Perbaikan</h3>
+<p>Semua pemakai butuh merchant yang sama, jadi syaratnya dipindah ke dalam:</p>
+<pre><code>WITH lunas AS (
+  SELECT amount FROM transactions
+  WHERE status = 'COMPLETED' AND merchant_id = 7
+)
+SELECT (SELECT count(*) FROM lunas) AS jumlah,
+       (SELECT sum(amount) FROM lunas) AS omzet;</code></pre>
+<h3>Bukti</h3>
+<pre><code> jumlah |     omzet
+--------+---------------
+   3410 | 8431868990.84
+
+Bitmap Index Scan on idx_tmp_mer
+  Index Cond: (merchant_id = 7)
+Storage: Memory  Maximum Storage: 165kB
+Execution Time: 11.760 ms</code></pre>
+<p>CTE masih dihitung sekali dan dibaca dua kali, tetapi isinya sekarang hanya 3.410 baris. Waktu di mesinmu akan berbeda.</p>
+<h3>Pelajaran</h3>
+<p>Menambah satu rujukan ke CTE bisa mengubah plan. Sesudah mengubah query, baca plan-nya lagi.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Taruh syarat sedini mungkin kalau semua pemakai CTE memang membutuhkannya.</p></aside>
+
+<h2 data-pip="Sampai juga! Sekarang WITH tidak misterius lagi.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>CTE memberi nama pada langkah query. Ia bukan tabel dan tidak punya index.</li>
+<li>Dipakai sekali: di-inline. Dipakai lebih dari sekali: dihitung sekali dan ditampung.</li>
+<li><code>MATERIALIZED</code> dan <code>NOT MATERIALIZED</code> memaksa pilihan. Buktikan dampaknya lewat plan.</li>
 </ol></div>
-<details><summary>Pemanasan kecil</summary><p>Kamu punya CTE yang isinya agregasi berat dan dipakai di tiga tempat. Apa yang kamu harapkan dari plan, dan apa yang akan kamu cek untuk membuktikannya?</p></details>
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tebak jumlah <code>Seq Scan</code> di tiap versi sebelum menjalankan, lalu cocokkan dengan plan. Ada bagian yang kabur? Bilang saja.</div>
+
+<details><summary>Pemanasan kecil</summary><p>Ingat query panjang yang pernah kamu baca. Langkah mana yang paling pantas diberi nama, dan nama apa?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 22 Des 2026, 10.52 WIB · sumber <code>modules/3-06-sql-lanjutan/k1-cte.md</code> (sha e60d0d7c42) · commit dasar 59cd7af (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.36 CST · sumber <code>modules/3-06-sql-lanjutan/k1-cte.md</code> (sha 12ed26ce43) · commit dasar 19818d9 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>
