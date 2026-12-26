@@ -9,6 +9,8 @@
   (3) field internal ikut terkirim; (4) dengan `open-in-view` aktif (4-04 K6), relasi dimuat
   diam-diam dari controller, jadi N+1 tersembunyi. Request berupa entity juga berbahaya: klien
   bisa mengisi `id` atau `status`.
+- **Arah masuk:** entity sebagai `@RequestBody` membiarkan klien mengisi field apa pun yang dikenal
+  Jackson, termasuk `id`. `save` pada entity ber-`id` yang sudah ada menimpa baris itu.
 - **Analogi:** Menyerahkan buku kas asli ke pelanggan dibanding mencetak struk. Analogi ini
   berhenti di satu titik: buku kas tidak bisa memuat halaman baru sendiri, proxy LAZY bisa.
 - **Contoh konkret:** Hands-on: tiga endpoint yang mengembalikan entity.
@@ -18,13 +20,16 @@
 - **Pendalaman:** [S] proyeksi (4-04 K5) mengisi DTO langsung dari query.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Sebutkan tiga hal yang bisa salah kalau controller mengembalikan `Order`.
-- **Pertanyaan varian:** Rekanmu menambah kolom `cost_price` di entity. Apa yang terjadi pada API
-  yang mengembalikan entity, dan yang mengembalikan DTO?
-- **Kriteria tuntas:** Tiga dari: lazy gagal, rekursi, field bocor, N+1 tersembunyi, kontrak ikut
-  berubah saat skema berubah. Varian: entity membocorkannya otomatis; DTO tidak, sampai ada yang
-  menambahkannya dengan sengaja.
-- **Jawaban keliru yang lazim:** "Tambahkan `@JsonIgnore` di field itu."
+- **Pertanyaan:** Rekanmu mengganti nama field Java `fullName` menjadi `name` supaya ringkas; kolom
+  database tetap (`@Column(name = "full_name")`). Apa yang dialami klien kalau API mengembalikan
+  entity, dan kalau mengembalikan record response yang diisi mapper?
+- **Pertanyaan varian:** Service mengembalikan entity `Karyawan`, lalu controller mengubahnya menjadi DTO berisi nama
+  divisi (relasi LAZY), dengan `open-in-view` mati. Apa yang terjadi, dan apa yang kamu pindahkan?
+- **Kriteria tuntas:** Entity: kunci JSON ikut jadi `name` dan klien rusak tanpa satu pun error build. DTO: kontrak
+  tetap, yang berubah hanya sumber di mapper, dan mapper ketat menagihnya saat build. Varian: gagal
+  memuat relasi karena transaksi sudah selesai; pemetaan dipindah ke dalam method service yang
+  transaksional (atau relasinya diambil sekalian di query).
+- **Jawaban keliru yang lazim:** "JSON ikut nama kolom, jadi tidak ada yang berubah."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Status HTTP dan isi untuk A (entity biasa), B (order plus
@@ -64,12 +69,12 @@
   EOF
   nyala
   api /latihan/lazy/1
-  curl -s -o out.json -w 'status %{http_code} byte %{size_download}\n' localhost:58060/latihan/penuh/1
+  curl -s -o out.json -w 'status %{http_code} byte %{size_download}\n' localhost:$APP_PORT/latihan/penuh/1
   python3 -m json.tool out.json > /dev/null 2>&1 || echo "JSON RUSAK"
   api /latihan/pelanggan/1
   grep -oE '(Could not initialize proxy|Document nesting depth \([0-9]+\))' app.log | sort | uniq -c
   nyala --spring.jpa.open-in-view=true
-  curl -s -o out.json -w 'status %{http_code}\n' localhost:58060/latihan/lazy/1
+  curl -s -o out.json -w 'status %{http_code}\n' localhost:$APP_PORT/latihan/lazy/1
   echo "sql: $(grep -c 'org.hibernate.SQL' app.log)"
   mati; rm -r src/main/java/lab/idp/toko/latihan out.json
   ```

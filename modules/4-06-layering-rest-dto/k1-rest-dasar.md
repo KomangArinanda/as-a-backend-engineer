@@ -9,6 +9,8 @@
   `@PathVariable` mengambil bagian path (identitas), `@RequestParam` mengambil query string
   (saringan, halaman), `@RequestBody` mengubah JSON menjadi objek. `ResponseEntity` mengatur
   status dan header. JSON dikerjakan Jackson; di versi referensi ini seri baru (`tools.jackson`).
+- **Ganti vs ubah:** `PUT` mengganti seluruh resource, jadi field yang tidak dikirim ikut hilang
+  (`null`) kalau server tidak menolaknya. Untuk mengubah sebagian, sediakan `PATCH`.
 - **Analogi:** Perpustakaan: rak dan nomor buku adalah URL, "pinjam" atau "kembalikan" adalah
   metode, stempel petugas adalah status. Analogi ini berhenti di satu titik: HTTP tidak mengingat
   siapa kamu di antara dua permintaan.
@@ -20,12 +22,16 @@
   tidak. Format error yang rapi ada di 4-07.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kenapa membuat data menjawab `201` dengan header `Location`, bukan `200`?
-- **Pertanyaan varian:** `GET /orders?id=7` dibanding `GET /orders/7`: mana untuk apa?
-- **Kriteria tuntas:** `201` memberi tahu ada resource baru dan `Location` memberi alamatnya.
-  Varian: path untuk identitas satu benda (tidak ada berarti `404`), query untuk menyaring daftar
-  (tidak ada hasil berarti daftar kosong `200`).
-- **Jawaban keliru yang lazim:** "Sama saja, yang penting datanya kembali."
+- **Pertanyaan:** Aplikasi mobile mengirim `DELETE /alamat/5`, sinyal putus sebelum jawaban tiba, lalu
+  ia mengirim ulang dan mendapat `404`. Apakah ini bug server? Apa yang sebaiknya aplikasi lakukan?
+- **Pertanyaan varian:** Rekanmu membuat `GET /langganan/7/hapus` supaya bisa jadi tautan di email. Apa yang bisa salah,
+  dan apa gantinya?
+- **Kriteria tuntas:** Bukan bug: permintaan pertama sudah menghapus. Idempoten berarti keadaan server sama
+  walau diulang, status jawabannya boleh beda. Aplikasi boleh menganggap tujuan tercapai (atau
+  memastikan dengan `GET`). Varian: `GET` dianggap hanya membaca, jadi pratinjau tautan, prefetch,
+  atau pemindai email bisa memanggilnya tanpa niat pengguna; tautan membuka halaman konfirmasi yang
+  lalu mengirim `DELETE` atau `POST`.
+- **Jawaban keliru yang lazim:** "Idempoten berarti jawabannya wajib `204` dua kali."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Status untuk: id tidak ada, `id=abc`, metode `PUT` yang

@@ -8,6 +8,9 @@
   Tes yang disediakan punya tiga aturan: controller tidak memakai repository, controller tidak
   memakai entity, service tidak bergantung pada controller. Cara menulis tes dibahas di Track 5;
   di sini kamu cukup membaca aturannya.
+- **Jangkauan:** aturan hanya memeriksa class yang cocok dengan pola package-nya. Controller di
+  package lain (mis. `..web..`) tidak tersentuh. Aturan `classes().that().areAnnotatedWith(
+  RestController.class).should().resideInAPackage("..controller..")` menutup celah itu.
 - **Analogi:** Palang parkir: tidak menjelaskan sopan santun, hanya tidak membuka. Analogi ini
   berhenti di satu titik: palang ini hanya sebaik aturan yang ditulis.
 - **Contoh konkret:** Hands-on: jalankan pada kode awal.
@@ -17,13 +20,15 @@
 - **Pendalaman:** [S] `layeredArchitecture()` dan membekukan pelanggaran lama (`FreezingArchRule`).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Apa yang dijamin tes ArchUnit yang tidak dijamin struktur folder?
-- **Pertanyaan varian:** Rekanmu menonaktifkan satu aturan "sementara". Apa risikonya dan apa
-  alternatifnya?
-- **Kriteria tuntas:** Folder hanya lokasi; tes menggagalkan build saat arah dependensi dilanggar.
-  Varian: pelanggaran baru masuk diam-diam; perbaiki kodenya, atau kecualikan class tertentu secara
-  eksplisit dengan alasan.
-- **Jawaban keliru yang lazim:** "Itu tes fungsi, memastikan endpoint benar."
+- **Pertanyaan:** Rekanmu menghapus baris `import` repository di controller dan menulis nama lengkap
+  `lab.idp.toko.repository.OrderRepository` sebagai tipe sebuah field, berharap tesnya lolos. Apa
+  hasilnya, dan kenapa?
+- **Pertanyaan varian:** CI tim menjalankan `./mvnw -DskipTests package` lalu deploy. Apakah arsitekturnya masih dijaga?
+  Apa yang kamu ubah?
+- **Kriteria tuntas:** Tetap merah: ArchUnit membaca bytecode, di sana tipe field tercatat dengan nama lengkap, ada
+  atau tidak ada `import`. Varian: tidak, aturan hanya diperiksa saat tes dijalankan; CI harus
+  menjalankan `./mvnw verify` (atau `test`) dan berhenti kalau gagal.
+- **Jawaban keliru yang lazim:** "Tanpa `import` tidak ada dependensi."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kode sekarang masih semua di controller dan belum punya

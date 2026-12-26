@@ -9,6 +9,9 @@
   `HttpServletRequest` atau mengembalikan `ResponseEntity`; repository memutuskan aturan.
   Uji cepat: kalau pintu masuk kedua (job, consumer pesan, endpoint impor) datang, apakah aturan
   ikut berlaku tanpa disalin?
+- **Batas transaksi:** tanpa transaksi, tiap perintah tulis langsung commit sendiri. Kalau satu
+  kasus bisnis menulis dua kali dan yang kedua gagal, yang pertama tetap tersimpan. Karena itu
+  `@Transactional` dipasang di method service yang mewakili kasus bisnisnya.
 - **Analogi:** Restoran: pelayan mencatat pesanan, koki memutuskan cara memasak, gudang menyimpan
   bahan. Analogi ini berhenti di satu titik: layer adalah pembagian tanggung jawab kode, bukan
   orang atau server yang terpisah.
@@ -20,13 +23,16 @@
 - **Pendalaman:** [B] package per fitur dibanding per layer, dan arsitektur hexagonal.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Di layer mana aturan "total order maksimal satu juta" tinggal, dan kenapa?
-- **Pertanyaan varian:** Di layer mana keputusan "jawab `404`" diambil, dan siapa yang tahu order
-  itu tidak ada?
-- **Kriteria tuntas:** Aturan di service karena berlaku untuk semua pintu masuk. Varian: service
-  tahu datanya tidak ada dan melempar exception bermakna; pemetaan ke status HTTP adalah urusan
-  lapisan web (di lab: `@ResponseStatus` pada exception; rapinya di 4-07).
-- **Jawaban keliru yang lazim:** "Di controller, karena di sana request datang."
+- **Pertanyaan:** Aturan perpustakaan: satu anggota maksimal meminjam tiga buku. Rekanmu menaruh `if`
+  itu di controller web. Bulan depan ada mesin pinjam mandiri yang mengirim permintaan lewat antrean
+  pesan. Apa yang terjadi, dan apa yang kamu pindahkan ke mana?
+- **Pertanyaan varian:** Rekanmu memberi `@Transactional` pada dua method repository terpisah, lalu memanggil keduanya
+  berurutan dari method service tanpa anotasi. "Sudah aman, dua-duanya transaksional." Benar?
+- **Kriteria tuntas:** Jalur mesin tidak lewat controller, jadi aturannya tidak berlaku; pindahkan ke service yang
+  dipanggil kedua pintu, adapter tiap pintu hanya menerjemahkan hasilnya. Varian: tidak; itu dua
+  transaksi, yang pertama sudah commit saat yang kedua gagal. Pasang `@Transactional` di method
+  service yang memanggil keduanya.
+- **Jawaban keliru yang lazim:** "Salin saja `if`-nya ke consumer antrean."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Sebelum membuka berkasnya: berapa jenis tanggung jawab yang

@@ -10,6 +10,10 @@
   membuat field DTO yang tidak terisi menggagalkan build. Lombok juga annotation processor:
   processor MapStruct harus terdaftar **sesudah** Lombok, kalau tidak getter belum ada saat
   MapStruct melihat class.
+- **Dua batas pengaman:** bawaan `unmappedTargetPolicy` hanya WARNING, build tetap sukses dan field
+  berisi `null`. `ERROR` hanya memeriksa field tujuan yang tidak punya sumber. Tipe yang berbeda
+  tetapi punya konversi bawaan disalin otomatis, termasuk yang membuang presisi
+  (`BigDecimal` ke `long`).
 - **Analogi:** Juru ketik yang menyalin formulir berdasarkan templatemu, sebelum kantor buka.
   Analogi ini berhenti di satu titik: ia hanya bisa mencocokkan nama dan tipe, bukan menebak
   maksud.
@@ -22,13 +26,16 @@
   kompilasi, tetapi manual lebih panjang. [B] `@AfterMapping`, `uses`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Build gagal: `No property named "fullName" ... Type "Customer" has no
-  properties`, padahal `Customer` punya `@Getter`. Kenapa?
-- **Pertanyaan varian:** Kenapa error pemetaan MapStruct muncul saat build, bukan saat request?
-- **Kriteria tuntas:** Processor MapStruct jalan sebelum Lombok membangkitkan getter; perbaiki
-  urutan `annotationProcessorPaths`. Varian: kode dibangkitkan dan diperiksa compiler, tidak ada
-  pencocokan reflection saat jalan.
-- **Jawaban keliru yang lazim:** "Tulis getter manual saja" (menutupi, bukan menjelaskan).
+- **Pertanyaan:** Rekanmu butuh satu perubahan pemetaan dan langsung menyunting
+  `PelangganMapperImpl.java` di `target/`. Di laptopnya jalan. Apa yang terjadi pada build
+  berikutnya, dan di mana perubahan itu seharusnya ditulis?
+- **Pertanyaan varian:** `totalAmount` di DTO diubah menjadi `long`. Build hijau walau policy `ERROR`, lalu pengguna
+  melapor angka di belakang koma hilang. Kenapa build tidak menolong?
+- **Kriteria tuntas:** Berkas itu dibangkitkan ulang dari interface, suntingan hilang dan server build tidak pernah
+  memilikinya; tulis di interface mapper (`@Mapping` atau method di sana). Varian: `ERROR` hanya soal
+  field tujuan tanpa sumber; di sini sumbernya ada dan tipe dikonversi otomatis. Samakan tipenya dan
+  periksa `Impl`.
+- **Jawaban keliru yang lazim:** "Commit saja berkas di `target/`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Processor dipasang sebelum Lombok: build lolos atau gagal?

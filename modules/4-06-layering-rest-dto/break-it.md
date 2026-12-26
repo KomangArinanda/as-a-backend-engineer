@@ -12,7 +12,7 @@ mentee isinya sebelum dia mencoba mendiagnosis. `C=src/main/java/lab/idp/toko/co
   cd ~/labs/spring/4-06 && C=src/main/java/lab/idp/toko/controller
   cp $A/breakit/CetakController.java $C/
   nyala
-  curl -s -o struk.json -w 'status %{http_code} byte %{size_download}\n' localhost:58060/api/v1/cetak/orders/1
+  curl -s -o struk.json -w 'status %{http_code} byte %{size_download}\n' localhost:$APP_PORT/api/v1/cetak/orders/1
   ```
   Beri tahu mentee: "Tim mobile bilang endpoint cetak menjawab `200` tetapi aplikasinya crash
   saat membaca. Tim keamanan juga menanyakan sesuatu tentang isinya. Selidiki `struk.json`."

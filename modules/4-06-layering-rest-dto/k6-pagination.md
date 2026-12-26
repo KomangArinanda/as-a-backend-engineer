@@ -9,6 +9,9 @@
   `offset`/`fetch`, ditambah `count` bila perlu. Ukuran maksimal diatur
   `spring.data.web.pageable.max-page-size` (bawaan besar: 2000). Menyerialisasi `PageImpl` apa
   adanya memunculkan WARN: bentuk JSON-nya tidak dijamin.
+- **Offset bergeser:** nomor halaman dihitung dari posisi saat query jalan. Kalau baris baru masuk
+  di depan di antara dua permintaan, baris lama bergeser dan muncul lagi di halaman berikutnya.
+  Keyset (`id < id_terakhir`) berpatokan pada baris, bukan posisi.
 - **Analogi:** Katalog dengan nomor halaman. Analogi ini berhenti di satu titik: katalog tidak
   berubah saat kamu membaliknya, tabel bisa (baris bergeser antar halaman).
 - **Contoh konkret:** Hands-on: urutan, batas, parameter ngawur.
@@ -18,12 +21,16 @@
 - **Pendalaman:** [B] keyset pagination untuk halaman dalam.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kenapa urutan `totalAmount` perlu ditambah `id`?
-- **Pertanyaan varian:** Klien mengirim `size=100000`. Apa yang kamu inginkan, dan di mana
-  mengaturnya?
-- **Kriteria tuntas:** Nilai seri tidak punya urutan pasti, jadi halaman bisa tumpang tindih.
-  Varian: dipotong ke batas yang kamu tetapkan lewat `max-page-size`.
-- **Jawaban keliru yang lazim:** "Database selalu mengurutkan menurut `id`."
+- **Pertanyaan:** Petugas mengambil `?status=BARU&page=0`, menandai semuanya `SELESAI`, lalu mengambil
+  `page=1` dengan saringan yang sama. Sebagian order tidak pernah diproses. Kenapa, dan apa
+  perbaikannya?
+- **Pertanyaan varian:** Klien meminta `?page=40000&size=20` dan jawabannya lambat sekali walau hanya 20 baris yang
+  kembali. Kenapa, dan apa pilihanmu?
+- **Kriteria tuntas:** Hasil saringan menyusut, baris yang tadinya di halaman 1 naik ke halaman 0 dan terlewati;
+  ambil terus halaman 0 sampai kosong, atau pakai keyset (`id > id_terakhir`). Varian: offset
+  membuat database tetap menghasilkan lalu membuang ratusan ribu baris sebelum 20 yang diminta
+  (ditambah `count`); pakai keyset atau batasi kedalaman halaman.
+- **Jawaban keliru yang lazim:** "Index sudah ada, jadi halaman berapa pun sama cepat."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Status untuk `page=99`, `size=0`, dan `sort=ngawur`?
