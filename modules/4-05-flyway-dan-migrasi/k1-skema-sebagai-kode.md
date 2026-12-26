@@ -21,13 +21,17 @@
 - **Pendalaman:** [S] callback `afterMigrate`. [B] migrasi berbasis Java.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Aplikasi yang sama dipasang di laptop, staging, dan produksi. Bagaimana Flyway
-  tahu skrip mana yang harus jalan di masing-masing, tanpa kamu beri tahu?
-- **Pertanyaan varian:** Kamu ingin mengubah definisi view laporan. Skrip `V` baru atau `R__`?
-  Kenapa? Bagaimana dengan menambah kolom tabel?
-- **Kriteria tuntas:** Tiap database menyimpan riwayatnya sendiri. Flyway membandingkan isi folder
-  dengan riwayat itu, menjalankan yang belum tercatat, dan mencocokkan checksum yang sudah. Varian:
-  view cocok `R__` (`CREATE OR REPLACE`), kolom tabel `V` baru karena `ALTER` hanya boleh sekali.
+- **Pertanyaan:** Repo berisi `V1` sampai `V8` dan satu `R__` yang isinya tidak berubah sejak
+  `V3` dirilis. Database staging sudah menjalankan `V1` sampai `V6` beserta `R__` itu. Rekan baru
+  punya database kosong. Saat keduanya start, skrip mana yang jalan di masing-masing, dan kenapa?
+- **Pertanyaan varian:** Di database X, riwayat punya dua baris untuk view yang sama dengan
+  checksum berbeda. Di database Y hanya satu baris. Kodenya sama. Ada yang rusak? Apa yang bisa
+  kamu simpulkan tentang umur kedua database itu?
+- **Kriteria tuntas:** Kosong: `V1` sampai `V8` urut, lalu `R__`. Staging: hanya `V7` dan `V8`;
+  `R__` tidak diulang karena checksum-nya sama dengan yang tercatat. Alasannya riwayat per
+  database. Varian: tidak rusak. X sudah menjalankan view itu sebelum berkasnya berubah, lalu
+  menjalankannya lagi. Y baru dimigrasi sesudah perubahan (atau tidak pernah start di antaranya).
+  Definisi akhirnya sama.
 - **Jawaban keliru yang lazim:** "Flyway membandingkan struktur tabel dengan skrip." Ia hanya
   membandingkan **riwayat** dan checksum. Yang membandingkan struktur adalah `validate` Hibernate,
   itu pun hanya untuk yang dipetakan entity.

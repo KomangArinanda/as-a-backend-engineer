@@ -18,14 +18,18 @@
 - **Pendalaman:** [S] user database aplikasi tanpa hak `DROP`. [B] banyak schema.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu memasang Flyway di layanan yang database produksinya sudah berumur tiga
-  tahun. Langkahmu supaya `V1` benar untuk database lama **dan** database baru?
-- **Pertanyaan varian:** Rekan menyalakan `baseline-on-migrate` "supaya errornya hilang", lalu
-  variabel URL di server salah mengarah ke database layanan lain. Apa yang terjadi?
-- **Kriteria tuntas:** `V1` dibuat dari skema nyata (mis. `pg_dump --schema-only`), dibandingkan;
-  database lama di-baseline satu kali (versi 1), database baru menjalankan `V1`; flag dimatikan
-  lagi. Varian: database orang lain diberi riwayat, `V1` dilewati, `V2` dan seterusnya jalan di
-  sana. Tanpa flag, start ditolak.
+- **Pertanyaan:** Produksi dan staging lama sama-sama di-baseline di versi 1. Ternyata staging
+  punya satu index yang tidak ada di produksi maupun di `V1`. Apa akibatnya, kapan baru terasa,
+  dan bagaimana membuat produksi, staging, dan database baru jadi sama?
+- **Pertanyaan varian:** Repo berisi `V1` sampai `V5`. Database lama di-baseline dengan
+  `baseline-version=3`. Skrip mana yang jalan di database lama, dan mana di database baru? Kapan
+  angka 3 itu benar?
+- **Kriteria tuntas:** Baseline tidak memeriksa apa pun, jadi bedanya menetap tanpa error.
+  Terasa saat ada skrip yang membuat atau mengandaikan index itu (gagal di salah satu), atau saat
+  performa berbeda. Perbaikan: putuskan index itu dipakai atau tidak, lalu satu skrip versi baru
+  yang aman di kedua keadaan (`IF NOT EXISTS` atau `IF EXISTS`, sesudah definisinya dicek sama).
+  Varian: lama menjalankan `V4`, `V5`; baru `V1` sampai `V5`. Benar hanya kalau efek `V1` sampai
+  `V3` sudah ada di database lama.
 - **Jawaban keliru yang lazim:** "`clean` lalu migrate ulang" di produksi.
 
 ## Hands-on

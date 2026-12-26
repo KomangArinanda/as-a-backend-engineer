@@ -8,7 +8,10 @@
 - **Mekanisme:** Saat start: auto-configuration membuat bean Flyway, ia `validate` riwayat
   (`spring.flyway.validate-on-migrate`, bawaan `true`), lalu `migrate`, baru
   `EntityManagerFactory` dibuat. Urutan `V` dibandingkan sebagai **angka** (`2` sebelum `10`).
-  Berkas yang namanya tidak cocok pola **diabaikan diam-diam** (hanya peringatan), kecuali
+  Bagian versi boleh dipisah titik atau garis bawah
+  tunggal dan dibandingkan per bagian. Dua berkas berversi sama membuat start gagal
+  (`Found more than one migration with version`). Flyway membaca classpath (`target/` atau jar),
+  bukan `src/`. Berkas yang namanya tidak cocok pola **diabaikan diam-diam**, kecuali
   `spring.flyway.validate-migration-naming=true`. Folder lokasi yang salah juga tidak error:
   Flyway menemukan nol skrip (`spring.flyway.fail-on-missing-locations` bawaan `false`).
 - **Analogi:** Kurir dan alamat. Kalau alamat foldernya salah atau label paketnya salah tulis,
@@ -22,14 +25,16 @@
 - **Pendalaman:** [S] beberapa `locations`, mis. data contoh hanya untuk dev. [B] placeholder.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Aplikasi gagal start dengan `missing table [customers]` padahal `V1` ada di repo.
-  Sebutkan tiga penyebab berbeda dan cara membedakannya.
-- **Pertanyaan varian:** Skrip baru `V5_tambah_kolom.sql` tidak pernah jalan, tidak ada error.
-  Kenapa, dan pengaturan apa yang membuatnya berisik?
-- **Kriteria tuntas:** Tiga dari: nama berkas salah, lokasi salah, starter Flyway tidak ada,
-  Flyway dimatikan, database yang dituju lain. Cara membedakan: baca log Flyway (ada atau tidak
-  ada baris `validated N migration`), angka `N`, `riwayat`, dan URL datasource. Varian: satu garis
-  bawah, jadi diabaikan; `validate-migration-naming=true`.
+- **Pertanyaan:** Folder `db/migration` di repo berisi lima berkas `.sql`. Log start berbunyi
+  `Successfully validated 3 migrations`, tanpa error. Apa saja kemungkinan penyebabnya, dan apa
+  yang kamu cek, urut?
+- **Pertanyaan varian:** Database kosong, skripnya `V10__c.sql`, `V3__d.sql`, `V2_2__b.sql`, dan
+  `V2.1__a.sql`. Urutan jalannya? Jelaskan aturan yang kamu pakai.
+- **Kriteria tuntas:** Menyebut minimal dua: nama tidak cocok pola (diabaikan), aplikasi membaca
+  classpath lama (`target/` atau jar belum dibangun ulang), `spring.flyway.locations` menunjuk
+  folder lain. Cek: nama tiap berkas, isi `db/migration` di `target/` atau jar, pengaturan lokasi,
+  `riwayat`, dan `validate-migration-naming=true`. Varian: `2.1`, `2.2`, `3`, `10`; garis bawah di
+  dalam versi sama dengan titik, dan tiap bagian dibandingkan sebagai angka.
 - **Jawaban keliru yang lazim:** "Nyalakan `ddl-auto=update` supaya tabelnya dibuat."
 
 ## Hands-on

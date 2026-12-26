@@ -7,8 +7,8 @@
   sendiri (log bertanda `[non-transactional]`). Berkas pendamping
   `V<n>__nama.sql.conf` berisi `executeInTransaction=false` menulis niat itu dengan jelas.
   (2) `spring.flyway.postgresql.transactional-lock=false`. Bawaannya Flyway memegang lock-nya
-  dalam **transaksi terbuka** selama migrasi, sedangkan `CONCURRENTLY` menunggu semua transaksi
-  lama selesai. Keduanya saling menunggu selamanya. Skrip non-transaksional sebaiknya berisi
+  dalam **transaksi terbuka** selama migrasi, sedangkan `CONCURRENTLY` menunggu transaksi lain
+  yang masih menulis ke tabel itu atau masih memegang snapshot lama. Keduanya saling menunggu selamanya. Skrip non-transaksional sebaiknya berisi
   **satu** statement; mencampur dengan `ALTER TABLE` ditolak (`mixed` bawaan `false`).
 - **Analogi:** Dua orang di lorong sempit: satu tidak mau jalan sebelum yang lain lewat, dan yang
   lain sedang memegang pintu untuknya. Berhenti di sini: database tidak mendeteksinya sebagai
@@ -21,14 +21,18 @@
   tidak menunggu bermenit-menit. [B] `REINDEX CONCURRENTLY`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Deploy yang menambah index `CONCURRENTLY` menggantung 20 menit. Apa yang kamu
-  lihat di database, dan apa yang kamu periksa **sebelum** start ulang?
-- **Pertanyaan varian:** Skrip itu gagal karena data duplikat (index `UNIQUE`). Apa yang tertinggal
-  dan bagaimana membereskannya?
-- **Kriteria tuntas:** `pg_stat_activity`: `CREATE INDEX` menunggu (`virtualxid`) dan ada sesi
-  `idle in transaction`. Sebelum ulang: `pg_index.indisvalid` dan riwayat. Perbaikan: dua
-  pengaturan di atas. Varian: baris `success = f` dan index `INVALID`; `DROP INDEX CONCURRENTLY`,
-  `repair`, bereskan data, ulang.
+- **Pertanyaan:** `V7` berisi satu `CREATE INDEX CONCURRENTLY`, dua pengaturannya sudah benar.
+  Di produksi sudah 15 menit belum selesai. `pg_stat_activity` menunjukkan `CREATE INDEX` menunggu
+  `virtualxid`, dan sesi job laporan (`REPEATABLE READ`) `idle in transaction` sejak 40 menit lalu.
+  Apa yang terjadi, dan apa pilihanmu?
+- **Pertanyaan varian:** Rekan mengusulkan `IF NOT EXISTS` di skrip index supaya start ulang tidak
+  gagal `already exists`. Kapan usul itu berbahaya?
+- **Kriteria tuntas:** Index menunggu transaksi lama milik sesi lain, bukan hang karena Flyway.
+  Jangan bunuh aplikasi. Selesaikan job itu, atau sesudah dipastikan aman akhiri sesinya
+  (`pg_terminate_backend`); lalu pastikan `indisvalid` `t`. Pencegahan: batasi umur transaksi
+  (`idle_in_transaction_session_timeout`) atau jadwalkan di luar job. Varian: kalau yang tersisa
+  index `INVALID`, `IF NOT EXISTS` melewatinya, riwayat mencatat sukses, padahal index tidak
+  terpakai (dan `UNIQUE` tidak bisa diandalkan).
 - **Jawaban keliru yang lazim:** "PostgreSQL pasti membatalkan index kalau aplikasi mati."
 
 ## Hands-on

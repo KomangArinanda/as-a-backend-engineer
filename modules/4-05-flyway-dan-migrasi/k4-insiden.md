@@ -12,7 +12,8 @@
   pun (percobaan 3). Jadi periksa skema, jangan hanya riwayat. Bersihkan sisanya dengan tangan;
   kalau ada baris `f`, sesudah itu `repair`.
   **`repair`** hanya mengubah **tabel riwayat** (hapus baris gagal, samakan checksum), tidak
-  menyentuh skema. *Out-of-order:* cabang lama di-merge sesudah nomor lebih besar jalan.
+  menyentuh skema. Database yang sudah menjalankan skrip yang lalu hilang atau berganti nomor
+  menjawab `Detected applied migration not resolved locally`. *Out-of-order:* cabang lama di-merge sesudah nomor lebih besar jalan.
   Ganti nomornya. `spring.flyway.out-of-order=true` membolehkannya, dengan harga urutan tiap
   database bisa berbeda.
 - **Analogi:** `repair` itu mengoreksi buku catatan gudang, bukan memindahkan barang. Kalau catatan
@@ -25,12 +26,19 @@
 - **Pendalaman:** [S] `ignore-migration-patterns`. [B] roll-forward vs restore dari backup.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Produksi menolak start: `Migration checksum mismatch for migration version 3`.
-  Apa yang kamu periksa dan lakukan, urut?
-- **Pertanyaan varian:** Kalau pesannya `Detected failed migration to version 3`, apa bedanya?
-- **Kriteria tuntas:** Cari di riwayat git siapa mengubah `V3` dan apa isinya, kembalikan ke versi
-  yang jalan, tulis perubahan sebagai versi baru, uji di salinan. Jangan hapus riwayat atau `clean`.
-  Varian: skrip sebagian jalan; lihat skema nyata, bersihkan sisanya, `repair`, perbaiki, ulang.
+- **Pertanyaan:** `V8` berisi tiga statement, tanpa `.conf`. Di staging ia sudah berhasil. Di
+  produksi statement kedua gagal karena ada data lama yang tidak memenuhi syaratnya. Rekan mau
+  mengedit `V8`, lalu `repair`. Bagaimana keadaan skema dan riwayat produksi sekarang, dan apa
+  saranmu?
+- **Pertanyaan varian:** Seseorang mengubah isi `V3`, lalu menjalankan `repair` di staging saja.
+  Produksi masih di `V2`. Laptop rekanmu sudah menjalankan `V3` versi lama. Apa yang terjadi saat
+  masing-masing start dengan skrip baru?
+- **Kriteria tuntas:** Produksi: `V8` batal seluruhnya dan tidak tercatat, jadi `repair` tidak
+  perlu. Jangan edit `V8` (staging akan mismatch). Rapikan datanya dengan cara yang disepakati dan
+  diuji di salinan, lalu start lagi dengan skrip yang sama. Kalau datanya memang sah, ubah aturan
+  lewat rencana yang juga memperhitungkan staging. Varian: produksi menjalankan `V3` baru dengan
+  mulus; laptop menolak dengan checksum mismatch; staging lolos tetapi skemanya masih efek `V3`
+  lama, jadi berbeda dari produksi tanpa ada error.
 - **Jawaban keliru yang lazim:** "Jalankan `repair`, beres." Skema dan skrip jadi tidak cocok.
 
 ## Hands-on

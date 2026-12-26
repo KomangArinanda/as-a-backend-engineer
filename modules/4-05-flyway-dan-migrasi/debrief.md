@@ -7,17 +7,19 @@
 4. Kenapa `ddl-auto=update`, `baseline-on-migrate`, dan `clean` berbahaya, masing-masing satu kalimat?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Tabel `payments` berisi 50 juta baris dan dipakai terus di jam sibuk. Produk minta
-  kolom `channel` wajib diisi, diturunkan dari kolom `method`, plus index `(channel, created_at)`.
-  Deploy bergulir: versi lama dan baru jalan bersamaan sekitar 10 menit. Rekan mengusulkan satu
-  migrasi: `ADD COLUMN ... NOT NULL`, `UPDATE` semua baris, `CREATE INDEX`." Jelaskan apa yang salah,
-  rancang urutan rilisnya, dan sebutkan yang kamu pantau dan lakukan kalau ada langkah yang gagal.
-- **Kriteria tuntas:** (1) Masalah: kode lama gagal `INSERT` karena `NOT NULL`; `UPDATE` 50 juta
-  dalam satu transaksi menahan lock, membengkakkan tabel dan WAL, dan membuat start aplikasi
-  lama; `CREATE INDEX` biasa menahan tulis. (2) Urutan: tambah nullable; kode baru menulis
-  `channel`; backfill **di luar Flyway** per potongan kecil dan idempoten; index `CONCURRENTLY` di
-  skrip sendiri dengan `transactional-lock=false` (atau dijalankan operator); baru `NOT NULL`,
-  dengan lock pendek (mis. `CHECK ... NOT VALID` lalu `VALIDATE`). (3) Pantau `pg_stat_activity`,
-  lock, `indisvalid`, keterlambatan replika; punya `lock_timeout`. (4) Gagal: roll forward,
-  bersihkan index `INVALID`, `repair` hanya sesudah skema dicek. Diuji dulu di salinan berukuran
-  produksi. TODO(mentor): bobot tiap poin dan batas "cukup".
+- **Skenario:** "`customers` berisi 3 juta baris dan dipakai terus. Alamat sekarang ada di kolom
+  `address_line` dan `city`. Produk minta satu pelanggan bisa punya banyak alamat, tepat satu yang
+  utama, di tabel baru `customer_addresses`. Deploy bergulir, dan aplikasi harus bisa di-rollback
+  satu rilis. Rekan mengusulkan satu migrasi: buat tabel, salin semua alamat, buat index unik
+  dengan `CONCURRENTLY`, hapus dua kolom lama." Jelaskan apa yang salah, rancang urutan rilisnya,
+  dan sebutkan yang kamu pantau dan lakukan kalau ada langkah yang gagal.
+- **Kriteria tuntas:** (1) Masalah: menghapus kolom mematahkan kode lama dan rollback; salin
+  jutaan baris dalam migrasi memperlama start dan menahan transaksi panjang; `CONCURRENTLY` tidak
+  bisa dicampur statement lain. (2) Urutan: buat tabel **beserta** index unik parsial
+  (`WHERE is_primary`) selagi tabel kosong, jadi index biasa cukup; kode menulis ke dua tempat,
+  termasuk saat alamat diubah; backfill di luar Flyway per potongan, idempoten, tidak menimpa data
+  yang lebih baru; cocokkan data; pindahkan pembacaan; berhenti menulis kolom lama (lepas
+  `NOT NULL` dulu kalau ada); hapus di rilis belakangan. (3) Pantau jumlah pelanggan yang belum
+  atau tidak cocok, lock, umur transaksi, keterlambatan replika. (4) Gagal: hentikan backfill,
+  roll forward; rollback aplikasi aman selama kolom lama masih ditulis. TODO(mentor): bobot tiap
+  poin dan batas "cukup".
