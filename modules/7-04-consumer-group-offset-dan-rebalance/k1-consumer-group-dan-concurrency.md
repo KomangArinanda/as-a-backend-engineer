@@ -18,9 +18,12 @@
   kasir mempercepat selama ada lajur yang belum dilayani. Analogi ini berhenti di satu titik: kasir yang
   berhenti di tengah melempar lajurnya ke kasir lain, dan di Kafka perpindahan itu (rebalance) menghentikan
   semua lajur sebentar (K4).
-- **Contoh konkret:** 60 record, 3 partisi, 100 ms per record. `concurrency=1`: kurang lebih 6400 ms.
-  `concurrency=3`: kurang lebih 2600 ms. `concurrency=5`: tetap kurang lebih 2600 ms, hanya tiga thread yang
-  bekerja.
+- **Contoh konkret:** 60 record, 3 partisi, 100 ms per record. `concurrency=1`: kurang lebih 6300 ms.
+  `concurrency=3`: kurang lebih 2500 ms. `concurrency=5`: tetap kurang lebih 2500 ms, hanya tiga thread yang
+  bekerja. `concurrency=2`: kurang lebih 3900 ms (thread `[0, 1]` memegang 36 record, thread `[2]` 24).
+  Dua instance `concurrency=2` dengan group sama: empat anggota, satu `#PARTITIONS 0`.
+  Dua layanan dengan `group.id` sama (120 record, 3 partisi): satu membaca 69 record, satu 51 (kurang lebih,
+  tergantung kapan instance kedua bergabung), lag 0 dan tanpa error. Dengan group berbeda: keduanya 120.
 - **Salah kaprah umum:** (1) "`concurrency=10` membuat consumer sepuluh kali lebih cepat." Dibatasi jumlah
   partisi. (2) "Dua consumer dengan group sama menerima pesan yang sama." Yang sama hanya untuk group berbeda.
   (3) "Satu thread per partisi artinya urutan terjamin di semua partisi." Urutan hanya per partisi. (4) "Group
@@ -33,12 +36,12 @@
 - **Pertanyaan:** Topik `order-events` punya 3 partisi. `pembayaran` menjalankan 4 instance, masing-masing
   `concurrency=2`, dan lambat. Tim ingin menambah instance kelima. Apa yang terjadi pada beban, dan apa yang
   kamu usulkan?
-- **Pertanyaan varian:** Layanan `notifikasi` perlu membaca semua event yang sama dengan `pembayaran`. Apakah
-  ia perlu topik sendiri atau group sendiri, dan apa yang terjadi pada offset `pembayaran`?
+- **Pertanyaan varian:** Group `pembayaran` punya 2 instance. Instance kedua mati dan tidak diganti. Siapa
+  yang memproses partisi yang tadi dipegangnya, dan di perintah mana kamu melihat perpindahannya?
 - **Kriteria tuntas:** Total 8 thread untuk 3 partisi: paling banyak 3 yang bekerja, 5 menganggur (tidak
   ada yang berubah dengan instance kelima). Solusi: tambah partisi (dengan efek ke pemetaan key, 7-02), atau
-  percepat pemrosesan per record. Varian: group sendiri cukup, ia membaca seluruh topik dengan offset sendiri
-  dan tidak mempengaruhi `pembayaran`.
+  percepat pemrosesan per record. Varian: partisi instance yang mati dipindahkan ke anggota yang tersisa lewat rebalance (K4),
+  dan kolom `CONSUMER-ID` di `kafka-consumer-groups --describe --group` berganti ke anggota itu.
 - **Jawaban keliru yang lazim:** "Naikkan `concurrency` ke 20."
 
 ## Hands-on

@@ -26,6 +26,11 @@
   ini berhenti di satu titik: toko lain di jaringan baru tahu kasir ini hilang setelah menunggu jam sesi.
 - **Contoh konkret:** 80 record, `SIGTERM` pada detik ke-3. Bawaan: berhenti setelah 80, ganda 0. `immediate-stop`: berhenti
   di record ke-12, ganda 0. `SIGKILL`: ganda kurang lebih 12 dan jeda dulu sebelum partisi dipindah.
+- **Percobaan tambahan (angka halaman):** 60 record x 200 ms (batch 12 detik), `SIGTERM` pada detik ke-3, `SIGKILL` bila
+  belum berhenti dalam 5 detik, `session.timeout.ms=6000`: bawaan: `SIGKILL`, selesai 43, `committed: -`, `total=103
+  unik=60 ganda=43`. `immediate-stop`: berhenti sendiri dalam 2,3 detik (mesin uji sibuk; sebelumnya diukur kurang lebih 0,1
+  detik), selesai 14, `committed: 14`, `ganda=0`. Satu record 10 detik, `immediate-stop`, grace 3 detik: `SIGKILL`, tidak ada
+  record selesai, tidak ada commit.
 - **Salah kaprah umum:** (1) "Berhenti rapi berarti langsung berhenti." Bawaannya menunggu batch. (2) "`SIGKILL` sama
   saja karena offset tersimpan di broker." Yang tersimpan hanya yang sudah di-commit. (3) "Cukup `try/catch`
   di listener." Shutdown bukan exception di listener. (4) "`immediate-stop` langsung berhenti." Satu record yang sedang berjalan tetap
@@ -36,16 +41,17 @@
   proses bukan PID 1.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tiap rolling deploy, `pembayaran` mengolah beberapa order dua kali, dan deploy terasa
-  lambat. Log menunjukkan instance lama berhenti setelah 25 detik. Jelaskan apa yang terjadi saat berhenti dan
-  apa yang kamu ubah.
+- **Pertanyaan:** Satu record `pembayaran` memanggil gateway dengan timeout 60 detik. `immediate-stop=true`, dan
+  orkestrator memberi grace period 30 detik. `SIGTERM` datang di tengah record itu. Apa yang terjadi pada record itu
+  dan pada group, dan dua hal apa yang kamu atur?
 - **Pertanyaan varian:** Instance dimatikan dengan `docker kill` dan restart menunggu hampir satu menit. Kenapa,
   dan setting mana yang menentukan lamanya?
-- **Kriteria tuntas:** `SIGTERM` menunggu seluruh batch yang sudah di-poll (batas orkestrator terlewat atau
-  mepet, lalu `SIGKILL` menyusul tanpa commit: ganda). Perbaikan: `immediate-stop=true`,
-  atau `max.poll.records` lebih kecil, dan batas waktu stop yang cukup. Varian: `SIGKILL` tidak mengirim
-  `LeaveGroup`, partisi baru dipindahkan setelah `session.timeout.ms` (bawaan 45 detik).
-- **Jawaban keliru yang lazim:** "Naikkan `terminationGracePeriod` ke satu jam."
+- **Kriteria tuntas:** `immediate-stop` tetap menunggu record yang sedang berjalan (sampai 60 detik), tetapi grace period
+  30 detik habis lebih dulu: `SIGKILL`, tidak ada commit untuk record itu dan tidak ada `LeaveGroup`, jadi record
+  diproses ulang dan partisi baru pindah setelah `session.timeout.ms`. Atur: timeout gateway lebih pendek dari grace
+  period, dan grace period lebih panjang dari record terlama (dan idempotency untuk sisa ganda, 7-05). Varian:
+  `SIGKILL` tidak mengirim `LeaveGroup`, partisi baru dipindahkan setelah `session.timeout.ms` (bawaan 45 detik).
+- **Jawaban keliru yang lazim:** "Naikkan `terminationGracePeriod` ke satu jam." Atau: "`immediate-stop` sudah cukup."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** 80 record x 250 ms, `SIGTERM` pada detik ke-3. Berapa detik sampai

@@ -2,104 +2,285 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Poll loop, max.poll.interval.ms, dan session.timeout.ms · Modul 7-04 · Consumer: Group, Offset, Rebalance, dan Shutdown Rapi</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T03:48:47Z">
+<meta name="generated-at" content="2026-12-26T08:17:22Z">
 <meta name="source-file" content="modules/7-04-consumer-group-offset-dan-rebalance/k5-poll-loop-dan-timeout.md">
-<meta name="source-sha" content="c96b82996a">
-<meta name="base-commit" content="bcee282+uncommitted">
+<meta name="source-sha" content="d1902006c4">
+<meta name="base-commit" content="7a9da94+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-04 · Consumer: Group, Offset, Rebalance, dan Shutdown Rapi</div>
 <h1>Poll loop, max.poll.interval.ms, dan session.timeout.ms</h1>
-<div class="meta">Konsep 5 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 5 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>dua cara consumer dikeluarkan dari group</li>
-<li>kenapa heartbeat yang jalan tidak menyelamatkan consumer yang lambat</li>
-<li>bagaimana memilih <code>max.poll.records</code> dan <code>max.poll.interval.ms</code></li></ul></div>
+<li>apa isi loop <code>poll()</code> dan dua jam yang bisa mengeluarkan consumer dari group</li>
+<li>kenapa heartbeat yang jalan tidak mencegah consumer lambat dikeluarkan</li>
+<li>bagaimana consumer bisa berputar di record yang sama tanpa satu pun error</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Setelah integrasi ke payment gateway, tiap order butuh tiga detik. Aplikasi tampak sehat, CPU rendah, tidak ada error. Tetapi antrean tidak turun dan order dibayar dobel.</p>
-<ol class="pain"><li>Consumer mengambil batch record dan mulai memproses.</li><li>Batch itu terlalu lama selesai.</li><li>Group menganggap consumer macet dan memberikan partisinya lagi.</li></ol>
-<p>Dua pengatur waktu menentukan kapan itu terjadi.</p></div>
+<h2 data-pip="Consumer sehat, tidak error, tapi tidak pernah maju. Kita cari tahu kenapa.">Cerita</h2>
+<div class="story">
+<p>Layanan pembayaran sekarang memanggil payment gateway untuk tiap order. Gateway kadang lambat.</p>
+<ol class="pain">
+<li>Satu order butuh beberapa detik. Satu batch butuh puluhan detik.</li>
+<li>Broker perlu tahu consumer ini masih hidup, kalau tidak partisinya diberikan ke orang lain.</li>
+<li>Tetapi "masih hidup" dan "masih bekerja" bukan hal yang sama. Kafka mengukur keduanya dengan jam yang berbeda.</li>
+</ol>
+<p>Kalau salah mengira keduanya sama, kamu mendapat consumer yang berputar tanpa jejak.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Dua jam dan beberapa angka. Tenang, ada tabelnya setelah ini.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Poll loop</b><span>putaran: poll(), proses seluruh batch, poll() lagi</span></div>
-<div class="term"><b>max.poll.records</b><span>batas jumlah record yang dikembalikan satu poll()</span></div>
-<div class="term"><b>max.poll.interval.ms</b><span>jarak maksimum antar poll(); terlampaui berarti consumer keluar</span></div>
-<div class="term"><b>heartbeat</b><span>sinyal "saya hidup" dari thread terpisah, tiap <code>heartbeat.interval.ms</code></span></div>
-<div class="term"><b>session.timeout.ms</b><span>lama tanpa heartbeat sebelum anggota dianggap mati</span></div></div>
+<div class="term"><b>poll loop</b><span>loop consumer: <code>poll()</code>, proses record, <code>poll()</code> lagi</span></div>
+<div class="term"><b>max.poll.records</b><span>jumlah record maksimum yang diambil satu <code>poll()</code> (bawaan 500)</span></div>
+<div class="term"><b>heartbeat</b><span>sinyal "saya hidup" dari thread terpisah di klien</span></div>
+<div class="term"><b>session.timeout.ms</b><span>batas tanpa heartbeat sebelum member dianggap mati (bawaan 45000)</span></div>
+<div class="term"><b>max.poll.interval.ms</b><span>batas jarak antar <code>poll()</code> sebelum member dianggap macet (bawaan 300000)</span></div>
+<div class="term"><b>LeaveGroup</b><span>permintaan keluar dari group, dikirim klien kalau ia menyerah sendiri</span></div>
+<div class="term"><b>livelock</b><span>keadaan berjalan terus tanpa kemajuan, dan tanpa error</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. poll()</b>ambil sampai max.poll.records</div><div class="ar">→</div><div><b>2. Proses</b>semua record di batch</div><div class="ar">→</div><div><b>3a. Tepat waktu</b>poll() lagi, commit diterima</div><div class="ar">→</div><div><b>3b. Terlambat</b>keluar dari group, commit ditolak, batch dibaca ulang</div></div>
+<h2 data-pip="Dua jam, dua penyebab, dua obat. Jangan tertukar.">Dua jam yang mengawasi consumer</h2>
+<table>
+<tr><th></th><th><code>session.timeout.ms</code></th><th><code>max.poll.interval.ms</code></th></tr>
+<tr><td>Diawasi lewat</td><td>heartbeat (thread terpisah)</td><td>jarak antar <code>poll()</code> (thread kerja)</td></tr>
+<tr><td>Habis kalau</td><td>proses beku, mati, atau jaringan putus</td><td>pemrosesan satu batch terlalu lama</td></tr>
+<tr><td>Bawaan klien referensi</td><td>45 detik (heartbeat tiap 3 detik)</td><td>5 menit</td></tr>
+<tr><td>Akibatnya</td><td>coordinator mengeluarkan member</td><td>member mengeluarkan dirinya sendiri</td></tr>
+</table>
+<p>Pemrosesan yang lambat memukul jam kedua, <b>bukan</b> jam pertama. Thread heartbeat tetap mengirim sinyal selagi thread kerja sibuk. Karena itu broker mengira semuanya baik, sampai klien sendiri memutuskan menyerah.</p>
+<p>Aturan praktis: <code>max.poll.records</code> dikali waktu terburuk per record harus <b>jauh di bawah</b> <code>max.poll.interval.ms</code>.</p>
 
-<h2>Contoh nyata</h2>
-<pre><code>12 record, 2000 ms per record, max.poll.interval.ms=6000
-max.poll.records=5   total kurang lebih 22, unik=5, tanpa commit
-                     "consumer poll timeout has expired" berulang
-max.poll.records=2   total=12 unik=12 ganda=0, CURRENT-OFFSET 12</code></pre>
-<p>Dengan batch lima (sepuluh detik) consumer tidak pernah menyelesaikan satu batch pun. Ia terus membaca lima record yang sama, tanpa satu pun exception di aplikasi.</p>
-<p>Heartbeat berjalan di thread lain, jadi pemrosesan yang lambat tidak menghentikannya. Yang mengawasi putaran adalah <code>max.poll.interval.ms</code>. Sebaliknya, kalau proses beku (<code>kill -STOP</code>), heartbeat berhenti dan group mengambil partisinya setelah kurang lebih satu <code>session.timeout.ms</code>.</p>
+<aside class="bot"><p><b>Bit:</b> Heartbeat hanya tahu proses hidup. Ia tidak melihat loop <code>poll()</code>.</p></aside>
+<h2 data-pip="Lihat kejadiannya dalam waktu. Angkanya dari percobaan sungguhan.">Ditelusuri: satu batch yang terlalu lama</h2>
+<p>Percobaan: 8 record di satu partisi, 2500 ms per record, <code>max.poll.interval.ms=8000</code>, <code>max.poll.records=4</code>. Satu batch butuh 10 detik, lebih lama dari batas 8 detik.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Consumer</span><span class="arrow"></span><span class="ns">Broker</span></div><ol>
+<li data-a="s" data-s="←">Consumer menerima partisi (<code>assigned</code>) pada jam 14:57:14. Group belum punya committed offset, jadi ia mulai dari awal.</li>
+<li data-a="k" data-s="!"><code>poll()</code> mengambil 4 record. Thread kerja memprosesnya: 4 x 2,5 detik = 10 detik. Heartbeat tetap berjalan di thread lain.</li>
+<li data-a="k" data-s="→">8 detik sejak <code>poll()</code>: klien mencatat <code>consumer poll timeout has expired</code> dan mengirim <code>LeaveGroup</code>.</li>
+<li data-a="k" data-s="✕">Batch selesai di detik ke-10. Commit gagal: <code>Failing OffsetCommit request since the consumer is not part of an active group</code>.</li>
+<li data-a="s" data-s="←">Partisi tercatat <code>lost</code> lalu <code>revoked</code>. <code>poll()</code> berikutnya bergabung lagi dan menerima partisi yang sama.</li>
+<li data-a="k" data-s="!">Tidak ada committed offset, jadi 4 record yang sama dibaca lagi. Siklus berulang kurang lebih tiap 10 detik.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Sesudah 50 detik: <code>total=19 unik=4 ganda=4</code>, <code>ERROR</code> di log: nol. Delapan record yang tersedia, hanya empat yang pernah dibaca.</p>
 
-<div class="box bad"><b>Salah kaprah:</b> "Heartbeat jalan, jadi consumer aman." Heartbeat tidak melihat putaran poll().</div>
-<div class="box bad"><b>Salah kaprah:</b> "Naikkan <code>max.poll.interval.ms</code> ke satu jam." Consumer yang benar-benar macet baru terdeteksi sejam kemudian.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Tidak ada error, berarti sehat." Siklus ini tidak melempar exception.</div>
+<h2 data-pip="Satu angka kecil mengubah segalanya. Perhatikan perbandingannya.">Perbaikan yang masuk akal</h2>
+<p>Dengan <code>max.poll.records=2</code> pada setelan yang lain sama, satu batch butuh 5 detik, di bawah 8 detik:</p>
+<table>
+<tr><th><code>max.poll.records</code></th><th>Waktu satu batch</th><th>Hasil 50 detik</th><th>Offset ter-commit</th></tr>
+<tr><td>4</td><td>10 detik (> 8)</td><td><code>total=19 unik=4</code></td><td>tidak ada</td></tr>
+<tr><td>2</td><td>5 detik (&lt; 8)</td><td><code>total=8 unik=8 ganda=0</code></td><td>8 dari 8</td></tr>
+</table>
+<p>Tiga cara memperbaiki, bisa dipakai bersamaan: kecilkan <code>max.poll.records</code>, percepat atau beri timeout pada pemanggilan lambat, atau naikkan <code>max.poll.interval.ms</code>. Cara ketiga saja menunda deteksi consumer yang benar-benar macet.</p>
+<p>Menurunkan <code>session.timeout.ms</code> bukan pengganti. Nilai pendek (di lab 6 detik) mendeteksi crash cepat: saat satu instance dibekukan dengan <code>kill -STOP</code>, instance lain mengambil partisinya kurang lebih 6 detik kemudian. Harganya, jeda GC atau jaringan yang agak panjang sudah memicu rebalance.</p>
 
-<div class="box good"><b>Rangkuman:</b><ol><li><code>max.poll.records</code> x waktu terburuk per record harus jauh di bawah <code>max.poll.interval.ms</code>.</li><li>Proses yang lambat memukul poll interval, proses yang beku memukul session timeout.</li><li>Batch kecil, timeout pemanggilan, atau batas yang dinaikkan dengan sadar.</li></ol></div>
+<aside class="bot"><p><b>Bit:</b> Jumlah record dikali waktu per record, itulah yang melawan <code>max.poll.interval.ms</code>. Bukan jumlah consumer.</p></aside>
+<h2 data-pip="Tiga salah paham yang membuat consumer berputar berjam-jam.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Heartbeat jalan, jadi consumer aman." Heartbeat tidak melihat loop <code>poll()</code>.</div>
+<div class="box bad"><b>Salah:</b> "Naikkan <code>max.poll.interval.ms</code> ke satu jam." Consumer yang benar-benar macet baru terdeteksi sejam kemudian.</div>
+<div class="box bad"><b>Salah:</b> "Tidak ada error berarti sehat." Livelock tidak melempar exception.</div>
+<div class="box good"><b>Benar:</b> pantau lag dan jumlah <code>partitions lost</code> di log (metrik di 7-08). Lag yang tidak turun dengan consumer yang "hidup" adalah tanda utamanya.</div>
 
-<details><summary>Pemanasan kecil</summary><p>Kalau satu batch hampir selalu selesai dalam lima detik tetapi sesekali dua belas detik, batas mana yang kamu atur dulu?</p></details>
+<h2 data-pip="Satu consumer sibuk tapi tidak maju. Giliranmu menebak.">Studi kasus: pembayaran yang dibayar berulang</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Selasa, 22.30.</b> On-call: <i>"Lag topik order tidak turun sejak gateway melambat sore tadi. Beberapa order dibayar dua sampai empat kali. Aplikasi hijau, tidak ada ERROR."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Tim sebelumnya menurunkan batas supaya consumer macet cepat terdeteksi:</p>
+<pre><code>spring.kafka.consumer.max-poll-records=4
+spring.kafka.consumer.properties.max.poll.interval.ms=8000
+<span class="c"># bayar(e) memanggil gateway: sekarang kurang lebih 2,5 detik per order</span></code></pre>
+<h3>Gejala</h3>
+<ul><li>Lag tetap. Offset yang ter-commit tidak bergerak.</li><li>Di log berulang <code>partitions lost</code>, <code>revoked</code>, <code>assigned</code>.</li><li>Order yang sama muncul lagi tiap kurang lebih 10 detik.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> thread heartbeat jalan normal dan jaringan sehat. Kenapa consumer tetap dikeluarkan?<div class="opts"><button type="button" data-ok="0">Heartbeat gagal karena gateway lambat</button><button type="button" data-ok="1">Satu batch (4 x 2,5 detik) lebih lama dari <code>max.poll.interval.ms</code></button><button type="button" data-ok="0">Broker kehabisan memori</button></div><p class="why">Hitung waktu satu batch dan bandingkan dengan 8 detik.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>14:57:14.969 g-pk4: partitions assigned: [lab-pk-0]
+14:57:23.067 ... consumer poll timeout has expired. ...
+14:57:25.061 g-pk4: partitions lost: [lab-pk-0]
+14:57:25.115 g-pk4: partitions assigned: [lab-pk-0]
+14:57:33.205 ... consumer poll timeout has expired. ...
+committed: - dari 8       total=19 unik=4 ganda=4</code></pre>
+<p>Jarak antara <code>assigned</code> dan <code>poll timeout</code> kurang lebih 8 detik, persis batasnya.</p>
+<h3>Akar masalah</h3>
+<p>Satu batch butuh 10 detik, batasnya 8 detik. Consumer keluar sebelum sempat commit, bergabung lagi, dan membaca batch yang sama dari awal. Gateway yang melambat cuma memicunya. Pemicu sebenarnya adalah batch yang terlalu besar untuk batas yang dipasang.</p>
+<h3>Perbaikan</h3>
+<pre><code>spring.kafka.consumer.max-poll-records=2</code></pre>
+<h3>Bukti</h3>
+<table><tr><th>Setelan</th><th>Hasil 50 detik</th></tr>
+<tr><td><code>max-poll-records=4</code></td><td><code>total=19 unik=4</code>, tidak ada commit</td></tr>
+<tr><td><code>max-poll-records=2</code></td><td><code>total=8 unik=8 ganda=0</code>, offset 8 dari 8</td></tr></table>
+<h3>Pelajaran</h3>
+<p>Lag diam, order ganda, log berulang <code>poll timeout</code>: hitung ulang batch terhadap <code>max.poll.interval.ms</code>. Cari kata <code>lost</code> di log, bukan <code>ERROR</code>.</p>
+</div>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita buat pemrosesan lambat dan lihat consumer berputar. Ada bagian yang kabur? Bilang saja.</div>
+<aside class="bot"><p><b>Bit:</b> Tidak ada ERROR bukan tanda sehat. Cari <code>poll timeout</code> dan <code>lost</code> di log.</p></aside>
+<h2 data-pip="Dua jam, satu aturan hitungan. Itu intinya.">Rangkuman</h2>
+<div class="box good"><ol>
+<li><code>session.timeout.ms</code> mengawasi heartbeat (proses hidup). <code>max.poll.interval.ms</code> mengawasi loop (proses maju).</li>
+<li>Batch yang lebih lama dari <code>max.poll.interval.ms</code> membuat consumer keluar, gagal commit, dan membaca batch yang sama lagi.</li>
+<li>Kecilkan <code>max.poll.records</code> dan percepat pemrosesan. Menaikkan batas saja menunda deteksi.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Satpam harus lapor ke pos tiap beberapa menit dan kembali ke pos membawa laporan tiap putaran. Dua kewajiban itu cocok dengan dua jam yang mana, dan kewajiban mana yang gagal kalau ia terlalu lama mengisi formulir?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 10.48 WIB · sumber <code>modules/7-04-consumer-group-offset-dan-rebalance/k5-poll-loop-dan-timeout.md</code> (sha c96b82996a) · commit dasar bcee282 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.17 WIB · sumber <code>modules/7-04-consumer-group-offset-dan-rebalance/k5-poll-loop-dan-timeout.md</code> (sha d1902006c4) · commit dasar 7a9da94 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

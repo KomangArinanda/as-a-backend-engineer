@@ -3,8 +3,8 @@
 ## Penjelasan (sumber kebenaran untuk Langkah 3a)
 - **Inti:** Rebalance adalah pembagian ulang partisi di antara anggota group. Ia terjadi kalau ada anggota
   masuk, keluar, atau dianggap mati (K5), atau kalau jumlah partisi atau langganan topik berubah. Selama
-  rebalance, partisi yang berpindah tidak diproses. Pada protokol **eager** (assignor `RangeAssignor`, bawaan
-  klien referensi), semua anggota melepas **semua** partisi (`revoked`), lalu mendapat pembagian baru
+  rebalance, partisi yang berpindah tidak diproses. Pada protokol **eager** (assignor `RangeAssignor`; bawaan klien
+  referensi adalah daftar `[RangeAssignor, CooperativeStickyAssignor]` dan group memilih `RangeAssignor`), semua anggota melepas **semua** partisi (`revoked`), lalu mendapat pembagian baru
   (`assigned`): seluruh group berhenti sebentar walau hanya satu partisi yang berpindah. Pada protokol
   **cooperative** (`CooperativeStickyAssignor`), anggota hanya melepas partisi yang benar-benar pindah, sisanya
   terus berjalan.
@@ -26,6 +26,12 @@
 - **Contoh konkret:** Hands-on: `lab-r-eager` dan `lab-r-koop` masing-masing empat partisi. Log container
   `partitions revoked` dan `partitions assigned` di `app.log` (A) dan `app2.log` (B) langsung menunjukkan beda
   keduanya.
+- **Percobaan tambahan (angka halaman, 6 partisi):** dua instance, eager: A `revoked [0..5]` lalu `assigned [0,1,2]`
+  (kurang lebih 0,3 detik), B `assigned [3,4,5]`. Cooperative: A `revoked [3,4,5]`, `assigned []`; B
+  `assigned [3,4,5]` kurang lebih 3,2 detik sesudahnya (putaran kedua; `TODO(verify)`: sebabnya heartbeat 3 detik). Deploy
+  bergilir tiga instance (6 partisi): total partisi dilepas 42 (eager) vs 14 (cooperative). Campuran: A bawaan
+  (Range + CooperativeSticky) dan B hanya cooperative: berjalan, group beralih ke cooperative dan A melepas semua
+  6 partisi sekali. A hanya cooperative dan B hanya Range: B gagal dengan `InconsistentGroupProtocolException`.
 - **Salah kaprah umum:** (1) "Rebalance itu error." Ia normal, dan yang bermasalah adalah rebalance yang
   terlalu sering. (2) "Menambah instance tidak mengganggu yang sudah jalan." Dengan eager mengganggu semua.
   (3) "`CooperativeStickyAssignor` menghilangkan jeda." Partisi yang berpindah tetap berhenti, dan butuh
@@ -36,16 +42,19 @@
   `TODO(verify)`: perilakunya di versi referensi, tidak diuji di modul ini.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Setiap rolling deploy `pembayaran` (tiga instance, satu per satu) pembayaran berhenti
-  beberapa detik berkali-kali. Jelaskan kenapa dan apa dua cara untuk menguranginya.
+- **Pertanyaan:** Tim ingin pindah ke `CooperativeStickyAssignor` dan mengubah konfigurasi instance baru saja saat
+  rolling deploy. Instance lama sudah jalan dengan konfigurasi sebelumnya. Apa yang bisa salah, dan bagaimana
+  kamu menerapkannya dengan aman?
 - **Pertanyaan varian:** Di log ada `partitions lost` bukan `partitions revoked`. Apa bedanya, dan apa
   akibatnya untuk record yang sedang diproses?
-- **Kriteria tuntas:** Tiap instance keluar dan masuk memicu rebalance. Dengan eager seluruh group melepas
-  semua partisi tiap kali. Kurangi dengan `CooperativeStickyAssignor` (hanya partisi yang pindah berhenti) dan
-  atau static membership (restart cepat tidak memicu rebalance). Varian: `lost` berarti partisi diambil
-  karena anggota dianggap mati, tanpa commit, jadi record yang terakhir diproses mungkin ganda dan consumer
-  harus idempotent.
-- **Jawaban keliru yang lazim:** "Naikkan `session.timeout.ms` sampai rebalance tidak pernah terjadi."
+- **Kriteria tuntas:** Semua member group harus punya paling sedikit satu assignor yang sama. Member yang hanya
+  mendukung `CooperativeStickyAssignor` tidak bisa bergabung dengan member yang hanya mendukung `RangeAssignor`:
+  `InconsistentGroupProtocolException`, container berputar dengan `Consumer exception` dan tidak memproses
+  apa pun. Aman: daftarkan assignor lama dan baru bersamaan dulu, deploy bergilir, lalu buang yang lama di
+  deploy kedua (`TODO(verify)`: prosedur resmi di dokumentasi). Perpindahan pertama dari protokol eager tetap
+  melepas semua partisi sekali. Varian: `lost` berarti partisi diambil karena anggota dianggap mati, tanpa commit,
+  jadi record yang terakhir diproses mungkin ganda dan consumer harus idempotent.
+- **Jawaban keliru yang lazim:** "Naikkan `session.timeout.ms` sampai rebalance tidak pernah terjadi." Atau: "Ganti saja di semua instance sekaligus tanpa melihat urutan."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Empat partisi, consumer A jalan sendirian, lalu B bergabung. Partisi mana

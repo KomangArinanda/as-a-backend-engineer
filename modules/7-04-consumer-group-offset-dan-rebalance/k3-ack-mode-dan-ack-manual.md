@@ -28,6 +28,10 @@
 - **Contoh konkret:** 20 record, mati paksa pada record ke-7 sesudah diproses. `BATCH`: tidak ada offset
   ter-commit, `total=27 unik=20 ganda=7`. `MANUAL_IMMEDIATE`: `CURRENT-OFFSET 6`, `total=21 unik=20 ganda=1`.
   Ack sebelum proses, mati sebelum selesai: `total=19 unik=19`, satu record tidak pernah diproses.
+- **Percobaan tambahan (angka halaman):** 30 record, `max.poll.records=10`, mati paksa pada record ke-12:
+  `BATCH` offset ter-commit 10, `ganda=2`; `MANUAL_IMMEDIATE` offset 11, `ganda=1`; ack sebelum proses
+  (`MANUAL_IMMEDIATE`, `--lab.ack-awal=true --lab.crash-titik=sebelum`): offset 12, `total=29 unik=29`. Ganda pada
+  `BATCH` dibatasi batas batch, bukan selalu semua record (pada 20 record, mati di ke-7, belum ada batch yang ter-commit: 7).
 - **Salah kaprah umum:** (1) "Ack manual menghilangkan duplikat." Ia hanya mengecilkan jendelanya. (2) "Ack
   di awal lebih aman karena offset maju." Itu menukar ganda dengan hilang. (3) "`@Async` di listener membuat
   consumer cepat." Method kembali sebelum selesai, jadi commit mendahului pekerjaan (hilang). (4) "Kalau
@@ -37,16 +41,17 @@
   [B] `Acknowledgment.nack()` dan `ack-mode=TIME`/`COUNT`. `TODO(verify)`: batasan thread untuk `acknowledge()`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Setelah deploy, `pembayaran` memanggil `ack.acknowledge()` di baris pertama listener supaya
-  "offset cepat maju". Beberapa minggu kemudian ada order yang tidak pernah dibayar tanpa jejak error. Apa
-  penyebabnya, dan di mana kamu memindahkan baris itu?
+- **Pertanyaan:** Satu order (bukan yang terakhir di partisinya) selalu melempar exception di listener
+  `MANUAL_IMMEDIATE`, tanpa crash proses. Apa yang terjadi pada order itu dan pada order sesudahnya, apa yang
+  kamu lihat di log, dan kenapa itu belum berarti order tersebut aman?
 - **Pertanyaan varian:** Throughput `pembayaran` 5.000 record per detik dan `MANUAL_IMMEDIATE` membuat broker
   sibuk. Alternatif apa yang kamu pilih, dan apa harganya?
-- **Kriteria tuntas:** `acknowledge()` sebelum proses: crash atau exception di antaranya menghilangkan record
-  (at-most-once). Pindahkan ke sesudah proses selesai dan efeknya tercatat. Varian: `MANUAL` atau `BATCH`
-  (commit per batch), harganya record ganda sebanyak batch yang belum ter-commit, jadi consumer wajib
-  idempotent (7-05).
-- **Jawaban keliru yang lazim:** "Pakai `try/catch` supaya ack tetap jalan."
+- **Kriteria tuntas:** `DefaultErrorHandler` mengulang order itu (sembilan kali tambahan), lalu melewatinya. Order
+  sesudahnya diproses dan offset ikut maju (bukan yang terakhir di partisi), jadi order itu tidak pernah
+  diproses dan hanya ada baris `ERROR ... exhausted for <topik>-<partisi>@<offset>`. Perlu DLQ atau penanganan
+  gagal yang eksplisit (7-06). Varian: `MANUAL` atau `BATCH` (commit per batch), harganya record ganda sebanyak
+  batch yang belum ter-commit, jadi consumer wajib idempotent (7-05).
+- **Jawaban keliru yang lazim:** "Pakai `try/catch` supaya ack tetap jalan." Atau: "Exception menghentikan offset."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Lengkapi `TODO(lab)` di `PemrosesPesanan` (satu baris, sesudah proses).

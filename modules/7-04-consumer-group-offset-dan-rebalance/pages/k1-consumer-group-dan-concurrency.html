@@ -2,103 +2,288 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Consumer group dan concurrency · Modul 7-04 · Consumer: Group, Offset, Rebalance, dan Shutdown Rapi</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T03:48:47Z">
+<meta name="generated-at" content="2026-12-26T08:07:15Z">
 <meta name="source-file" content="modules/7-04-consumer-group-offset-dan-rebalance/k1-consumer-group-dan-concurrency.md">
-<meta name="source-sha" content="f7801eaa47">
-<meta name="base-commit" content="bcee282+uncommitted">
+<meta name="source-sha" content="0406b18667">
+<meta name="base-commit" content="7a9da94+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-04 · Consumer: Group, Offset, Rebalance, dan Shutdown Rapi</div>
 <h1>Consumer group dan concurrency</h1>
-<div class="meta">Konsep 1 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>bagaimana partisi dibagi di antara consumer dalam satu group</li>
-<li>kenapa <code>concurrency</code> di atas jumlah partisi tidak menambah kecepatan</li>
-<li>kenapa group yang berbeda tidak saling mengganggu</li></ul></div>
+<li>bagaimana Kafka membagi partisi di antara beberapa consumer yang bekerja bersama</li>
+<li>apa yang sebenarnya dibuat oleh <code>concurrency</code>, dan kenapa ada batas atasnya</li>
+<li>kenapa dua layanan yang perlu membaca event yang sama harus punya <code>group.id</code> berbeda</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Layanan <code>pembayaran</code> lambat. Tim menambah instance, lalu menambah lagi. Antrean tetap panjang, padahal CPU banyak yang menganggur.</p>
-<ol class="pain"><li>Topik hanya punya tiga partisi.</li><li>Tiap partisi hanya boleh dipegang satu consumer dalam satu group.</li><li>Consumer ke-4 dan seterusnya tidak mendapat apa-apa.</li></ol>
-<p>Cara Kafka membagi partisi itu namanya consumer group.</p></div>
+<h2 data-pip="Bayar dan kabari: dua pekerjaan, satu aliran order. Siapa mengerjakan apa?">Cerita</h2>
+<div class="story">
+<p>Setiap order baru harus dibayar, lalu pelanggan dikabari lewat email. Order masuk ke satu aliran, yaitu topik <code>order-events</code>.</p>
+<ol class="pain">
+<li>Pada jam sibuk, satu mesin pembayaran tidak sanggup. Tim menyalakan mesin kedua.</li>
+<li>Dua mesin tidak boleh membayar order yang sama. Harus ada aturan siapa mengambil order mana.</li>
+<li>Layanan email juga perlu melihat <b>setiap</b> order, tanpa mengurangi jatah pembayaran.</li>
+</ol>
+<p>Kafka menjawabnya dengan <b>consumer group</b>. Konsep ini menjelaskan aturannya dan cara Spring memakainya.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Banyak istilah di sini. Tenang, semuanya dipakai di bawah.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Consumer group</b><span>kumpulan consumer dengan <code>group.id</code> sama yang berbagi partisi sebuah topik</span></div>
-<div class="term"><b>Anggota (member)</b><span>satu <code>KafkaConsumer</code>; punya thread sendiri di Spring</span></div>
-<div class="term"><b>Assignment</b><span>daftar partisi yang sedang dipegang satu anggota</span></div>
-<div class="term"><b>concurrency</b><span>jumlah container (thread dan consumer) yang dibuat satu <code>@KafkaListener</code></span></div></div>
+<div class="term"><b>consumer</b><span>program yang membaca (<code>poll</code>) record dari topik</span></div>
+<div class="term"><b>group.id</b><span>nama group. Consumer dengan nama yang sama dianggap satu tim</span></div>
+<div class="term"><b>member</b><span>satu consumer di dalam group</span></div>
+<div class="term"><b>assignment</b><span>daftar partisi yang sedang dipegang satu member</span></div>
+<div class="term"><b>group coordinator</b><span>bagian dari broker yang mencatat anggota group dan membagikan partisi</span></div>
+<div class="term"><b>concurrency</b><span>jumlah container (satu thread, satu consumer) yang dibuat Spring untuk satu listener</span></div>
+<div class="term"><b>idle</b><span>member yang ikut group tetapi tidak mendapat partisi</span></div>
+<div class="term"><b>rebalance</b><span>pembagian ulang partisi saat anggota berubah. Detailnya di konsep 4</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Join</b>anggota mendaftar ke group coordinator</div><div class="ar">→</div><div><b>2. Bagi</b>assignor membagi partisi</div><div class="ar">→</div><div><b>3. Baca</b>tiap anggota poll() partisinya</div><div class="ar">→</div><div><b>4. Catat</b>tiap group menyimpan offset sendiri</div></div>
+<h2 data-pip="Tiga aturan ini cukup untuk menebak hampir semua kejadian group.">Tiga aturan pembagian</h2>
+<ol>
+<li>Dalam <b>satu group</b>, satu partisi dipegang <b>paling banyak satu member</b> pada satu waktu.</li>
+<li>Satu member boleh memegang <b>beberapa</b> partisi.</li>
+<li><b>Group berbeda</b> tidak saling tahu. Masing-masing membaca seluruh topik dengan catatan offset sendiri.</li>
+</ol>
+<pre><code>topik order-events (3 partisi)       group "pembayaran"        group "notifikasi"
+ p0 ──────────────────────────►      member A                  member X  (p0, p1, p2)
+ p1 ──────────────────────────►      member A   (p0, p1)
+ p2 ──────────────────────────►      member B   (p2)</code></pre>
+<p>Akibat aturan 1: jumlah partisi adalah <b>batas atas paralelisme</b> dalam satu group. Member ke-4 pada topik 3 partisi tidak punya partisi untuk dipegang. Urutan record hanya terjamin per partisi (modul 7-02), jadi tidak ada cara aman membagi <i>satu</i> partisi ke banyak thread.</p>
 
-<h2>Contoh nyata</h2>
-<pre><code>60 record, 3 partisi, 100 ms per record
-concurrency=1   durasi kurang lebih 6400 ms   satu thread: [0, 1, 2]
-concurrency=3   durasi kurang lebih 2600 ms   tiga thread: [0] [1] [2]
-concurrency=5   durasi kurang lebih 2600 ms   tiga thread bekerja, dua menganggur</code></pre>
-<p>Dengan <code>concurrency=5</code>, perintah <code>kafka-consumer-groups --describe --members</code> menampilkan lima anggota. Dua di antaranya punya <code>#PARTITIONS 0</code>. Urutan record tetap per partisi (modul 7-02): paralelisme datang dari partisi yang berbeda.</p>
-<p>Group yang berbeda membaca seluruh topik masing-masing, dengan offset masing-masing. Layanan <code>notifikasi</code> bisa membaca event yang sama dengan <code>pembayaran</code> tanpa mengganggunya.</p>
+<aside class="bot"><p><b>Bit:</b> Hitung dulu: jumlah partisi = jumlah member yang bisa bekerja dalam satu group. Sisanya menganggur.</p></aside>
+<h2 data-pip="Satu anotasi, banyak consumer. Lihat berapa yang dibuatnya.">Dari <code>concurrency</code> ke thread</h2>
+<pre><code>@KafkaListener(topics = "${lab.topik}", groupId = "${lab.group}", concurrency = "${lab.concurrency:1}")
+void terima(EventEnvelope e, ...) { ... }</code></pre>
+<p>Dengan <code>concurrency=N</code>, Spring membuat N container. Tiap container punya <b>satu thread dan satu <code>KafkaConsumer</code></b>, jadi N member group. Spring memberi nama thread <code>0-0-C-1</code>, <code>0-1-C-1</code>, dan seterusnya. Pembagian partisi tetap urusan broker, bukan Spring.</p>
 
-<div class="box bad"><b>Salah kaprah:</b> "<code>concurrency=10</code> membuat sepuluh kali lebih cepat." Batasnya jumlah partisi.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Dua consumer dengan group sama menerima pesan yang sama." Yang menerima pesan sama adalah group yang berbeda.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Group baru melanjutkan dari tempat group lain." Offset dipegang per group.</div>
+<h2 data-pip="Satu aplikasi, tiga partisi, dua thread. Siapa dapat apa?">Ditelusuri: tiga partisi, <code>concurrency=2</code></h2>
+<p>Topik <code>lab-c</code> punya 3 partisi dan 60 record (13, 23, dan 24 record per partisi karena key). Tiap record butuh 100 ms. Aplikasi dijalankan dengan <code>concurrency=2</code>. Hasil dari endpoint <code>/konsumen</code> dan <code>--members</code>:</p>
+<pre><code>diproses=60 unik=60 durasi_ms=3863
+thread={0-0-C-1=[0, 1], 0-1-C-1=[2]}
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Satu partisi, paling banyak satu anggota per group.</li><li>Paralelisme maksimum sama dengan jumlah partisi.</li><li>Group berbeda membaca topik yang sama secara independen.</li></ol></div>
+CLIENT-ID          #PARTITIONS
+consumer-g-c22-1   2
+consumer-g-c22-2   1</code></pre>
+<p>Thread pertama memegang p0 dan p1 (36 record, kurang lebih 3,6 detik). Thread kedua hanya memegang p2 (24 record). Total waktu mengikuti thread yang paling berat, jadi <b>2 thread tidak berarti 2 kali lebih cepat</b>.</p>
+<p>Sekarang instance kedua dengan <code>group.id</code> sama ikut menyala, juga <code>concurrency=2</code>. Total ada 4 member untuk 3 partisi:</p>
+<pre><code>CLIENT-ID          #PARTITIONS
+consumer-g-c23-1   1
+consumer-g-c23-2   1
+consumer-g-c23-2   0      <span class="c"># dari instance kedua: tidak kebagian</span>
+consumer-g-c23-1   1</code></pre>
+<p>Empat thread berjalan, tetapi hanya tiga yang punya pekerjaan. Dua instance tidak mengubah angka itu, karena partisi cuma tiga.</p>
 
-<details><summary>Pemanasan kecil</summary><p>Kalau satu thread memegang tiga partisi, partisi mana yang dibaca lebih dulu di dalam satu putaran poll()?</p></details>
+<aside class="bot"><p><b>Bit:</b> Thread idle tidak error dan tidak terlihat di log. Cek kolom <code>#PARTITIONS</code> di <code>--members</code>.</p></aside>
+<h2 data-pip="Tiga aturan tadi, dalam bentuk keliru dan bentuk benar.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Naikkan <code>concurrency</code> ke 10 supaya 10 kali lebih cepat." Dengan 3 partisi, 7 thread menganggur.</div>
+<div class="box good"><b>Benar:</b> kecepatan maksimum ditentukan jumlah partisi. Lebih banyak partisi (efeknya ke key dibahas di 7-02) atau pemrosesan per record yang lebih cepat.</div>
+<div class="box bad"><b>Salah:</b> "Dua consumer dengan group sama menerima pesan yang sama." Itu berlaku untuk group <i>berbeda</i>. Dalam group yang sama, tiap record sampai ke satu member.</div>
+<div class="box bad"><b>Salah:</b> "Group baru melanjutkan dari tempat group lain." Offset dipegang per group, bukan per topik.</div>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita jalankan tiga nilai <code>concurrency</code> dan ukur waktunya. Ada bagian yang kabur? Bilang saja.</div>
+<h2 data-pip="Giliranmu jadi detektif. Tidak ada error satu pun di sini.">Studi kasus: email konfirmasi yang separuh hilang</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 09.30.</b> Finance: <i>"Sejak layanan notifikasi rilis kemarin, banyak order tidak pernah dibayar."</i> CS: <i>"Pelanggan tidak mendapat email konfirmasi untuk sebagian order."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Tim membuat <code>notifikasi</code> dengan menyalin <code>pembayaran</code>, lalu mengganti isi prosesnya.</p>
+<pre><code><span class="c">// layanan pembayaran</span>
+@KafkaListener(topics = "order-events", groupId = "pembayaran")
+<span class="c">// layanan notifikasi (disalin)</span>
+@KafkaListener(topics = "order-events", groupId = "pembayaran")</code></pre>
+<h3>Gejala</h3>
+<ul><li>Kedua layanan sehat. Tidak ada exception di log keduanya.</li><li>Lag group <code>pembayaran</code> nol.</li><li>Jumlah order yang diproses pembayaran ditambah notifikasi sama dengan jumlah order di topik.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> ke mana order yang tidak dibayar itu pergi?<div class="opts"><button type="button" data-ok="0">Kafka menghilangkan sebagian record</button><button type="button" data-ok="1">Sebagian order diterima layanan notifikasi, bukan pembayaran</button><button type="button" data-ok="0">Ada filter yang salah di layanan pembayaran</button></div><p class="why">Lag nol dan jumlahnya pas total. Berarti semua record dibaca, tetapi oleh siapa?</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Dua instance, satu per layanan, membaca topik 3 partisi berisi 120 order. Kolom <code>CONSUMER-ID</code> (dipotong) menunjukkan dua member berbeda di group yang sama:</p>
+<pre><code>GROUP     TOPIC   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG  CONSUMER-ID
+g-sama5   lab-n2  0          37              37              0    consumer-g-sama5-1-65c8ed1e
+g-sama5   lab-n2  1          44              44              0    consumer-g-sama5-1-65c8ed1e
+g-sama5   lab-n2  2          39              39              0    consumer-g-sama5-1-7db83afa</code></pre>
+<p>Hitungan tiap layanan pada endpoint <code>/konsumen</code>: pembayaran <code>diproses=69</code>, notifikasi <code>diproses=51</code>. Jumlahnya 120, tetapi masing-masing hanya melihat sebagian. Angka 69 dan 51 bergantung kapan instance kedua bergabung.</p>
+<h3>Akar masalah</h3>
+<p>Dua layanan memakai <code>group.id</code> yang sama, jadi Kafka menganggapnya <b>satu group</b> dan membagi partisi di antara mereka (aturan 1). Pembayaran tidak melihat record dari partisi milik notifikasi, dan sebaliknya. Tidak ada yang rusak, jadi tidak ada error.</p>
+<h3>Perbaikan</h3>
+<pre><code>@KafkaListener(topics = "order-events", groupId = "notifikasi")</code></pre>
+<h3>Bukti</h3>
+<p>Ulangi dengan dua nama group berbeda, topik yang sama:</p>
+<table><tr><th>Layanan</th><th>group</th><th>diproses</th></tr>
+<tr><td>pembayaran</td><td><code>g-pay4</code></td><td>120, unik 120</td></tr>
+<tr><td>notifikasi</td><td><code>g-notif4</code></td><td>120, unik 120</td></tr></table>
+<h3>Pelajaran</h3>
+<p>Satu <code>group.id</code> untuk satu <b>peran</b> (satu layanan, beberapa instance). Peran berbeda butuh nama berbeda. Perbaikan ini tidak otomatis memulihkan data: order yang sempat dibaca notifikasi tidak pernah dibayar, dan group baru <code>notifikasi</code> membaca ulang dari awal. Cara memulihkannya (reset offset) dibahas di 7-06, dan pengamannya adalah consumer yang idempotent di 7-05.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Dua layanan, dua nama group. Satu nama untuk satu peran, berapa pun jumlah instance-nya.</p></aside>
+<h2 data-pip="Group, partisi, thread: tiga hal yang kini saling terhubung di kepalamu.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Dalam satu group, satu partisi dipegang satu member. Group berbeda membaca seluruh topik sendiri-sendiri.</li>
+<li><code>concurrency=N</code> membuat N member. Yang bekerja paling banyak sejumlah partisi.</li>
+<li>Satu <code>group.id</code> untuk satu peran. Menyalin group.id membuat dua layanan berbagi satu jatah data, bukan masing-masing mendapat semuanya.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Topik punya 6 partisi dan satu group punya 4 member. Bagaimana kira-kira pembagiannya, dan apakah ada member yang idle?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 10.48 WIB · sumber <code>modules/7-04-consumer-group-offset-dan-rebalance/k1-consumer-group-dan-concurrency.md</code> (sha f7801eaa47) · commit dasar bcee282 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.07 WIB · sumber <code>modules/7-04-consumer-group-offset-dan-rebalance/k1-consumer-group-dan-concurrency.md</code> (sha 0406b18667) · commit dasar 7a9da94 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

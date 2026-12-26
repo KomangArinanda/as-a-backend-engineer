@@ -28,6 +28,10 @@
 - **Contoh konkret:** `max.poll.interval.ms=6000`, 2000 ms per record. `max.poll.records=5`: log
   `consumer poll timeout has expired` tiap kurang lebih 10 detik, `unik=5`. `max.poll.records=2`: 12 record
   selesai, `CURRENT-OFFSET 12`.
+- **Percobaan tambahan (angka halaman):** 8 record di satu partisi, 2500 ms per record, `max.poll.interval.ms=8000`:
+  `max.poll.records=4` selama 50 detik `total=19 unik=4 ganda=4`, tanpa commit, `poll timeout` tiap kurang lebih 10 detik,
+  log `INFO ... Failing OffsetCommit request since the consumer is not part of an active group` dan
+  `Found no committed offset`, nol baris `ERROR`; `max.poll.records=2`: `total=8 unik=8 ganda=0`, `committed: 8 dari 8`.
 - **Salah kaprah umum:** (1) "Heartbeat berjalan, jadi consumer aman." Heartbeat tidak melihat loop. (2) "Naikkan
   `max.poll.interval.ms` ke satu jam." Consumer yang benar-benar macet baru terdeteksi sejam kemudian. (3)
   "`session.timeout.ms` kecil membuat deteksi cepat tanpa harga." Jeda GC memicu rebalance. (4) "Tidak ada
@@ -37,16 +41,16 @@
   `resume()` pada container supaya `poll()` tetap jalan saat beban sementara dihentikan.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Consumer `pembayaran` lambat sejak integrasi ke payment gateway menambah 3 detik per record.
-  Log berisi `consumer poll timeout has expired` berulang, pembayaran dobel, dan lag tidak turun. Jelaskan
-  urutan kejadiannya dan dua perbaikan yang kamu pilih.
+- **Pertanyaan:** Consumer `pembayaran` mengambil 50 record per batch dan tiap record memanggil gateway kurang lebih
+  4 detik. `max.poll.interval.ms` bawaan (5 menit). Apakah aman? Lalu gateway melambat jadi 8 detik per record:
+  hitung, apa yang berubah, dan apa yang kamu lihat di log?
 - **Pertanyaan varian:** Kenapa heartbeat yang masih jalan tidak mencegah consumer ini dikeluarkan, dan kapan
   `session.timeout.ms` yang berperan?
-- **Kriteria tuntas:** Batch (default 500 x 3 detik) melebihi `max.poll.interval.ms`, consumer keluar,
-  commit gagal, batch dibaca ulang, dan siklus berulang (ganda, lag tetap). Perbaikan: kecilkan `max.poll.records`
-  sampai batch jauh di bawah batas, dan atau percepat atau beri timeout pada pemanggilan gateway. Varian:
-  heartbeat tidak melihat loop `poll()`, sedangkan `session.timeout.ms` berperan saat proses beku, mati, atau
-  jaringan putus (tidak ada heartbeat).
+- **Kriteria tuntas:** 50 x 4 = 200 detik, di bawah 300 detik, aman tetapi mepet. Pada 8 detik per record: 50 x 8 =
+  400 detik, melebihi batas, jadi consumer keluar (`consumer poll timeout has expired`), commit gagal (`Failing
+  OffsetCommit request ...`), partisi `lost`, batch yang sama dibaca ulang (ganda, lag tetap), tanpa `ERROR`.
+  Perbaikan: kecilkan `max.poll.records`, percepat atau beri timeout pada gateway. Varian: heartbeat tidak melihat loop
+  `poll()`, sedangkan `session.timeout.ms` berperan saat proses beku, mati, atau jaringan putus (tidak ada heartbeat).
 - **Jawaban keliru yang lazim:** "Naikkan `session.timeout.ms`."
 
 ## Hands-on

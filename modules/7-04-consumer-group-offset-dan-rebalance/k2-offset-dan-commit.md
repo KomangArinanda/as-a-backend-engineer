@@ -26,6 +26,11 @@
   baru `g-o2` dengan `latest` membaca 0 record walau topik berisi 20. Restart `g-o1` membaca 0 record
   (tidak membaca ulang). Mati paksa pada record ke-7 dengan auto-commit: tidak ada offset ter-commit, setelah
   restart 20 unik dan 7 ganda.
+- **Percobaan tambahan (angka halaman):** topik 30 record, `max.poll.records=10`, mati paksa pada record ke-12:
+  auto-commit `total=42 unik=30 ganda=12` (offset ter-commit `-`, karena kurang dari 5 detik); `BATCH` offset
+  ter-commit 10, `ganda=2`; `MANUAL_IMMEDIATE` offset 11, `ganda=1`. Group `latest` pada topik berisi 15 record
+  lama: `CURRENT-OFFSET 15` langsung, lalu 4 record baru terbaca (offset 19). Menjalankan ulang group itu dengan
+  `earliest`: `diproses=0`. Group baru dengan `earliest`: 19.
 - **Salah kaprah umum:** (1) "Offset ter-commit artinya record sudah diproses." Artinya "sampai sini dianggap
   selesai", dan kamu yang memutuskan kapan. (2) "Auto-commit itu aman karena sederhana." Ia meng-commit menurut
   jam dan `poll()`, bukan menurut selesainya pemrosesan. (3) "`auto.offset.reset=earliest` membaca ulang tiap
@@ -36,18 +41,19 @@
   secara manual (`--reset-offsets`) dibahas di 7-06.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Consumer `pembayaran` memakai auto-commit dan crash saat memproses batch ke-3. Setelah
-  restart, ada order dibayar dua kali. Jelaskan urutan kejadian yang menghasilkannya, dan di mana kamu
-  memeriksa offset yang diingat Kafka.
-- **Pertanyaan varian:** Tim menambah group baru `analitik` dengan `auto.offset.reset=latest` dan heran kenapa
-  event kemarin tidak terbaca. Apa yang terjadi, dan apa yang kamu ubah kalau event kemarin memang dibutuhkan?
-- **Kriteria tuntas:** Record sudah diproses (efeknya sudah terjadi) tetapi commit belum ditulis, jadi
-  committed offset tertinggal. Restart melanjutkan dari committed offset dan memproses ulang. Periksa lewat
-  `kafka-consumer-groups --describe --group` (`CURRENT-OFFSET` dan `LAG`). Varian: group baru tanpa offset
-  memakai `latest`, mulai dari ujung topik. Pakai `earliest` (untuk group yang belum pernah jalan) atau atur offset
-  group (7-06). Menyebut bahwa consumer harus idempotent (7-05).
+- **Pertanyaan:** Consumer `pembayaran` memakai `ack-mode=BATCH` dengan `max.poll.records=10`, dan mati paksa
+  tepat setelah menyelesaikan record ke-12. Berapa `CURRENT-OFFSET` yang kamu harapkan di `--describe`, berapa
+  record yang diproses ulang setelah restart, dan kenapa Kafka tidak tahu dua record itu sudah selesai?
+- **Pertanyaan varian:** Group `pembayaran` sudah berjalan berbulan-bulan. Tim ingin ia membaca ulang semua event
+  dari awal topik dan menyetel `auto.offset.reset=earliest`, lalu restart. Apakah itu cukup, dan apa
+  yang kamu lakukan sebagai gantinya?
+- **Kriteria tuntas:** `CURRENT-OFFSET` 10: batch pertama (10 record) sudah ter-commit, record ke-11 dan ke-12
+  (offset 10 dan 11) belum, jadi dua record itu diproses ulang. Kafka hanya tahu angka yang di-commit, bukan isi
+  pekerjaan, dan commit `BATCH` baru ditulis setelah seluruh batch selesai. Varian: tidak cukup, karena
+  `auto.offset.reset` hanya berlaku kalau group tanpa committed offset. Pakai group baru atau geser offset
+  group (7-06), dan sadari bahwa membaca ulang berarti consumer harus idempotent (7-05).
 - **Jawaban keliru yang lazim:** "Kafka menyimpan record sampai dibaca lalu menghapusnya." Record tetap sampai
-  retensi, dan group lain bisa membacanya.
+  retensi, dan group lain bisa membacanya. Atau: "`earliest` membaca ulang tiap restart."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Topik 1 partisi berisi 20 record. Group `g-o1` membacanya sampai habis.
