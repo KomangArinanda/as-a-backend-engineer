@@ -108,8 +108,6 @@ Modul 3-07 mengandaikan `transactions` **hanya punya primary key**, berisi
 K1 harus hilang. `review.md` memeriksanya.
 
 ## Catatan mentor
-TODO(verify): tampilan halaman `pages/*.html` di lebar 375px (terang, gelap,
-kuis, diagram, tanpa geser horizontal) belum dicek di browser.
 TODO(mentor): cerita insiden nyata (laporan "top N" yang berbeda tiap dijalankan,
 atau query rekursif yang menghabiskan disk sementara).
 

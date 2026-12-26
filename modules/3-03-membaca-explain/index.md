@@ -89,7 +89,6 @@ kenapa estimasi bisa meleset (K5). Setelah itu kamu siap memilih index di 3-04.
 ## Catatan mentor
 TODO(mentor): cerita insiden nyata (EXPLAIN ANALYZE pada UPDATE di produksi,
 atau plan yang berubah sesudah bulk load).
-TODO(verify): cek halaman di lebar 375px (terang, gelap, kuis, diagram, Pip).
 
 ## Rujukan
 - Dokumentasi PostgreSQL: bab Using EXPLAIN (Performance Tips) dan bab

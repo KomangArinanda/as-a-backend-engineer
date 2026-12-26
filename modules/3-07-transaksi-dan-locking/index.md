@@ -138,8 +138,6 @@ jendela balapan sampai selalu terkena. Di shell, `&` menjalankan perintah di lat
 ## Catatan mentor
 TODO(mentor): cerita insiden nyata (stok negatif saat promo, atau deadlock yang hanya
 muncul di jam sibuk).
-TODO(verify): buka enam `pages/*.html` di lebar 375px (terang dan gelap): tanpa geser
-horizontal, kuis, diagram per langkah, Bit dan Pip jalan.
 
 ## Rujukan
 - Dokumentasi PostgreSQL: bab "Concurrency Control" (Transaction Isolation, Explicit

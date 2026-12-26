@@ -23,8 +23,7 @@
   yang muncul `NullPointerException` yang tidak menyebut kodenya. Cek `null`
   lalu lempar `IllegalArgumentException` berisi kode itu. Studi kasus: baris di
   luar cabang `if/else` (indentasi menipu) membalik urutan semua mode.
-  TODO(verify): tampilan ketujuh halaman di lebar ponsel (terang, gelap, kuis,
-  diagram, Pip) belum dicek di browser; `Map` berkunci nama bean belum
+  TODO(verify): `Map` berkunci nama bean belum
   dijalankan.
 - **Salah kaprah umum:** (1) "Strategy berarti harus membuat banyak class."
   Lambda cukup untuk cara yang pendek. (2) "`if/else` selalu buruk." Dua cabang

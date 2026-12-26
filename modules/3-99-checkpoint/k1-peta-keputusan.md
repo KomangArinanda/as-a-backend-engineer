@@ -51,8 +51,6 @@ peta itu memberi arah diagnosis tiket. Jangan tampilkan peta selama tugas mandir
   tetapi benar untuk 0 dari 4 dan 4 dari 4. `100 * hadir / total` memberi 75.
 - Klinik: `id NOT IN (SELECT pasien_id ...)` menjadi kosong begitu ada satu
   `pasien_id` yang `NULL`. `NOT EXISTS` tetap memberi pasien yang belum konfirmasi.
-- TODO(verify): tampilan halaman di lebar 375px, mode terang dan gelap, kuis,
-  diagram per langkah, dan Pip (belum dibuka di browser).
 
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Aplikasi parkir punya dua masalah data. Impor kemarin salah
