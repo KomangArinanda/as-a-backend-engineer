@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>JUnit 5: siklus tes dan menjalankan lewat Maven · Modul 5-01 · Dasar Testing</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-25T16:59:44Z">
+<meta name="source-file" content="modules/5-01-dasar-testing/k2-junit5.md">
+<meta name="source-sha" content="3d0385b717">
+<meta name="base-commit" content="fbc2e35+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 5-01 · Dasar Testing</div>
+<h1>JUnit 5: siklus tes dan menjalankan lewat Maven</h1>
+<div class="meta">Konsep 2 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>kapan JUnit menganggap sebuah tes lulus atau gagal,</li>
+<li>urutan <code>@BeforeEach</code>, tes, dan <code>@AfterEach</code>, dan kenapa urutan antar tes tidak dijamin,</li>
+<li>cara menjalankan satu kelas atau satu method lewat Maven dan membaca laporannya.</li>
+</ul></div>
+
+<h2>Mulai dari cerita</h2>
+<div class="story">
+<p>Rekanmu menulis dua tes. Tes A mengisi sebuah list. Tes B memeriksa isinya. Di laptop rekanmu semuanya hijau. Di CI, tes B kadang merah, tanpa ada yang mengubah kode.</p>
+<p>Untuk memahami kenapa, kita lihat cara JUnit menjalankan tes. Alatnya bernama JUnit Jupiter.</p>
+</div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>JUnit Jupiter</b><span>Mesin yang menemukan dan menjalankan method <code>@Test</code>.</span></div>
+<div class="term"><b>Surefire</b><span>Plugin Maven yang memanggil JUnit pada fase <code>test</code>.</span></div>
+<div class="term"><b>Failure</b><span>Assert tidak terpenuhi.</span></div>
+<div class="term"><b>Error</b><span>Exception tak terduga di tengah tes.</span></div>
+<div class="term"><b>@Nested</b><span>Kelas dalam untuk mengelompokkan tes.</span></div>
+</div>
+
+<h2>Cara kerjanya</h2>
+<div class="flow">
+<div><b>1. Instance baru</b>satu per method tes</div><div class="ar">→</div>
+<div><b>2. @BeforeEach</b>siapkan data</div><div class="ar">→</div>
+<div><b>3. Tes</b>lulus kalau tidak melempar</div><div class="ar">→</div>
+<div><b>4. @AfterEach</b>bersihkan</div>
+</div>
+<p><code>@BeforeAll</code> dan <code>@AfterAll</code> berjalan sekali per kelas (method-nya <code>static</code>). Urutan antar tes <strong>tidak dijamin</strong>.</p>
+<p>Analogi: daftar periksa mekanik. Tiap butir diperiksa dari kondisi bersih. Analogi ini berhenti di satu hal: mekanik bisa memeriksa butir mana saja dulu, dan di JUnit urutan bebas itu memang disengaja.</p>
+
+<h2>Menjalankan lewat Maven</h2>
+<pre><code>./mvnw test                                  <span class="c"># semua tes</span>
+./mvnw test -Dtest=K2Test                    <span class="c"># satu kelas</span>
+./mvnw test -Dtest='K2Test#b'                <span class="c"># satu method</span>
+./mvnw test -Dtest='Kelas$Dalam#metode'      <span class="c"># method di dalam @Nested</span></code></pre>
+<p>Laporan teks dan XML ada di <code>target/surefire-reports/</code>. Perhatikan baris ringkasan: <code>Tests run</code>, <code>Failures</code>, <code>Errors</code>, <code>Skipped</code>. Kalau <code>Tests run: 0</code>, tidak ada yang berjalan, dan Maven tetap bisa melapor sukses.</p>
+
+<h2>Salah kaprah</h2>
+<div class="box bad"><b>"Tes jalan dari atas ke bawah."</b> Tidak dijamin. Kebetulan sama di mesinmu bukan jaminan.</div>
+<div class="box bad"><b>"Field kelas dipakai bersama antar tes."</b> Satu instance baru per method. Yang dipakai bersama hanya <code>static</code>.</div>
+<div class="box bad"><b>"Maven sukses artinya ada tes yang lulus."</b> Dengan <code>Tests run: 0</code> ia tetap sukses.</div>
+
+<div class="box good"><b>Rangkuman</b>
+<ol>
+<li>Tes lulus kalau method selesai tanpa melempar exception.</li>
+<li>Instance baru per tes. Urutan antar tes bebas, jadi tiap tes menyiapkan datanya sendiri.</li>
+<li>Jalankan satu kelas atau satu method lewat <code>-Dtest</code>, dan baca baris ringkasan.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary>
+<p>Kalau sebuah kelas tes punya field <code>int hitung = 0</code> dan tiap tes menaikkannya satu, berapa nilainya di awal tes ketiga?</p>
+</details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor. Kalau ada bagian yang kabur, bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 25 Des 2026, 23.59 WIB · sumber <code>modules/5-01-dasar-testing/k2-junit5.md</code> (sha 3d0385b717) · commit dasar fbc2e35 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

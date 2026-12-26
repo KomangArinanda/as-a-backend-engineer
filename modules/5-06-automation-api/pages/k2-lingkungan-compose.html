@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Menyiapkan lingkungan dengan Compose · Modul 5-06 · Automation API</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-25T18:29:17Z">
+<meta name="source-file" content="modules/5-06-automation-api/k2-lingkungan-compose.md">
+<meta name="source-sha" content="68ee1093de">
+<meta name="base-commit" content="a334b29+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 5-06 · Automation API</div>
+<h1>Menyiapkan lingkungan dengan Compose</h1>
+<div class="meta">Konsep 2 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
+<ul>
+<li>bagaimana satu berkas Compose menaikkan service, database, dan gateway palsu,</li>
+<li>kenapa healthcheck dan <code>--wait</code> membuat tes tidak acak,</li>
+<li>cara melihat konfigurasi yang benar-benar diterima container.</li>
+</ul></div>
+
+<h2>Mulai dari cerita</h2>
+<div class="story">
+<p>Kamu menjalankan <code>docker compose up -d</code>, lalu langsung menjalankan tes. Tes pertama gagal "connection refused". Tes kedua lolos.</p>
+<ol class="pain"><li>Container sudah dimulai, tetapi aplikasi belum siap.</li><li>Database membuka port beberapa detik sebelum bisa melayani.</li></ol>
+<p>Perlu cara menunggu sampai semuanya <b>sehat</b>, bukan hanya dimulai.</p>
+</div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Dockerfile</b><span>Resep membuat image: dasar, berkas yang disalin, perintah start.</span></div>
+<div class="term"><b>Healthcheck</b><span>Perintah yang keluar 0 bila service sehat.</span></div>
+<div class="term"><b>depends_on</b><span>Urutan start antar service, dengan syarat opsional.</span></div>
+<div class="term"><b>--wait</b><span>Opsi <code>up</code> yang menunggu semua service sehat.</span></div>
+<div class="term"><b>.env</b><span>Berkas nilai yang dibaca Compose otomatis. Jangan di-commit.</span></div>
+</div>
+
+<h2>Cara kerjanya</h2>
+<div class="flow">
+<div><b>1. db dan gateway start</b>healthcheck berjalan</div><div class="ar">→</div>
+<div><b>2. Keduanya healthy</b>syarat terpenuhi</div><div class="ar">→</div>
+<div><b>3. app start</b>membaca env</div><div class="ar">→</div>
+<div><b>4. app healthy</b><code>up --wait</code> kembali</div>
+</div>
+
+<h2>Isi dan contoh nyata</h2>
+<pre><code>app:
+  depends_on:
+    db:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD-SHELL", "curl -sf http://localhost:8080/actuator/health &gt; /dev/null"]</code></pre>
+<p>Di dalam container, nama service adalah hostname: app memanggil <code>db</code> dan <code>gateway</code>, bukan <code>localhost</code>.</p>
+<pre><code>docker compose -p idp-lab-5-06 exec app printenv | grep PAYMENT</code></pre>
+<p>Ini perintah pertama saat konfigurasi dicurigai: lihat nilai yang sungguh diterima container.</p>
+
+<div class="box bad"><b>Salah kaprah:</b> "<code>depends_on</code> saja cukup." Tanpa <code>service_healthy</code> ia hanya menunggu container dimulai.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Port terbuka berarti siap." Aplikasi bisa membuka port sebelum bisa melayani.</div>
+
+<div class="box good"><b>Rangkuman:</b>
+<ol>
+<li>Healthcheck mendefinisikan "sehat", <code>--wait</code> menunggunya.</li>
+<li>Nama service adalah hostname di jaringan Compose.</li>
+<li>Periksa nilai yang diterima container dengan <code>exec ... printenv</code>.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary>
+<p>Kalau gateway tidak pernah sehat, apa yang terjadi pada <code>up -d --wait</code>?</p>
+</details>
+
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal, tulis Dockerfile dan Compose, lalu naikkan. Ketik kabar ke mentor.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 26 Des 2026, 01.29 WIB · sumber <code>modules/5-06-automation-api/k2-lingkungan-compose.md</code> (sha 68ee1093de) · commit dasar a334b29 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

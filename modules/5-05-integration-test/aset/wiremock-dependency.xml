@@ -1,0 +1,6 @@
+		<dependency>
+			<groupId>org.wiremock</groupId>
+			<artifactId>wiremock-standalone</artifactId>
+			<version>WIREMOCK_VERSION</version>
+			<scope>test</scope>
+		</dependency>
