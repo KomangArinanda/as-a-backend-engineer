@@ -11,7 +11,11 @@
   di-commit group disimpan di topik internal `__consumer_offsets`. Retention bawaan topik: kebijakan
   `delete`, `retention.ms` kurang lebih tujuh hari (cek di hands-on). Akibatnya: banyak group
   membaca topik yang sama tanpa saling ganggu, group bisa **memutar ulang** dengan menggeser offset
-  ke belakang, dan consumer yang punya bug bisa diulang setelah diperbaiki.
+  ke belakang, dan consumer yang punya bug bisa diulang setelah diperbaiki. Replay dilakukan dengan
+  `kafka-consumer-groups.sh --reset-offsets` (`--dry-run` dulu, lalu `--execute`). Group harus tidak
+  aktif: kalau consumernya masih jalan, perintah ditolak ("can only be reset if the group ... is
+  inactive"). Group lain tidak terpengaruh. Efek samping yang sudah terjadi tidak ikut mundur.
+  Consumer baru, tanpa offset tersimpan, memakai `auto.offset.reset` (bawaan `latest`).
 - **Analogi:** Antrean itu nomor di loket: dipanggil, lalu hilang. Log itu buku catatan yang
   semua orang boleh baca dari halaman mana saja, dan halaman lama dibuang sesudah tujuh hari.
   Analogi ini berhenti di satu titik: buku catatan tidak punya urutan antar-bab (partisi, K2),
@@ -28,16 +32,17 @@
   record sampai retention. Dipakai untuk topik "keadaan terbaru".
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tiga pesan sudah dibaca group `a`. Group `a` menjalankan consumer lagi dengan
-  `--from-beginning`. Apa yang ia terima, dan kenapa? Lalu group `b` yang baru?
-- **Pertanyaan varian:** Consumer di production punya bug dan salah memproses pesan kemarin sore.
-  Bug sudah diperbaiki. Apa yang membuat Kafka bisa memperbaiki data itu, dan apa batasnya?
-- **Kriteria tuntas:** Group `a` tidak menerima apa pun karena offset-nya sudah di akhir
-  (`--from-beginning` hanya berlaku bila group belum punya offset). Group `b` menerima ketiganya,
-  karena pesan tidak dihapus dan offset dicatat per group. Varian: geser offset group ke awal atau
-  ke waktu tertentu (replay). Batasnya retention: pesan yang sudah dibuang tidak bisa diputar
-  ulang, dan efek samping yang sudah terjadi (email terkirim) tidak ikut mundur.
-- **Jawaban keliru yang lazim:** "Group `a` menerima semuanya lagi karena `--from-beginning`."
+- **Pertanyaan:** Topik `latihan-log` berisi lima pesan (offset 0 sampai 4). Kamu menjalankan consumer
+  group `e`, yang belum pernah ada, **tanpa** `--from-beginning`. Sesudah ia bergabung, producer menulis
+  `tujuh`. Apa yang `e` terima, dan kenapa pesan lama tidak ikut, padahal masih di disk?
+- **Pertanyaan varian:** Tim ingin pesan yang lebih tua dari satu hari dibuang untuk menghemat disk.
+  Apa yang diubah, dan apa dampaknya pada group yang tertinggal lebih dari sehari?
+- **Kriteria tuntas:** `e` hanya menerima `tujuh` (offset 6). Group tanpa offset tersimpan memakai
+  `auto.offset.reset`, bawaannya `latest`, jadi mulai dari ujung log. `--from-beginning` mengubahnya
+  menjadi `earliest`, dan keduanya hanya berlaku bila group belum punya offset. Varian: perkecil
+  `retention.ms` topik. Pesan yang sudah dibuang tidak bisa dibaca group yang tertinggal. Pesan itu
+  terlewat, dan perilaku persisnya mengikuti `auto.offset.reset`.
+- **Jawaban keliru yang lazim:** "`e` menerima semua pesan lama karena pesannya masih di disk."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kamu menulis tiga pesan ke topik 1 partisi. Group `a`
@@ -62,3 +67,11 @@
   `retention.ms=604800000` (tujuh hari).
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menyebut offset terakhir yang di-commit
   group `a`, dan kenapa group `b` tidak mengubahnya (`kafka-consumer-groups.sh --describe`).
+- **Studi kasus (halaman):** topik `order-events` 1 partisi, empat pesan JSON, group `stok` dan `notif`.
+  `stok` dijalankan lagi dengan `--from-beginning`: 0 pesan, `describe` menunjukkan CURRENT-OFFSET 4,
+  LOG-END-OFFSET 4, LAG 0. `kafka-get-offsets --time -2` memberi 0 dan `--time -1` memberi 4. Group baru
+  `stok-cek` membaca keempatnya. `--reset-offsets --to-offset 2` ditolak saat group `Stable`, berhasil saat
+  tidak aktif, lalu `stok` menerima offset 2 dan 3 sedangkan `notif` tetap di 4.
+- **Retention:** `retention.ms` bisa diubah per topik dengan `kafka-configs.sh --alter --add-config`.
+  `segment.ms` bawaan tujuh hari dan `segment.bytes` 1 GiB, jadi pembuangan terjadi per segmen tertutup,
+  tidak per pesan. TODO(verify): waktu persis pesan hilang setelah retention dipendekkan.
