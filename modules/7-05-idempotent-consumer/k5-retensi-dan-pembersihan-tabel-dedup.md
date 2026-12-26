@@ -20,6 +20,11 @@
   lain, sedangkan event masih bisa dicari di topik selama retensinya belum lewat.
 - **Contoh konkret:** 5 order diproses, dedup mencatat 5. Offset direset ke awal: `fulfillment` tetap 5 (lima log
   `DEDUP duplikat dilewati`). Baris dedup dihapus, offset direset lagi: `fulfillment=10`, `total_amount` dua kali lipat.
+- **Studi kasus (halaman):** `lab-k5c` 5 order: `fulfillment=5 dedup=5`, baris diberi umur 2 hari, `DELETE ... < now() - interval '24 hours'`
+  mencetak `DELETE 5`, `kafka-get-offsets` tertua `0` dan ujung `5`, dedup 0, reset offset: `fulfillment=10 total_amount=130000`,
+  `DEDUP duplikat` 0. Dengan `DELETE ... '14 days'`: `DELETE 0`, reset offset: `DEDUP=5`, `fulfillment=5`. Tabel 500.000 baris
+  (kurang lebih 73 MB, `ANALYZE`): `EXPLAIN ... LIMIT 10000` memakai `Index Scan using ..._processed_at_idx`. Pada 12 baris
+  planner memilih `Seq Scan`. Partisi tabel dan `DROP` partisi belum dijalankan: `TODO(verify)`.
 - **Salah kaprah umum:** (1) "Dedup cukup 1 jam, duplikat datang cepat." Crash dan restart cepat, tetapi redrive dan
   reset offset datang lama sesudahnya. (2) "`TRUNCATE` tiap malam supaya tabel kecil." Replay berikutnya melipatgandakan
   efek. (3) "Retensi dedup boleh lebih pendek dari retensi topik." Event yang masih bisa dibaca bisa diproses ulang.
@@ -29,15 +34,18 @@
   pertimbangkan kunci bisnis sebagai gantinya.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Topik `order-events` menyimpan 7 hari. Tim menghapus baris dedup yang lebih tua dari 24 jam "karena
-  duplikat datang dalam hitungan detik". Dua minggu kemudian operator me-reset offset untuk memperbaiki bug laporan
-  dan pelanggan ditagih ulang. Apa yang salah, dan berapa retensi dedup yang kamu pilih?
-- **Pertanyaan varian:** Tabel dedup 800 juta baris dan `DELETE` malam hari menahan database selama dua jam. Apa
-  yang kamu ubah?
-- **Kriteria tuntas:** Event 2 hari masih ada di topik, dedupnya sudah dihapus, jadi diproses lagi. Retensi dedup
-  harus lebih dari retensi topik ditambah masa redrive dan replay yang mungkin, di sini minimal 7 hari ditambah margin,
-  atau reset offset hanya boleh dilakukan dengan prosedur yang menyertakan dedup. Varian: hapus per batch dengan
-  indeks `processed_at`, atau partisi tabel per hari dan `DROP` partisi tua.
+- **Pertanyaan:** Satu group memproses 2000 event per detik. Topik menyimpan 3 hari, dan operator bisa me-reset offset
+  sampai 4 hari ke belakang. (a) Berapa retensi dedup yang kamu pilih dan kira-kira berapa baris di tabel dalam
+  keadaan stabil? (b) Tabel itu sudah 2 miliar baris dan `DELETE` malam hari berjalan dua jam sambil menahan
+  database. Apa yang kamu ubah?
+- **Pertanyaan varian:** Topiknya `cleanup.policy=compact`, jadi event lama tidak pernah terbuang. Tim ingin menyimpan
+  baris dedup selamanya. Apa pertimbangannya dan apa alternatifnya?
+- **Kriteria tuntas:** (a) Lebih dari 3 + 4 = 7 hari ditambah margin, misalnya 10 hari. 2000 x 86400 x 10 kurang lebih
+  1,7 miliar baris. (b) `DELETE` per batch (mis. 10.000 baris, diulang sampai 0) dengan indeks `processed_at`, dijalankan
+  berkala dari scheduler supaya tidak pernah menumpuk. Untuk tabel sebesar itu, partisi per hari dan `DROP` partisi tua.
+  Varian: topik compact bisa dibaca ulang selamanya, jadi baris dedup tidak boleh dihapus tanpa risiko, dan tabel
+  tumbuh tanpa batas. Pertimbangkan kunci bisnis dengan efek yang idempotent alami (K6) atau arsip, bukan tabel dedup
+  tanpa batas.
 - **Jawaban keliru yang lazim:** "Simpan semuanya selamanya, storage murah."
 
 ## Hands-on

@@ -18,6 +18,10 @@
 - **Contoh konkret:** 20 order, mati paksa pada order ke-7 sesudah commit database, sebelum `acknowledge()`.
   Offset ter-commit 6. Restart: order ke-7 diproses lagi. Tabel `fulfillment` berisi 21 baris untuk 20 order,
   `total_amount=427000` padahal seharusnya `410000`. Selisih `17000` adalah uang order ke-7 yang dihitung dua kali.
+- **Studi kasus (halaman):** tabel efek dibaca dengan `GROUP BY order_id HAVING count(*) > 1`: hanya `o-00007` punya
+  dua baris (masing-masing 17000, jumlah 34000). `crash.sh` mencetak `diproses=7`, `offset ter-commit: 6 dari 20`,
+  dan `total=21 unik=20 ganda=1`. Pengiriman ganda satu itu tetap ada dengan `--lab.dedup=unique` (`ganda=1`),
+  tetapi `fulfillment=20 total_amount=410000 dedup=20`. Tanpa `ERROR` di log pada semua percobaan.
 - **Salah kaprah umum:** (1) "Kafka exactly-once, jadi consumer tidak perlu apa-apa." Jaminan exactly-once
   Kafka berlaku di dalam Kafka (read-process-write antar topik lewat transaksi). Database-mu di luar itu. (2) "Ack
   manual menghilangkan duplikat." Ia mengecilkan jendela. (3) "Duplikat cuma muncul saat crash." Rebalance, producer
@@ -28,16 +32,20 @@
   dedup di consumer: ia hanya mencegah duplikat akibat retry satu sesi producer ke satu partisi (7-03).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Consumer `fulfillment` menulis satu baris per order lalu `acknowledge()`. Finance menemukan 3 order
-  dengan 2 baris setelah rolling deploy, dan tidak ada error di log. Dari mana duplikat itu datang, dan kenapa
-  `acknowledge()` sesudah commit tidak mencegahnya?
-- **Pertanyaan varian:** Tim memindahkan `acknowledge()` ke sebelum proses "supaya tidak ada duplikat". Apa yang
-  berubah pada duplikat, dan apa yang diganti dengannya?
-- **Kriteria tuntas:** Pod dimatikan di antara commit database dan commit offset (atau rebalance mencabut partisi
-  pada saat itu), jadi offset lama dibaca ulang. `acknowledge()` hanya mengecilkan jendela, karena dua commit
-  tidak bisa atomik. Varian: duplikat hilang tetapi diganti kehilangan record (at-most-once, 7-04 K3), yang untuk
-  uang lebih buruk. Jalan keluarnya membuat pemrosesan idempotent (K2).
-- **Jawaban keliru yang lazim:** "Naikkan `ack-mode` ke `RECORD` supaya tidak ada duplikat."
+- **Pertanyaan:** Tim menyalakan `enable.idempotence` di producer dan menyimpulkan consumer tidak perlu dedup.
+  Sebulan kemudian, sesudah operator me-reset offset group untuk memperbaiki laporan, 40 order punya dua baris
+  `fulfillment`. Tidak ada crash dan tidak ada `ERROR`. Dari mana duplikat itu datang, kenapa `enable.idempotence`
+  tidak mencegahnya, dan sebutkan dua sumber duplikat lain yang juga tidak tertutup olehnya?
+- **Pertanyaan varian:** `ack-mode` diubah dari `manual_immediate` ke `batch` (offset di-commit sekali per
+  `poll`, 10 record). Pod mati sesudah commit database untuk record ke-8. Berapa record yang kembali, dan apa
+  bedanya dengan ack per record? `TODO(verify)`: belum dijalankan di lab.
+- **Kriteria tuntas:** Reset offset membuat consumer membaca ulang record yang sudah pernah diproses. Idempotence
+  producer hanya mencegah duplikat dari retry satu sesi producer ke satu partisi, jadi tidak menyentuh pembacaan
+  ulang di sisi consumer. Dua sumber lain: crash di antara commit database dan commit offset, rebalance
+  (`lost`), atau redrive DLQ. Jalan keluarnya membuat pemrosesan idempotent (K2), bukan memindah ack (itu
+  menukar duplikat dengan kehilangan, 7-04 K3). Varian: delapan record yang sudah commit kembali (offset
+  baru maju sesudah seluruh batch), per record hanya satu: jendela melebar menjadi satu `poll`, duplikat tetap ada.
+- **Jawaban keliru yang lazim:** "Naikkan `ack-mode` ke `RECORD` supaya tidak ada duplikat." Atau: "`enable.idempotence` membuat seluruh pipeline exactly-once."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Consumer tanpa dedup (`--lab.dedup=tanpa`) dimatikan paksa pada record ke-7

@@ -20,6 +20,11 @@
 - **Contoh konkret:** 20 order, mati paksa pada order ke-7, mode `alami`: `status_pesanan` berisi 20 baris `DITERIMA`
   dan `fulfillment` kosong karena mode ini tidak menulisnya. Lalu satu order diubah ke `DIBAYAR` secara manual, event
   diputar ulang, dan order itu kembali ke `DITERIMA`.
+- **Studi kasus (halaman):** mode `alami`, 5 order di `lab-k6b`: `DITERIMA 5`. `UPDATE ... SET status='DIBAYAR'` untuk `o-00002`:
+  `DIBAYAR 1`, `DITERIMA 4`. Reset offset dan jalan lagi: `DITERIMA 5` (status mundur, baris tetap 5, tanpa `ERROR`).
+  Perbaikan dengan predikat urutan (`array_position` pada urutan DITERIMA, DIBAYAR, DIKIRIM): event `DITERIMA` untuk order yang
+  `DIBAYAR` mencetak `INSERT 0 0` dan status tetap, event `DIKIRIM` mencetak `INSERT 0 1`. Kolom versi belum ada di
+  `status_pesanan`. `crash.sh` dengan `alami`: `ganda=1`, `fulfillment=0`, `DITERIMA | 20`.
 - **Salah kaprah umum:** (1) "`UPSERT` selalu idempotent." Hanya kalau isinya tidak bergantung pada urutan.
   (2) "`UPDATE ... SET jumlah = jumlah + 1` aman karena atomik." Atomik bukan idempotent. (3) "Idempotensi alami
   membuat dedup tidak pernah perlu." Efek campuran (hitung dan kirim) tetap butuh dedup. (4) "Email dobel tidak
@@ -30,12 +35,14 @@
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Consumer `inventaris` menjalankan `UPDATE stok SET jumlah = jumlah - :qty` per event `OrderCreated`.
   Tim menyarankan `UPSERT` supaya idempotent. Apakah itu menyelesaikan masalah, dan apa yang kamu sarankan?
-- **Pertanyaan varian:** Consumer `status` menimpa `status_pesanan` dengan nilai di event. Setelah replay, beberapa
-  order yang sudah `DIKIRIM` kembali ke `DITERIMA`. Kenapa, dan apa perbaikannya?
+- **Pertanyaan varian:** Consumer menulis efek dengan `INSERT INTO fulfillment ... ` pada tabel yang `UNIQUE (order_id)`
+  (`ON CONFLICT DO NOTHING`), lalu di method yang sama mengirim email konfirmasi. Apakah `UNIQUE` itu cukup untuk
+  seluruh efek event ini, dan apa yang kamu tambahkan?
 - **Kriteria tuntas:** Pengurangan stok itu relatif: `UPSERT` tidak mengubah sifatnya. Pakai tabel dedup dalam transaksi
-  yang sama, atau simpan stok sebagai hasil penjumlahan dari baris event yang unik per `eventId`. Varian: penimpaan tanpa
-  predikat urutan melanggar syarat 3. Tambahkan versi atau status yang hanya boleh maju, atau lewati event yang lebih tua
-  dari yang tercatat.
+  yang sama, atau simpan stok sebagai hasil penjumlahan dari baris event yang unik per `eventId`. Varian: `UNIQUE`
+  (order_id) hanya melindungi baris di tabel itu. Email tidak ikut transaksi, jadi salinan event yang masuk lagi
+  (mis. sesudah rollback di langkah lain) bisa mengirim email dua kali. Tambahkan tabel dedup di transaksi yang
+  sama dan kirim email lewat outbox (7-09), atau beri kunci idempotensi ke penyedia email.
 - **Jawaban keliru yang lazim:** "Pakai `UPSERT` untuk semua efek, jadi tidak perlu tabel dedup sama sekali."
 
 ## Hands-on

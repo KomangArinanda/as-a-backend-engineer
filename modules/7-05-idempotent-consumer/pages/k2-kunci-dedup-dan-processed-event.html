@@ -2,100 +2,306 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Kunci dedup eventId dan tabel processed_event · Modul 7-05 · Idempotent Consumer: Dedup di Transaksi yang Sama</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T04:27:08Z">
+<meta name="generated-at" content="2026-12-26T07:44:37Z">
 <meta name="source-file" content="modules/7-05-idempotent-consumer/k2-kunci-dedup-dan-processed-event.md">
-<meta name="source-sha" content="55487cb47a">
-<meta name="base-commit" content="4b22271+uncommitted">
+<meta name="source-sha" content="734682ad42">
+<meta name="base-commit" content="91f1fb3+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-05 · Idempotent Consumer: Dedup di Transaksi yang Sama</div>
 <h1>Kunci dedup eventId dan tabel processed_event</h1>
-<div class="meta">Konsep 2 dari 6 · sekitar 7 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 2 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>apa itu kunci dedup dan kenapa <code>eventId</code> yang dipakai</li>
-<li>bagaimana tabel <code>processed_event</code> dengan <code>UNIQUE</code> menolak event yang sudah pernah</li>
-<li>bagaimana <code>INSERT ... ON CONFLICT DO NOTHING</code> memberi jawaban lewat jumlah baris</li></ul></div>
+<li>apa yang harus dicatat consumer supaya bisa bilang "event ini sudah pernah", dan di mana mencatatnya</li>
+<li>bagaimana <code>INSERT ... ON CONFLICT DO NOTHING</code> menjadi penjaga yang dipasang di database, bukan di Java</li>
+<li>kenapa lokasi sebuah record di topic bukan identitas event, dan kenapa <code>consumer_group</code> ikut kunci</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Rekanmu memakai <code>topic-partition-offset</code> sebagai tanda "sudah diproses". Lalu producer mengirim ulang satu event. Salinannya punya offset berbeda, jadi lolos, dan pelanggan ditagih dua kali.</p>
-<ol class="pain"><li>Yang dicatat adalah posisi record, bukan peristiwanya.</li><li>Salinan yang sama berada di posisi lain.</li><li>Catatan tidak mengenalinya.</li></ol>
-<p>Yang perlu dicatat adalah identitas peristiwa, dan yang menjaganya batasan <code>UNIQUE</code> di database.</p></div>
+<h2 data-pip="Tahu 'ada duplikat' belum cukup. Consumer harus ingat apa yang sudah ia kerjakan.">Cerita</h2>
+<div class="story">
+<p>Di K1, order ke-7 tertulis dua kali karena record yang sama datang lagi. Consumer tidak punya cara mengenali bahwa ia pernah mengerjakannya.</p>
+<p>Ide pertama: simpan daftar order yang sudah diproses di memori. Lalu:</p>
+<ol class="pain">
+<li>Pod restart, memori kosong, daftar hilang. Restart adalah saat duplikat paling sering datang.</li>
+<li>Dua pod punya daftar sendiri-sendiri. Salinan yang masuk ke pod lain lolos.</li>
+</ol>
+<p>Daftar itu harus hidup di tempat yang sama dengan efek bisnis dan dipakai bersama semua pod: <b>database</b>. Tabelnya bernama <code>processed_event</code>, dengan batasan <code>UNIQUE</code> yang menolak catatan kembar.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Setiap istilah di sini dipakai lagi di K3 dan K4.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>eventId</b><span>identitas peristiwa, dibuat sekali di sumber dan ikut tiap salinan</span></div>
-<div class="term"><b>kunci dedup</b><span>pasangan yang dicatat: <code>(consumer_group, event_id)</code></span></div>
-<div class="term"><b>UNIQUE / PRIMARY KEY</b><span>batasan database yang menolak baris kembar</span></div>
-<div class="term"><b>ON CONFLICT DO NOTHING</b><span>kalau baris kembar, jangan error, lewati saja</span></div></div>
+<div class="term"><b>eventId</b><span>identitas satu peristiwa, dibuat sekali di sumbernya dan ikut ke setiap salinan (amplop dari 7-03)</span></div>
+<div class="term"><b>processed_event</b><span>tabel dedup: satu baris per event yang sudah diproses oleh sebuah group</span></div>
+<div class="term"><b>PRIMARY KEY / UNIQUE</b><span>batasan yang membuat database menolak dua baris dengan kunci sama</span></div>
+<div class="term"><b>ON CONFLICT DO NOTHING</b><span>INSERT yang melewati baris kembar tanpa error, dan melaporkan 0 baris tersisip</span></div>
+<div class="term"><b>consumer_group</b><span>nama group yang memproses. Bagian dari kunci dedup</span></div>
+<div class="term"><b>kunci dedup</b><span>nilai yang menentukan "event yang sama". Di sini: <code>(consumer_group, event_id)</code></span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Event datang</b>baca <code>eventId</code> dari amplop</div><div class="ar">→</div><div><b>2. INSERT</b>ke <code>processed_event</code> dengan <code>ON CONFLICT DO NOTHING</code></div><div class="ar">→</div><div><b>3. Hitung baris</b>1 = baru, 0 = sudah pernah</div><div class="ar">→</div><div><b>4. Putuskan</b>proses atau lewati</div></div>
+<h2 data-pip="Pilih kunci dulu. Salah pilih, dedup menyala tetapi tidak menolong.">Apa yang dijadikan kunci</h2>
+<p>Kunci dedup harus menjawab satu pertanyaan: <b>apakah dua record ini peristiwa yang sama?</b> Tiga kandidat yang menggoda:</p>
+<table>
+<tr><th>Kandidat</th><th>Kapan dua record dianggap sama</th><th>Masalahnya</th></tr>
+<tr><td><code>topic-partisi@offset</code></td><td>kalau lokasinya sama di log</td><td>itu lokasi <b>salinan</b>, bukan peristiwa. Salinan dari producer mendarat di offset lain. Topic yang dibuat ulang memakai offset yang sama lagi</td></tr>
+<tr><td>hash isi pesan</td><td>kalau byte-nya sama</td><td>dua peristiwa berbeda bisa berisi sama, dan satu field yang berubah menghasilkan hash lain</td></tr>
+<tr><td><code>eventId</code></td><td>kalau id peristiwanya sama</td><td>tidak ada, asal dibuat <b>sekali</b> saat event dibentuk dan ikut tiap retry</td></tr>
+</table>
+<p>Di lab, <code>eventId</code> diturunkan dari <code>orderId</code> (<code>UUID.nameUUIDFromBytes</code>), jadi salinan dari <code>/kirim-ganda</code> otomatis memakai id yang sama. Di produksi id dibuat satu kali di producer dan disimpan bersama event.</p>
 
-<h2>Contoh nyata</h2>
-<pre><code>INSERT INTO processed_event VALUES ('g-x', '1111...') ON CONFLICT DO NOTHING;   <span class="c">-- INSERT 0 1</span>
-INSERT INTO processed_event VALUES ('g-x', '1111...') ON CONFLICT DO NOTHING;   <span class="c">-- INSERT 0 0</span></code></pre>
-<p>Kolom <code>consumer_group</code> ikut dalam kunci karena dua layanan yang membaca topik sama masing-masing harus memproses event itu satu kali.</p>
+<h2 data-pip="Penjaganya berupa baris SQL. Perhatikan angka yang dikembalikan.">Tabel dan penjaganya</h2>
+<pre><code>CREATE TABLE processed_event (
+    consumer_group text        NOT NULL,
+    event_id       uuid        NOT NULL,
+    processed_at   timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (consumer_group, event_id)
+);</code></pre>
+<p>Consumer menyisipkan pasangan itu <b>sebelum</b> efek bisnis. Database memutuskan apakah baru atau tidak:</p>
+<pre><code>$ INSERT INTO processed_event VALUES ('g-x', '11111111-...') ON CONFLICT DO NOTHING
+INSERT 0 1     <span class="c"># baru: lanjut proses</span>
+$ INSERT INTO processed_event VALUES ('g-x', '11111111-...') ON CONFLICT DO NOTHING
+INSERT 0 0     <span class="c"># sudah ada: lewati</span>
+$ INSERT INTO processed_event VALUES ('g-x', 'bukan-uuid') ON CONFLICT DO NOTHING
+ERROR:  invalid input syntax for type uuid: "bukan-uuid"</code></pre>
+<p>Angka terakhir di <code>INSERT 0 n</code> adalah jumlah baris yang benar-benar tersisip. Di Java, <code>update()</code> pada <code>JdbcClient</code> mengembalikan angka itu: <code>1</code> berarti lanjut, <code>0</code> berarti lewati. Tidak ada <code>if (exists)</code> dan tidak ada exception. Kolom bertipe <code>uuid</code> juga menolak id yang bukan UUID, jadi data rusak berhenti di sini.</p>
 
-<div class="box bad"><b>Salah kaprah:</b> "Pakai offset sebagai kunci, sudah unik." Unik per salinan, bukan per peristiwa.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Hash seluruh payload." Dua event berbeda bisa berisi sama, dan satu field berubah menghasilkan hash lain.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Tangkap saja <code>DuplicateKeyException</code>." Di dalam transaksi, error membuat seluruh transaksi batal.</div>
+<aside class="bot"><p><b>Bit:</b> Yang memutuskan "baru atau pernah" adalah <code>UNIQUE</code> di database. Java hanya membaca jumlah baris yang dikembalikan.</p></aside>
+<h2 data-pip="Dua group, satu topic. Tebak dulu berapa baris dedup yang muncul.">Ditelusuri: enam record, tiga order</h2>
+<p>Topic <code>lab-k2</code> berisi tiga order. Tiap order dikirim dua kali, selang dua detik (meniru retry producer). Isinya enam record dengan tiga <code>eventId</code>:</p>
+<pre><code>Partition:0  Offset:0  {"eventId":"b9ad2fbf-...","type":"OrderCreated",...,"orderId":"o-00001"...
+Partition:0  Offset:1  {"eventId":"31bd9920-...",...,"orderId":"o-00002"...
+Partition:0  Offset:2  {"eventId":"924eb89c-...",...,"orderId":"o-00003"...
+Partition:0  Offset:3  {"eventId":"b9ad2fbf-...",...,"orderId":"o-00001"...
+Partition:0  Offset:4  {"eventId":"31bd9920-...",...,"orderId":"o-00002"...
+Partition:0  Offset:5  {"eventId":"924eb89c-...",...,"orderId":"o-00003"...</code></pre>
+<p>Offset 0 dan 3 adalah peristiwa yang sama dengan lokasi berbeda. Sekarang consumer <code>unique</code> membaca topic itu, lalu consumer kedua dengan nama group lain:</p>
+<pre><code>== group g-k2a
+fulfillment=3 order_unik=3 total_amount=36000 dedup=3     <span class="c"># 3 log "DEDUP duplikat dilewati"</span>
+== group g-k2b
+fulfillment=6 order_unik=3 total_amount=72000 dedup=6
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Kunci dedup adalah identitas peristiwa, bukan posisi record.</li><li>Tabel <code>processed_event</code> dengan <code>PRIMARY KEY (consumer_group, event_id)</code> yang memutuskan.</li><li>Jumlah baris dari <code>ON CONFLICT DO NOTHING</code> adalah jawabannya.</li></ol></div>
+consumer_group | count
+g-k2a          |     3
+g-k2b          |     3</code></pre>
+<p>Group pertama mencatat tiga event dan melewati tiga salinan. Group kedua mencatat tiga lagi atas namanya sendiri dan menjalankan efeknya sendiri (<code>fulfillment</code> bertambah 3), karena memang itu tugas group kedua.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Tangkap <code>DuplicateKeyException</code> saja, sama hasilnya." <code>ON CONFLICT DO NOTHING</code> tidak menimbulkan error sama sekali. Menangkap exception punya jebakan sendiri di dalam transaksi (K4).</div>
+<div class="box bad"><b>Salah kaprah:</b> "<code>eventId</code> bisa dibuat consumer saat pesan diterima." Id yang dibuat saat konsumsi berbeda tiap salinan, jadi tidak mendeteksi apa pun.</div>
+<div class="box good"><b>Benar:</b> kunci = identitas peristiwa dari sumbernya, ditambah group. Penjaganya <code>UNIQUE</code> dan <code>ON CONFLICT</code>, bukan <code>if</code>.</div>
 
-<details><summary>Pemanasan kecil</summary><p>Kalau <code>eventId</code> dibuat oleh consumer saat pesan diterima, apakah dua salinan punya id yang sama?</p></details>
+<h2 data-pip="Dedup menyala, tagihan masih ganda. Tebak penyebabnya.">Studi kasus: dedup menyala, tagihan tetap ganda</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Selasa, 10.05.</b> Finance: <i>"Fitur dedup sudah rilis bulan lalu. Hari ini tiga order tertagih dua kali setelah producer checkout di-retry. Tidak ada error."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Rekanmu menulis kunci dedup dari data yang "sudah ada di tiap record":</p>
+<pre><code>String kunci = topik + "-" + partisi + "@" + offset;
+int baru = db.sql("INSERT INTO dedup_offset (kunci) VALUES (?) ON CONFLICT DO NOTHING")
+             .param(kunci).update();
+if (baru == 0) return;     <span class="c">// sudah pernah</span>
+efek(e);</code></pre>
+<h3>Gejala</h3>
+<ul><li>Tabel dedup terisi dan batasan <code>UNIQUE</code>-nya ada.</li><li>Topic <code>lab-k2</code> berisi enam record untuk tiga order (lihat atas).</li><li>Tidak ada baris <code>DEDUP duplikat dilewati</code> dan tidak ada <code>ERROR</code> di log.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa penjaganya tidak pernah menolak?<div class="opts"><button type="button" data-ok="0">Transaksi dedup tidak ter-commit, jadi catatannya hilang</button><button type="button" data-ok="1">Kunci tiap salinan berbeda, jadi tidak pernah bentrok</button><button type="button" data-ok="0">Batasan <code>UNIQUE</code> tidak aktif di tabel itu</button></div><p class="why">Cek pilihan pertama dan ketiga dengan isi tabel dedup di penyelidikan.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>$ hasil
+fulfillment=6 order_unik=3 total_amount=72000
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kamu menulis <code>catatJikaBaru</code> dan membuktikan efek tinggal satu. Ada bagian yang kabur? Bilang saja.</div>
+$ pe -c "SELECT * FROM dedup_offset ORDER BY 1"
+   kunci
+ lab-k2-0@0
+ lab-k2-0@1
+ lab-k2-0@2
+ lab-k2-0@3
+ lab-k2-0@4
+ lab-k2-0@5
+
+$ pe -c "SELECT order_id, count(*) AS baris FROM fulfillment GROUP BY 1 ORDER BY 1"
+ o-00001 | 2
+ o-00002 | 2
+ o-00003 | 2</code></pre>
+<p>Enam catatan, tidak satu pun ditolak: batasan <code>UNIQUE</code> bekerja dan transaksi ter-commit. Tiga order punya dua baris.</p>
+<h3>Akar masalah</h3>
+<p>Kunci itu menamai <b>tempat</b> salinan di log, bukan <b>peristiwanya</b>. Salinan kedua mendarat di offset 3, 4, 5, jadi keenam kunci berbeda dan semuanya lolos. Producer yang me-retry menulis record baru. Ia tidak menempati ulang offset lama.</p>
+<h3>Perbaikan</h3>
+<p>Ganti kunci dengan <code>eventId</code> amplop, dan sertakan group. Itu <code>--lab.dedup=unique</code>.</p>
+<h3>Bukti</h3>
+<pre><code>$ nyala --lab.konsumen=true --lab.topik=lab-k2 --lab.group=g-k2d --lab.dedup=unique
+fulfillment=3 order_unik=3 total_amount=36000 dedup=3
+$ grep -c 'DEDUP duplikat' app.log
+3</code></pre>
+<p>Topic yang sama, enam record, kini tiga efek dan tiga salinan dilewati.</p>
+<h3>Pelajaran</h3>
+<p>Dedup yang salah kunci tidak gagal dengan keras. Ia diam dan terlihat bekerja, jadi uji dengan salinan yang <b>sengaja</b> dikirim dua kali ke offset berbeda. Satu kunci menjawab satu pertanyaan: apakah dua record ini peristiwa yang sama.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Dedup yang salah kunci diam-diam tidak berguna. Uji dengan salinan yang mendarat di offset berbeda.</p></aside>
+<h2 data-pip="Hampir selesai. Coba ulang kuncinya dari ingatan.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Catatan dedup hidup di database yang sama dengan efek, di tabel dengan <code>PRIMARY KEY (consumer_group, event_id)</code>.</li>
+<li>Penjaganya <code>INSERT ... ON CONFLICT DO NOTHING</code>. Jumlah baris yang dikembalikan menentukan: 1 lanjut, 0 lewati.</li>
+<li>Kunci adalah identitas peristiwa dari sumbernya (<code>eventId</code>), bukan lokasi salinan. Group ikut kunci supaya tiap group punya catatannya sendiri.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Tiket konser punya nomor tiket dan nomor kursi. Petugas gerbang mencatat yang mana supaya satu tiket tidak dipakai dua kali, dan kenapa? Apa yang rusak kalau tiket palsu memakai nomor kursi yang sama?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 11.27 WIB · sumber <code>modules/7-05-idempotent-consumer/k2-kunci-dedup-dan-processed-event.md</code> (sha 55487cb47a) · commit dasar 4b22271 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.44 WIB · sumber <code>modules/7-05-idempotent-consumer/k2-kunci-dedup-dan-processed-event.md</code> (sha 734682ad42) · commit dasar 91f1fb3 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

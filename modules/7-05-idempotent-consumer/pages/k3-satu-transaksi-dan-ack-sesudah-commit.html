@@ -2,102 +2,287 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Satu transaksi dengan efek bisnis, ack sesudah commit · Modul 7-05 · Idempotent Consumer: Dedup di Transaksi yang Sama</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T04:27:08Z">
+<meta name="generated-at" content="2026-12-26T07:39:18Z">
 <meta name="source-file" content="modules/7-05-idempotent-consumer/k3-satu-transaksi-dan-ack-sesudah-commit.md">
-<meta name="source-sha" content="f38f2f5e0b">
-<meta name="base-commit" content="4b22271+uncommitted">
+<meta name="source-sha" content="d19f2f00ea">
+<meta name="base-commit" content="5336af6+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-05 · Idempotent Consumer: Dedup di Transaksi yang Sama</div>
 <h1>Satu transaksi dengan efek bisnis, ack sesudah commit</h1>
-<div class="meta">Konsep 3 dari 6 · sekitar 7 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 3 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>kenapa catatan dedup dan efek bisnis harus satu transaksi</li>
-<li>kenapa <code>acknowledge()</code> dipanggil sesudah commit</li>
-<li>apa yang hilang kalau dedup ada di transaksi terpisah</li></ul></div>
+<li>kenapa catatan dedup dan efek bisnis harus commit bersama atau batal bersama</li>
+<li>urutan <code>BEGIN</code>, dedup, efek, <code>COMMIT</code>, lalu <code>acknowledge()</code>, dan apa yang terjadi bila mati di tiap titik</li>
+<li>tiga cara memasang transaksi yang terlihat benar tetapi bocor</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Tim memindahkan catatan dedup ke method <code>REQUIRES_NEW</code> supaya "tidak ikut rollback". Seminggu kemudian satu order tidak pernah dipenuhi, dan log bersih.</p>
-<ol class="pain"><li>Catatan "sudah diproses" commit lebih dulu.</li><li>Efek bisnis gagal dan dibatalkan.</li><li>Percobaan ulang melihat catatan itu dan melewati event.</li></ol>
-<p>Event hilang tanpa jejak. Solusinya membuat dua hal itu commit bersama.</p></div>
+<h2 data-pip="Dedup sudah ada. Sekarang di mana ia harus commit?">Cerita</h2>
+<div class="story">
+<p>Kamu sudah punya tabel <code>processed_event</code> (K2). Pertanyaan berikutnya: kapan catatannya ditulis, dan di transaksi mana?</p>
+<p>Dua godaan yang masuk akal:</p>
+<ol class="pain">
+<li>"Catat dulu supaya cepat terlihat oleh pod lain." Kalau efek bisnis lalu gagal, catatan sudah terlanjur ada.</li>
+<li>"Pakai Redis <code>SET NX</code>, lebih cepat dari database." Redis dan database tidak bisa commit bersama.</li>
+</ol>
+<p>Dua-duanya menciptakan keadaan yang sama: event ditandai selesai padahal belum. Solusinya satu transaksi database untuk catatan <b>dan</b> efek.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Satu istilah baru yang penting: atomik. Sisanya kamu sudah kenal dari 4-08.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>satu transaksi</b><span>dua <code>INSERT</code> commit bersama atau batal bersama</span></div>
-<div class="term"><b>REQUIRES_NEW</b><span>propagation yang membuka transaksi baru dan commit sendiri (modul 4-08)</span></div>
-<div class="term"><b>ack sesudah commit</b><span><code>acknowledge()</code> dipanggil setelah method transaksional kembali</span></div>
-<div class="term"><b>at-most-once</b><span>ack sebelum proses: tidak ganda, tetapi bisa hilang</span></div></div>
+<div class="term"><b>atomik</b><span>semua perubahan di dalam transaksi commit bersama, atau tidak ada yang commit</span></div>
+<div class="term"><b>rollback</b><span>membatalkan semua perubahan transaksi yang belum commit</span></div>
+<div class="term"><b>propagation</b><span>aturan apakah method ikut transaksi pemanggil atau membuka sendiri (4-08)</span></div>
+<div class="term"><b>REQUIRES_NEW</b><span>propagation yang selalu membuka transaksi baru dan commit sendiri</span></div>
+<div class="term"><b>titik gagal</b><span>saat tepat di mana proses mati: sebelum commit, sesudah commit, sesudah ack</span></div>
+<div class="term"><b>efek di luar database</b><span>HTTP, email, pesan ke sistem lain. Tidak ikut transaksi (7-09)</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. BEGIN</b>transaksi dibuka</div><div class="ar">→</div><div><b>2. Dedup + efek</b>dua <code>INSERT</code></div><div class="ar">→</div><div><b>3. COMMIT</b>keduanya permanen</div><div class="ar">→</div><div><b>4. acknowledge()</b>baru offset ter-commit</div></div>
+<h2 data-pip="Lima langkah, satu urutan. Hafalkan bentuknya.">Urutan yang benar</h2>
+<div class="flow"><div><b>1. BEGIN</b>satu transaksi dibuka</div><div class="ar">→</div><div><b>2. Dedup</b><code>INSERT ... ON CONFLICT</code>. 0 baris: lewati</div><div class="ar">→</div><div><b>3. Efek</b><code>INSERT</code> ke <code>fulfillment</code></div><div class="ar">→</div><div><b>4. COMMIT</b>keduanya permanen</div><div class="ar">→</div><div><b>5. ack</b><code>acknowledge()</code></div></div>
+<p>Di Spring, langkah 1 sampai 4 adalah satu method dengan <code>@Transactional</code> (4-08). Langkah 5 ada di pemanggilnya, <b>sesudah method kembali</b>:</p>
+<pre><code>layanan.proses(e);                  <span class="c">// PemrosesEvent.proses: @Transactional, commit saat kembali</span>
+if (ack != null) ack.acknowledge();  <span class="c">// PemrosesPesanan: hanya sesudah commit</span></code></pre>
+<p>Kalau exception keluar dari method, Spring me-rollback dedup <b>dan</b> efek. Tidak ada catatan tanpa efek.</p>
 
-<h2>Contoh nyata</h2>
-<pre><code>5 order, order ke-3 selalu gagal di efek
+<aside class="bot"><p><b>Bit:</b> Catatan dedup dan efek bisnis adalah satu unit. Commit atau batal bersama, tidak pernah salah satunya.</p></aside>
+<h2 data-pip="Mati di titik mana pun, hasilnya harus tetap benar. Lihat tiga titiknya.">Mati di mana pun, efek tetap sekali</h2>
+<table>
+<tr><th>Mati...</th><th>Keadaan database</th><th>Setelah restart</th></tr>
+<tr><td>sebelum <code>COMMIT</code></td><td>transaksi batal: dedup dan efek sama-sama tidak ada</td><td>record datang lagi, diproses sebagai baru, efek sekali</td></tr>
+<tr><td>sesudah <code>COMMIT</code>, sebelum ack</td><td>dedup dan efek ada</td><td>record datang lagi, <code>INSERT</code> dedup mengembalikan 0, dilewati (K2)</td></tr>
+<tr><td>sesudah ack</td><td>dedup dan efek ada</td><td>record tidak datang lagi</td></tr>
+</table>
+<p>Baris pertama diuji dengan mati paksa di dalam transaksi, pada record ke-7 dari 20:</p>
+<pre><code>setelah crash: diproses=6 mati_paksa=1
+offset ter-commit: 6 dari 20
+total=20 unik=20 ganda=0
+fulfillment=20 order_unik=20 total_amount=410000 dedup=20</code></pre>
+<p>Order ke-7 tidak tertulis setengah. Ia diproses ulang sesudah restart, dan hasilnya 20 baris dengan 20 catatan dedup.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Dedup di Redis lebih cepat, jadi lebih baik." Cepat, tetapi Redis dan database tidak commit bersama. Catatan yang sukses lalu proses yang gagal membuat event hilang.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Kalau <code>acknowledge()</code> sesudah commit, dedup tidak perlu." Jendela di antara commit dan ack tetap ada (K1).</div>
+<div class="box bad"><b>Salah kaprah:</b> "Transaksi ini menjamin pesan datang sekali." Ia menjamin catatan dan efek konsisten. Pesan tetap bisa datang berkali-kali.</div>
+<div class="box good"><b>Benar:</b> satu transaksi, urutan dedup lalu efek, ack sesudah method kembali. Efek di luar database tidak ikut transaksi dan punya pembahasan sendiri di 7-09.</div>
 
-dedup terpisah:  fulfillment=4  dedup=5   <span class="c"># order 3 "sudah diproses" padahal tidak</span>
-satu transaksi:  fulfillment=4  dedup=4   <span class="c"># order 3 masih bisa dicoba lagi</span></code></pre>
-<p>Kalau JVM mati sebelum commit, transaksi batal dan record datang lagi. Kalau mati sesudah commit dan sebelum ack, record datang lagi dan dedup menolaknya.</p>
+<h2 data-pip="Dedup di transaksi lain terdengar rapi. Tebak apa yang bocor.">Studi kasus: satu order yang hilang tanpa jejak</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Jumat, 15.20.</b> Gudang: <i>"Order o-00003 sudah dibayar tetapi tidak ada pengiriman. Order lain beres. Log bersih, saya sudah cek berulang."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Tim memindahkan catatan dedup ke method sendiri dengan <code>REQUIRES_NEW</code> "supaya catatan tidak ikut dibatalkan":</p>
+<pre><code>@Transactional(propagation = Propagation.REQUIRES_NEW)
+int catatTerpisah(String group, UUID eventId) {
+    return db.sql("INSERT INTO processed_event ... ON CONFLICT DO NOTHING")...update();
+}
+<span class="c">// di PemrosesEvent.proses (@Transactional):</span>
+if (dedup.catatTerpisah(group, id) == 0) return;
+efek(e);                       <span class="c">// o-00003 selalu melempar exception di sini</span></code></pre>
+<p>Topic <code>lab-k3</code> berisi lima order. Penyebab kegagalan <code>o-00003</code> sudah diperbaiki sore itu.</p>
+<h3>Gejala</h3>
+<ul><li>Tabel <code>fulfillment</code> berisi empat order. <code>o-00003</code> tidak ada, padahal kodenya sudah benar.</li><li>Tabel dedup berisi lima baris.</li><li>Offset group sudah 5 dari 5 dan tidak ada baris <code>ERROR</code> di log.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kalau consumer dijalankan ulang dari offset 0 sesudah perbaikan, apa yang terjadi pada <code>o-00003</code>?<div class="opts"><button type="button" data-ok="0">Diproses dan masuk ke <code>fulfillment</code>, karena penyebab gagalnya sudah diperbaiki</button><button type="button" data-ok="1">Tetap tidak masuk, karena catatan dedupnya sudah ada</button><button type="button" data-ok="0">Consumer melempar error karena baris dedup bentrok</button></div><p class="why">Pikirkan apa yang dilihat <code>INSERT ... ON CONFLICT</code> untuk event itu pada percobaan ulang.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>== terpisah
+fulfillment=4 order_unik=4 total_amount=52000 dedup=5
+MASUK=6  ERROR=0  committed: 5 dari 5
+o-00001 o-00002 o-00004 o-00005
 
-<div class="box bad"><b>Salah kaprah:</b> "Dedup di Redis lebih cepat." Redis dan database tidak bisa commit bersama, jadi ada jendela kehilangan.</div>
-<div class="box bad"><b>Salah kaprah:</b> "<code>REQUIRES_NEW</code> aman karena terpisah." Justru itu yang membocorkannya.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Transaksi menjamin pesan datang sekali." Ia hanya menjamin catatan dan efek konsisten.</div>
+-- perbaikan di-deploy, offset direset, consumer jalan lagi
+fulfillment=4 order_unik=4 total_amount=52000 dedup=5</code></pre>
+<p>Lima catatan dedup, empat efek. Setelah reset dan replay, hasilnya tetap empat: <code>o-00003</code> tidak pernah kembali.</p>
+<h3>Akar masalah</h3>
+<p>Catatan dedup commit sendiri, lalu efek gagal dan hanya transaksi luar yang rollback. Percobaan ulang menemukan catatan itu dan menganggap event sudah beres.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Consumer</span><span class="arrow"></span><span class="ns">Database</span></div><ol>
+<li data-a="k" data-s="→">Transaksi luar dibuka dan memanggil <code>catatTerpisah(o-00003)</code>.</li>
+<li data-a="s" data-s="←">Transaksi baru (<code>REQUIRES_NEW</code>) menyisipkan catatan dan <b>commit sendiri</b>. Dedup sekarang permanen.</li>
+<li data-a="k" data-s="!">Efek melempar exception. Hanya transaksi luar yang rollback. Catatan dedup tidak ikut.</li>
+<li data-a="k" data-s="→">Error handler mencoba lagi. <code>catatTerpisah</code> menyisipkan ulang.</li>
+<li data-a="s" data-s="←">Database mengembalikan 0 baris (sudah ada). Kode menyimpulkan "duplikat", return tanpa exception.</li>
+<li data-a="k" data-s="→">Method kembali normal, ack jalan. Event ditandai selesai, efek tidak pernah terjadi, dan tidak ada <code>ERROR</code>.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<h3>Perbaikan</h3>
+<p>Satu transaksi: dedup dan efek dalam <code>proses</code>, tanpa <code>REQUIRES_NEW</code> (itu <code>--lab.dedup=unique</code>). Sekarang kegagalan membatalkan catatan juga.</p>
+<h3>Bukti</h3>
+<pre><code>== unique
+fulfillment=4 order_unik=4 total_amount=52000 dedup=4
+MASUK=14  ERROR=1 (Backoff ... exhausted)  committed: 5 dari 5
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Catatan dedup dan efek dalam satu transaksi.</li><li><code>acknowledge()</code> hanya sesudah commit.</li><li>Dedup di transaksi terpisah menghilangkan event diam-diam.</li></ol></div>
+-- perbaikan di-deploy, offset direset, consumer jalan lagi
+fulfillment=5 order_unik=5 total_amount=65000 dedup=5</code></pre>
+<p>Dedup 4 sama dengan efek 4. Ada satu baris <code>ERROR</code> yang jujur (sepuluh percobaan untuk order yang gagal), dan sesudah perbaikan, replay memproses <code>o-00003</code>. Catatan: record yang gagal terus tetap dilewati offset-nya di kedua mode. Menanganinya dengan DLQ adalah topik 7-06.</p>
+<h3>Pelajaran</h3>
+<p>Terlalu sepi di log bukan tanda sehat. Bandingkan jumlah baris dedup dengan jumlah baris efek: kalau dedup lebih banyak, ada event yang ditandai selesai tanpa efek.</p>
+</div>
 
-<details><summary>Pemanasan kecil</summary><p>Kalau efeknya memanggil API pihak lain lewat HTTP, apakah transaksi database ikut membatalkannya?</p></details>
+<aside class="bot"><p><b>Bit:</b> Bandingkan jumlah baris dedup dengan jumlah efek. Dedup lebih banyak berarti ada event yang hilang.</p></aside>
+<h2 data-pip="Selesai! Sebut urutan lima langkahnya tanpa melihat atas.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Dedup dan efek bisnis dalam satu transaksi: <code>BEGIN</code>, dedup, efek, <code>COMMIT</code>. Keduanya commit atau batal bersama.</li>
+<li><code>acknowledge()</code> hanya sesudah method transaksional kembali. Mati sebelum commit memutar ulang record, mati sesudahnya ditolak dedup.</li>
+<li>Dedup di transaksi lain (<code>REQUIRES_NEW</code>) atau di Redis bisa menandai event selesai tanpa efek. Itu kehilangan yang diam.</li>
+</ol></div>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita mematikan consumer sebelum commit dan membandingkan dedup terpisah dengan satu transaksi. Ada bagian yang kabur? Bilang saja.</div>
+<details><summary>Pemanasan kecil</summary><p>Saat kamu mengisi formulir dua halaman, halaman pertama sudah dikirim tetapi halaman kedua gagal. Apa yang diinginkan pengguna: formulir tercatat setengah, atau tidak tercatat sama sekali? Kenapa?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 11.27 WIB · sumber <code>modules/7-05-idempotent-consumer/k3-satu-transaksi-dan-ack-sesudah-commit.md</code> (sha f38f2f5e0b) · commit dasar 4b22271 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.39 WIB · sumber <code>modules/7-05-idempotent-consumer/k3-satu-transaksi-dan-ack-sesudah-commit.md</code> (sha d19f2f00ea) · commit dasar 5336af6 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

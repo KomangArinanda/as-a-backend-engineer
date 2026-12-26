@@ -23,6 +23,12 @@
   `cek-dulu` dengan `PRIMARY KEY`: `fulfillment=1`, `MASUK` 3 (satu percobaan ulang). `cek-dulu` setelah `PRIMARY KEY`
   dihapus: `fulfillment=2`. `unique`: `fulfillment=1`, `MASUK` 2, dan selama thread pertama tidur satu sesi menunggu
   di `INSERT INTO processed_event`.
+- **Studi kasus (halaman):** `cek-dulu` tanpa `PRIMARY KEY` pada satu order dikirim ke partisi 0 dan 1: `MASUK` dari dua thread
+  (`0-1` dan `0-0`) selang 56 ms, `fulfillment=2 order_unik=1 total_amount=22000 dedup=2`, dua baris dedup kembar,
+  nol `DEDUP`, nol `ERROR`. Dengan `PRIMARY KEY`: `fulfillment=1`, `MASUK=3`, tanpa `ERROR` (kegagalan dan putaran ulang
+  tidak tercatat di log pada level bawaan). `unique` dengan `proses-ms=8000`: satu sesi `Lock | transactionid`, `fulfillment=1`, `MASUK=2`.
+  Di `psql`, `COMMIT` pada transaksi yang sudah error mencetak `ROLLBACK`, dan `INSERT` sesudah error mencetak
+  `current transaction is aborted, commands ignored until end of transaction block`: efeknya 0 baris.
 - **Salah kaprah umum:** (1) "Cek dulu sudah cukup, balapnya jarang." Jarang bukan tidak pernah, dan terjadi saat
   deploy atau lonjakan. (2) "Tangkap `DuplicateKeyException` dan abaikan." Di dalam transaksi yang sama, statement
   berikutnya gagal karena transaksi sudah `aborted`. (3) "`synchronized` atau lock di Java cukup." Hanya satu JVM.
@@ -31,16 +37,17 @@
   `pg_advisory_xact_lock` per `eventId` menyerialkan tanpa baris dedup, tetapi `UNIQUE` lebih sederhana.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Consumer menulis `if (!repo.exists(id)) { proses(); repo.save(id); }` dan tabelnya tanpa `UNIQUE`.
-  Dua pod mendapat salinan event yang sama dalam selisih 50 ms. Apa yang terjadi, dan apa dua perubahan terkecil
-  yang memperbaikinya?
+- **Pertanyaan:** Tim menemukan efek ganda saat dua pod memproses salinan event yang sama, lalu menambah `synchronized`
+  pada method consumer. Uji lokal (satu JVM, tiga thread) lulus. Di produksi efek ganda masih terjadi. Kenapa
+  `synchronized` tidak menolong, dan apa perbaikan yang berlaku lintas pod?
 - **Pertanyaan varian:** Kamu pakai `ON CONFLICT DO NOTHING`. Transaksi pertama rollback karena efek gagal. Apa yang
   terjadi pada transaksi kedua yang sedang menunggu?
-- **Kriteria tuntas:** Kedua pod melihat `exists=false`, keduanya memproses, dua efek dan dua baris dedup. Perbaikan:
-  `PRIMARY KEY (consumer_group, event_id)` dan `INSERT ... ON CONFLICT DO NOTHING` sebagai penjaga, dengan efek
-  sesudahnya dalam transaksi yang sama. Varian: transaksi kedua berhasil menyisipkan dan memproses event itu, karena
-  catatan pertama tidak pernah ada (rollback). Tidak ada event yang hilang.
-- **Jawaban keliru yang lazim:** "Pakai `@Synchronized` atau `ReentrantLock` di method consumer."
+- **Kriteria tuntas:** `synchronized` hanya menyerialkan thread dalam satu JVM. Pod lain punya JVM dan lock sendiri,
+  jadi dua pod tetap bisa lolos pengecekan bersamaan. Yang melihat semua pod adalah database: `PRIMARY KEY
+  (consumer_group, event_id)` dan `INSERT ... ON CONFLICT DO NOTHING` sebagai penjaga, efek sesudahnya dalam
+  transaksi yang sama. Varian: transaksi kedua berhasil menyisipkan dan memproses event itu, karena catatan
+  pertama tidak pernah ada (rollback). Tidak ada event yang hilang.
+- **Jawaban keliru yang lazim:** "Naikkan isolation level ke `SERIALIZABLE`, atau pakai `ReentrantLock` di method consumer."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Satu order dikirim dua kali (partisi 0 dan 1). Tiga run: `cek-dulu` dengan

@@ -21,6 +21,11 @@
 - **Contoh konkret:** 5 order, order ketiga selalu gagal di efek. Dedup terpisah: `fulfillment=4`, `dedup=5`,
   offset ter-commit 5 dari 5, tidak ada baris `ERROR`: percobaan ulang melihat "sudah diproses" dan lolos.
   Satu transaksi: `fulfillment=4`, `dedup=4`, order ketiga tetap bisa diproses ulang setelah penyebabnya diperbaiki.
+- **Studi kasus (halaman):** 5 order, `o-00003` selalu gagal. `terpisah`: `fulfillment=4 dedup=5 MASUK=6 ERROR=0`, `committed: 5 dari 5`,
+  order yang ada `o-00001 o-00002 o-00004 o-00005`. Perbaikan di-deploy, offset direset, replay: tetap `fulfillment=4 dedup=5`
+  (event hilang). `unique`: `fulfillment=4 dedup=4 MASUK=14 ERROR=1`, lalu replay sesudah perbaikan:
+  `fulfillment=5 order_unik=5 total_amount=65000 dedup=5`. Mati paksa sebelum commit (record ke-7 dari 20):
+  `offset ter-commit: 6 dari 20`, `fulfillment=20 total_amount=410000 dedup=20`.
 - **Salah kaprah umum:** (1) "Dedup di Redis lebih cepat, jadi lebih baik." Cepat tetapi tidak atomik dengan database:
   `SET NX` sukses lalu proses gagal membuat event hilang. (2) "`REQUIRES_NEW` aman karena jelas
   terpisah." Justru itu bocornya. (3) "Kalau `acknowledge()` sesudah commit, tidak perlu dedup." Jendela di antara
@@ -31,16 +36,19 @@
   `UNIQUE` yang memutuskan (K4).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim memindahkan catatan dedup ke method `@Transactional(propagation = REQUIRES_NEW)` "supaya
-  tidak ikut rollback". Seminggu kemudian satu order tidak dipenuhi dan log bersih. Jelaskan urutan kejadiannya.
-- **Pertanyaan varian:** `acknowledge()` ada di dalam method `@Transactional`, sebelum method kembali. Apa yang
-  terjadi kalau `COMMIT` gagal (mis. constraint lain dilanggar)?
-- **Kriteria tuntas:** Catatan dedup commit, efek gagal dan rollback. Percobaan ulang atau redrive menemukan
-  catatan dan melewati event itu: efek tidak pernah terjadi. Satu transaksi menggagalkan keduanya dan event
-  bisa dicoba lagi. Varian: `acknowledge()` sudah commit offset sebelum database commit, jadi `COMMIT` gagal berarti
-  record dianggap selesai padahal efek tidak ada (hilang). `acknowledge()` hanya setelah method transaksional
-  kembali.
-- **Jawaban keliru yang lazim:** "Tambahkan `try/catch` supaya efeknya diulang di catch."
+- **Pertanyaan:** Consumer memanggil HTTP ke layanan kurir di dalam method `@Transactional`, sesudah `INSERT` dedup dan
+  `INSERT` efek. Suatu hari kurir menerima permintaan, tetapi responsnya timeout. Transaksi rollback dan event
+  dicoba ulang. Apa yang terjadi pada pengiriman barang, kenapa satu transaksi database tidak menolong, dan apa
+  yang kamu ubah?
+- **Pertanyaan varian:** `PemrosesEvent.proses` memanggil `this.catatTerpisah(...)` yang berada di kelas yang sama
+  dan beranotasi `REQUIRES_NEW`. Apakah catatannya benar-benar commit sendiri? `TODO(verify)`: belum dijalankan di lab.
+- **Kriteria tuntas:** Kurir sudah menerima permintaan pertama, database rollback, percobaan ulang memanggil kurir lagi:
+  barang terkirim dua kali. Transaksi database tidak mencakup HTTP, jadi efek itu tidak ikut dibatalkan. Perbaikan:
+  kirim `Idempotency-Key` berisi `eventId` supaya kurir menolak duplikat, atau tulis niat kirim ke outbox di transaksi
+  yang sama dan kirim lewat proses terpisah (7-09). Varian: pemanggilan lewat `this` tidak melewati proxy Spring,
+  jadi `REQUIRES_NEW` diabaikan dan catatan ikut transaksi pemanggil (4-08 K4). Hasilnya kebetulan benar, tetapi
+  rapuh: dipindah ke bean lain, ia langsung commit sendiri dan bocor.
+- **Jawaban keliru yang lazim:** "Pindahkan panggilan HTTP ke sebelum `INSERT` dedup." Atau: "Tambahkan `try/catch` supaya efeknya diulang."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dua percobaan. (a) `unique` dengan mati paksa sebelum commit

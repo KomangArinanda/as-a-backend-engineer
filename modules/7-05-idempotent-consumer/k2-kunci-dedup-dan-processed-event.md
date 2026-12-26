@@ -21,6 +21,11 @@
 - **Contoh konkret:** Dua kali `INSERT INTO processed_event ... ON CONFLICT DO NOTHING` dengan pasangan yang sama
   mencetak `INSERT 0 1` lalu `INSERT 0 0`. Di lab: 20 order dengan crash pada order ke-7 menghasilkan
   `fulfillment=20`, `dedup=20`, dan satu baris log `DEDUP duplikat dilewati` untuk order ketujuh.
+- **Studi kasus (halaman):** topic `lab-k2` berisi 3 order, tiap order dikirim dua kali selang dua detik (offset 0 sampai 5,
+  `eventId` sama di offset 0 dan 3; `occurredAt` ikut berbeda tiap pengiriman). Kunci `topic-partisi@offset`
+  (kode sementara, bukan `aset/`): enam kunci berbeda, `fulfillment=6 total_amount=72000`, nol `DEDUP`, nol
+  `ERROR`. Kunci `unique`: `fulfillment=3 dedup=3`, tiga `DEDUP`. Dua group (`g-k2a`, `g-k2b`) pada topic yang sama:
+  `dedup=3` per group, `fulfillment=6` total. `INSERT` dengan teks bukan UUID: `ERROR: invalid input syntax for type uuid`.
 - **Salah kaprah umum:** (1) "Pakai `offset` sebagai kunci, sudah unik." Unik per partisi per salinan, bukan per
   peristiwa. (2) "Kunci tanpa `consumer_group` cukup." Dua layanan yang membaca topik sama saling menolak. (3) "Tangkap
   `DuplicateKeyException` saja." Dalam transaksi PostgreSQL, error membuat transaksi `aborted` dan seluruh efek
@@ -30,16 +35,18 @@
   Schema Registry dan Avro memberi struktur amplop, tetapi tidak mengubah kebutuhan kunci dedup.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekanmu memakai `topic-partition-offset` sebagai kunci dedup "karena sudah ada di tiap record".
-  Dua minggu kemudian producer mengirim ulang satu event dan pelanggan ditagih dua kali. Kenapa kunci itu gagal,
-  dan apa penggantinya?
-- **Pertanyaan varian:** Layanan `notifikasi` dan `pembayaran` membaca `order-events`. Tabel dedup tanpa kolom
-  `consumer_group` dibagi keduanya. Apa yang terjadi pada salah satu layanan?
-- **Kriteria tuntas:** Salinan dari producer punya offset berbeda, jadi kuncinya tidak sama dan lolos. Pengganti:
-  `eventId` yang dibuat sekali di sumber dan ikut semua salinan, dengan `UNIQUE` di database. Varian: layanan yang
-  memproses lebih dulu menulis kunci, yang kedua menganggap event sudah diproses dan tidak pernah memprosesnya
-  (event hilang untuk satu layanan). Kunci wajib menyertakan `consumer_group`.
-- **Jawaban keliru yang lazim:** "Hash seluruh payload, pasti unik."
+- **Pertanyaan:** Layanan `notifikasi` memakai `orderId` sebagai kunci dedup (`UNIQUE (consumer_group, order_id)`).
+  Bulan lalu tim menambah event `OrderPaid` untuk order yang sama. Sejak itu pelanggan tidak pernah menerima
+  notifikasi "pembayaran diterima", dan log bersih. Kenapa, dan apa kunci yang benar?
+- **Pertanyaan varian:** Di producer, `eventId = UUID.randomUUID()` dipanggil di dalam blok yang di-retry saat
+  kirim gagal. Apa dampaknya pada dedup di consumer, dan di mana `eventId` seharusnya dibuat?
+- **Kriteria tuntas:** `orderId` menamai order, bukan peristiwa. `OrderPaid` untuk order yang sama bertabrakan dengan
+  catatan `OrderCreated`, jadi dianggap sudah diproses dan dilewati diam-diam: event hilang untuk layanan itu.
+  Kunci yang benar adalah `eventId` (dan group), atau paling tidak pasangan `(orderId, type)` kalau tiap order
+  tepat satu event per tipe. Varian: tiap retry menghasilkan `eventId` baru, jadi salinan tidak pernah bertabrakan
+  dan dedup tidak mendeteksi apa pun. `eventId` dibuat sekali saat event dibentuk, di luar blok retry, dan
+  disimpan bersama event.
+- **Jawaban keliru yang lazim:** "Pakai `orderId` saja, pasti unik per order." Atau: "Hash seluruh payload, pasti unik."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kamu menulis `catatJikaBaru` dan cabang `unique`. Apa yang dikembalikan
