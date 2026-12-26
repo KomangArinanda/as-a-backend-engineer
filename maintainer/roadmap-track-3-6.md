@@ -82,7 +82,7 @@ repository tidak menguji SQL, jadi "unit test repository" memakai database nyata
 | Id | Modul | Lab draf | Status |
 |---|---|---|---|
 | 6-01 | Upload file aman (Tika), tanpa S3 | 4.7, 4.15 | draft |
-| 6-02 | `@Async`, thread pool, graceful shutdown task | 4.8, 4.16, 4.19 | todo |
+| 6-02 | `@Async`, thread pool, graceful shutdown task | 4.8, 4.16, 4.19 | draft |
 | 6-03 | Keamanan JWT stateless | 4.9, 4.17 | todo |
 | 6-04 | Observability: Actuator, healthcheck Compose, MDC, metrics Micrometer dan alert | 4.10, 4.18 | todo |
 | 6-05 | Scheduler: `@Scheduled`, cron, zona waktu, job ganda multi-instance (ShedLock), idempotency | - | todo |
