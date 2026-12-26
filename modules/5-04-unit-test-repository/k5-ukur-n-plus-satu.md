@@ -11,7 +11,9 @@
   `clear` (supaya INSERT dan cache L1 tidak ikut terhitung), panggil `stat.clear()`, jalankan
   kode yang diukur, dan baca `getPrepareStatementCount()`. Untuk daftar N pesanan yang
   items-nya dibaca satu per satu, angkanya **1 + N** (lazy). Dengan `join fetch`, angkanya
-  **1**. Tegaskan angka eksplisit yang kamu pahami, bukan "kurang dari 100". Batas: angka ini
+  **1**. Relasi `@ManyToOne` yang dibiarkan eager juga N+1 pada query turunan atau JPQL:
+  satu SELECT tambahan per induk **berbeda**, jadi data dengan satu induk menyembunyikannya.
+  Penghitung dipakai bersama semua tes pada `SessionFactory` yang sama. Tegaskan angka eksplisit yang kamu pahami, bukan "kurang dari 100". Batas: angka ini
   mengunci jumlah statement, bukan waktu. Query yang satu tetapi lambat butuh `EXPLAIN` (3-03).
 - **Analogi:** Struk belanja: kamu tidak menimbang waktu belanjanya, kamu menghitung berapa
   kali kamu bolak-balik ke toko. Analogi ini berhenti di satu titik: satu perjalanan besar
@@ -25,14 +27,18 @@
 - **Pendalaman:** [B] `@EntityGraph` dan `@BatchSize` sebagai perbaikan (modul 4-04).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu mengukur `findAll()` + baca item, hasilnya 1. Tesnya benar atau ada
-  yang salah di cara mengukur? Sebut dua kemungkinan.
-- **Pertanyaan varian:** Data tesmu hanya satu pesanan. Kenapa N+1 tidak terlihat, dan apa
-  yang kamu ubah?
-- **Kriteria tuntas:** Mungkin data belum di-`clear` (item sudah ada di L1), atau relasi
-  sudah dimuat eager, atau statistik belum di-`clear` sebelum mengukur. Varian: satu pesanan
-  memberi 1 + 1 = 2 vs 1, bedanya tidak menonjol. Pakai minimal beberapa pesanan (di sini lima),
-  supaya 1 + N jelas berbeda dari 1.
+- **Pertanyaan:** Sebuah method mengambil 10 pesanan dengan satu `join fetch` lalu mengubah
+  status semuanya. Tes slice-nya menegaskan 1 statement, hijau. Log produksi menunjukkan 11.
+  Dari mana bedanya, dan apa yang kamu tambahkan di tes?
+- **Pertanyaan varian:** Tes daftar pesanan menegaskan 1 statement (`join fetch` items, hanya
+  items yang dibaca). Belakangan halaman itu juga menampilkan nama pelanggan tiap pesanan
+  (`LAZY`). Tes tetap hijau, produksi mengirim banyak query. Kenapa, dan bagaimana tes serta
+  datanya kamu ubah?
+- **Kriteria tuntas:** Tes di-rollback tanpa pernah flush, jadi UPDATE tidak pernah terkirim
+  dan tidak terhitung. Tambahkan `flush` sesudah aksi, sebelum membaca penghitung: 1 SELECT +
+  10 UPDATE. Varian: tes tidak menyentuh pelanggan, jadi relasi lazy itu tidak pernah dimuat.
+  Kode yang diukur harus mengakses apa yang diakses pemanggil asli; datanya beberapa pelanggan
+  berbeda; perbaiki query (fetch pelanggan juga) dan tegaskan angkanya.
 - **Jawaban keliru yang lazim:** "Nyalakan `show-sql` dan hitung dengan mata."
 
 ## Hands-on

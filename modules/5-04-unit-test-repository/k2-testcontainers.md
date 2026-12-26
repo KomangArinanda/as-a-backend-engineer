@@ -9,12 +9,14 @@
   ambil dari `PG_TAG`, jadi tesnya mengikuti versi referensi. (2) `@Testcontainers` dan
   `@Container` (JUnit 5): `@Testcontainers` menambah extension, `@Container` pada field
   **static** memulai container sekali **sebelum tes pertama kelas** dan menghentikannya
-  sesudah tes terakhir kelas itu. Field non-static membuat container baru **per method**
-  (lebih bersih, jauh lebih lambat). (3) `@ServiceConnection` (Spring Boot): Boot membaca
+  sesudah tes terakhir kelas itu. Testcontainers sendiri memberi container baru **per method**
+  untuk field non-static, tetapi bersama `@ServiceConnection` Spring Boot menolaknya:
+  `@ServiceConnection field 'pg' must be static`. (3) `@ServiceConnection` (Spring Boot): Boot membaca
   container itu dan mengisi `spring.datasource.url`, user, dan password otomatis. Tanpa
   `@DynamicPropertySource` dan tanpa menyalin port. Port host-nya acak, jadi tidak bentrok
   dengan PostgreSQL di laptopmu. Di belakang layar ada container kecil bernama **Ryuk** yang
-  menghapus container tes bila JVM mati mendadak (TODO(verify): dicoba dengan mematikan JVM paksa). Prasyarat: Docker daemon hidup. Waktu
+  menghapus container tes bila JVM mati mendadak (TODO(verify): dicoba dengan mematikan JVM paksa). Prasyarat: Docker daemon hidup dan bisa dijangkau
+  user yang menjalankan tes. Waktu
   start pertama kurang lebih beberapa detik per kelas, bergantung mesin dan image sudah ada
   atau belum. Satu container per kelas berarti **data bersih tiap kelas**, tetapi tes di
   kelas yang sama berbagi database yang sama (K3).
@@ -28,23 +30,28 @@
   kelas dengan field `static` sendiri membuat container sendiri. Berbagi container
   (pola singleton, atau opsi reuse) lebih cepat tetapi harus kamu bersihkan sendiri.
   (2) "Port-nya 5432." Port host acak. (3) "Kalau Docker mati, tes hijau karena dilewati."
-  Tes gagal, bukan dilewati. TODO(verify): pesan persisnya, dan opsi `disabledWithoutDocker`
-  di `@Testcontainers` untuk melewatkannya.
+  Bawaannya gagal: `initializationError`, dengan
+  log `Could not find a valid Docker environment`. Dengan
+  `@Testcontainers(disabledWithoutDocker = true)` tes dilewati (`Skipped`) dan build sukses,
+  artinya SQL tidak diuji.
 - **Pendalaman:** [S] Pola container singleton bersama untuk seluruh suite. [S] Bean
   `@ServiceConnection` di `@TestConfiguration` (pola yang dibuat Initializr). [B] Reuse
   container antar run.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Suite punya lima kelas tes repository, masing-masing dengan
-  `@Container static`. Berapa container PostgreSQL yang dijalankan, kapan dibuat dan
-  dihapus, dan apa untung-ruginya dibanding satu container untuk semua?
-- **Pertanyaan varian:** Rekanmu memindahkan `@Container` dari field static menjadi field
-  biasa "supaya rapi". Apa yang berubah, dan apa yang kamu lihat di waktu tes?
-- **Kriteria tuntas:** Lima container, satu per kelas, dibuat sebelum tes pertama tiap kelas
-  dan dihapus sesudah tes terakhir kelasnya. Satu container bersama lebih hemat waktu start
-  tetapi data harus dibersihkan sendiri dan isolasi antar kelas hilang. Varian: field non-static
-  membuat satu container per method tes, jadi total waktu naik tajam dan tiap tes mulai
-  dari database kosong.
+- **Pertanyaan:** Suite punya tiga kelas tes repository (4, 6, dan 1 method) dengan pola di
+  atas. Berapa container PostgreSQL yang dijalankan dalam satu `./mvnw test`, kapan tiap
+  container dihentikan, dan kalau satu method di kelas kedua meng-commit data, siapa yang
+  bisa melihatnya?
+- **Pertanyaan varian:** Rekanmu "supaya eksplisit" menghapus `@ServiceConnection` dan
+  menulis `spring.datasource.url=jdbc:postgresql://localhost:5432/test` di properti tes.
+  `@Container` dan `Replace.NONE` tetap. Apa yang terjadi di laptop yang punya PostgreSQL di
+  port 5432, dan apa di mesin CI yang tidak punya?
+- **Kriteria tuntas:** Tiga container, satu per kelas, masing-masing dihentikan sesudah
+  method terakhir kelasnya. Data yang di-commit hanya terlihat oleh method kelas kedua yang
+  jalan sesudahnya. Varian: tes tidak lagi memakai container (port-nya acak). Di laptop ia
+  tersambung ke database lokal, dan `schema.sql` dijalankan di sana (skrip itu menghapus
+  tabel). Di CI: koneksi ditolak atau autentikasi gagal. Container menyala tanpa dipakai.
 - **Jawaban keliru yang lazim:** "Satu container otomatis dibagi semua kelas."
 
 ## Hands-on
@@ -113,5 +120,7 @@
   kurang lebih 10 sampai 15 detik (container Ryuk ikut hilang), `sama dengan awal`. Kalau `sleep 15` kurang,
   ulangi `diff` sekali lagi. Waktu tes kurang lebih beberapa detik, bisa lebih lama kalau
   image belum ada di mesinmu.
+  TODO(verify): run dengan Docker terjangkau (container, label, Ryuk) dan perbaikan akses Docker
+  di studi kasus halaman belum dijalankan ulang (VM penulis: soket Docker hanya untuk root).
 - **Gerbang 2:** Kalau mentee ingin "mempercepat" dengan satu container untuk semua: tanya
   "siapa yang membersihkan data kelas A sebelum kelas B jalan?" Tunda ke K3.

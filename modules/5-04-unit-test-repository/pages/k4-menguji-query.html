@@ -2,118 +2,318 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Menguji query, constraint, paging, dan versi · Modul 5-04 · Unit Test Repository dengan Database Nyata</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-25T17:35:10Z">
+<meta name="generated-at" content="2026-12-26T13:24:51Z">
 <meta name="source-file" content="modules/5-04-unit-test-repository/k4-menguji-query.md">
-<meta name="source-sha" content="fc0615ac1c">
-<meta name="base-commit" content="d24deec+uncommitted">
+<meta name="source-sha" content="c982947abe">
+<meta name="base-commit" content="efa05e8+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 5-04 · Unit Test Repository dengan Database Nyata</div>
 <h1>Menguji query, constraint, paging, dan versi</h1>
-<div class="meta">Konsep 4 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 4 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>cara menanam data jebakan supaya filter yang salah ketahuan,</li>
-<li>cara menegaskan constraint dengan nama yang tepat,</li>
-<li>cara menguji paging, urutan, dan versi (<code>@Version</code>).</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>cara menanam data jebakan supaya query yang salah benar-benar ketahuan</li>
+<li>cara menegaskan constraint, halaman, dan versi dengan tepat</li>
+<li>kenapa query <code>@Modifying</code> bisa membuat tes membaca nilai basi</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Tes hijau belum tentu tes yang tajam.">Cerita</h2>
 <div class="story">
-<p>Query kedaluwarsa mengembalikan satu pesanan, dan tesnya menegaskan "hasil tidak kosong". Hijau. Di produksi, query itu mengambil pesanan yang salah, karena tanda <code>&lt;</code> terbalik.</p>
-<p>Tes tidak salah menjalankan query. Ia hanya tidak punya data yang bisa membedakan benar dari salah.</p>
+<p>Toko punya query "voucher yang masih bisa dipakai". Tesnya menyimpan satu voucher yang sah, memanggil query, dan mendapat voucher itu. Hijau.</p>
+<ol class="pain">
+<li>Seseorang lupa menulis syarat "harus aktif".</li>
+<li>Tes tetap hijau.</li>
+<li>Pelanggan memakai voucher yang sudah dimatikan.</li>
+</ol>
+<p>Query-nya dijalankan. Datanya saja yang tidak bisa membedakan query benar dari query salah.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Data jebakan: istilah kunci di konsep ini.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Data jebakan</b><span>Baris yang sengaja ditanam supaya satu jenis bug membuat hasil berbeda.</span></div>
-<div class="term"><b>Derived method</b><span>Query yang dibentuk Spring Data dari nama method.</span></div>
-<div class="term"><b>JOIN FETCH</b><span>Memuat relasi dalam query yang sama.</span></div>
-<div class="term"><b>Optimistic lock</b><span>Update ditolak bila baris sudah diubah orang lain sejak kamu membacanya.</span></div>
+<div class="term"><b>Data jebakan</b><span>baris yang sengaja ditanam supaya satu jenis bug mengubah hasil</span></div>
+<div class="term"><b>Baris tepi</b><span>baris yang nilainya persis di batas syarat</span></div>
+<div class="term"><b>Derived method</b><span>query yang dibentuk Spring Data dari nama method</span></div>
+<div class="term"><b>JOIN FETCH</b><span>memuat relasi dalam query yang sama</span></div>
+<div class="term"><b>Page</b><span>satu potongan hasil plus jumlah total</span></div>
+<div class="term"><b>Optimistic lock</b><span>update ditolak bila baris sudah berubah sejak kamu membacanya</span></div>
+<div class="term"><b>@Modifying</b><span>menandai <code>@Query</code> yang mengubah data, bukan membaca</span></div>
 </div>
 
-<h2>Cara menguji satu query</h2>
+<h2 data-pip="Tiga cara menulis query, tiga jenis salah ketik yang berbeda.">Tiga wujud query, satu cara menguji</h2>
+<table>
+<tr><th>Wujud</th><th>Ditulis sebagai</th><th>Kapan salah tulis ketahuan</th><th>Yang tetap harus dites</th></tr>
+<tr><td>derived method</td><td>nama method</td><td>properti tak dikenal: saat konteks naik</td><td>apakah namanya mengatakan yang kamu maksud</td></tr>
+<tr><td>JPQL <code>@Query</code></td><td>nama entity dan field</td><td>sintaks atau field salah: saat konteks naik</td><td>syarat, urutan, relasi</td></tr>
+<tr><td>native</td><td>nama tabel dan kolom</td><td>umumnya baru saat dijalankan</td><td>semuanya, di database sasaran</td></tr>
+</table>
+<p>Pemeriksaan saat konteks naik hanya menangkap bentuk. Syarat yang keliru tetapi sah secara tata bahasa lolos. Karena itu tiap query yang membawa aturan bisnis tetap butuh data yang menguji aturannya.</p>
+<h2 data-pip="Satu baris untuk satu bug. Itu rumusnya.">Menyusun data jebakan</h2>
+<pre><code>select v from Voucher v
+where v.aktif = true and v.berlakuSampai &gt;= :hari
+order by v.kode</code></pre>
+<p>Baca query per syarat, lalu tanya: "kalau syarat ini hilang atau keliru, baris mana yang membuatnya terlihat?"</p>
+<table>
+<tr><th>Baris (hari = 10 Maret)</th><th>Harus ikut?</th><th>Menangkap</th></tr>
+<tr><td>A: aktif, sampai 15 Maret</td><td>ya</td><td>query yang tidak mengembalikan apa-apa</td></tr>
+<tr><td>B: aktif, sampai 10 Maret</td><td>ya</td><td><code>&gt;=</code> yang tertulis <code>&gt;</code></td></tr>
+<tr><td>C: aktif, sampai 9 Maret</td><td>tidak</td><td>syarat tanggal hilang atau terbalik</td></tr>
+<tr><td>D: mati, sampai 15 Maret</td><td>tidak</td><td>syarat <code>aktif</code> hilang</td></tr>
+</table>
+<p>Lalu tegaskan <b>isi dan urutan persis</b> dengan <code>containsExactly</code>. <code>isNotEmpty()</code> atau <code>contains(A)</code> meloloskan baris tambahan. Kalau urutan ikut diuji, tanam baris dengan urutan masuk yang <b>berbeda</b> dari urutan yang diharapkan. Tanpa <code>order by</code>, database tidak menjanjikan urutan apa pun.</p>
 <div class="flow">
 <div><b>1. Tanam</b>baris ikut dan tidak ikut</div><div class="ar">→</div>
-<div><b>2. flush dan clear</b>paksa SQL jalan</div><div class="ar">→</div>
+<div><b>2. flush, clear</b>baca dari tabel</div><div class="ar">→</div>
 <div><b>3. Panggil</b>query</div><div class="ar">→</div>
-<div><b>4. Tegaskan</b>isi dan urutan persis</div>
+<div><b>4. Tegaskan</b>isi dan urutan</div>
 </div>
+<aside class="bot"><p><b>Bit:</b> Tiap syarat di query butuh minimal satu baris yang gagal memenuhinya.</p></aside>
 
-<h2>Contoh nyata</h2>
-<pre><code>assertThat(hasil).extracting(Order::getOrderNo).containsExactly("O-LAMA");
+<h2 data-pip="Satu query salah, dua data berbeda. Lihat hasilnya.">Ditelusuri: query yang lupa syarat aktif</h2>
+<p>Query salah sengaja dibuat tanpa <code>v.aktif = true</code>, lalu dijalankan di PostgreSQL.</p>
+<h3>1. Data satu baris</h3>
+<pre><code>query benar : [A-AKTIF]
+query salah : [A-AKTIF]</code></pre>
+<p>Sama persis. Tes apa pun tidak bisa membedakannya.</p>
+<h3>2. Ditambah tiga baris jebakan</h3>
+<pre><code>Expecting actual:
+  ["A-AKTIF", "B-HARIINI", "D-MATI"]
+to contain exactly (and in same order):
+  ["A-AKTIF", "B-HARIINI"]
+but some elements were not expected:
+  ["D-MATI"]</code></pre>
+<p>Sekarang pesan gagalnya bahkan menunjuk syarat yang hilang.</p>
 
-assertThatThrownBy(() -&gt; orders.saveAndFlush(duplikat))
+<h2 data-pip="Database melempar error bernama. Manfaatkan namanya.">Constraint, halaman, dan versi</h2>
+<h3>Constraint</h3>
+<p>Langgar aturannya, lalu tegaskan jenis exception <b>dan nama constraint</b>. Spring menerjemahkan penolakan database menjadi <code>DataIntegrityViolationException</code>:</p>
+<pre><code>assertThatThrownBy(() -&gt; vouchers.saveAndFlush(diskon95))
     .isInstanceOf(DataIntegrityViolationException.class)
-    .hasMessageContaining("orders_order_no_key");</code></pre>
-<p>Nama constraint di pesan memastikan tesmu gagal karena sebab yang kamu maksud, bukan constraint lain.</p>
+    .hasMessageContaining("voucher_diskon_check");</code></pre>
+<p>Tanpa nama, tes bisa lulus karena aturan lain yang kebetulan dilanggar. Kenapa <code>saveAndFlush</code>? Penolakan baru muncul saat SQL dikirim. INSERT dengan id <code>IDENTITY</code> memang langsung dikirim, tetapi UPDATE dan DELETE bisa tertunda.</p>
+<h3>Relasi dan halaman</h3>
+<p>Untuk <code>join fetch</code>, sesudah <code>clear</code>, tanyakan apakah relasinya sudah terisi: <code>getPersistenceUnitUtil().isLoaded(entity, "relasi")</code>. Untuk <code>Page</code>, tanam baris lebih banyak dari satu halaman, lalu tegaskan total elemen, total halaman, dan isi halaman. Urutan harus punya penentu kalau nilainya bisa kembar.</p>
+<h3>@Version</h3>
+<p>Entity membawa angka versi. Tiap UPDATE menyertakan versi lama sebagai syarat, lalu menaikkannya. Kalau versinya di tabel sudah lain, nol baris berubah dan Spring melempar <code>ObjectOptimisticLockingFailureException</code>. Untuk memancingnya, kamu perlu membuat tabel maju lebih dulu daripada objek yang dipegang.</p>
 
-<div class="box bad"><b>Salah kaprah:</b> "<code>isNotEmpty()</code> sudah cukup." Query yang salah juga mengembalikan sesuatu.</div>
-<div class="box bad"><b>Salah kaprah:</b> "<code>assertThrows(Exception.class)</code> sudah cukup untuk constraint." Itu lulus untuk kegagalan apa pun.</div>
+<h2 data-pip="Waktu dan urutan: dua sumber tes yang kadang merah.">Membuat hasil selalu sama</h2>
+<h3>Waktu</h3>
+<p>Jangan memakai jam sistem. Buat satu tanggal tetap, lalu turunkan semua data dari situ: kemarin, hari ini, besok. Query menerima tanggal itu sebagai parameter. Tes yang sama memberi hasil yang sama tahun depan.</p>
+<h3>Urutan</h3>
+<p>Kalau dua baris punya nilai urut yang kembar, database boleh menaruh siapa saja di depan. Tambahkan kolom penentu yang unik, misalnya kode atau id, di query atau di <code>Sort</code>.</p>
+<h3>Halaman, dengan angka</h3>
+<p>Tujuh baris cocok, ukuran halaman 3, minta indeks 1 (halaman kedua):</p>
+<pre><code>urutan hasil : 1 2 3 | 4 5 6 | 7
+indeks halaman:   0   |   1   | 2
 
-<div class="box good"><b>Rangkuman:</b>
-<ol>
-<li>Tanam baris yang harus ikut dan yang harus tidak ikut, termasuk satu di tepi batas.</li>
-<li>Tegaskan isi dan urutan persis, dan nama constraint.</li>
-<li>Paksa SQL terkirim dengan <code>flush</code>, dan baca lewat <code>clear</code>.</li>
+getTotalElements() = 7
+getTotalPages()    = 3
+getContent()       = baris 4, 5, 6</code></pre>
+<p>Indeks halaman mulai dari nol. Ketiga angka itu layak ditegaskan: isi halaman bisa benar sementara totalnya salah, misalnya kalau query hitungnya ditulis terpisah dan syaratnya tidak sama.</p>
+<h2 data-pip="Ringkas, tapi menyelamatkan banyak tes.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> satu baris yang cocok dianggap cukup.</div>
+<div class="box good"><b>Benar:</b> baris yang harus ikut, baris yang harus tidak ikut per syarat, dan baris tepi.</div>
+<div class="box bad"><b>Salah:</b> <code>assertThrows(Exception.class)</code> untuk constraint.</div>
+<div class="box bad"><b>Salah:</b> "Derived method tidak perlu dites." Spring memeriksa nama propertinya, bukan apakah itu yang kamu maksud.</div>
+
+<h2 data-pip="Database sudah berubah, tapi objeknya belum tahu.">Studi kasus: voucher yang "tidak mau mati"</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Selasa, 11.20.</b> Developer: <i>"Query pematian voucher kedaluwarsa mengembalikan 1, tetapi tesnya bilang voucher masih aktif."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>@Modifying
+@Query("update Voucher v set v.aktif = false where v.berlakuSampai &lt; :hari")
+int matikanKedaluwarsa(LocalDate hari);
+
+var v = vouchers.save(voucherLama);
+em.flush();
+vouchers.matikanKedaluwarsa(hari);
+assertThat(vouchers.findById(v.id).orElseThrow().aktif).isFalse();</code></pre>
+<h3>Gejala</h3>
+<pre><code>AssertionFailedError: Expecting value to be false but was true</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> apa yang terjadi?<div class="opts"><button type="button" data-ok="0">UPDATE tidak mengenai baris apa pun</button><button type="button" data-ok="1">findById menyerahkan objek lama dari memori</button><button type="button" data-ok="0">Rollback membatalkan UPDATE sebelum assert</button></div><p class="why">Method-nya sudah melaporkan 1 baris berubah, dan rollback terjadi di akhir tes.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>baris berubah        : 1
+aktif, tanpa clear   : true
+aktif, sesudah clear : false</code></pre>
+<h3>Akar masalah</h3>
+<p>Query bulk menulis langsung ke tabel dan melewati objek yang dipegang L1. Objek itu masih menyimpan nilai lama, dan <code>findById</code> menyerahkannya tanpa SELECT.</p>
+<h3>Perbaikan</h3>
+<p>Di tes, <code>em.clear()</code> sebelum membaca. Kalau kode produksi juga membaca entity yang sama sesudah update, pakai <code>@Modifying(clearAutomatically = true)</code> dan pastikan perubahan tertunda sudah di-flush lebih dulu.</p>
+<h3>Bukti</h3>
+<p>Sesudah <code>clear</code>, nilai yang terbaca <code>false</code>.</p>
+<h3>Pelajaran</h3>
+<p>Tes merah pun bisa berbohong kalau ia membaca memori, bukan tabel.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Sesudah query yang mengubah banyak baris, kosongkan dulu L1 sebelum membaca.</p></aside>
+
+<h2 data-pip="Kamu sekarang bisa menulis tes yang menggigit.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Tanam baris jebakan per syarat, termasuk baris tepi, lalu tegaskan isi dan urutan.</li>
+<li>Untuk penolakan, tegaskan jenis exception dan nama constraint.</li>
+<li>Pastikan tes membaca tabel: <code>flush</code> dan <code>clear</code>, apalagi sesudah query bulk.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Kalau dua pesanan punya <code>created_at</code> yang sama, siapa yang menentukan urutannya kalau querymu hanya mengurutkan berdasarkan kolom itu?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Kalau kamu menguji saringan teh, apa yang akan kamu tuang: air bersih saja, atau juga daunnya?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal dan tulis <code>K4Test</code>. Balikkan tanda <code>&lt;</code> di query dan lihat pesan gagalnya. Ketik kabar ke mentor.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Berikutnya <code>K4Test</code>. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 00.35 WIB · sumber <code>modules/5-04-unit-test-repository/k4-menguji-query.md</code> (sha fc0615ac1c) · commit dasar d24deec (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 21.24 CST · sumber <code>modules/5-04-unit-test-repository/k4-menguji-query.md</code> (sha c982947abe) · commit dasar efa05e8 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

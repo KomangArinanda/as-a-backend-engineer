@@ -15,7 +15,9 @@
   ditegakkan database. Kita memancing pelanggarannya dan menegaskan
   `DataIntegrityViolationException` (terjemahan Spring) dengan `hasMessageContaining` pada
   **nama constraint** (`orders_order_no_key`), supaya tes tidak lulus karena constraint lain.
-  Pelanggaran baru muncul saat SQL dikirim: pakai `saveAndFlush` atau `flush()`. Untuk
+  Pelanggaran baru muncul saat SQL dikirim: INSERT dengan id `IDENTITY` langsung terkirim,
+  UPDATE dan DELETE bisa tertunda, jadi pakai `saveAndFlush` atau `flush()`. Query
+  `@Modifying` menulis langsung ke tabel dan melewati L1: `clear` sebelum membaca ulang. Untuk
   FK dan delete, bersihkan persistence context lebih dulu: Hibernate sendiri menolak
   menghapus entity yang masih dirujuk objek di L1, sebelum database ikut campur. (4)
   **Paging dan urutan.** `Pageable` dengan `Sort` eksplisit. Tegaskan `getTotalElements`,
@@ -39,17 +41,18 @@
   [B] Locking pesimistis (`@Lock`) dan dua koneksi.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu menguji query "pesanan `BARU` yang dibuat sebelum batas". Sebutkan
-  empat baris data yang kamu tanam, mana yang harus ikut hasil, dan bug apa yang ditangkap
-  tiap baris yang **tidak** ikut.
-- **Pertanyaan varian:** Tes UNIQUE-mu hijau, tetapi seseorang menghapus constraint itu dari
-  skema dan tes tetap hijau. Apa yang kurang di tesmu?
-- **Kriteria tuntas:** Empat baris: `BARU` dan lama (ikut), `BARU` dan segar (tidak ikut:
-  menangkap `<` tertukar `>`), `DIBAYAR` dan lama (tidak ikut: menangkap filter status yang
-  hilang), `BARU` tepat di batas (tidak ikut: menangkap `<` jadi `<=`). Plus dua baris lama
-  berbeda waktu untuk urutan. Varian: tes hanya menegaskan `Exception` umum, atau
-  tidak memaksa SQL terkirim (`flush`), atau tidak menyebut nama constraint, jadi lulus
-  karena sebab lain atau tidak pernah menjalankan SQL-nya.
+- **Pertanyaan:** Query "produk yang perlu dipesan ulang": stok **di bawah** stok minimumnya
+  sendiri, dan produk tidak diarsipkan. Baris apa yang kamu tanam, mana yang harus ikut, dan
+  bug apa yang ditangkap tiap baris yang tidak ikut?
+- **Pertanyaan varian:** Tes derived method `deleteByStatus(DIBATALKAN)` menanam tiga pesanan
+  `DIBATALKAN`, memanggilnya, lalu menegaskan `count()` nol. Implementasi salah apa yang tetap
+  lolos, dan bagaimana datanya kamu ubah?
+- **Kriteria tuntas:** Minimal: stok di bawah minimum dan aktif (ikut); stok sama dengan
+  minimum (tidak: `<` jadi `<=`); stok di atas minimum (tidak: syarat stok hilang atau
+  terbalik); stok di bawah minimum tetapi diarsipkan (tidak: syarat arsip hilang). Bagus bila
+  minimum tiap produk berbeda, supaya perbandingan dengan angka tetap ikut ketahuan. Varian:
+  menghapus semua pesanan juga lolos. Tanam pesanan berstatus lain yang harus tersisa, lalu
+  tegaskan isi yang tersisa persis (sesudah `flush` dan `clear`).
 - **Jawaban keliru yang lazim:** "Satu baris yang cocok sudah cukup untuk menguji filter."
 
 ## Hands-on

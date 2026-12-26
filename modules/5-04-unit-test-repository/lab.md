@@ -88,8 +88,8 @@ UNIQUE (`order_no`, `email`), CHECK (`total_amount >= 0`, `quantity > 0`, status
 ## Petunjuk khusus modul
 - Langkah 1, "Unable to find a @SpringBootConfiguration": "Di package mana kelas tesmu, dan
   di mana `TokoApplication`?" (K3.)
-- Langkah 1, tes memakai H2 (log menyebut `H2`): "Apa yang kamu pasang supaya slice tidak
-  mengganti `DataSource`?" (K3.)
+- Langkah 1, tes memakai H2 (log menyebut `H2`): "Dari mana tes mendapat alamat database, dan
+  apa yang membuat slice tidak mengganti `DataSource`?" (K3.)
 - Langkah 4 hijau padahal kamu membalik `<`: "Baris mana di datamu yang akan masuk kalau
   tandanya terbalik?" (K4.)
 - Langkah 5 `items` ternyata terisi di tesmu padahal `join fetch` dihapus: "Siapa yang masih

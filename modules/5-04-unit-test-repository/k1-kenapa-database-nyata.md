@@ -7,9 +7,12 @@
   padahal PostgreSQL merah, atau sebaliknya. Harga database nyata: tes lebih lambat dan
   butuh Docker.
 - **Mekanisme:** Tiga pilihan. (1) Mock: tidak ada SQL yang jalan. (2) H2 (mode bawaan):
-  cepat, tanpa Docker, tetapi skema biasanya dibuat Hibernate dari entity (`create-drop`),
-  jadi CHECK, UNIQUE tertentu, dan tipe PostgreSQL tidak ikut. Query native memakai
-  fungsi atau sintaks yang tidak dikenal H2, atau dikenal tetapi bekerja lain. (3) PostgreSQL
+  cepat, tanpa Docker, tetapi skema biasanya dibuat Hibernate dari entity (`create-drop`):
+  UNIQUE dan FK dari anotasi ikut, sedangkan CHECK buatan tangan, indeks ekspresi atau
+  parsial, dan `ON DELETE CASCADE` di `schema.sql` tidak. Query native bisa memakai sintaks
+  yang tidak dikenal H2 (`interval '24 hours'`, `->>` pada JSONB), atau dikenal tetapi bekerja
+  lain (urutan NULL: H2 menaruhnya di awal pada `order by` naik, PostgreSQL di akhir). Tidak
+  semua fungsi PostgreSQL gagal: H2 versi referensi mengenal `ILIKE` dan `date_trunc`. (3) PostgreSQL
   asli di container: skema produksi, dialek produksi, semua constraint ikut. Yang kamu bayar:
   start container (kurang lebih beberapa detik), dan Docker harus ada. Aturan praktis: tes
   yang tujuannya membuktikan SQL dan skema memakai (3). Mode kompatibilitas H2
@@ -29,17 +32,20 @@
   produksi sebagai skema tes.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim ingin mempercepat tes repository dengan H2. Tulis tiga hal yang bisa
-  salah (satu tentang skema, satu tentang SQL, satu tentang tipe data) dan kapan H2 masih
-  masuk akal.
-- **Pertanyaan varian:** Query native memakai `date_trunc('day', created_at)`. Di level
-  mana kamu menjaganya, dan database apa yang kamu pakai?
-- **Kriteria tuntas:** Skema: constraint produksi (CHECK, UNIQUE parsial, FK) tidak ada di
-  skema hasil generate Hibernate. SQL: sintaks atau fungsi khusus PostgreSQL (interval,
-  `date_trunc`, `ILIKE`, JSONB) tidak ada atau berbeda di H2. Tipe: `TIMESTAMPTZ`,
-  `NUMERIC`, enum PostgreSQL dipetakan lain. H2 masuk akal untuk tes yang hanya memeriksa
-  mapping dasar tanpa SQL khusus, dan tim sadar batasnya. Varian: tes repository dengan
-  PostgreSQL asli (container), karena yang dijaga adalah SQL-nya.
+- **Pertanyaan:** Rekanmu menambah pencarian produk dengan query native pada kolom JSONB
+  (`atribut ->> 'warna' = :warna`). Tesnya di H2 `MODE=PostgreSQL` merah, jadi ia mengusulkan
+  me-mock repository. Apa yang dibuktikan oleh hasil merah itu, apa yang dibuktikan tes
+  ber-mock nanti, dan tes apa yang kamu tulis (database, skema, data)?
+- **Pertanyaan varian:** Tes di H2 menegaskan bahwa pesanan yang `dibayar_pada`-nya kosong
+  muncul paling atas (`order by dibayar_pada`), hijau. Di produksi (PostgreSQL) ia muncul
+  paling bawah. Kenapa, dan apa yang kamu ubah di query dan di tes?
+- **Kriteria tuntas:** Merah di H2 hanya membuktikan H2 tidak bisa menjalankan query itu,
+  bukan bahwa query-nya salah atau benar. Mock tidak menjalankan SQL sama sekali. Tes:
+  PostgreSQL di container dengan versi utama produksi, `schema.sql` produksi, produk yang
+  harus cocok dan yang tidak (warna lain, tanpa kunci `warna`), tegaskan isi persis. Varian:
+  urutan NULL bawaan berbeda (H2 awal, PostgreSQL akhir untuk urutan naik). Tulis maunya
+  secara eksplisit (`nulls first` atau `nulls last`) dan uji di PostgreSQL dengan baris
+  kosong dan berisi.
 - **Jawaban keliru yang lazim:** "Pakai H2 dengan `MODE=PostgreSQL`, maka sama persis."
 
 ## Hands-on
