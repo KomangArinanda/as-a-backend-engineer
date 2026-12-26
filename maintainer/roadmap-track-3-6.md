@@ -82,9 +82,11 @@ repository tidak menguji SQL, jadi "unit test repository" memakai database nyata
 | Id | Modul | Lab draf | Status |
 |---|---|---|---|
 | 6-01 | Upload file aman (Tika), tanpa S3 | 4.7, 4.15 | todo |
-| 6-02 | `@Async` dan thread pool | 4.8, 4.16, 4.19 | todo |
+| 6-02 | `@Async`, thread pool, graceful shutdown task | 4.8, 4.16, 4.19 | todo |
 | 6-03 | Keamanan JWT stateless | 4.9, 4.17 | todo |
-| 6-04 | Observability: Actuator, healthcheck Compose, MDC | 4.10, 4.18 | todo |
+| 6-04 | Observability: Actuator, healthcheck Compose, MDC, metrics Micrometer dan alert | 4.10, 4.18 | todo |
+| 6-05 | Scheduler: `@Scheduled`, cron, zona waktu, job ganda multi-instance (ShedLock), idempotency | - | todo |
+| 6-06 | Outbound HTTP dan resilience: `RestClient`, timeout, retry, circuit breaker | - | todo |
 | 6-99 | Checkpoint (lab 4.20, ADR kesiapan produksi) | 4.20 | todo |
 
 ## Track 7. Event-Driven dengan Kafka (Week 6)
@@ -98,7 +100,7 @@ repository tidak menguji SQL, jadi "unit test repository" memakai database nyata
 | 7-05 | Saga dan outbox ([S]) | 6.9, 6.20 | todo |
 | 7-99 | Checkpoint | 6.10 | todo |
 
-Total: 30 modul + 5 checkpoint (Track 3 sampai 7).
+Total: 32 modul + 5 checkpoint (Track 3 sampai 7).
 
 ## Urutan kerja
 1. Track 3 (semua track lain bergantung padanya), lalu 4, 5, 6, 7.

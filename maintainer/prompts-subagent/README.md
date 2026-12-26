@@ -12,7 +12,8 @@ Cara melanjutkan roadmap (`maintainer/roadmap-track-3-6.md`) dengan satu subagen
 - Selesai: 4-01, 4-02, 4-03.
 - Setelah 4-03: 4-04, 4-05 dan 4-08 bisa paralel. Lalu 4-06 (butuh 4-05), 4-07 (butuh 4-06), 4-99.
 - Subagent paralel memakai port dan nama project Compose berbeda (`idp-lab-<id>`, app `58<nn>0`). Perintahkan mereka tidak menjalankan `make-catalog.sh`.
-- Track 5, 6, 7 belum punya spesifikasi. Rancangannya ada di roadmap (tabel level pengujian, koreksi slide). Tulis `specs/` baru dengan pola yang sama dan tambah brief per track.
+- Track 6: `brief-track6.md` dan `specs/6-*.md`; berpasangan 6-01/02, 6-03/04, 6-05/06, lalu 6-99 (maksimal 2 sekaligus).
+- Track 5 dan 7 belum punya spesifikasi. Rancangannya ada di roadmap (tabel level pengujian, koreksi slide). Tulis `specs/` baru dengan pola yang sama dan tambah brief per track.
 
 ## Sumber di luar repo
 Draf slide IDP 2027 Week 2/3/4/6 ada di `maintainer/drafts/idp-2027/week-<n>.pptx.txt`. Koreksi untuk draf itu sudah dicatat di roadmap.
