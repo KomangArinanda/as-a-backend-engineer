@@ -34,6 +34,10 @@ yang ditelusuri dari awal sampai akhir, dan salah vs benar berdampingan.
 - Hanya merangkum hal yang **sudah ada** di konsep itu. Bukan materi baru.
 - Tidak membocorkan jawaban kuis atau cek pemahaman, jadi jangan diletakkan sebelum kuisnya.
 
+## Robot penyemangat Pip
+Sudah otomatis dari template (pojok kanan bawah, pesan umum untuk semua modul). Jangan menulisnya di fragmen.
+Pesannya diubah di `template.html` dan tidak boleh berisi materi.
+
 ## Komponen
 ```
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul><li>..</li></ul></div>

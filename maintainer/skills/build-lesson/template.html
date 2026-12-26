@@ -67,6 +67,12 @@ details{background:var(--card);border:1px solid var(--line);border-radius:6px;pa
 .bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
 .bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
 .bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
 [hidden]{display:none!important}
 .next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
@@ -82,6 +88,7 @@ details{background:var(--card);border:1px solid var(--line);border-radius:6px;pa
 {{DOTS}}
 {{CONTENT}}
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
 (function(){
 var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
@@ -123,6 +130,22 @@ $('.stepper').forEach(function(s){
 // robot Bit: gambar ditambahkan ke tiap .bot
 var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
 $('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan umum, muncul mengikuti posisi baca
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,stage=-1,extra=0;
+var msg=['Halo! Saya Pip. Baca pelan-pelan saja, tidak ada yang mengejar.',
+'Awal yang bagus. Satu bagian dulu, lalu lanjut.',
+'Kalau ada yang belum nyambung, itu wajar. Coba baca ulang sekali.',
+'Sudah setengah jalan! Tarik napas, minum dulu kalau perlu.',
+'Salah tebak itu bagian dari belajar. Justru itu yang nempel.',
+'Sedikit lagi. Coba jelaskan ulang dengan kata-katamu sendiri.',
+'Sampai di ujung! Kerja bagus. Sekarang coba di terminal.'];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},6000)}
+function at(){var r=root.scrollTop/(root.scrollHeight-root.clientHeight||1);return r>.97?6:Math.min(5,Math.floor(r*6))}
+addEventListener('scroll',function(){var s=at();if(s>stage){stage=s;say(msg[s])}});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}extra=(extra+1)%msg.length;say(msg[extra===6?1:extra])};
+setTimeout(function(){if(stage<0){stage=0;say(msg[0])}},1200);
+})();
 // tombol salin
 $('pre').forEach(function(p){
   var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
