@@ -35,8 +35,9 @@ yang ditelusuri dari awal sampai akhir, dan salah vs benar berdampingan.
 - Tidak membocorkan jawaban kuis atau cek pemahaman, jadi jangan diletakkan sebelum kuisnya.
 
 ## Robot penyemangat Pip
-Sudah otomatis dari template (pojok kanan bawah, pesan umum untuk semua modul). Jangan menulisnya di fragmen.
-Pesannya diubah di `template.html` dan tidak boleh berisi materi.
+Gambarnya otomatis dari template; jangan menulisnya di fragmen. Pesannya mengikuti section:
+isi `<h2 data-pip="..">` dengan semangat yang menyebut hal di section itu (1 kalimat).
+Pip menyemangati, Bit menasihati. Jangan membocorkan jawaban kuis. Tanpa `data-pip`, dipakai pesan umum.
 
 ## Komponen
 ```

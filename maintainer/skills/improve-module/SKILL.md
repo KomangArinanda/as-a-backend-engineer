@@ -15,7 +15,7 @@ Satu kali jalan = satu modul. Baca dulu `protocol/voice.md`, `../build-lesson/SK
 4. Jalankan percobaan untuk tiap keluaran dan angka, di folder scratch di luar repo.
 5. Susun halaman: tujuan, cerita singkat, istilah baru, cara kerja, contoh ditelusuri, salah vs benar,
    studi kasus, rangkuman, pemanasan, penutup.
-   Sisipkan maksimal 5 nasihat robot Bit dari isi konsep itu (aturan di `guide.md`).
+   Sisipkan maksimal 5 nasihat robot Bit dari isi konsep itu (aturan di `guide.md`). Isi `data-pip` tiap `<h2>`.
 6. Fakta baru yang dipakai di halaman juga masuk `k*.md` (sumber kebenaran, maksimal 200 baris).
 7. Rakit dengan `build-page.py new`, fragmen disimpan di luar repo.
 8. Periksa: halaman dibuka di browser lebar ponsel (terang dan gelap), tombol kuis dan diagram

@@ -130,21 +130,26 @@ $('.stepper').forEach(function(s){
 // robot Bit: gambar ditambahkan ke tiap .bot
 var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
 $('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
-// robot penyemangat: pesan umum, muncul mengikuti posisi baca
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
 (function(){
-var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,stage=-1,extra=0;
-var msg=['Halo! Saya Pip. Baca pelan-pelan saja, tidak ada yang mengejar.',
-'Awal yang bagus. Satu bagian dulu, lalu lanjut.',
-'Kalau ada yang belum nyambung, itu wajar. Coba baca ulang sekali.',
-'Sudah setengah jalan! Tarik napas, minum dulu kalau perlu.',
-'Salah tebak itu bagian dari belajar. Justru itu yang nempel.',
-'Sedikit lagi. Coba jelaskan ulang dengan kata-katamu sendiri.',
-'Sampai di ujung! Kerja bagus. Sekarang coba di terminal.'];
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
 function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},6000)}
-function at(){var r=root.scrollTop/(root.scrollHeight-root.clientHeight||1);return r>.97?6:Math.min(5,Math.floor(r*6))}
-addEventListener('scroll',function(){var s=at();if(s>stage){stage=s;say(msg[s])}});
-pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}extra=(extra+1)%msg.length;say(msg[extra===6?1:extra])};
-setTimeout(function(){if(stage<0){stage=0;say(msg[0])}},1200);
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
 })();
 // tombol salin
 $('pre').forEach(function(p){
