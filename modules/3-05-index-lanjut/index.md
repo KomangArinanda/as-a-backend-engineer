@@ -110,6 +110,8 @@ key yang kamu pasang di sini. Lab berakhir dengan membuang semuanya, dan
 `review.md` memeriksanya. Hanya `INDEX2.md` yang kamu bawa.
 
 ## Catatan mentor
+TODO(verify): enam halaman `pages/` belum dicek di browser selebar 375px (geser
+horizontal, mode gelap, kuis, diagram, Pip).
 TODO(mentor): cerita insiden nyata (halaman riwayat yang lambat di halaman dalam,
 atau index `CONCURRENTLY` yang gagal dan tertinggal tidak valid).
 

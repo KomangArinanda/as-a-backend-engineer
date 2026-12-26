@@ -29,6 +29,10 @@
   dulu lalu disaring, `Index Cond:` berarti index dipakai untuk mencari.
   Perhatikan juga: `date(created_at)` bergantung pada zona waktu sesi, jadi
   saat menulis ulang jadi rentang, pakai zona waktu yang sama dengan maksudmu.
+  Dua catatan lagi. (a) B-tree juga menyimpan `NULL`, jadi `kolom IS NULL` bisa
+  dicari lewat index. Perbandingan seperti `NULL > 0` tidak pernah benar.
+  (b) Sargable berarti index **bisa** dipakai, bukan pasti dipakai: kalau hampir
+  semua baris cocok, planner wajar memilih membaca semuanya (3-04).
 - **Analogi:** Buku telepon terurut nama belakang. Mencari "Susanto" mudah.
   Mencari semua orang yang nama belakangnya **berakhiran** "anto", atau yang
   panjang namanya genap, berarti membaca seluruh buku, karena urutannya tidak
@@ -45,23 +49,21 @@
   zona waktu). [B] `pg_trgm` untuk `LIKE '%x%'`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Laporan harian memakai `WHERE date(created_at) = '2026-12-21'`.
-  Tim sudah membuat index di `created_at`, tetapi laporan tetap membaca seluruh
-  tabel. Kenapa, bagaimana kamu membuktikannya dari plan, dan apa
-  perbaikannya?
-- **Pertanyaan varian:** Aplikasi mencari `WHERE lower(email) = lower(?)` di
-  tabel besar dan lambat. Sebutkan dua perbaikan dan kapan memilih tiap-tiapnya.
-- **Kriteria tuntas:** Index menyimpan `created_at`, bukan `date(created_at)`,
-  jadi predikat itu tidak sargable. Bukti: node `Seq Scan` dengan
-  `Filter: (date(created_at) = ...)` dan `Rows Removed by Filter` besar, tanpa
-  `Index Cond`. Perbaikan: tulis ulang jadi rentang `>= awal hari AND < awal
-  hari berikutnya`. Bukan menambah index lain. Varian: (a) pasang expression
-  index `(lower(email))` dan pertahankan query, atau (b) simpan `email`
-  dalam bentuk normal (huruf kecil) lalu cari `email = lower(?)`. (a) cocok
-  kalau data lama tidak boleh diubah, (b) lebih ringan (satu index, tanpa
-  ekspresi) kalau kamu mengendalikan penulisan.
-- **Jawaban keliru yang lazim:** "Tambah index kedua di `date(created_at)`."
-  "Matikan `enable_seqscan`." "ANALYZE ulang saja."
+- **Pertanyaan:** Query `WHERE coalesce(diskon, 0) > 0` di tabel besar berjalan
+  `Seq Scan`, padahal index di `diskon` ada dan hanya sekitar 5 persen baris
+  yang diskonnya di atas nol. Tulis ulang supaya index bisa dipakai, dan
+  jelaskan kenapa hasilnya tetap sama, termasuk untuk baris `diskon` `NULL`.
+- **Pertanyaan varian:** Rekan mengubah `coalesce(diskon, 0) = 0` menjadi
+  `diskon = 0 OR diskon IS NULL`. Sekitar 95 persen baris cocok, dan waktunya
+  tidak membaik. Apakah tulisan ulangnya salah?
+- **Kriteria tuntas:** `coalesce` membungkus kolom, jadi index `diskon` tidak bisa
+  mencari. Tulis `diskon > 0`: `NULL > 0` bernilai tidak diketahui, sehingga baris
+  `NULL` tidak lolos, sama seperti `0 > 0`. Bukti: `Index Cond: (diskon > 0)` dan
+  `count(*)` sama. Varian: tidak salah, hasilnya setara. Sargable hanya berarti
+  index **bisa** dipakai. Kalau hampir semua baris cocok, membaca hampir
+  semuanya memang perlu, jadi index tidak menghemat apa-apa.
+- **Jawaban keliru yang lazim:** "`diskon > 0` kehilangan baris yang seharusnya
+  ikut." "Kalau belum lebih cepat berarti belum sargable."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dengan index di `created_at`, apakah

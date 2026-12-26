@@ -14,34 +14,24 @@
    terindeks, dan bukti apa yang kamu minta sebelum membuang sebuah index?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Halaman "riwayat transaksi" aplikasi pembayaran memakai
-  `ORDER BY created_at DESC LIMIT 20 OFFSET :n`. Pengguna yang membuka
-  halaman 5000 menunggu belasan detik, dan makin lambat saat jam sibuk karena
-  banyak pengguna aktif menulis transaksi baru. Tim menjawab dengan "tambah
-  index di `created_at`" (sudah ada) lalu "tambah index lagi di `(created_at,
-  user_id)`", dan sekarang `INSERT` ikut melambat. Usul berikutnya: menambah
-  index lagi dengan `CREATE INDEX` biasa saat jam sibuk karena "cuma beberapa
-  menit". Jelaskan apa yang salah di tiap langkah, apa desain yang kamu
-  usulkan (query dan index), bagaimana kamu mengirim perubahan itu ke produksi
-  dengan aman, dan bagaimana kamu membuktikan hasilnya.
-- **Kriteria tuntas:** (1) Akar masalah: `OFFSET` membaca dan membuang `n` baris
-  tiap permintaan, jadi waktu naik sebanding nomor halaman, dan index tambahan
-  tidak mengubahnya. Pengguna aktif memperburuk karena baris baru menggeser
-  `OFFSET` (halaman bisa menampilkan baris dobel atau terlewat) dan tulis
-  bersaing dengan baca. (2) Desain: keyset pagination `WHERE (created_at, id)
-  < (:ts, :id) ORDER BY created_at DESC, id DESC LIMIT 20` dengan index yang
-  melayani filter dan urutan (`(user_id, created_at DESC, id DESC)` kalau
-  riwayat per user), tanpa `Sort`. Konsekuensi: tidak ada lompat ke halaman
-  tertentu, dan kunci halaman terakhir dikirim klien. (3) Biaya: tiap index
-  tambahan memperberat `INSERT` dan tidak bisa HOT kalau kolomnya berubah.
-  Index duplikat atau tak terpakai dibuang berdasarkan `idx_scan` periode
-  panjang, bukan tebakan. Jangan membuang `PRIMARY KEY`/`UNIQUE`. (4) Produksi:
-  `CREATE INDEX` biasa menahan semua tulis selama build, jadi pakai `CREATE
-  INDEX CONCURRENTLY` di luar jam puncak dan di luar transaksi, cek tidak ada
-  transaksi panjang, lalu periksa `indisvalid`. Kalau gagal, buang dengan `DROP
-  INDEX CONCURRENTLY` dan ulangi. Migrasi lewat alat seperti Flyway memerlukan
-  pengaturan khusus (Track 4). (5) Bukti: `EXPLAIN (ANALYZE, BUFFERS)` di
-  staging sebelum dan sesudah, `rows=` mendekati 20 bukan `OFFSET + 20`,
-  waktu datar di halaman berapa pun, dan benchmark `INSERT` dengan dan tanpa
-  index baru. Bonus: menyebut bahwa angka laptop dan produksi berbeda (cache,
-  ukuran tabel), dan bahwa `count(*)` untuk "total halaman" juga mahal.
+- **Skenario:** Aplikasi kurir menampilkan tugas per gudang: hanya pesanan
+  berstatus `SIAP_KIRIM` (sekitar 3 persen dari tabel), diurutkan `batas_kirim`
+  paling dekat dulu, dengan tombol "muat lebih banyak". Tiap pesanan berganti
+  status empat kali sepanjang hidupnya. Tabel sudah punya index `(gudang_id)`,
+  `(status)`, `(batas_kirim)`, dan `(status, gudang_id, batas_kirim)`. Sebuah
+  job ekspor membuka satu transaksi selama 40 menit tiap pagi. Rancang query
+  dan index-nya, tentukan nasib index lama, lalu jelaskan cara mengirim
+  perubahan ke produksi dan cara membuktikan hasilnya. `batas_kirim` tidak
+  pernah `NULL`.
+- **Kriteria tuntas:** (1) Partial index `(gudang_id, batas_kirim, id) WHERE
+  status = 'SIAP_KIRIM'`, dan status ditulis tetap di query (bukan parameter)
+  supaya terbukti pada generic plan. (2) Keyset `(batas_kirim, id) > (:b, :id)
+  ORDER BY batas_kirim, id LIMIT n`, tanpa `Sort` dan tanpa `OFFSET`. (3) Index
+  lama dinilai satu per satu dengan `idx_scan`, plan query lain, dan peran
+  `UNIQUE`/foreign key; tiap index yang memuat `status` atau menjadikannya
+  syarat membuat perubahan status tidak bisa HOT, termasuk index partial baru.
+  Harga itu disebut. (4) `CREATE INDEX CONCURRENTLY` di luar transaksi dan di
+  luar jam ekspor, karena transaksi 40 menit menahan build. Cek `indisvalid`,
+  baru `DROP INDEX CONCURRENTLY` yang lama. (5) Bukti: `EXPLAIN (ANALYZE,
+  BUFFERS)` sebelum dan sesudah (`rows=` mendekati `n`, waktu datar di halaman
+  dalam), ukuran index, dan waktu tulis.

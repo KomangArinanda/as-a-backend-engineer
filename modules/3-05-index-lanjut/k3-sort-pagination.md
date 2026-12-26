@@ -47,22 +47,20 @@
   sendiri mahal di tabel besar: pertimbangkan perkiraan atau tanpa total.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Halaman riwayat transaksi memakai `ORDER BY created_at DESC
-  LIMIT 20 OFFSET :n` dan terasa lambat di halaman 5000 walau index
-  `(created_at)` ada. Kenapa, bagaimana kamu membuktikannya di plan, dan apa
-  perbaikannya (termasuk satu hal yang tidak lagi bisa dilakukan pengguna)?
-- **Pertanyaan varian:** Pagination keyset memakai `WHERE created_at < :ts`
-  saja. Kapan itu menghasilkan data hilang, dan apa yang ditambahkan?
-- **Kriteria tuntas:** OFFSET membaca dan membuang `n` baris tiap permintaan, jadi
-  waktu naik sebanding nomor halaman. Bukti: `Index Scan` dengan `rows=` kurang
-  lebih sama dengan `OFFSET + 20` dan waktu naik di halaman dalam. Perbaikan:
-  keyset `WHERE (created_at, id) < (:ts, :id) ORDER BY created_at DESC, id
-  DESC LIMIT 20` dengan index `(created_at DESC, id DESC)`. Konsekuensi:
-  tidak ada lompat ke halaman tertentu. Varian: kalau banyak baris punya
-  `created_at` yang sama persis, baris yang berbagi nilai di batas halaman bisa
-  terlewat. Tambahkan `id` sebagai tie-breaker di `ORDER BY` dan di kondisi.
-- **Jawaban keliru yang lazim:** "Naikkan `work_mem`." "Tambah index di
-  `id`." "Cache halaman 5000."
+- **Pertanyaan:** Daftar antrean diurutkan `ORDER BY prioritas DESC, dibuat_pada
+  ASC, id ASC LIMIT 20`. Rancang index-nya dan kondisi keyset untuk halaman
+  berikutnya. Kenapa `(prioritas, dibuat_pada, id) < (:p, :t, :id)` salah?
+- **Pertanyaan varian:** Daftar lain memakai `ORDER BY dibuat_pada DESC, id DESC`
+  dengan keyset. Bagaimana kamu membuat tombol "Sebelumnya" kalau yang kamu
+  punya hanya kunci baris **pertama** halaman sekarang?
+- **Kriteria tuntas:** Index `(prioritas DESC, dibuat_pada, id)`. Kondisi:
+  `prioritas < :p OR (prioritas = :p AND (dibuat_pada, id) > (:t, :id))`, boleh
+  ditambah `prioritas <= :p` supaya jadi `Index Cond`. Perbandingan baris memakai
+  satu arah untuk semua kolom, sedangkan urutan ini campuran. Varian: `WHERE
+  (dibuat_pada, id) > (:t, :id) ORDER BY dibuat_pada ASC, id ASC LIMIT 20`, lalu
+  balik urutan 20 baris itu di aplikasi atau subquery.
+- **Jawaban keliru yang lazim:** "Balik saja tanda `<` jadi `>`." "Pakai `OFFSET`
+  untuk halaman sebelumnya."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Untuk merchant 77 (4.027 baris), apakah

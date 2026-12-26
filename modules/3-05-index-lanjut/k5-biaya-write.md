@@ -34,6 +34,10 @@
   `idx_scan` dihitung per server. Index yang dipakai tetapi **hampir selalu bisa
   digantikan** index lain (misalnya `(created_at)` dan `(status, created_at)`
   untuk query yang sama) juga kandidat digabung.
+  Dua catatan lagi. `fillfactor` mengatur seberapa penuh sebuah blok diisi saat
+  baris ditulis ke dalamnya. `CREATE INDEX` membangun index dengan membaca
+  tabel lalu mengurutkan, sedangkan `INSERT` ke tabel yang sudah berindex
+  menyisipkan entri satu per satu ke posisinya.
 - **Analogi:** Gudang dengan lima rak katalog. Tiap barang masuk harus dicatat
   di kelima rak. Barang yang hanya berubah warna label tidak perlu mengubah rak
   (HOT), kecuali warna itu dipakai sebagai kunci rak. Analogi berhenti di
@@ -47,23 +51,22 @@
   [B] `n_tup_hot_upd` dan `fillfactor` untuk tabel yang banyak di-update.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tabel `orders` punya enam index. Batch malam yang meng-update
-  kolom `status` jutaan baris memakan waktu dua kali lebih lama sejak dua
-  index baru ditambah, dan satu di antaranya memuat `status`. Jelaskan kenapa,
-  dan data apa yang kamu kumpulkan sebelum memutuskan apa pun.
-- **Pertanyaan varian:** Kolom `catatan` tidak punya index tetapi `UPDATE`-nya
-  tetap tidak HOT. Apa dua dugaanmu?
-- **Kriteria tuntas:** `status` ada di dua index, jadi tiap `UPDATE` yang
-  mengubahnya menulis entri baru ke semuanya dan tidak bisa HOT. Data:
-  `idx_scan` dan ukuran per index di `pg_stat_user_indexes` untuk periode
-  yang mencakup beban puncak, plan query yang memakai tiap index, dan
-  `n_tup_hot_upd` versus `n_tup_upd` di `pg_stat_user_tables`. Jangan membuang
-  `PRIMARY KEY`/`UNIQUE`. Varian: blok penuh (tidak ada ruang di blok yang
-  sama, `fillfactor` bawaan 100), atau kolom itu ada di `INCLUDE` sebuah
-  index, atau nilainya benar-benar berubah di kolom yang terindeks.
-- **Jawaban keliru yang lazim:** "Index tidak mempengaruhi `UPDATE`, hanya
-  `INSERT`." "Hapus semua index lalu buat ulang tiap malam." "Naikkan
-  `shared_buffers`."
+- **Pertanyaan:** Impor awal memuat 5 juta baris ke tabel **baru** yang butuh tiga
+  index. Rekan membuat ketiga index dulu, lalu memuat data. Apa usulmu, kenapa,
+  dan kenapa cara itu tidak otomatis cocok untuk tabel yang sudah dipakai
+  aplikasi?
+- **Pertanyaan varian:** Tim menjalankan `ALTER TABLE produk SET (fillfactor = 70)`
+  lalu langsung `UPDATE` 30 ribu baris pada kolom tanpa index. Dari 30.000
+  update hanya puluhan yang HOT. Kenapa?
+- **Kriteria tuntas:** Muat dulu, lalu `CREATE INDEX`: tiap index dibangun sekali
+  dari data yang diurutkan, bukan jutaan penyisipan satu per satu, dan hasilnya
+  biasanya lebih padat. Di tabel hidup, membuang index membuat query lambat,
+  `UNIQUE` berhenti menjaga, dan membangun ulang punya urusan lock (K6). Varian:
+  `fillfactor` berlaku saat blok diisi sesudahnya. Blok lama masih penuh. Ruang
+  baru muncul kalau tabel ditulis ulang (`VACUUM FULL`, yang mengunci tabel)
+  atau pelan-pelan seiring versi lama dibersihkan.
+- **Jawaban keliru yang lazim:** "Urutan tidak berpengaruh, hasil akhirnya
+  sama." "`fillfactor` langsung merapikan semua blok."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa kali lebih lambat `INSERT` 300.000

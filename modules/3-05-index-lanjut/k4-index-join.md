@@ -44,22 +44,21 @@
   pencarian sisi dalam. [B] Join tiga tabel atau lebih dan urutan join.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Dua laporan memakai `JOIN merchants ON merchants.id =
-  transactions.merchant_id`. Laporan A: transaksi satu merchant. Laporan B: total
-  per wilayah semua merchant. Index `(merchant_id)` ditambahkan. Mana yang
-  menjadi cepat, mana yang tidak berubah, dan apa buktinya di plan?
-- **Pertanyaan varian:** Tim ingin menghapus merchant yang sudah tidak aktif
-  (tanpa transaksi) dan `DELETE`-nya memakan puluhan milidetik per baris, padahal
-  baris itu tidak punya anak. Apa penyebabnya?
-- **Kriteria tuntas:** A menjadi cepat: filter selektif di sisi `merchants`
-  membuat planner memakai `Nested Loop` dan `Bitmap Index Scan on idx_m`
-  di `transactions`. B tidak berubah: membaca semua baris tetap `Hash Join` dengan
-  `Seq Scan`, dan index tidak muncul di plan. Varian: foreign key tanpa
-  index di kolom anak. Tiap `DELETE` induk memeriksa anak lewat `Seq Scan` di
-  tabel besar. Bukti: baris `Trigger for constraint ...: time=...` di
-  `EXPLAIN (ANALYZE)` pada `DELETE`. Perbaikan: index di kolom FK anak.
-- **Jawaban keliru yang lazim:** "Index di tabel merchants." "Matikan
-  `enable_hashjoin`." "Foreign key membuat index otomatis di dua sisi."
+- **Pertanyaan:** `komentar` (ratusan ribu baris) punya foreign key ke `artikel`
+  dengan `ON DELETE CASCADE`. Job yang menghapus 200 artikel lama butuh sekitar
+  2 detik, padahal menemukan 200 artikel itu di bawah 1 milidetik. Ke mana
+  waktunya, bagaimana membuktikannya, dan apa perbaikannya?
+- **Pertanyaan varian:** Laporan komentar per penulis cepat (`Nested Loop`) untuk
+  penulis kecil. Untuk penulis yang memiliki 40 persen artikel, plan berubah
+  jadi `Hash Join` dengan `Seq Scan`, padahal index ada. Apakah itu bug?
+- **Kriteria tuntas:** Tiap baris `artikel` yang dihapus memicu pencarian anak
+  lewat `artikel_id`. Tanpa index, itu 200 kali membaca `komentar`. Bukti: baris
+  `Trigger for constraint ...: time=... calls=200` di `EXPLAIN (ANALYZE)` pada
+  `DELETE` (di dalam transaksi yang di-`ROLLBACK`). Perbaikan: index
+  `komentar (artikel_id)`. Varian: bukan bug. Biaya `Nested Loop` naik seiring
+  jumlah baris luar; untuk porsi sebesar itu membaca sekali lebih murah.
+- **Jawaban keliru yang lazim:** "Index di `artikel.id` kurang." "Primary key
+  sudah cukup." "Paksa planner pakai index."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dengan index `merchant_id`, laporan mana
