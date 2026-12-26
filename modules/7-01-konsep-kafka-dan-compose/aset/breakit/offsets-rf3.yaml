@@ -1,0 +1,5 @@
+# Sabotase Break-it 2: topic internal consumer group diminta 3 replika, padahal broker hanya satu.
+services:
+  kafka:
+    environment:
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3

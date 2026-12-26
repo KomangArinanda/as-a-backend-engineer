@@ -60,6 +60,9 @@ Satu-satunya tempat versi ditulis. Modul tidak boleh menyebut versi sendiri.
 | Spring Boot | 4.2.1 |
 | PostgreSQL | 18 |
 | Redis | TODO(verify) |
+| Apache Kafka (image `apache/kafka`, mode KRaft) | 4.4.0 |
+| Kafka UI (image `ghcr.io/kafbat/kafka-ui`) | v1.5.1 |
+| Spring for Apache Kafka | ikut BOM Spring Boot (TODO(verify): versi persis) |
 | Docker Engine + Compose plugin | TODO(verify) |
 
 ## Struktur repo

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>ADR · Modul 7-01 · Konsep Kafka, Compose KRaft, dan Keputusan Broker</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-26T01:04:20Z">
+<meta name="source-file" content="modules/7-01-konsep-kafka-dan-compose/k5-adr-rabbitmq-vs-kafka.md">
+<meta name="source-sha" content="b9c9c6963b">
+<meta name="base-commit" content="9a1aa18+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 7-01 · Konsep Kafka, Compose KRaft, dan Keputusan Broker</div>
+<h1>ADR</h1>
+<div class="meta">Konsep 5 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa itu ADR dan isinya</li>
+<li>enam dimensi untuk membandingkan RabbitMQ dan Kafka</li>
+<li>kenapa "Kafka lebih modern" bukan alasan</li></ul></div>
+
+<h2>Cerita</h2>
+<div class="story"><p>Setahun lagi seorang engineer baru bertanya: "Kenapa kita pakai broker ini?" Tidak ada yang ingat. Ada yang bilang karena populer, ada yang bilang karena dulu ada narasumber yang antusias. Mengganti broker sekarang berarti menulis ulang semua producer dan consumer.</p>
+<ol class="pain"><li>Alasan keputusan hilang bersama orang yang membuatnya.</li><li>Tanpa alasan, tidak ada yang tahu kapan keputusan itu sudah tidak berlaku.</li></ol>
+<p>Solusinya sederhana: tulis satu halaman sebelum membangun. Namanya <b>ADR</b>.</p></div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>ADR</b><span>Architecture Decision Record: satu halaman alasan satu keputusan</span></div>
+<div class="term"><b>Konteks</b><span>keadaan yang memaksa keputusan: volume, tim, kebutuhan</span></div>
+<div class="term"><b>Alternatif</b><span>pilihan yang ditolak dan alasannya</span></div>
+<div class="term"><b>Konsekuensi</b><span>apa yang kita terima dan korbankan</span></div>
+<div class="term"><b>Fan-out</b><span>satu event dibaca banyak service berbeda</span></div>
+<div class="term"><b>Replay</b><span>membaca ulang event lama</span></div></div>
+
+<h2>Cara kerja</h2>
+<div class="flow"><div><b>1. Konteks</b>tulis kebutuhan nyata</div><div class="ar">→</div><div><b>2. Bandingkan</b>enam dimensi, dengan bukti</div><div class="ar">→</div><div><b>3. Putuskan</b>satu pilihan, alasan, korban</div><div class="ar">→</div><div><b>4. Batas</b>kapan keputusan ini salah</div></div>
+
+<h2>Enam dimensi</h2>
+<table><tr><th>Dimensi</th><th>RabbitMQ (queue)</th><th>Kafka (log)</th></tr>
+<tr><td>Model pesan</td><td>dihapus setelah di-ack</td><td>tetap sampai retention</td></tr>
+<tr><td>Replay</td><td>tidak bawaan</td><td>geser offset group</td></tr>
+<tr><td>Urutan</td><td>per queue</td><td>per partisi, lewat key</td></tr>
+<tr><td>Konsumsi</td><td>didorong, ada routing, prioritas, TTL per pesan</td><td>ditarik, banyak group independen</td></tr>
+<tr><td>Skala</td><td>tambah consumer per queue</td><td>tambah partisi dan consumer</td></tr>
+<tr><td>Operasional</td><td>lebih sederhana</td><td>lebih banyak konsep untuk dikuasai tim</td></tr></table>
+<p>Kolom RabbitMQ berasal dari dokumentasi, bukan ukuran kita. Tandai begitu di ADR-mu. RabbitMQ juga punya tipe Streams berbentuk log, jadi bacalah sebelum memutuskan.</p>
+<pre><code>## Status        Diusulkan / Diterima / Diganti
+## Konteks       volume, tim, kebutuhan replay
+## Keputusan     "Kami memakai ..."
+## Alternatif    yang ditolak, dan kenapa
+## Konsekuensi   yang kita terima dan korbankan</code></pre>
+<p>Di hands-on kamu geser offset sebuah group. Itu bukti nyata untuk baris Replay.</p>
+
+<div class="box bad"><b>Salah kaprah:</b> "Kafka lebih modern, jadi pilih Kafka." Kalau kamu tidak butuh replay, fan-out, atau volume, biayanya tidak terbayar.</div>
+<div class="box bad"><b>Salah kaprah:</b> "ADR ditulis setelah semuanya jadi." ADR ditulis sebelum membangun.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Cukup daftar pro dan kontra." Tanpa konteks, daftar itu tidak bisa dipakai memutuskan.</div>
+
+<div class="box good"><b>Rangkuman:</b><ol><li>ADR mencatat konteks, keputusan, alternatif, dan konsekuensi.</li><li>Bandingkan pada enam dimensi dan pakai bukti dari lab bila ada.</li><li>Tulis kapan keputusan itu menjadi salah.</li></ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Sebutkan satu kebutuhan produkmu sendiri yang membuat kamu cenderung ke antrean, dan satu yang cenderung ke log.</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita geser offset sebuah group sebagai bukti untuk ADR. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 26 Des 2026, 08.04 WIB · sumber <code>modules/7-01-konsep-kafka-dan-compose/k5-adr-rabbitmq-vs-kafka.md</code> (sha b9c9c6963b) · commit dasar 9a1aa18 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

@@ -91,16 +91,27 @@ repository tidak menguji SQL, jadi "unit test repository" memakai database nyata
 
 ## Track 7. Event-Driven dengan Kafka (Week 6)
 
+Direvisi 2026-12-26: 5 modul menjadi 9 (modul padat dipecah, celah Spring Kafka ditambah).
+"Baru" = tidak ada di draf slide Week 6.
+
 | Id | Modul | Lab draf | Status |
 |---|---|---|---|
-| 7-01 | Konsep Kafka, setup Compose, ADR RabbitMQ vs Kafka | 6.1, 6.2, 6.11, 6.12 | todo |
-| 7-02 | Partisi, key, dan urutan | 6.13, 6.14 | todo |
-| 7-03 | Producer, consumer, delivery semantics | 6.3, 6.4, 6.5, 6.15, 6.19 | todo |
-| 7-04 | Idempotency (tabel `processed_event`), retry, DLQ | 6.6, 6.7, 6.8, 6.16, 6.17, 6.18 | todo |
-| 7-05 | Saga dan outbox ([S]) | 6.9, 6.20 | todo |
-| 7-99 | Checkpoint | 6.10 | todo |
+| 7-01 | Konsep Kafka, Compose KRaft, ADR RabbitMQ vs Kafka | 6.1, 6.2, 6.11, 6.12 | draft |
+| 7-02 | Partisi, key, urutan, hot partition | 6.13, 6.14 | todo |
+| 7-03 | Producer aman: `acks`, idempotent producer, batching; serialisasi dan kontrak event (envelope, versi, `ErrorHandlingDeserializer`) | 6.3, 6.15, 6.19, baru | todo |
+| 7-04 | Consumer: group, offset, ack manual, rebalance, `max.poll.interval.ms`, shutdown rapi | 6.4, 6.5, 6.18, baru | todo |
+| 7-05 | Idempotent consumer: tabel `processed_event` `UNIQUE` dalam satu transaksi | 6.8, 6.16 | todo |
+| 7-06 | Retry dan DLQ: backoff blocking vs `@RetryableTopic`, triage, redrive, reset offset | 6.6, 6.7, 6.17, baru | todo |
+| 7-07 | Testing Kafka: `EmbeddedKafka` atau Testcontainers, uji consumer idempotent dan DLQ | baru | todo |
+| 7-08 | Observability Kafka: consumer lag (Micrometer, Kafka UI), trace lewat header record | 6.10, baru | todo |
+| 7-09 | Saga dan outbox [S] | 6.9, 6.20 | todo |
+| 7-99 | Checkpoint (checkout event-driven end to end, ADR kesiapan) | - | todo |
 
-Total: 32 modul + 5 checkpoint (Track 3 sampai 7).
+Prasyarat lintas track: 4-08 (transaksi, K6 after-commit menyebut outbox), 6-04 (MDC dan Micrometer untuk 7-08,
+belum ditulis: rujukan ke depan, beri `TODO(verify)`), 6-05 (scheduler untuk poller outbox di 7-09).
+Di luar scope: Kafka Streams, Connect, Schema Registry/Avro ([B] saja), keamanan broker.
+
+Total: 36 modul + 5 checkpoint (Track 3 sampai 7).
 
 ## Urutan kerja
 1. Track 3 (semua track lain bergantung padanya), lalu 4, 5, 6, 7.
@@ -109,6 +120,7 @@ Total: 32 modul + 5 checkpoint (Track 3 sampai 7).
 3. Tiap modul: skill `new-module`, uji semua perintah lab, `build-lesson`, `lint-module`.
 
 ## Keputusan terbuka
+- Track 5 belum memuat tes Kafka (5-05 hanya WireMock). Modul 7-07 menampungnya. Tinjau Track 5 agar sejalan (tabel level, 5-05, 5-99).
 - ~~Versi PostgreSQL referensi~~: diputuskan 18 (README). Karena punya *skip scan* untuk
   B-tree, jadikan bagian pelajaran 3-04.
 - Modul pertama yang ditulis. Usulan: 3-01.

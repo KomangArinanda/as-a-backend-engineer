@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Listener dan advertised listeners · Modul 7-01 · Konsep Kafka, Compose KRaft, dan Keputusan Broker</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-26T01:04:20Z">
+<meta name="source-file" content="modules/7-01-konsep-kafka-dan-compose/k4-listener-dan-advertised.md">
+<meta name="source-sha" content="e442af7ecb">
+<meta name="base-commit" content="9a1aa18+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 7-01 · Konsep Kafka, Compose KRaft, dan Keputusan Broker</div>
+<h1>Listener dan advertised listeners</h1>
+<div class="meta">Konsep 4 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>beda <code>listeners</code> dan <code>advertised.listeners</code></li>
+<li>kenapa klien bisa tersambung ke bootstrap tetapi gagal mengirim pesan</li>
+<li>kenapa kita memakai dua listener, INTERNAL dan EXTERNAL</li></ul></div>
+
+<h2>Cerita</h2>
+<div class="story"><p>Kafka jalan, port <code>9092</code> terbuka, <code>nc</code> sukses. Aplikasimu tetap bilang timeout. Kamu cek firewall, tidak ada apa-apa. Rekanmu bilang "isi saja <code>localhost</code>".</p>
+<ol class="pain"><li>Alamat pertama yang kamu pakai berhasil.</li><li>Alamat kedua, yang dikirim broker, tidak pernah kamu lihat.</li><li>Alamat itu salah untuk tempat klienmu berada.</li></ol>
+<p>Inilah <b>advertised listeners</b>.</p></div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Bootstrap</b><span>alamat awal klien untuk bertanya "broker mana saja?"</span></div>
+<div class="term"><b>Metadata</b><span>jawaban broker: daftar broker, partisi, dan alamatnya</span></div>
+<div class="term"><b>listeners</b><span>socket yang dibuka broker</span></div>
+<div class="term"><b>advertised.listeners</b><span>alamat yang broker kirim ke klien di metadata</span></div>
+<div class="term"><b>Listener bernama</b><span>mis. INTERNAL dan EXTERNAL, tiap nama punya alamat sendiri</span></div>
+<div class="term"><b>localhost</b><span>selalu mesin tempat klien berjalan, bukan broker</span></div></div>
+
+<h2>Cara kerja</h2>
+<div class="flow"><div><b>1. Bootstrap</b>klien connect ke alamat awal</div><div class="ar">→</div><div><b>2. Metadata</b>broker menjawab dengan alamat advertised</div><div class="ar">→</div><div><b>3. Pindah</b>klien connect ke alamat itu</div><div class="ar">→</div><div><b>4. Kirim</b>produce dan consume lewat koneksi itu</div></div>
+<p>Kalau langkah 3 menuju alamat yang tidak terjangkau, langkah 1 yang berhasil tidak menolong.</p>
+
+<h2>Contoh nyata</h2>
+<table><tr><th>Listener</th><th>Dibuka di</th><th>Diiklankan</th><th>Klien</th></tr>
+<tr><td>INTERNAL</td><td><code>:9092</code></td><td><code>kafka:9092</code></td><td>container lain, Kafka UI</td></tr>
+<tr><td>EXTERNAL</td><td><code>:59092</code></td><td><code>localhost:59092</code></td><td>aplikasi dan CLI di host</td></tr>
+<tr><td>CONTROLLER</td><td><code>:9093</code></td><td>tidak diiklankan</td><td>antar-controller</td></tr></table>
+<pre><code>KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:59092,CONTROLLER://:9093
+KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:59092
+KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL</code></pre>
+<p>Port <code>59092</code> kita samakan di dalam container dan di host (<code>59092:59092</code>), supaya alamat yang diiklankan sama dengan yang dipublish.</p>
+<p>Di hands-on kamu cetak alamat yang dilaporkan broker, lalu coba dari container lain. Di Break-it nanti, alamat ini yang kita rusak.</p>
+
+<div class="box bad"><b>Salah kaprah:</b> "Bootstrap berhasil, jadi semuanya beres." Kegagalan baru muncul di alamat advertised.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Isi advertised dengan <code>localhost</code>, semua klien jalan." Dari container lain, <code>localhost</code> adalah container itu sendiri.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Pasti firewall." Portnya terbuka. Alamat yang diiklankan yang salah.</div>
+
+<div class="box good"><b>Rangkuman:</b><ol><li><code>listeners</code> untuk membuka socket, <code>advertised.listeners</code> untuk memberi tahu klien.</li><li>Klien memakai bootstrap sekali, lalu pindah ke alamat advertised.</li><li>Beda jaringan klien berarti beda listener.</li></ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Aplikasi di host memakai bootstrap <code>localhost:59092</code>. Alamat apa yang ia terima dari broker untuk koneksi berikutnya, dan kenapa itu cocok untuk host?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita lihat alamat advertised broker dan jangkau dari container lain. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 26 Des 2026, 08.04 WIB · sumber <code>modules/7-01-konsep-kafka-dan-compose/k4-listener-dan-advertised.md</code> (sha e442af7ecb) · commit dasar 9a1aa18 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

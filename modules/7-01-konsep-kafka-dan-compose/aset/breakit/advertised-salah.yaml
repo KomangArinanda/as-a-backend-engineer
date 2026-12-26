@@ -1,0 +1,5 @@
+# Sabotase Break-it 1: alamat INTERNAL yang diiklankan broker menunjuk ke "localhost".
+services:
+  kafka:
+    environment:
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://localhost:9092,EXTERNAL://localhost:59092
