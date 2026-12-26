@@ -17,18 +17,27 @@
 - **Salah kaprah umum:** (1) "Proyeksi selalu lebih cepat jauh." Untuk beberapa baris
   bedanya kecil; ukur. (2) "Saya bisa `save` objek proyeksi." Bukan entity. (3) "Interface
   projection otomatis hemat." Getter yang menunjuk relasi (`getCustomer()`) bisa membuat
-  query mengambil lebih banyak; cek SQL-nya di log (TODO(verify)). (4) "Nama getter bebas." Harus cocok dengan alias.
+  query mengambil lebih banyak; cek SQL-nya di log. (4) "Nama getter bebas." Harus cocok dengan alias.
 - **Pendalaman:** [B] proyeksi dinamis (`Class<T>` sebagai parameter).
 
+## Studi kasus (dipakai di halaman materi)
+Dicek: interface proyeksi dengan `Customer getCustomer()` (query turunan) menghasilkan satu
+query yang mengambil semua kolom customer dan `entity=16`. Interface bersarang berisi
+`getFullName()` memberi SQL dan `entity=16` yang sama. Interface datar beralias: `entity=0`,
+hanya `order_no` dan `full_name`. Cerita laporannya rekaan. `sum` tanpa baris anak bernilai
+`NULL`; pakai `coalesce`.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Laporan bulanan menampilkan nomor order, nama pelanggan, dan jumlah item
-  untuk ribuan order. Kenapa proyeksi lebih baik daripada `join fetch` di sini?
-- **Pertanyaan varian:** Di mana proyeksi **salah** dipakai?
-- **Kriteria tuntas:** `join fetch` mengirim semua kolom dan satu baris per item, lalu
-  membuat entity yang diawasi; proyeksi dengan `count` mengirim satu baris per order, kolom
-  yang dipakai saja, tanpa entity. Varian: saat data akan diubah dan disimpan, atau butuh
-  method di entity.
-- **Jawaban keliru yang lazim:** "Proyeksi sama dengan cache."
+- **Pertanyaan:** Layar daftar 200 order butuh nomor order, nama pelanggan, dan total belanja yang
+  dihitung dari item (`quantity * unitPrice`). Order tanpa item tetap muncul dengan total 0.
+  Gambarkan querynya. Berapa entity yang dimuat?
+- **Pertanyaan varian:** Endpoint sudah memakai proyeksi datar, `SQL=1` dan `entity=0`, tetapi tetap 2 detik.
+  Apa langkah berikutmu, dan apa yang kamu cari?
+- **Kriteria tuntas:** Constructor expression, `left join` ke item, `coalesce(sum(...), 0)`, `group by` per
+  order, satu baris per order, `entity=0`. Varian: ambil SQL dari log, `EXPLAIN (ANALYZE,
+  BUFFERS)`, cari scan besar, baris yang dibuang, atau sort mahal; proyeksi tidak mengurangi
+  kerja scan dan join.
+- **Jawaban keliru yang lazim:** "Proyeksi sudah pasti optimal." "Pakai cache."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa SQL dan entity tiap gaya? Kolom apa saja

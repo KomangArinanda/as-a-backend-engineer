@@ -30,16 +30,22 @@
   paging menghasilkan SQL yang ditolak PostgreSQL. Filter lewat `exists`, atau dua langkah.
 - **Pendalaman:** [S] keyset pagination (3-05) untuk halaman yang dalam.
 
+## Studi kasus (dipakai di halaman materi)
+Halaman "pesanan berisi Kopi Susu" (`join fetch o.items i where i.productName = :p` plus
+`Pageable`) gagal: `ERROR: missing FROM-clause entry for table "i1_0"`. Perbaikan: query tanpa
+fetch koleksi, syarat lewat `exists`: `SQL=12`, dengan `default_batch_fetch_size=100` `SQL=3`
+(`order=10 item=30`). Juga dicek: `tanpa fetch` dengan batch 4 menghasilkan `SQL=8`.
+Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Halaman 10 order berjalan 3 detik. Log menunjukkan 2 query saja. Di mana
-  kamu mencari, dan apa dua perbaikannya?
-- **Pertanyaan varian:** Dengan batch size 100, berapa query untuk halaman 10 order yang
-  mengambil customer dan item, plus hitungan total? Kenapa bukan 1?
-- **Kriteria tuntas:** Cari `HHH90003004` dan `entity=` yang sebanding ukuran tabel: paging di
-  memori karena urutan atau bentuk query. Perbaikan: dua langkah, atau tanpa fetch koleksi
-  plus batch. Varian: 4 (halaman, count, customer satu kali, item satu kali), karena batch
-  mengelompokkan id per relasi, tidak menggabungkannya ke query utama.
-- **Jawaban keliru yang lazim:** "Tambah index." "Besarkan heap."
+- **Pertanyaan:** `default_batch_fetch_size=4`. Halaman 10 order (bukan halaman terakhir, 10 customer
+  berbeda) diambil tanpa fetch koleksi sebagai `Page`, lalu tiap order dibaca customer dan
+  itemnya. Berapa statement? Jelaskan tiap bagiannya.
+- **Pertanyaan varian:** Halaman 20 order dengan `join fetch o.customer` saja (tanpa koleksi) dan `Pageable`.
+  Apakah Hibernate perlu memotong di memori? Jelaskan dengan hubungan baris dan order.
+- **Kriteria tuntas:** 8: halaman (1), count (1), customer 10 id per 4 = 3, item = 3. Varian: tidak. Relasi
+  ke satu objek tidak menambah baris, jadi satu baris tetap satu order dan `LIMIT` boleh di SQL.
+- **Jawaban keliru yang lazim:** "Batch membuat semuanya 1 query." "Semua `join fetch` plus paging pasti di memori."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Halaman kedua berisi 10 order. Untuk tiap dari

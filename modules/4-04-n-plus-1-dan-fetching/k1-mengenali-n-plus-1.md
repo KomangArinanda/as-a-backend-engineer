@@ -23,16 +23,23 @@
   diambil sekali (cache level-1), jadi angkanya bisa lebih kecil di data lain.
 - **Pendalaman:** [B] `datasource-proxy` atau `p6spy` untuk menghitung query di luar Hibernate.
 
+## Studi kasus (dipakai di halaman materi)
+Slip dapur: `OrderItem.findAll()`, tiap item membaca `getOrder().getCustomer().getFullName()`.
+125 item, 50 order, 50 customer: `SQL=101` (1 + 50 + 50), `entity=225`. `join fetch i.order o
+join fetch o.customer`: `SQL=1`, `entity=225`. Relasi ke satu objek dihitung per objek berbeda;
+koleksi per pemilik. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Endpoint daftar order menghasilkan 101 query untuk 50 order. Besok
-  datanya 500 order dari 500 customer. Berapa query, dan kenapa di laptopmu dengan
-  5 order tidak ada yang curiga?
-- **Pertanyaan varian:** 50 order itu milik 10 customer saja. Berapa query? Kenapa bukan 101?
-- **Kriteria tuntas:** 1001 query (1 + 500 + 500): jumlahnya tumbuh bersama data karena tiap
-  elemen memicu query sendiri. Dengan 5 order hanya 11 query, semuanya cepat. Varian: 61
-  (1 + 10 + 50), karena customer yang sudah ada di persistence context tidak diambil lagi.
-- **Jawaban keliru yang lazim:** "Tetap 101 karena query-nya sama." "Tambah index
-  menyelesaikannya." (Index mempercepat tiap query, tidak mengurangi jumlahnya.)
+- **Pertanyaan:** Laporan gudang mengambil 200 `Buku` dengan satu query. Tiap buku dibaca nama `penerbit`
+  (ManyToOne LAZY) dan jumlah `eksemplar` (OneToMany LAZY). Buku-buku itu berasal dari 8
+  penerbit. Berapa statement, dan bagaimana kamu membuktikan angkamu?
+- **Pertanyaan varian:** Sebuah pengukuran dijalankan dua kali berturut-turut dalam **satu** transaksi. `SQL=`
+  putaran kedua jauh lebih kecil. Apakah N+1-nya sudah hilang? Jelaskan.
+- **Kriteria tuntas:** 209 (1 + 8 + 200): relasi ke satu objek dihitung per objek berbeda, koleksi per
+  pemilik. Bukti: statistics (`getPrepareStatementCount`) dan log SQL dikelompokkan per tabel.
+  Varian: belum. Persistence context masih memegang entity dan koleksi dari putaran pertama;
+  di sesi baru (request lain) query susulannya muncul lagi.
+- **Jawaban keliru yang lazim:** "401 query." "Sudah hilang karena Hibernate belajar." "Tambah index menyelesaikannya."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** 50 order, 50 customer berbeda, tiap order dibaca nama

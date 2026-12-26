@@ -17,17 +17,25 @@
 - **Salah kaprah umum:** (1) "Tidak ada error berarti query-nya benar." (2) "Open-in-view
   memperbaiki N+1." Ia menyembunyikannya. (3) "Matikan lalu selesai." Kamu tetap harus
   memuat relasi dengan query yang tepat.
-- **Pendalaman:** [B] efeknya ke pool koneksi saat serialisasi lambat (TODO(verify)).
+- **Pendalaman:** [B] efeknya ke pool koneksi saat serialisasi lambat (koneksi tertahan sudah dicek; dampak di bawah beban belum).
+
+## Studi kasus (dipakai di halaman materi)
+Endpoint `/dapur` (`items.findAll()` lalu `getOrder().getCustomer()` di controller): bawaan
+`200` dengan 101 `select`; `open-in-view=false` `500` (`Could not initialize proxy ... no
+session`), 1 `select`; dengan query `join fetch` dan `false`: `200`, 1 `select`. Pool: sesudah
+`findAll` di dalam request, koneksi aktif 1 saat `true` dan 0 saat `false`. Cerita rekaan.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim mematikan open-in-view lalu dua endpoint menjadi error 500. Rekanmu mau
-  menyalakannya lagi. Apa argumenmu?
-- **Pertanyaan varian:** Kenapa endpoint yang sama cepat di laptop dengan open-in-view tetapi
-  lambat di produksi?
-- **Kriteria tuntas:** Error itu menunjukkan akses lazy di luar transaksi yang sebelumnya
-  berubah menjadi query tambahan diam-diam. Perbaiki query di service (`join fetch`, graph,
-  proyeksi), jangan menyembunyikan lagi. Varian: jumlah query ikut jumlah data.
-- **Jawaban keliru yang lazim:** "Nyalakan lagi, lebih praktis."
+- **Pertanyaan:** open-in-view mati. Service `@Transactional(readOnly = true)` mengembalikan
+  `List<Order>` dari `findAll()`, lalu controller menyusun teks berisi nama pelanggan. Apa
+  yang terjadi, dan di mana kamu memperbaikinya?
+- **Pertanyaan varian:** Test endpoint yang diberi `@Transactional` hijau, tetapi di produksi (open-in-view
+  mati) endpoint itu melempar `LazyInitializationException`. Kenapa bisa beda?
+- **Kriteria tuntas:** `LazyInitializationException`: transaksi selesai saat service kembali, anotasi saja
+  tidak memuat relasi. Perbaiki di service atau repository (`join fetch`, graph, atau ubah ke
+  DTO selagi transaksi terbuka). Varian: transaksi test menjaga persistence context tetap
+  terbuka selama request yang berjalan di thread yang sama.
+- **Jawaban keliru yang lazim:** "Tambah `@Transactional` sudah cukup, datanya ikut." "Nyalakan lagi open-in-view."
 
 ## Hands-on
 Modul ini memakai web hanya di sini (port `58040`). REST baru diajarkan di 4-06.

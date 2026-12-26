@@ -23,16 +23,24 @@
   cannot simultaneously fetch multiple bags`). (4) "`join` sama dengan `join fetch`." `join` tidak mengisi relasi.
 - **Pendalaman:** [B] `Set` lawan `List` untuk koleksi.
 
+## Studi kasus (dipakai di halaman materi)
+Fakta tambahan: `join` biasa lalu membaca `items` menghasilkan `SQL=51`, `entity=175`.
+Layar "pesanan berisi Kopi Susu" memakai `join fetch o.items i where i.productName = :p`:
+`order=25 item=25` (koleksi terpotong sesuai syarat). Dengan `join fetch o.items` dan syarat
+lewat `exists`: `order=25 item=74`. Keduanya `SQL=1`. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Query `join fetch o.items` menghasilkan 50 order. Berapa baris yang
-  dikirim database untuk 125 item, dan apa akibatnya kalau tiap order punya 500 item?
-- **Pertanyaan varian:** Ada order baru yang belum punya item, dan ia tidak muncul di halaman
-  daftar sejak kamu menambah `join fetch`. Kenapa, dan apa perbaikannya?
-- **Kriteria tuntas:** 125 baris, satu per item, kolom order dan customer terulang. Dengan
-  500 item per order, 25.000 baris dikirim untuk 50 order: banyak data berulang di jaringan
-  dan memori. Varian: inner join membuang order tanpa item, pakai `left join fetch`.
-- **Jawaban keliru yang lazim:** "Database mengirim 50 baris." "`distinct` mengurangi
-  data yang dikirim." (Tiap baris item tetap unik.)
+- **Pertanyaan:** `join fetch o.items` untuk 200 order, rata-rata 30 item per order. Kolom order dan
+  customer kira-kira 400 byte per baris. Berapa baris yang dikirim, berapa byte data order dan
+  customer yang melintas, dan berapa byte yang sebenarnya berbeda?
+- **Pertanyaan varian:** `Toko` punya dua koleksi `List`: `karyawan` dan `produk`. Rekanmu mengubah keduanya
+  menjadi `Set` supaya dua `join fetch` sekaligus tidak ditolak. Apa yang berubah, dan apa
+  yang masih jadi masalah?
+- **Kriteria tuntas:** 6.000 baris; kira-kira 2,4 MB data order dan customer (6.000 x 400 byte), padahal yang
+  berbeda hanya sekitar 80 KB (200 x 400). Varian: query jadi diterima, tetapi baris tetap
+  saling mengalikan (karyawan x produk per toko); muat salah satu terpisah (batch atau query
+  kedua).
+- **Jawaban keliru yang lazim:** "Database mengirim 200 baris." "Pakai `Set`, selesai."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa SQL tiap query? `order=` berapa walau

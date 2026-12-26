@@ -18,15 +18,22 @@
   (3) "EntityGraph ajaib menghindari masalah pagination." SQL-nya sama saja join (K4).
 - **Pendalaman:** [S] `@NamedEntityGraph`. [B] subgraph untuk relasi dua tingkat.
 
+## Studi kasus (dipakai di halaman materi)
+Slip dapur memakai `@EntityGraph(attributePaths = "order")` pada query turunan `OrderItem`,
+pemakainya membaca `getOrder().getCustomer()`: `SQL=51`, `entity=225`. Dengan
+`{"order", "order.customer"}`: `SQL=1`. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu punya `findByCustomerEmail` yang dipakai dua layar: satu butuh item,
-  satu tidak. Apa yang kamu lakukan, dan kenapa bukan `fetch = EAGER` di entity?
-- **Pertanyaan varian:** Kapan kamu lebih memilih `@Query` dengan `join fetch` daripada
-  `@EntityGraph`?
-- **Kriteria tuntas:** Dua method: satu dengan graph, satu tanpa. Rencana fetch adalah
-  keputusan per pemakaian, sedangkan EAGER berlaku untuk semua pemuatan entity itu. Varian:
-  butuh JPQL dengan syarat atau join khusus, atau mengontrol jenis join.
-- **Jawaban keliru yang lazim:** "EAGER saja, sama hasilnya."
+- **Pertanyaan:** `findAll` di `OrderRepository` diberi `@EntityGraph(attributePaths = {"customer",
+  "items"})` demi layar daftar. Besoknya layar yang hanya menampilkan **banyaknya** order
+  (`findAll().size()`) jadi berat, padahal `SQL=1`. Kenapa, dan apa perbaikanmu?
+- **Pertanyaan varian:** Kamu butuh order `PAID` beserta itemnya, dan order tanpa item **tidak boleh** muncul.
+  `@EntityGraph` atau `@Query`? Kenapa?
+- **Kriteria tuntas:** Graph memuat customer dan item yang tidak dipakai (banyak baris dan entity); jumlah
+  statement bukan satu-satunya biaya. Perbaikan: method terpisah bergraph untuk layar daftar,
+  sehingga layar jumlah tidak memuat relasi (`count()` lebih baik lagi). Varian: `@Query` dengan `join fetch` (inner), karena graph
+  memakai `left join` untuk `items`.
+- **Jawaban keliru yang lazim:** "`SQL=1` berarti sudah optimal." "Jadikan EAGER saja."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Ada 16 order `PAID` dengan 16 customer berbeda.
