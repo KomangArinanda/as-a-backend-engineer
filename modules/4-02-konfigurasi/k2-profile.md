@@ -31,25 +31,26 @@
   menimpa kunci yang ia tulis. (2) "Salah nama profile akan error." Tidak, ia diam.
   (3) "Profile itu untuk menyimpan secret per lingkungan." Berkas profile ikut di jar dan di
   Git. Secret tidak boleh di sana (K4). (4) "Profile default aman untuk produksi."
-  Tanpa profile aktif, Spring memakai profile bernama `default`, yaitu nilai dasar saja.
+  Tanpa profile aktif, Spring memakai profile bernama `default`: berkas dasar, ditambah `application-default.yml` kalau ada. Berkas itu tidak dimuat lagi saat profile lain aktif.
 - **Pendalaman:** [S] `spring.profiles.group` untuk menggabungkan beberapa profile.
   TODO(verify): belum dijalankan di modul ini.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Server produksi dijalankan dengan `SPRING_PROFILES_ACTIVE=prd` (salah
-  ketik), sedangkan `application.yml` berisi alamat gateway staging. Aplikasi start tanpa
-  error. Apa yang terjadi pada transaksi, dan bagaimana kamu mendeteksinya sebelum
-  pelanggan mengalaminya?
-- **Pertanyaan varian:** `application.yml` punya tiga kunci dan `application-prod.yml`
-  punya satu. Berapa kunci yang efektif di prod, dan dari berkas mana?
-- **Kriteria tuntas:** Transaksi diarahkan ke gateway staging tanpa error, karena nama
-  profile yang tidak ada tidak memuat berkas apa pun dan nilai dasar dipakai. Deteksi:
-  baca log startup (profile aktif), cetak nilai efektif (K1), dan terutama rancang
-  konfigurasi supaya nilai spesifik-lingkungan **tidak punya nilai dasar** dan divalidasi
-  (aplikasi gagal start kalau kosong). Varian: tiga kunci, satu ditimpa: tiga kunci efektif,
-  dua dari berkas dasar dan satu dari berkas prod.
-- **Jawaban keliru yang lazim:** "Spring pasti menolak profile yang tidak dikenal."
-  "Taruh alamat produksi di berkas dasar sebagai default."
+- **Pertanyaan:** `application.yml` berisi `app.ekspor.batas: 50` dan `app.ekspor.folder: /tmp/ekspor`.
+  `application-uat.yml` hanya berisi `batas: 500`. `application-malam.yml` berisi `batas: 2000`
+  dan `folder: /data/malam`. Server menyetel `SPRING_PROFILES_ACTIVE=malam`, dan perintahnya
+  memakai `--spring.profiles.active=uat,malam`. Berapa `batas` dan `folder`? Bagaimana kalau
+  urutannya `malam,uat`?
+- **Pertanyaan varian:** Rekanmu menaruh alamat tiruan di `application-default.yml` supaya laptop tidak menyentuh
+  layanan asli. Apakah alamat itu dipakai di server dengan profile `uat`? Di server yang lupa
+  menyetel profile?
+- **Kriteria tuntas:** Argumen menang atas variabel lingkungan, jadi daftar profile diambil dari argumen.
+  `uat,malam`: `batas` 2000, `folder` `/data/malam`. `malam,uat`: `batas` 500 (uat terakhir),
+  `folder` tetap `/data/malam` karena uat tidak menulisnya. Varian: di `uat` tidak dimuat,
+  nilai dari dasar atau `application-uat.yml`. Di server tanpa profile ia dimuat, jadi server
+  itu diam-diam memakai alamat tiruan.
+- **Jawaban keliru yang lazim:** "Variabel lingkungan dan argumen digabung." "Hanya berkas profile terakhir yang dimuat."
+  "Berkas default selalu dimuat."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Untuk tanpa profile, `staging`, `prod`, dan `prd`:

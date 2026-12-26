@@ -36,24 +36,24 @@
   Log dan `toString()` juga jalur bocor.
 - **Pendalaman:** [S] Hook `pre-commit` sederhana yang menolak pola kunci (Break-it 1).
   [B] Secret manager (Vault, Secret Manager cloud): di luar kurikulum ini.
-  [S] Laporan fail-fast mencetak `Value:` properti yang gagal, jadi jangan beri constraint
-  format pada secret yang nilainya tidak ingin kamu lihat di log. TODO(verify): belum dijalankan.
+  [S] Laporan fail-fast mencetak `Value:` properti yang melanggar constraint, jadi jangan beri
+  constraint format pada secret. Periksa formatnya di constructor record dengan pesan yang
+  tidak memuat nilai.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Scanner keamanan menemukan `sk_live_...` di riwayat Git. Rekanmu bilang
-  "barisnya sudah dihapus di commit terakhir". Apakah itu cukup? Sebutkan langkah
-  benar berurutan, dan satu cara kunci bisa bocor padahal tidak ada di Git.
-- **Pertanyaan varian:** Kenapa `log.info("{}", properti)` pada `record` berisi API key
-  berbahaya, dan apa yang kamu ubah?
-- **Kriteria tuntas:** Tidak cukup: riwayat Git masih memuatnya, dan siapa pun yang
-  pernah klon sudah punya salinannya. Langkah: cabut dan ganti kunci (rotasi), pindahkan
-  ke env var, pastikan `.env` ada di `.gitignore`, opsional bersihkan riwayat setelah rotasi.
-  Jalur lain: log (`toString` record), argumen proses (`ps`), keluaran `docker compose config`,
-  tiket atau chat. Varian: `toString()` bawaan record mencetak semua field; override
-  supaya menyamarkan kunci.
-- **Jawaban keliru yang lazim:** "Force-push untuk menghapus commit, selesai." (Klon dan
-  cache lain tetap punya.) "Enkripsi kuncinya di YAML dengan base64." (Itu penyandian, bukan
-  enkripsi.)
+- **Pertanyaan:** Di repo ada `.env` yang sempat ter-commit bulan lalu. Rekanmu sudah menjalankan
+  `git rm --cached .env`, menambahnya ke `.gitignore`, commit, dan berkata "sudah aman".
+  Kontraktor yang punya klon repo baru selesai kontraknya. Nilai klaim itu dan urutkan
+  tindakanmu.
+- **Pertanyaan varian:** `record Koneksi(String url, Akun akun, String token)` tanpa override `toString()`, sedangkan
+  `Akun` sudah menyamarkan sandinya. Apa yang dicetak `log.info("{}", koneksi)`, dan apa yang
+  kamu ubah?
+- **Kriteria tuntas:** Belum aman: berkas berhenti dilacak, tetapi commit lama dan klon masih menyimpan nilainya.
+  Rotasi **semua** nilai di `.env` itu (cabut lama, terbitkan baru), isi yang baru di server
+  lewat env var, baru pertimbangkan membersihkan riwayat. Varian: `url`, `Akun` tersamar, dan
+  `token` **utuh**. Override `toString()` di `Koneksi` juga, atau jangan catat objeknya.
+- **Jawaban keliru yang lazim:** "Sudah masuk `.gitignore`, riwayatnya ikut bersih." "`Akun` sudah aman, jadi `Koneksi`
+  juga aman."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Apakah `.env` baru akan muncul di `git status`?
