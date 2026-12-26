@@ -48,24 +48,26 @@
 - **Jawaban keliru yang lazim:** "Maven mengambil versi terbaru otomatis."
 
 ## Hands-on
-- **Prediksi (pertanyaan ke mentee):** Jika `package` selesai, apakah jar-nya
-  hanya berisi kelas milikmu? Seberapa besar menurutmu, dan file apa saja di
-  folder `target/`?
+- **Prediksi (pertanyaan ke mentee):** Di dalam jar, library mana yang menurutmu paling besar,
+  dan kenapa?
 - **Perintah:**
   ```
   cd ~/labs/catalog-service
   ./mvnw -q clean package
   ls -lh target/*.jar*
   unzip -l target/catalog-service-*.jar | grep -c 'BOOT-INF/lib/'
-  unzip -l target/catalog-service-*.jar | grep 'BOOT-INF/lib/' | head -5
+  unzip -l target/catalog-service-*.jar | grep 'BOOT-INF/lib/.*jar' | sort -rn | head -5
   unzip -p target/catalog-service-*.jar META-INF/MANIFEST.MF | head -10
   ./mvnw -q help:effective-pom -Doutput=/tmp/effective-pom.xml
   grep -c '<dependency>' /tmp/effective-pom.xml
   ./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.address=127.0.0.1
   ```
 - **Hasil diharapkan:** (Terverifikasi di mesin uji, kecuali port bawaan 8080.) Dua berkas:
-  jar sekitar 22 MB dan `*.jar.original` beberapa KB. `grep -c 'BOOT-INF/lib/'` sekitar 40
-  (termasuk baris foldernya). Manifest memuat `Main-Class` berisi `JarLauncher` dan `Start-Class`
+  jar sekitar 22 MB dan `*.jar.original` beberapa KB. `grep -c 'BOOT-INF/lib/'` 43
+  di mesin uji: 42 berkas `.jar` ditambah 1 baris foldernya (bertambah kalau kamu menambah
+  starter). Urutan ukuran dipimpin `tomcat-embed-core`, lalu `spring-web` dan `spring-core`.
+  Saat test jalan, `-q` tetap menampilkan log Spring dan `WARNING` panjang soal Mockito atau
+  Java agent: **beri tahu mentee sebelum menjalankan** bahwa itu wajar dan bukan kegagalan. Manifest memuat `Main-Class` berisi `JarLauncher` dan `Start-Class`
   berisi kelas aplikasimu. `effective-pom` ribuan baris. `spring-boot:run` menjalankan aplikasi
   sampai `Ctrl+C`, log memuat `Tomcat started on port`.
   Build pertama di VPS 1 CPU bisa memakan beberapa menit.

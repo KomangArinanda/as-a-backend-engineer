@@ -40,9 +40,9 @@
 - **Jawaban keliru yang lazim:** "Cukup salin `pom.xml`, Maven sudah tahu library-nya."
 
 ## Hands-on
-- **Prediksi (pertanyaan ke mentee):** Project Spring Boot baru akan punya file
-  dan folder apa saja? Mana yang berisi kode, mana yang berisi konfigurasi build?
-  Dan komputermu belum punya Maven: apakah `./mvnw -v` akan gagal?
+- **Prediksi (pertanyaan ke mentee):** Komputermu belum punya Maven. Saat `./mvnw -v` pertama
+  kali jalan, apakah library project (Spring dan kawan-kawan) ikut diunduh? Folder apa di
+  `~/.m2` yang akan membuktikan jawabanmu?
 - **Perintah:**
   Pasang JDK sesuai README bila `java -version` belum sesuai:
   - Linux/VPS: `sudo apt update && sudo apt install -y <paket JDK headless sesuai README> unzip curl`
@@ -64,6 +64,9 @@
   `src`, `.gitignore`, `.gitattributes`, `HELP.md`. `find src` menampilkan kelas
   utama, satu kelas test, dan `application.properties`. `./mvnw -v` **berhasil**:
   mengunduh Maven (beberapa detik) lalu mencetak baris `Apache Maven …` dan
-  `Java version: …` yang sesuai README. (Terverifikasi di mesin uji.)
+  `Java version: …` yang sesuai README. Di `~/.m2` baru, hanya `wrapper/` yang terisi; library
+  project belum diunduh (`ls ~/.m2`). (Terverifikasi di mesin uji.) Catatan: yang diminta
+  `dependencies=web`, tetapi di `pom.xml` tertulis `spring-boot-starter-webmvc`. Itu wajar:
+  id di Initializr tidak sama dengan nama artifact (dibahas di K3).
 - **Gerbang 2:** Di keluaran `./mvnw -v` milikmu ada baris `Maven home`. Folder itu ada di
   mana, siapa yang menaruhnya di sana, dan apa yang terjadi di komputer lain yang baru clone?

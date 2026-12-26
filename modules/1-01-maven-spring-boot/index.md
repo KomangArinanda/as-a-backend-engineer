@@ -25,7 +25,7 @@ Windows lewat WSL2) atau di VPS. Perintah yang berbeda per OS diberi variasi.
 | 1 Masalah, 2 Gambaran besar | bagian di bawah ini |
 | 3 Loop konsep | `k1-maven-dan-pom.md`, `k2-dependency.md`, `k3-parent-starter-plugin.md`, `k4-lifecycle.md` |
 | 4 Tugas mandiri | `lab.md` |
-| 5 Break-it | `break-it.md` |
+| 5 Break-it | `break-it.md` (skrip sabotase di `aset/`) |
 | 6 Review hasil | `review.md` |
 | 7 Debrief | `debrief.md` |
 

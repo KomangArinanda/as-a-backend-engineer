@@ -42,18 +42,20 @@
 - **Jawaban keliru yang lazim:** "BUILD SUCCESS berarti semua test lulus."
 
 ## Hands-on
-- **Prediksi (pertanyaan ke mentee):** Kalau kamu menjalankan `compile`, apakah
-  jar terbentuk? Pada `package`, urutan langkah apa yang akan terlihat di log?
+- **Prediksi (pertanyaan ke mentee):** Sesudah `package` sukses, kamu menjalankan `package`
+  sekali lagi tanpa mengubah apa pun. Apakah kode dikompilasi ulang? Apakah test dijalankan lagi?
 - **Perintah:**
   ```
   cd ~/labs/catalog-service
   ./mvnw clean compile 2>&1 | grep -E '^\[INFO\] --- |BUILD'
   ls target
   ./mvnw package 2>&1 | grep -E '^\[INFO\] --- |Tests run:|BUILD'
+  ./mvnw package 2>&1 | grep -E '^\[INFO\] --- |Nothing to compile|Tests run:|BUILD'
   ```
 - **Hasil diharapkan:** (Terverifikasi di mesin uji.) Setelah `compile`, `target/` berisi
   `classes` tetapi **tidak ada jar**. Pada `package`, baris `--- … ---` muncul berurutan:
   resources, compiler, resources test, compiler test, surefire (dengan `Tests run:`), jar, lalu
-  `spring-boot:…:repackage`, diakhiri `BUILD SUCCESS`.
+  `spring-boot:…:repackage`, diakhiri `BUILD SUCCESS`. Pada `package` kedua, compiler menulis
+  `Nothing to compile`, tetapi surefire menjalankan test lagi dan jar dikemas ulang.
 - **Gerbang 2:** Jalankan `./mvnw clean verify` dan bandingkan baris `---`-nya dengan `package`.
   Apa yang kamu lihat, dan apa artinya sebuah phase yang tidak punya pekerjaan?

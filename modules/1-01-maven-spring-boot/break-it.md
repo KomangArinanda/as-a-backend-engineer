@@ -3,16 +3,19 @@
 Hanya di lab (`~/labs/catalog-service`, laptop atau VPS). Jalankan skill `preflight` (kategori
 Break-it) dulu. Pastikan tugas mandiri sudah lolos review hasil.
 
+Sabotase dilakukan skrip `aset/rusak.sh` supaya penyebabnya tidak terbaca dari perintah.
+Berikan ke mentee hanya baris perintahnya (ganti `<repo>` dengan path clone ini), dan jangan
+buka atau tampilkan isi skrip. Cadangan `pom.xml` ada di `~/labs/.cadangan-breakit/1-01/`.
+
 ## Skenario 1: Versi Java yang tidak ada
 - **Prasyarat:** build `catalog-service` sukses.
 - **Sabotase (perintah):**
   ```
-  cd ~/labs/catalog-service
-  sed -i.bak 's#<java.version>[0-9]*</java.version>#<java.version>99</java.version>#' pom.xml
-  ./mvnw clean package
+  bash <repo>/modules/1-01-maven-spring-boot/aset/rusak.sh 1
+  cd ~/labs/catalog-service && ./mvnw clean package
   ```
-- **Gejala:** `BUILD FAILURE` di tahap kompilasi. Pesan error menyebut bahwa
-  release atau target versi tertentu tidak didukung. TODO(verify): teks pasti.
+- **Gejala:** `BUILD FAILURE` di tahap kompilasi:
+  `Fatal error compiling: error: release version … not supported`.
 - **Petunjuk 1 (penuntun):** Baca pesan error pertama yang bukan stack trace.
   Apa yang ia katakan tentang "release"?
 - **Petunjuk 2 (arah):** Bandingkan keluaran `./mvnw -v` dengan properti di
@@ -22,7 +25,8 @@ Break-it) dulu. Pastikan tugas mandiri sudah lolos review hasil.
 - **Perbaikan benar:** Samakan `java.version` dengan JDK yang terpasang
   (nilai dari README), atau pasang JDK yang sesuai. Jangan mengubah JDK
   untuk menyesuaikan angka asal.
-- **Pemulihan lab:** `mv pom.xml.bak pom.xml && ./mvnw clean package`
+- **Pemulihan lab:** `bash <repo>/modules/1-01-maven-spring-boot/aset/rusak.sh pulih`, lalu
+  `cd ~/labs/catalog-service && ./mvnw clean package`
 - **Pertanyaan pencegahan:** "Bagaimana kamu mendeteksi ketidakcocokan Java
   sebelum build gagal, misalnya di server CI?"
 
@@ -30,20 +34,20 @@ Break-it) dulu. Pastikan tugas mandiri sudah lolos review hasil.
 - **Prasyarat:** pom sudah dipulihkan dari skenario 1.
 - **Sabotase (perintah):**
   ```
-  cd ~/labs/catalog-service
-  sed -i.bak 's#</dependencies>#<dependency><groupId>org.apache.commons</groupId><artifactId>commons-lang3</artifactId><version>99.99.99</version></dependency></dependencies>#' pom.xml
-  ./mvnw clean package
+  bash <repo>/modules/1-01-maven-spring-boot/aset/rusak.sh 2
+  cd ~/labs/catalog-service && ./mvnw clean package
   ```
 - **Gejala:** `BUILD FAILURE`, "Could not resolve dependencies", menyebut satu
-  artifact yang tidak ditemukan di repository. TODO(verify): teks pasti.
+  artifact yang tidak ditemukan di repository (`Could not find artifact … in central`).
 - **Petunjuk 1 (penuntun):** Artifact apa yang disebut tidak ditemukan, dan
   di repository mana Maven mencarinya?
-- **Petunjuk 2 (arah):** Bandingkan `pom.xml` dengan cadangannya (`pom.xml.bak`):
-  `diff pom.xml.bak pom.xml`. Apa yang berbeda?
+- **Petunjuk 2 (arah):** Bandingkan `pom.xml` dengan cadangannya:
+  `diff ~/labs/.cadangan-breakit/1-01/pom.xml ~/labs/catalog-service/pom.xml`. Apa yang berbeda?
 - **Akar masalah:** Versi eksplisit yang tidak ada. Menulis `<version>`
   menimpa versi yang sebenarnya dikelola parent.
 - **Perbaikan benar:** Hapus tag `<version>` agar dikelola parent, atau hapus
   dependency bila memang tidak dibutuhkan.
-- **Pemulihan lab:** `mv pom.xml.bak pom.xml && ./mvnw clean package`
+- **Pemulihan lab:** `bash <repo>/modules/1-01-maven-spring-boot/aset/rusak.sh pulih`, lalu
+  `cd ~/labs/catalog-service && ./mvnw clean package`
 - **Pertanyaan pencegahan:** "Kapan kamu boleh menulis versi sendiri, dan
   bagaimana memastikan library itu memang dikelola parent?"

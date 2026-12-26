@@ -52,21 +52,23 @@
 - **Jawaban keliru yang lazim:** "Maven selalu memilih versi tertinggi."
 
 ## Hands-on
-- **Prediksi (pertanyaan ke mentee):** Berapa banyak dependency yang tertulis
-  di `pom.xml`, dan berapa baris menurutmu pohon dependency-nya?
+- **Prediksi (pertanyaan ke mentee):** Dari semua baris di pohonmu, mana yang lebih banyak:
+  yang berscope `test` atau `compile`? Kira-kira berapa bagian yang tidak ikut ke server?
 - **Perintah:**
   ```
   cd ~/labs/catalog-service
   grep -c '<dependency>' pom.xml
   ./mvnw -q dependency:tree -DoutputFile=/tmp/tree.txt
   wc -l /tmp/tree.txt
+  grep -c ':test' /tmp/tree.txt
+  grep -c ':compile' /tmp/tree.txt
   head -15 /tmp/tree.txt
   du -sh ~/.m2/repository
   ./mvnw dependency:tree -Dincludes=org.springframework.boot | head -20
   ```
 - **Hasil diharapkan:** `grep -c` menghasilkan angka kecil (4 di mesin uji,
   TODO(verify): bisa berubah antar versi Boot). `wc -l` menghasilkan **puluhan
-  baris**, jauh lebih banyak. `head` menampilkan pohon dengan akhiran scope
+  baris**, jauh lebih banyak. Di mesin uji 37 baris `:test` dan 48 `:compile`. `head` menampilkan pohon dengan akhiran scope
   seperti `:compile` dan `:test`. `du -sh` menunjukkan puluhan MB cache. Perintah dengan `-Dincludes` menampilkan
   hanya cabang yang memuat library bergrup itu (TODO(verify): cocok untuk groupId saja).
   Perintah pertama kali lebih lama karena mengunduh plugin dan dependency.
