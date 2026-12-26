@@ -19,6 +19,10 @@
 - **Contoh konkret:** `ImporEmail` mengisi `valid` (harus ada `@`) dan `simpan`
   (huruf kecil). `jalankan` tetap satu, dan semua baris melewati urutan yang
   sama.
+- **Fakta di halaman:** Menimpa method `final` gagal saat kompilasi
+  (`overridden method is final`). Studi kasus: kerangka yang tidak `final`
+  ditimpa satu subclass, validasi terlewat dan baris rusak masuk gudang;
+  diperbaiki dengan `final` dan hook `barisJudul()`.
 - **Salah kaprah umum:** (1) "Template Method harus dipakai kapan pun ada
   pewarisan." Pewarisan mengikat subclass pada satu induk. (2) "Boleh
   mengganti method kerangka." Itu sebabnya kerangka ditulis `final`.
@@ -28,19 +32,20 @@
   yang panggil kamu).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Ada tiga importer (email, telepon, alamat) dengan 90%
-  kode yang sama. Bagaimana Template Method mengurangi duplikasi, dan kenapa
-  `jalankan` ditulis `final`?
-- **Pertanyaan varian:** Kerangka cuma tiga baris dan hanya dua importer yang
-  memakainya. Kamu memilih Template Method atau Strategy dengan lambda? Kenapa?
-- **Kriteria tuntas:** Urutan (baca, validasi, simpan, laporkan) ditulis satu
-  kali, tiga importer hanya mengisi dua langkah. `final` mencegah subclass
-  mengubah urutan atau melewatkan langkah, sehingga semua importer sama
-  perilakunya. Varian: Strategy dengan lambda biasanya lebih ringan untuk
-  kerangka pendek, tanpa hierarki class. Template Method masuk akal saat
-  kerangka panjang dan langkahnya banyak.
-- **Jawaban keliru yang lazim:** "Ditulis `final` supaya cepat." "Subclass
-  boleh menimpa `jalankan` kalau perlu."
+- **Pertanyaan:** Method kerangka `final` memanggil `simpan(b)` untuk tiap
+  baris. `simpan` melempar exception di baris ketiga, sisanya tidak diproses dan
+  laporan tidak keluar. Di mana kamu memperbaikinya, dan kenapa di sana?
+- **Pertanyaan varian:** Ada tiga jenis validasi dan tiga tujuan simpan, dan
+  semua kombinasi dipakai. Berapa subclass yang kamu butuhkan dengan Template
+  Method, dan apa yang kamu tulis dengan Strategy?
+- **Kriteria tuntas:** Perbaiki di kerangka (`try/catch` per baris, catat baris
+  yang gagal, lanjut; atau `try/finally` untuk laporan) karena sekali tulis
+  berlaku untuk semua importer. Menyebut bahwa berhenti total bisa jadi pilihan
+  kalau datanya harus masuk semua atau tidak sama sekali adalah nilai tambah.
+  Varian: pewarisan butuh sampai sembilan subclass; Strategy cukup tiga
+  validasi dan tiga penyimpan yang dirangkai.
+- **Jawaban keliru yang lazim:** "Tiap subclass menambah `try/catch` sendiri."
+  "Tiga tambah tiga subclass sudah cukup."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Tiga baris diberikan ke `ImporEmail`:

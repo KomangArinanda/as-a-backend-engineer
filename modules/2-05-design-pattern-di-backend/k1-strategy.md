@@ -19,6 +19,13 @@
 - **Contoh konkret:** `biayaLama("EWALLET", jumlah)` jatuh ke `else` dan
   mengembalikan 0, karena yang menulis lupa menambah cabang. Dengan `Map`,
   `STRATEGI.get("QRIS")` mengembalikan `null` dan ketahuan di tempat yang jelas.
+- **Fakta di halaman:** `Map.get` untuk kode asing memberi `null`; tanpa cek,
+  yang muncul `NullPointerException` yang tidak menyebut kodenya. Cek `null`
+  lalu lempar `IllegalArgumentException` berisi kode itu. Studi kasus: baris di
+  luar cabang `if/else` (indentasi menipu) membalik urutan semua mode.
+  TODO(verify): tampilan ketujuh halaman di lebar ponsel (terang, gelap, kuis,
+  diagram, Pip) belum dicek di browser; `Map` berkunci nama bean belum
+  dijalankan.
 - **Salah kaprah umum:** (1) "Strategy berarti harus membuat banyak class."
   Lambda cukup untuk cara yang pendek. (2) "`if/else` selalu buruk." Dua cabang
   yang jarang berubah lebih jelas ditulis langsung. (3) "Cabang `else` terakhir
@@ -28,20 +35,21 @@
   [B] State pattern dan bedanya dengan Strategy.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim menambah metode bayar QRIS minggu depan, dan bulan depan
-  dua lagi. Kode sekarang `if/else` di satu method berisi 40 baris. Kenapa
-  Strategy lebih aman, dan apa yang harus dilakukan kode saat kode metode tidak
-  dikenal?
-- **Pertanyaan varian:** Kamu punya `list.sort(...)` yang butuh urutan berbeda
-  di tiga layar. Di mana Strategy-nya, dan apa yang kamu tulis sendiri?
-- **Kriteria tuntas:** Strategy membuat tiap cara berdiri sendiri: menambah
-  cara baru tidak mengubah cara lama dan tidak mengubah pemanggil, jadi risiko
-  salah edit turun. Kode tidak dikenal harus ditolak dengan jelas (exception
-  atau error), bukan jatuh ke nilai bawaan. Varian: `Comparator` yang kamu
-  berikan ke `sort` adalah Strategy-nya. Yang kamu tulis hanya pembanding
-  (lambda), urutannya dikerjakan `sort`.
-- **Jawaban keliru yang lazim:** "Strategy dipakai supaya kode lebih cepat."
-  "Cukup menambah `else if` baru."
+- **Pertanyaan:** Halaman toko punya saringan "harga di bawah batas", "stok
+  ada", dan sebentar lagi bertambah. Rancang dengan Strategy: apa interface-nya
+  dan apa isi daftarnya? Bagaimana kalau pengguna mencentang dua saringan
+  sekaligus?
+- **Pertanyaan varian:** Rekanmu membuat interface `Ekspor` dengan method
+  `tulisCsv(data)` dan `tulisPdf(data)`, lalu menyebutnya Strategy. Apa yang
+  kurang pas?
+- **Kriteria tuntas:** Satu method `cocok(produk)` dengan jawaban ya/tidak, tiap
+  saringan satu implementasi atau lambda, disimpan dengan nama sebagai kunci;
+  nama asing ditolak. Dua saringan = jalankan keduanya dan gabungkan dengan
+  "dan" (`and`), bukan entri baru untuk tiap kombinasi. Varian: tiap strategi
+  harus mengisi operasi yang sama (`tulis(data)`), satu class per format. Dua
+  method berbeda memaksa pemanggil memilih lagi dengan `if`.
+- **Jawaban keliru yang lazim:** "Buat entri `murahDanAda`." "Interface-nya
+  boleh punya satu method per cara."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Versi `if/else` dan versi `Map` dijalankan

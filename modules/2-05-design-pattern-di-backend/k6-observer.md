@@ -20,6 +20,11 @@
   menghentikan semuanya.
 - **Contoh konkret:** Tiga pendengar: email, audit (melempar error), stok. Saat
   `terbit("P1")`, email jalan, audit meledak, stok tidak pernah dipanggil.
+- **Fakta di halaman:** Tanpa pendengar, `terbit` tidak melakukan apa-apa dan
+  tidak error. Pendengar jalan di thread penerbit. Studi kasus: `daftar(...)`
+  dipanggil tiap akun dibuat, jadi surel terkirim 1, 2, lalu 3 kali.
+  TODO(verify): potongan Spring (`publishEvent`, `@EventListener`) di halaman
+  belum dijalankan.
 - **Salah kaprah umum:** (1) "Observer membuat pendengar berjalan terpisah."
   Bawaannya tidak: semuanya berurutan di thread yang sama. (2) "Urutan
   pendengar tidak penting." Urutan daftar menentukan siapa yang kena dampak.
@@ -29,18 +34,20 @@
   [B] Reactive streams.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Setelah pesanan dibayar, ada tiga pendengar. Pendengar kedua
-  melempar exception. Apa yang terjadi pada yang ketiga, dan pada pesanan?
-  Bagaimana kamu mengamankannya?
-- **Pertanyaan varian:** Tim memindahkan pendengar email ke luar transaksi
-  supaya email tidak terkirim kalau pembayaran batal. Apa risikonya?
-- **Kriteria tuntas:** Pendengar ketiga tidak berjalan, dan exception naik ke
-  penerbit sehingga pembayaran ikut gagal (kalau satu transaksi). Pengamanan:
-  tangkap exception per pendengar (`try/catch` di loop), catat, lanjutkan.
-  Varian: email bisa hilang kalau proses mati sebelum terkirim, jadi perlu
-  antrean atau percobaan ulang. Itu kompromi, bukan perbaikan gratis.
-- **Jawaban keliru yang lazim:** "Pendengar berjalan di thread masing-masing."
-  "Exception satu pendengar tidak mempengaruhi yang lain."
+- **Pertanyaan:** Pendengar kirim email butuh 3 detik, jadi tim
+  menjalankannya di thread lain. Penerbit masih membungkus `terbit(...)` dengan
+  `try/catch`. Apa yang berubah kalau email gagal, dan apa yang kamu tambahkan?
+- **Pertanyaan varian:** Penerbit mengirim objek `Pesanan` yang bisa diubah.
+  Pendengar pertama mengganti alamatnya. Apa yang dilihat pendengar kedua, dan
+  bagaimana mencegahnya?
+- **Kriteria tuntas:** Exception terjadi di thread lain, jadi `catch` milik
+  penerbit tidak pernah melihatnya. Tangkap dan catat di dalam tugas itu
+  sendiri, dan pikirkan percobaan ulang atau antrean supaya tidak hilang.
+  Varian: semua pendengar memegang objek yang sama, jadi yang kedua melihat
+  alamat yang sudah diganti. Kirim data yang tidak bisa diubah (record, dengan
+  `List.copyOf` untuk list).
+- **Jawaban keliru yang lazim:** "`try/catch` di penerbit tetap menangkap."
+  "Tiap pendengar dapat salinan sendiri."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Pendengar kedua melempar error. Baris

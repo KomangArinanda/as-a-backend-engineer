@@ -22,6 +22,10 @@
   di awal request dan dibaca di akhir. Dua request bersamaan saling menimpa,
   jadi satu pengguna melihat data orang lain. Bug ini muncul hanya saat
   beban tinggi dan hilang saat dites sendirian.
+- **Fakta di halaman:** Versi malas tanpa pengaman bisa membuat lebih dari satu
+  objek saat beberapa thread memanggil `ambil()` pertama kali bersamaan. Studi
+  kasus: tiga antrean surel tercipta, hanya satu yang dibaca; diperbaiki dengan
+  `enum`. Antrean yang dipakai banyak thread memakai struktur yang aman.
 - **Salah kaprah umum:** (1) "Singleton itu pola yang harus dipakai di mana-mana
   supaya hemat memori." Yang dihemat kecil, risikonya besar. (2) "Field di
   service aman asal tidak `static`." Bean singleton punya satu objek, jadi
@@ -32,22 +36,20 @@
   dianggap anti-pattern saat dites.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim menaruh `private BigDecimal totalSementara;` di sebuah
-  `@Service` untuk menghitung total keranjang. Di staging semua benar, di
-  produksi total sesekali tertukar antar pengguna. Jelaskan penyebabnya dan
-  perbaikannya.
-- **Pertanyaan varian:** Field `private final Map<String, Integer> cache =
-  new HashMap<>();` di service singleton. Kenapa `final` tidak membuatnya
-  aman, dan apa yang harus dipikirkan?
-- **Kriteria tuntas:** Satu objek service dipakai semua request, jadi field
-  `totalSementara` ditimpa request lain. Di staging tidak ada request
-  bersamaan, jadi tidak terlihat. Perbaikan: pindahkan ke variabel lokal atau
-  parameter. Varian: `final` hanya mengunci referensi. Isi `HashMap` tetap
-  bisa diubah dari banyak thread dan `HashMap` tidak aman untuk itu. Pikirkan
-  apakah state itu memang harus dibagi, dan kalau ya, pakai struktur yang aman
-  (dibahas di `2-04`).
-- **Jawaban keliru yang lazim:** "Tambahkan `synchronized` di semua method."
-  "Cukup buat service-nya `prototype`."
+- **Pertanyaan:** Test A mengubah `Pengaturan.INSTANCE.batas` menjadi 999.
+  Test B memeriksa batas bawaan: lulus kalau dijalankan sendiri, gagal kalau
+  sesudah test A. Jelaskan, lalu apa yang kamu ubah?
+- **Pertanyaan varian:** Aplikasimu sekarang jalan di dua server. Kamu
+  menyimpan daftar token yang sudah dicabut di field sebuah singleton. Apa yang
+  terjadi?
+- **Kriteria tuntas:** Singleton hidup selama JVM test hidup, jadi perubahan
+  test A terbawa ke test B. Perbaikan: buat isinya tidak bisa diubah, atau
+  berikan pengaturan sebagai parameter/konstruktor supaya tiap test membuat
+  sendiri. Varian: "satu" berarti satu per proses. Tiap server punya daftar
+  sendiri, jadi token yang dicabut di server 1 masih diterima server 2. Data
+  bersama harus di penyimpanan bersama (database atau cache terpisah).
+- **Jawaban keliru yang lazim:** "Atur urutan test." "Singleton berarti satu
+  untuk semua server."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** `k1 == k2` bernilai apa? Request A mengisi
