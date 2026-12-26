@@ -2,128 +2,327 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Virtual thread: banyak tugas I/O tanpa banyak thread OS · Modul 2-04 · Konkurensi di JVM</title>
+<title>Virtual thread: banyak menunggu, sedikit thread · Modul 2-04 · Konkurensi di JVM</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T06:53:19Z">
+<meta name="generated-at" content="2026-12-26T04:56:54Z">
 <meta name="source-file" content="modules/2-04-konkurensi-di-jvm/k3-virtual-threads.md">
-<meta name="source-sha" content="66df17ab4f">
-<meta name="base-commit" content="4790dd0+uncommitted">
+<meta name="source-sha" content="84ce748ecc">
+<meta name="base-commit" content="cd8fa56">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 2-04 · Konkurensi di JVM</div>
-<h1>Virtual thread: banyak tugas I/O tanpa banyak thread OS</h1>
-<div class="meta">Konsep 3 dari 3 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>Virtual thread: banyak menunggu, sedikit thread</h1>
+<div class="meta">Konsep 3 dari 3 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>apa beda thread biasa dan virtual thread,</li>
-<li>kapan virtual thread membantu dan kapan tidak,</li>
-<li>dua batas yang tetap ada: resource hilir dan pinning.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa beda platform thread, carrier thread, dan virtual thread</li>
+<li>apa yang terjadi saat virtual thread menunggu, dan kapan itu tidak membantu</li>
+<li>batas apa yang tetap ada walau thread jadi murah</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Ribuan request, sedikit thread. Bisa? Kita lihat.">Cerita</h2>
 <div class="story">
-<p>Service kamu memakai pool 200 thread. Saat 10.000 request datang sekaligus dan tiap request menunggu service luar 200 ms, hampir semua request mengantre. Total waktunya sekitar sepuluh detik, padahal CPU hampir menganggur.</p>
-<p>Seorang rekan bilang, "Pakai virtual thread saja." Kamu mencoba, dan waktunya turun drastis. Lalu database mulai mengeluh. Kenapa?</p>
+<p>Service kamu memakai pool 200 thread. Tiap request menunggu service luar 200 ms. Lalu datang 2.000 request sekaligus.</p>
+<ol class="pain">
+<li>Hanya 200 yang bisa menunggu bersamaan. Sisanya antre.</li>
+<li>Semuanya baru selesai setelah kurang lebih dua detik, sepuluh kali waktu satu request.</li>
+<li>CPU hampir menganggur sepanjang waktu.</li>
+</ol>
+<p>Thread-mu habis bukan untuk bekerja, tetapi untuk menunggu. Virtual thread dibuat untuk kasus ini.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Tiga jenis thread. Pegang bedanya, sisanya mengalir.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Platform thread</b><span>Thread biasa. Satu thread Java = satu thread sistem operasi. Mahal dan terbatas.</span></div>
-<div class="term"><b>Virtual thread</b><span>Thread ringan yang dikelola JVM. Murah, boleh ada ribuan.</span></div>
-<div class="term"><b>Carrier thread</b><span>Thread biasa yang meminjamkan dirinya untuk menjalankan virtual thread.</span></div>
-<div class="term"><b>Pinning</b><span>Virtual thread menahan carrier-nya saat menunggu, sehingga carrier tidak bisa dipakai tugas lain.</span></div>
-<div class="term"><b>I/O-bound</b><span>Pekerjaan yang kebanyakan menunggu (jaringan, database).</span></div>
-<div class="term"><b>CPU-bound</b><span>Pekerjaan yang kebanyakan menghitung.</span></div>
+<div class="term"><b>Platform thread</b><span>thread biasa; satu thread Java = satu thread sistem operasi</span></div>
+<div class="term"><b>Virtual thread</b><span>thread ringan yang diatur JVM; murah dibuat, boleh ribuan</span></div>
+<div class="term"><b>Carrier thread</b><span>platform thread yang meminjamkan dirinya untuk menjalankan virtual thread</span></div>
+<div class="term"><b>Parkir</b><span>virtual thread dilepas dari carrier selama menunggu</span></div>
+<div class="term"><b>Pinning</b><span>virtual thread menunggu tetapi tetap menahan carrier-nya</span></div>
+<div class="term"><b>I/O-bound</b><span>pekerjaan yang kebanyakan menunggu jaringan atau database</span></div>
+<div class="term"><b>CPU-bound</b><span>pekerjaan yang kebanyakan menghitung</span></div>
+<div class="term"><b>Semaphore</b><span>penjaga pintu dengan jatah izin; habis jatah, yang datang menunggu</span></div>
+<div class="term"><b>ThreadLocal</b><span>variabel yang punya salinan sendiri di tiap thread</span></div>
 </div>
 
-<h2>Cara kerja</h2>
+<h2 data-pip="Gambar ini menjelaskan hampir semuanya.">Wujudnya: banyak tugas, sedikit carrier</h2>
+<pre><code>virtual thread:  v1  v2  v3  v4  ...  v10000   <span class="c">(objek di heap)</span>
+                  ↕   ↕
+carrier thread:  [c1] [c2]                     <span class="c">(kira-kira sejumlah core)</span>
+                  ↕   ↕
+core CPU:        [1]  [2]</code></pre>
+<p>Platform thread membawa stack dan jatah penjadwalan dari sistem operasi, jadi jumlahnya terbatas. Virtual thread menyimpan keadaannya sebagai objek biasa di heap, jadi jauh lebih murah. Karena murah, kamu tidak perlu mem-pool-nya: satu tugas, satu virtual thread baru.</p>
+<pre><code>try (var ex = Executors.<span class="h">newVirtualThreadPerTaskExecutor()</span>) {
+    ex.submit(() -&gt; panggilServiceLuar());
+}                      <span class="c">// keluar blok: tunggu semua tugas selesai</span></code></pre>
+
+<h2 data-pip="Ikuti satu tugas: menunggu, dilepas, lalu dilanjutkan.">Urutan saat menunggu</h2>
 <div class="flow">
-<div><b>1. Tugas datang</b>dibuat satu virtual thread</div><div class="ar">→</div>
-<div><b>2. Menunggu I/O</b>virtual thread diparkir</div><div class="ar">→</div>
-<div><b>3. Carrier bebas</b>dipakai tugas lain</div><div class="ar">→</div>
-<div><b>4. I/O siap</b>virtual thread dilanjutkan</div>
+<div><b>1. Jalan</b>virtual thread menumpang di carrier</div><div class="ar">→</div>
+<div><b>2. Menunggu</b>sleep atau I/O: ia diparkir</div><div class="ar">→</div>
+<div><b>3. Bebas</b>carrier mengambil tugas lain</div><div class="ar">→</div>
+<div><b>4. Lanjut</b>hasil siap: ia menumpang lagi</div>
 </div>
-<p>Seperti kasir yang tidak menunggu pelanggan yang sedang memilih barang, ia melayani yang siap. Analogi ini berhenti di satu hal: kalau pelanggan menahan kasir di loket (pinning), kasir tidak bisa pindah.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Virtual thread</span><span class="arrow"></span><span class="ns">Carrier</span></div><ol>
+<li data-a="s" data-s="→">Carrier 1 menjalankan tugas A.</li>
+<li data-a="k" data-s="←">A memanggil sleep. Keadaannya disimpan di heap, A dilepas.</li>
+<li data-a="s" data-s="→">Carrier 1 sekarang menjalankan tugas B. A masih menunggu tanpa memakai carrier.</li>
+<li data-a="k" data-s="→">Tunggu A selesai. A antre untuk carrier mana pun yang bebas, lalu lanjut.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Kamu tetap menulis kode berurutan yang biasa. JVM yang mengurus lepas dan pasangnya. Analoginya kasir yang melayani pelanggan yang sudah siap, sementara yang masih memilih barang menyingkir dulu.</p>
 
-<h2>Contoh nyata</h2>
-<pre><code><span class="c">// 10.000 tugas, masing-masing tidur 200 ms</span>
-Executors.newFixedThreadPool(200)            <span class="c">// kira-kira 10 detik</span>
-Executors.<span class="h">newVirtualThreadPerTaskExecutor()</span>   <span class="c">// kurang dari 1 detik</span></code></pre>
-<p>Angka persisnya kamu ukur sendiri. Lebih cepat bukan karena tiap tugas lebih cepat, tapi karena semuanya bisa menunggu bersamaan.</p>
+<aside class="bot"><p><b>Bit:</b> Virtual thread tidak mempercepat satu tugas. Ia membuat lebih banyak tugas bisa menunggu bersamaan.</p></aside>
 
-<h2>Dua batas yang tetap ada</h2>
+<h2 data-pip="Perhatikan nama worker sebelum dan sesudah panah.">Ditelusuri: menunggu dan menghitung</h2>
+<p>Mesin percobaan punya 2 CPU. Angka di mesinmu bisa berbeda.</p>
+<h3>1. Empat tugas, lihat carrier-nya</h3>
+<p>Tiap tugas mencetak carrier sebelum dan sesudah tidur:</p>
+<pre><code>tugas 2: ForkJoinPool-1-worker-2 -&gt; ForkJoinPool-1-worker-2
+tugas 1: ForkJoinPool-1-worker-1 -&gt; ForkJoinPool-1-worker-1
+tugas 3: ForkJoinPool-1-worker-2 -&gt; ForkJoinPool-1-worker-1
+tugas 4: ForkJoinPool-1-worker-2 -&gt; ForkJoinPool-1-worker-1</code></pre>
+<p>Tugas 3 dan 4 berangkat dari satu carrier dan lanjut di carrier lain. Virtual thread tidak terikat pada carrier.</p>
+<h3>2. Empat puluh tugas yang menunggu 100 ms</h3>
+<pre><code>menunggu, pool 4 thread : 1006 ms
+menunggu, virtual thread: 146 ms</code></pre>
+<p>Pool 4 butuh 10 gelombang. Virtual thread menunggu semuanya sekaligus.</p>
+<h3>3. Delapan tugas yang menghitung</h3>
+<pre><code>menghitung, pool 2      : 2425 ms
+menghitung, virtual     : 2102 ms</code></pre>
+<p>Kurang lebih sama. Tidak ada waktu menunggu untuk dimanfaatkan, dan core tetap dua.</p>
+
+<h2 data-pip="Satu pertanyaan saja: menunggu atau menghitung?">Kapan memakainya</h2>
+<p>Tanyakan dulu: waktu satu tugas habis untuk apa? Ambil contoh tugas yang menunggu database 95 ms dan mengolah hasilnya 5 ms. Hampir seluruh waktunya menunggu, jadi carrier bisa melayani banyak tugas lain di sela itu. Tugas yang mengecilkan gambar selama 95 ms sebaliknya: carrier-nya sibuk terus, dan virtual thread tambahan hanya ikut antre.</p>
 <table>
-<tr><th>Batas</th><th>Artinya</th></tr>
-<tr><td>Resource hilir</td><td>Database dan service luar tetap punya batas. Ribuan virtual thread bisa menyerbu pool koneksi kecil. Batasi dengan <code>Semaphore</code> atau pool koneksi.</td></tr>
-<tr><td>Pinning</td><td>Menunggu di dalam blok <code>synchronized</code> bisa menahan carrier. Untuk bagian yang menunggu lama, pakai <code>ReentrantLock</code>.</td></tr>
+<tr><th>Pekerjaan</th><th>Pilihan</th></tr>
+<tr><td>Banyak menunggu jaringan atau database</td><td>Virtual thread, satu per tugas</td></tr>
+<tr><td>Banyak menghitung</td><td>Pool platform thread kira-kira sejumlah core</td></tr>
 </table>
+<p>Pindah ke virtual thread juga tidak memperbaiki service luar yang lambat. Tiap panggilan tetap butuh timeout, karena ribuan tugas yang menunggu tanpa batas waktu tetap memegang memori dan koneksi.</p>
 
-<h2>Salah kaprah</h2>
-<div class="box bad"><b>"Virtual thread membuat tiap tugas lebih cepat."</b> Hanya membuat lebih banyak tugas bisa menunggu bersamaan.</div>
-<div class="box bad"><b>"Tidak perlu batas konkurensi lagi."</b> Batas ke database dan service luar tetap perlu.</div>
-<div class="box bad"><b>"Cocok untuk semua pekerjaan."</b> Pekerjaan CPU-bound tidak untung: jumlah core tetap batasnya.</div>
+<h2 data-pip="Thread murah, tetapi tidak semuanya jadi murah.">Dua batas yang tetap ada</h2>
+<h3>Resource hilir</h3>
+<p>Database dengan 10 koneksi tetap hanya melayani 10, berapa pun thread-mu. Dulu pool 200 thread tanpa sengaja ikut menahan laju. Setelah pool hilang, batasnya harus kamu tulis sendiri:</p>
+<pre><code>static final Semaphore IZIN = new Semaphore(10);
 
-<div class="box good"><b>Rangkuman</b>
-<ol>
-<li>Virtual thread murah dan cocok untuk banyak tugas I/O-bound.</li>
-<li>Ia tidak menambah kapasitas database atau service luar. Tetap batasi.</li>
-<li>Waspadai pinning di blok <code>synchronized</code> yang menunggu lama.</li>
+IZIN.acquire();
+try { panggilServiceLuar(); }
+finally { IZIN.release(); }</code></pre>
+<h3>Pinning</h3>
+<p>Pada versi Java modul ini, virtual thread yang menunggu di dalam blok <code>synchronized</code> tidak bisa dilepas. Carrier ikut tertahan. Carrier cuma sedikit, jadi beberapa tugas seperti itu bisa menahan semua tugas lain. JVM bisa melaporkannya dengan opsi <code>-Djdk.tracePinnedThreads=short</code>:</p>
+<pre><code>VirtualThread[#19]/runnable@ForkJoinPool-1-worker-1 reason:MONITOR
+    Tahan.lambda$main$0(Tahan.java:6) &lt;== monitors:1</code></pre>
+<p>Untuk bagian yang menunggu lama, pakai <code>ReentrantLock</code>. Perilaku ini berbeda antar versi Java, jadi cek lagi kalau kamu ganti versi.</p>
+
+<aside class="bot"><p><b>Bit:</b> Thread boleh ribuan, koneksi database tidak. Tulis batasnya dengan sengaja.</p></aside>
+
+<h2 data-pip="Tiga anggapan yang paling sering terdengar.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Virtual thread membuat tiap tugas lebih cepat."</div>
+<div class="box bad"><b>Salah:</b> "Tidak perlu batas konkurensi lagi."</div>
+<div class="box bad"><b>Salah:</b> "Cocok untuk semua pekerjaan." Kerja CPU-bound tetap dibatasi jumlah core.</div>
+<div class="box good"><b>Benar:</b> pakai untuk banyak tugas I/O-bound, satu per tugas, dengan batas eksplisit ke resource hilir.</div>
+
+<h2 data-pip="Ganti satu baris, lalu aplikasi tumbang. Selidiki pelan-pelan.">Studi kasus: kehabisan memori setelah pindah</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 02.00.</b> Pengiriman 10.000 email tagihan. Semalam job diganti ke virtual thread supaya cepat. Pagi ini yang ada: job mati, email sebagian belum terkirim.</p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code><span class="c">// "cache" template per thread, 64 KB, supaya tidak dimuat berulang</span>
+static final ThreadLocal&lt;byte[]&gt; TEMPLATE =
+    ThreadLocal.withInitial(Surat::muatTemplate);
+
+byte[] t = TEMPLATE.get();   <span class="c">// di dalam tiap tugas</span>
+Thread.sleep(200);           <span class="c">// kirim lewat service email</span></code></pre>
+<p>Heap dibatasi 256 MB. Perubahan semalam hanya satu baris: <code>newFixedThreadPool(200)</code> menjadi <code>newVirtualThreadPerTaskExecutor()</code>.</p>
+<h3>Gejala</h3>
+<pre><code>Terminating due to java.lang.OutOfMemoryError: Java heap space</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> kenapa memorinya habis?<div class="opts">
+<button type="button" data-ok="0">Satu virtual thread saja sudah sebesar platform thread</button>
+<button type="button" data-ok="1">"Cache" per thread sekarang dibuat untuk tiap tugas</button>
+<button type="button" data-ok="0">sleep() menumpuk memori</button>
+</div><p class="why">ThreadLocal punya satu salinan per thread. Jumlah thread berubah dari 200 menjadi satu per tugas.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Hitung berapa kali <code>muatTemplate()</code> dipanggil, di versi lama:</p>
+<pre><code>pool: selesai=10000 template dimuat=200 kali</code></pre>
+<h3>Akar masalah</h3>
+<p>Di pool, thread dipakai ulang, jadi salinan ThreadLocal ikut dipakai ulang: 200 × 64 KB, sekitar 13 MB. Virtual thread dipakai sekali. Tiap tugas memuat salinan sendiri dan memegangnya selama menunggu: sampai 10.000 × 64 KB, sekitar 640 MB. Cache-nya tidak pernah "kena".</p>
+<h3>Perbaikan</h3>
+<p>Template ini hanya dibaca, tidak diubah. Data yang hanya dibaca aman dipakai bersama, jadi cukup satu salinan.</p>
+<pre><code>static final byte[] TEMPLATE = muatTemplate();</code></pre>
+<p>Kalau objeknya diubah saat dipakai, jangan dibagi begitu saja. Buat di dalam tugas sependek mungkin, atau batasi jumlah tugas yang berjalan.</p>
+<h3>Bukti</h3>
+<pre><code>virtual: selesai=10000 template dimuat=1 kali</code></pre>
+<h3>Pelajaran</h3>
+<p>Sebelum pindah ke virtual thread, cari asumsi "thread itu sedikit dan dipakai ulang". ThreadLocal sebagai cache adalah salah satunya. Ukur memori dengan beban penuh, bukan hanya kecepatan.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Cache per thread hanya berguna kalau thread-nya dipakai ulang.</p></aside>
+
+<h2 data-pip="Sampai di ujung! Sebutkan dua batas yang tetap ada.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Virtual thread diparkir saat menunggu, sehingga carrier yang sedikit bisa melayani banyak tugas.</li>
+<li>Cocok untuk I/O-bound, bukan CPU-bound. Buat satu per tugas, jangan dipool.</li>
+<li>Resource hilir tetap terbatas. Waspadai pinning dan cache per thread.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Dari semua endpoint di service-mu, mana yang paling cocok dipindah ke virtual thread, dan mana yang paling tidak cocok? Apa alasannya?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Coba sebutkan satu pekerjaan di aplikasimu yang kebanyakan menunggu, dan satu yang kebanyakan menghitung.</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kamu akan mengukur sendiri selisihnya dan melihat pinning terjadi.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 13.53 WIB · sumber <code>modules/2-04-konkurensi-di-jvm/k3-virtual-threads.md</code> (sha 66df17ab4f) · commit dasar 4790dd0 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.56 CST · sumber <code>modules/2-04-konkurensi-di-jvm/k3-virtual-threads.md</code> (sha 84ce748ecc) · commit dasar cd8fa56</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

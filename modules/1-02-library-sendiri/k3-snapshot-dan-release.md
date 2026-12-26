@@ -10,6 +10,9 @@
   menganggap isinya tetap, jadi ia tidak memeriksa ulang. Menimpa release membuat dua tempat
   memiliki isi berbeda dengan nomor yang sama, dan itu nyaris mustahil dilacak. Untuk repository
   remote, SNAPSHOT diperiksa pembaruannya berkala, dan `-U` memaksa pemeriksaan ulang.
+- **Terbukti di percobaan:** dengan gudang berbentuk folder, `1.0.0` yang ditimpa tidak
+  diambil ulang oleh komputer yang sudah menyimpannya, juga dengan `-U`. Komputer baru
+  mendapat isi baru. Akibatnya versi sama, isi beda; jalan keluarnya nomor baru.
 - **Analogi:** SNAPSHOT itu draf yang masih di meja editor. Release itu buku yang sudah dicetak:
   kalau ada salah ketik, terbitkan edisi baru, jangan mengganti isi buku yang sudah beredar.
 - **Contoh konkret:** kamu menambah method `farewell` lalu menaikkan versi dari `1.0.0` ke `1.1.0`.
@@ -19,14 +22,15 @@
 - **Pendalaman:** [S] `./mvnw -U`, `versions:set` (TODO(verify)). [B] versi range dan pra-rilis.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Library kamu versi `1.0.0` sudah dipakai tiga project. Kamu menemukan bug kecil.
-  Nomor versi apa yang kamu terbitkan, dan kenapa tidak menimpa `1.0.0`?
-- **Pertanyaan varian:** Kapan `-SNAPSHOT` cocok dipakai, dan kapan harus dihindari?
-- **Kriteria tuntas:** `1.0.1` (PATCH karena hanya perbaikan bug). Release dianggap tetap, jadi
-  menimpanya membuat pemakai yang sudah menyimpan versi lama berbeda isinya dengan yang baru
-  padahal nomornya sama, dan Maven tidak memeriksa ulang release yang sudah ada. Varian:
-  SNAPSHOT cocok selama pengembangan, dihindari untuk produksi dan untuk dependency pihak ketiga.
-- **Jawaban keliru yang lazim:** "`1.1.0`" untuk perbaikan bug biasa.
+- **Pertanyaan:** Library kamu versi `1.4.2`. Dalam satu kali terbit kamu memperbaiki satu
+  bug dan mengganti nama method `greet` menjadi `welcome`. Nomor apa yang kamu pakai, dan
+  apa yang dialami pemakai yang naik ke versi itu?
+- **Pertanyaan varian:** Tim lain sudah memakai `1.1.0`. Kamu hanya membetulkan salah ketik di Javadoc.
+  Timpa `1.1.0` atau terbitkan nomor baru? Nomor berapa?
+- **Kriteria tuntas:** `2.0.0`: perubahan paling berat yang menentukan, dan mengganti nama method merusak kode
+  lama (`cannot find symbol` sampai disesuaikan). Varian: `1.1.1`. Release yang sudah dibagikan
+  tidak diubah, sekecil apa pun, karena mesin yang sudah menyimpannya tidak mengunduh ulang.
+- **Jawaban keliru yang lazim:** "`1.4.3`, karena ada perbaikan bug."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kalau kamu mengubah isi `Greeter` lalu `install` ulang
@@ -45,7 +49,7 @@
   cd ~/labs/catalog-service
   ./mvnw dependency:tree | grep greeting-lib
   ```
-- **Hasil diharapkan:** TODO(verify): belum dijalankan (terutama keluaran `jshell`). Pesan yang
+- **Hasil diharapkan:** `jshell` mencetak `Selamat datang, Dina!`. Pesan yang
   tercetak sudah berubah tanpa mengganti nomor versi. Setelah naik versi, `dependency:tree`
   menampilkan `greeting-lib:jar:1.1.0:compile`.
 - **Gerbang 2:** Jelaskan kenapa perubahan pada SNAPSHOT langsung terasa, sedangkan untuk

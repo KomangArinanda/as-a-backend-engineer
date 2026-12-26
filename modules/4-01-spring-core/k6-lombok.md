@@ -20,7 +20,9 @@
   (2) `@Data` di entity JPA membangkitkan `equals`, `hashCode`, dan `toString`
   atas semua field, yang bisa menarik relasi malas (lazy) atau berputar tanpa henti
   (dibahas di 4-03 dan 4-04). (3) `@Qualifier` di field tidak otomatis ikut ke
-  konstruktor buatan Lombok, perlu pengaturan `lombok.config` (TODO(verify)).
+  konstruktor buatan Lombok. Perlu berkas `lombok.config` di akar project berisi
+  `lombok.copyableAnnotations += org.springframework.beans.factory.annotation.Qualifier`, lalu
+  `./mvnw clean compile`. Field tanpa `final` tidak ikut konstruktor buatan.
   (4) Tanpa plugin di IDE, editor menandai method yang "tidak ada".
 - **Analogi:** Mesin ketik dengan fitur singkatan: kamu mengetik `ttd`, dan di kertas
   tercetak "tanda tangan di bawah ini". Yang dibaca pembaca (JVM) adalah kertasnya,
@@ -36,19 +38,21 @@
 - **Pendalaman:** [S] `@Builder` (cukup untuk DTO sederhana, bandingkan dengan Builder
   tulisan tangan di 2-05 K3). [B] `delombok` untuk melihat kode hasilnya.
 
+## Studi kasus (dipakai di halaman materi)
+`LayananOtp` memakai `@RequiredArgsConstructor` dan `@Qualifier("sms")` pada field, sementara `Email`
+berlabel `@Primary`. Start normal, OTP terkirim lewat email (`EMAIL: 123456`). Sesudah `lombok.config` berisi
+`copyableAnnotations` dan `clean compile`: `SMS: 123456`. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekanmu bilang, "Lombok memperlambat aplikasi karena memakai reflection
-  saat jalan." Jawab dengan fakta. Sebutkan satu perintah yang membuktikan di mana kode
-  hasil Lombok berada.
-- **Pertanyaan varian:** Sebuah `@Service` memakai `@RequiredArgsConstructor`, tetapi
-  satu field-nya lupa diberi `final`. Apa yang terjadi saat start, dan kenapa itu mengejutkan?
-- **Kriteria tuntas:** Lombok bekerja saat kompilasi (annotation processor), tanpa biaya
-  saat jalan, dan tidak membaca apa pun lewat reflection. Bukti: `javap -p` pada kelas hasil
-  kompilasi menampilkan konstruktor dan getter yang tidak ada di sumber. Varian: field tanpa
-  `final` tidak ikut konstruktor (kecuali `@NonNull`), jadi tetap `null` dan baru ketahuan
-  sebagai NPE saat dipakai, bukan sebagai error startup.
-- **Jawaban keliru yang lazim:** "Lombok membuat kode lebih lambat." "Lombok sama dengan
-  `@Autowired`."
+- **Pertanyaan:** `LayananKirim` memakai `@RequiredArgsConstructor` dengan dua field `final`. Rekanmu menambah
+  `private final Clock jam;`. Berkas tes yang berisi `new LayananKirim(a, b)` sekarang gagal kompilasi,
+  padahal tidak ada konstruktor yang diubah di sumber. Jelaskan, dan sebut cara melihat buktinya.
+- **Pertanyaan varian:** Di `@Service` ber-`@RequiredArgsConstructor` ada `private int batasPerHari;` (lupa `final`). Apa yang
+  terjadi saat start, dan saat field itu dipakai?
+- **Kriteria tuntas:** Lombok membuat ulang konstruktor saat kompilasi dari semua field `final`, jadi sekarang minta tiga
+  parameter. Bukti: `javap -p` pada kelas hasil kompilasi. Varian: start normal, field tidak ikut
+  konstruktor, nilainya tetap `0` dan tidak ada NPE, jadi salahnya diam-diam.
+- **Jawaban keliru yang lazim:** "Spring yang mengubah konstruktornya." "Akan NPE." (`int` tidak bisa `null`.)
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Method apa saja yang akan dicetak `javap -p` untuk
@@ -98,8 +102,8 @@
   javap -p -cp target/classes lab.idp.latihan.k6.K6
   javap -v -cp target/classes lab.idp.latihan.k6.K6 | grep -c Getter
   ```
-- **Hasil diharapkan:** `diff` memuat satu dependency `org.projectlombok:lombok` dan satu
-  blok `annotationProcessorPaths` di `maven-compiler-plugin`. Program mencetak satu baris
+- **Hasil diharapkan:** `diff` memuat satu dependency `org.projectlombok:lombok` dan
+  konfigurasi `annotationProcessorPaths` di `maven-compiler-plugin`. Program mencetak satu baris
   log yang diakhiri `nama=Ayu umur=30 catatan=rapi` (awal baris berisi waktu). `javap`:
   ```
   Compiled from "K6.java"

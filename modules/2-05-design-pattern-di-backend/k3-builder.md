@@ -20,6 +20,9 @@
 - **Contoh konkret:** `Pesanan.baru().id("P1").pelanggan("Ani").tambah("kopi")
   .build()`. Tanpa `pelanggan(...)`, `build()` melempar `IllegalStateException:
   pelanggan wajib`, tepat di tempat objek dibuat.
+- **Fakta di halaman:** Dua argumen `String` yang tertukar lolos kompilasi.
+  `List.copyOf` memutus hubungan dengan list asli. Studi kasus: satu builder
+  dipakai ulang di loop, jadi tanda "PECAH BELAH" terbawa ke paket berikutnya.
 - **Salah kaprah umum:** (1) "Builder cuma untuk kode rapi." Manfaat utamanya
   validasi di satu tempat dan objek akhir yang tidak berubah. (2) "Builder
   menggantikan record." Keduanya dipakai bersama. (3) "Builder boleh dipakai
@@ -30,20 +33,18 @@
   [B] Step Builder yang memaksa urutan lewat tipe.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Konstruktor `Pesanan` punya enam argumen, empat bertipe
-  `String`. Di dua tempat, `pelanggan` dan `catatan` tertukar dan tidak ada
-  error saat kompilasi. Bagaimana Builder mencegahnya, dan di mana kamu
-  menaruh aturan "minimal satu item"?
-- **Pertanyaan varian:** Setelah `build()`, seseorang memanggil
-  `pesanan.item().add("hadiah")`. Kenapa itu tidak boleh berhasil, dan apa di
-  `build()` yang mencegahnya?
-- **Kriteria tuntas:** Builder memberi nama pada tiap argumen, jadi tertukarnya
-  `pelanggan` dan `catatan` tidak mungkin terjadi diam-diam. Aturan "minimal
-  satu item" ditaruh di `build()`, satu tempat yang dilewati semua. Varian:
-  `List.copyOf` menyalin list menjadi list yang tidak bisa diubah. Tanpa itu,
-  pemanggil yang masih memegang list asli bisa mengubah pesanan dari luar.
-- **Jawaban keliru yang lazim:** "Validasi ditaruh di setiap pemanggil."
-  "Builder dipakai supaya konstruktor boleh `public`."
+- **Pertanyaan:** Builder `Diskon` punya `persen` dan `potonganMaksimum`; potongan maksimum wajib
+  diisi kalau persen di atas 50. Rekanmu menaruh pemeriksaannya di method `persen(...)`. Apa
+  yang salah, dan ke mana kamu memindahkannya?
+- **Pertanyaan varian:** Kamu menambah `toBuilder()` pada record yang punya
+  list supaya alamat pesanan bisa diganti. Apakah objek lama ikut berubah? Apa
+  yang harus dijaga untuk list-nya?
+- **Kriteria tuntas:** Urutan panggilan bebas. Di `persen(...)`, `potonganMaksimum` mungkin belum diisi, jadi
+  pemanggil yang benar pun ditolak. Aturan antar-field ditaruh di `build()`, saat semua nilai
+  sudah ada. Varian: `toBuilder()` menghasilkan object baru, yang lama tidak berubah; list
+  disalin ke builder lalu `List.copyOf` lagi di `build()`.
+- **Jawaban keliru yang lazim:** "Aman selama pemanggil memanggil `mulai`
+  dulu." "`toBuilder()` mengubah objek lama."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Tiga hal: apa isi `toString` pesanan yang

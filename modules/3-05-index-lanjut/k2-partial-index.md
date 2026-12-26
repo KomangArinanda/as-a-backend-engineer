@@ -47,25 +47,20 @@
   dan `prepareThreshold` di driver aplikasi.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tabel punya 2 juta baris, 8 persen `PENDING`. Job mengambil 100
-  `PENDING` tertua tiap menit. Tim memasang index penuh `(status, created_at)`
-  (75 MB) dan juga ingin menambah satu untuk `REFUNDED` (2 persen). Apa yang
-  kamu usulkan, dan kapan usulanmu tidak dipakai planner?
-- **Pertanyaan varian:** Job yang sama lambat di aplikasi (47 ms), tetapi cepat
-  (kurang dari 1 ms) saat dijalankan di `psql` dengan nilai yang sama. Index
-  partial-nya ada. Apa dugaan pertamamu?
-- **Kriteria tuntas:** Satu partial index per status minoritas yang diburu:
-  `(created_at) WHERE status = 'PENDING'` dan, kalau perlu, satu lagi untuk
-  `REFUNDED`. Ukurannya beberapa MB, bukan 75 MB, dengan kecepatan baca yang
-  sama. Tidak dipakai kalau predikat tidak terbukti: `IN` dengan status lain,
-  `<>`, tanpa kondisi `status`, atau `status = $1` pada generic plan.
-  Varian: aplikasi memakai prepared statement dan planner memilih generic plan,
-  sehingga `status = $1` tidak terbukti. Bukti: `EXPLAIN` dengan
-  `plan_cache_mode = force_generic_plan` menunjukkan `Seq Scan`. Perbaikan:
-  tulis nilai tetap di query job (`status = 'PENDING'`), atau pastikan
-  custom plan dipakai.
-- **Jawaban keliru yang lazim:** "Index-nya rusak, `REINDEX`." "Buat index
-  penuh saja supaya aman." "Tambah `OR` supaya mencakup semua status."
+- **Pertanyaan:** Satu user hanya boleh punya **satu** langganan berstatus `AKTIF`,
+  tetapi boleh punya banyak riwayat `BERHENTI`. Aplikasi sudah mengecek sebelum
+  menyimpan, tetapi dua request bersamaan kadang menghasilkan dua `AKTIF`.
+  Bagaimana database menjaminnya, dan kenapa `UNIQUE` biasa tidak cocok?
+- **Pertanyaan varian:** Ada index `(dikirim_pada) WHERE total > 900000`. Dua query
+  memakai `ORDER BY dikirim_pada LIMIT 20`: satu dengan `total > 950000`, satu
+  dengan `total > 500000`. Mana yang boleh memakai index itu? Kenapa?
+- **Kriteria tuntas:** `CREATE UNIQUE INDEX ON langganan (user_id) WHERE status =
+  'AKTIF'`, dan aplikasi menangani error duplikatnya. `UNIQUE (user_id)` menolak
+  riwayat, `UNIQUE (user_id, status)` menolak riwayat `BERHENTI` kedua. Varian:
+  hanya `> 950000`, karena semua baris yang cocok pasti juga `> 900000`. Query
+  `> 500000` butuh baris yang tidak ada di index.
+- **Jawaban keliru yang lazim:** "Cek lebih teliti di aplikasi sudah cukup."
+  "Angkanya beda dengan yang di index, jadi keduanya tidak bisa."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa ukuran partial index untuk

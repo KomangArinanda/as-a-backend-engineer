@@ -55,7 +55,7 @@ tahu mentee isi sabotase sebelum dia mencoba mendiagnosis. Skenario 1 memakai
   `BEGIN ... ROLLBACK`, atau pakai replika/staging. Dan akses tulis produksi
   tidak dipakai untuk tujuan "cuma melihat".)
 
-## Skenario 2: Query tiba-tiba belasan detik setelah bulk load
+## Skenario 2: Query tiba-tiba puluhan detik setelah bulk load
 - **Prasyarat:** skenario 1 sudah dipulihkan. Skenario ini membuat tabel
   salinan `trx_copy` dan `merchants`, tanpa menyentuh `transactions`.
 - **Sabotase (perintah):**
@@ -84,9 +84,9 @@ tahu mentee isi sabotase sebelum dia mencoba mendiagnosis. Skenario 1 memakai
   wilayah yang biasanya sekejap sekarang tidak selesai-selesai. Dan seseorang
   sudah menulis tiket 'tambah index di status'. Cari sebabnya sebelum kita
   menyentuh skema."
-- **Gejala:** Laporan butuh sepuluh detik atau lebih (di mesin
-  pengujian modul: kurang lebih 10 sampai 15 detik, bisa lebih lama di mesinmu),
-  padahal setelah perbaikan hanya puluhan sampai ratusan milidetik. `EXPLAIN` biasa (tanpa
+- **Gejala:** Laporan butuh belasan sampai puluhan detik (di mesin
+  pengujian modul pernah 10 sampai 15 detik, pernah 47 detik),
+  padahal setelah perbaikan hanya sekitar satu detik atau kurang. `EXPLAIN` biasa (tanpa
   `ANALYZE`, tidak menjalankan query) menunjukkan `Nested Loop` dengan
   `Seq Scan on merchants` sebagai sisi dalam, dan estimasi `rows=1` di scan
   `trx_copy`. `EXPLAIN (ANALYZE)` menunjukkan `rows=1000000` nyata dan `Rows
@@ -109,7 +109,7 @@ tahu mentee isi sabotase sebelum dia mencoba mendiagnosis. Skenario 1 memakai
   pl -c "\timing on" -f /sql/laporan.sql
   pl -c "EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) $(cat sql/laporan.sql)" | grep -E "Join|Execution"
   ```
-  Plan berganti ke `Hash Join`, waktu turun ke ratusan milidetik atau kurang.
+  Plan berganti ke `Hash Join`, waktu turun ke sekitar satu detik atau kurang.
   Jangan menambah index di `status`: itu tidak memperbaiki tebakan yang
   salah, menambah biaya tulis, dan menutupi penyebab. Jangan memakai `SET
   enable_nestloop = off` sebagai solusi permanen: itu menyembunyikan

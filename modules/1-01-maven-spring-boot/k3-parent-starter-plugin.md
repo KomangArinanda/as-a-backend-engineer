@@ -22,6 +22,11 @@
   cocok. Plugin Boot adalah kotak bekal yang mengemas semuanya jadi satu.
 - **Contoh konkret:** `java -jar target/<artifact>.jar` langsung menjalankan
   aplikasi tanpa instalasi Tomcat terpisah.
+- **Terverifikasi (dipakai halaman):** parent mengelola juga versi transitive (`dependency:tree
+  -Dverbose` menampilkan `version managed from ...`). Tanpa blok plugin Boot, `package` tetap
+  sukses, hasilnya jar beberapa KB dan `java -jar` berkata `no main manifest attribute`.
+  Pengaturan goal `repackage` berasal dari parent. Fat jar memuat `jarmode-tools` yang tidak ada
+  di pohon, sedangkan jar starter tidak ikut masuk `BOOT-INF/lib`.
 - **Salah kaprah umum:** (1) "Maven dan Spring Boot itu hal yang sama."
   Maven membangun, Boot berjalan saat aplikasi hidup. (2) "`mvn package` selalu
   menghasilkan jar yang bisa dijalankan." Tanpa plugin Boot, jar tidak berisi
@@ -31,16 +36,15 @@
   (`<nama-library.version>`). [B] memakai BOM tanpa parent (`import`).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Di `pom.xml` hasil Initializr, dependency Boot tidak punya
-  `<version>`. Siapa yang menentukan versinya? Apa yang terjadi bila blok
-  `<parent>` dihapus?
-- **Pertanyaan varian:** Tanpa `spring-boot-maven-plugin`, `mvn package` tetap
-  sukses, tetapi `java -jar` pada hasilnya gagal. Kenapa?
-- **Kriteria tuntas:** Versi dikelola dependency management milik parent. Tanpa
-  parent, versi harus ditulis manual atau BOM diimpor, dan konfigurasi default
-  hilang (build bisa gagal karena versi tidak ditemukan). Varian: jar biasa
-  tidak berisi dependency dan tidak dikemas agar bisa dijalankan, plugin Boot
-  melakukan `repackage` menjadi fat jar.
+- **Pertanyaan:** Kamu menyalin dependency dari project lama ke project berparent Spring Boot yang
+  lebih baru, lengkap dengan `<version>`-nya. Build sukses. Apa yang kamu khawatirkan, dan apa
+  yang kamu ubah?
+- **Pertanyaan varian:** Kamu menambah satu starter. Prediksikan perubahan pada `pom.xml`,
+  pohon dependency, isi `BOOT-INF/lib`, dan ukuran jar. Kenapa besarnya perubahan berbeda?
+- **Kriteria tuntas:** Versi yang ditulis sendiri mengalahkan versi yang dikelola parent, jadi library itu
+  tertinggal dan bisa tidak cocok dengan library lain yang ikut naik. Hapus `<version>` supaya
+  mengikuti parent, lalu periksa dengan `dependency:tree`. Varian: `pom.xml` bertambah satu
+  blok, pohon dan `lib` bertambah beberapa library transitive, jar membesar sebanding isinya.
 - **Jawaban keliru yang lazim:** "Maven mengambil versi terbaru otomatis."
 
 ## Hands-on
@@ -59,12 +63,11 @@
   grep -c '<dependency>' /tmp/effective-pom.xml
   ./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.address=127.0.0.1
   ```
-- **Hasil diharapkan:** TODO(verify): belum dijalankan penuh. Diharapkan ada dua
-  file: jar **puluhan MB** dan `*.jar.original` **jauh lebih kecil**. Jumlah
-  entri `BOOT-INF/lib/` lebih dari 20. Manifest memuat `Main-Class` berisi
-  launcher Spring Boot dan `Start-Class` berisi kelas aplikasimu. `effective-pom` jauh lebih panjang
-  dari `pom.xml` aslimu (jumlah `<dependency>` jauh lebih banyak). `spring-boot:run` menjalankan
-  aplikasi sampai kamu menekan `Ctrl+C`; log memuat baris server web start di port 8080.
+- **Hasil diharapkan:** (Terverifikasi di mesin uji, kecuali port bawaan 8080.) Dua berkas:
+  jar sekitar 22 MB dan `*.jar.original` beberapa KB. `grep -c 'BOOT-INF/lib/'` sekitar 40
+  (termasuk baris foldernya). Manifest memuat `Main-Class` berisi `JarLauncher` dan `Start-Class`
+  berisi kelas aplikasimu. `effective-pom` ribuan baris. `spring-boot:run` menjalankan aplikasi
+  sampai `Ctrl+C`, log memuat `Tomcat started on port`.
   Build pertama di VPS 1 CPU bisa memakan beberapa menit.
-- **Gerbang 2:** Jelaskan kenapa ada dua jar dengan ukuran berbeda, dan mana
-  yang kamu kirim ke server.
+- **Gerbang 2:** Bandingkan baris `:compile` dan `:runtime` di pohonmu dengan isi
+  `BOOT-INF/lib`. Cari satu nama yang hanya ada di salah satunya, lalu tebak alasannya.

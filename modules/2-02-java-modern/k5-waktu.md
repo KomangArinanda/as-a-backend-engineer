@@ -27,23 +27,26 @@
   Bergantung zona mesin. (4) "`Date` dan `Calendar` lama tidak masalah."
   Keduanya mudah salah dan bisa berubah, hindari di kode baru. (5) "Tambah
   satu bulan ke 31 Januari = 31 Februari." Hasilnya disesuaikan ke 28 Februari.
+- **Tambahan di halaman:** Pada hari pergantian waktu musim panas,
+  `plus(Period.ofDays(1))` menjaga jam dinding, `plus(Duration.ofDays(1))`
+  menambah 24 jam. Studi kasus: tagihan berantai `plusMonths(1)` dari 31
+  Januari menetap di tanggal 28; hitung dari tanggal mulai.
 - **Pendalaman:** [S] `DateTimeFormatter` dan pola tampilan. [S] waktu musim
   panas dan `ZonedDateTime.plus`. [B] `Clock` untuk membuat kode mudah dites.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Laporan penjualan harian kamu berbeda satu hari dari tim
-  keuangan di Jakarta. Server berjalan di zona UTC dan mengelompokkan dengan
-  `atZone(ZoneOffset.UTC).toLocalDate()`. Apa penyebabnya, dan bagaimana
-  kamu memperbaikinya?
-- **Pertanyaan varian:** Kenapa `LocalDateTime` tidak bisa langsung diubah
-  jadi `Instant`?
-- **Kriteria tuntas:** Pesanan dekat tengah malam Jakarta jatuh di hari
-  berbeda menurut UTC dan menurut Jakarta. Perbaikan: kelompokkan dengan zona
-  yang dipakai bisnis (`Asia/Jakarta`) dan simpan data sebagai `Instant`.
-  Varian: `LocalDateTime` tidak punya zona, jadi tidak diketahui titik waktu
-  mana yang dimaksud. Harus diberi zona dulu (`atZone(zona)`).
-- **Jawaban keliru yang lazim:** "Tambahkan tujuh jam ke semua data." "Ubah
-  zona server jadi Jakarta" (menyembunyikan masalah dan merusak yang lain).
+- **Pertanyaan:** Voucher berlaku "sampai 31 Desember". Sistem menyimpan batasnya
+  sebagai `Instant` `2026-12-31T00:00:00Z` dan pelanggan di Jakarta mengeluh
+  vouchernya mati pukul 07.00 tanggal 31. Jelaskan, lalu tentukan batas yang
+  benar.
+- **Pertanyaan varian:** Toko mengadakan rapat stok "tiap Senin pukul 09.00 waktu Jakarta". Kamu simpan
+  sebagai satu `Instant`, atau apa? Kenapa?
+- **Kriteria tuntas:** `00:00Z` adalah pukul 07.00 di Jakarta, dan itu awal hari, bukan akhir. Batas yang benar:
+  awal 1 Januari 2027 di `Asia/Jakarta` (`2026-12-31T17:00:00Z`), berlaku selama sekarang
+  sebelum batas itu. Varian: simpan hari, jam, dan zona (`DayOfWeek`, `LocalTime`, `ZoneId`);
+  `Instant` hanya satu saat, bukan jadwal yang berulang.
+- **Jawaban keliru yang lazim:** "Tambah tujuh jam." (tetap awal hari)
+  "Semua tanggal harus `Instant`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Satu `Instant` `2026-03-01T17:30:00Z`

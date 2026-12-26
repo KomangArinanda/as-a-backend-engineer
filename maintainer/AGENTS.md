@@ -19,7 +19,7 @@ Tugasmu: membantu maintainer menulis, menguji, dan memperbarui materi di
 |---|---|
 | `authoring.md` | Aturan menulis modul. **Baca sebelum menulis modul.** |
 | `templates/module/` | Template package modul |
-| `skills/new-module`, `skills/lint-module`, `skills/build-lesson` | Skill penulis (symlink di `.claude/skills` dan `.agents/skills` folder ini). `build-lesson` membuat halaman materi HTML |
+| `skills/new-module`, `skills/lint-module`, `skills/build-lesson`, `skills/improve-module` | Skill penulis (symlink di `.claude/skills` dan `.agents/skills` folder ini). `build-lesson` membuat halaman materi HTML |
 | `drafts/` | Draf lama (`foundation/`, `spring_boot_microservice/`), bahan baku modul |
 
 ## Aturan

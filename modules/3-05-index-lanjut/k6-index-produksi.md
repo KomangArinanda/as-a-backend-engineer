@@ -31,6 +31,8 @@
   (`pg_stat_activity`). Migrasi skema memakai alat seperti Flyway:
   menjalankan perintah ini lewat migrasi butuh pengaturan transaksi
   tersendiri. Itu dibahas di modul Flyway di Track 4, bukan di sini.
+  Lock yang diambil sebuah perintah dipegang sampai **transaksinya** selesai,
+  bukan sampai perintahnya selesai.
 - **Analogi:** Membangun jalan baru di jalan yang masih ramai. Cara biasa:
   tutup jalan, selesai cepat, tetapi semua mobil berhenti. Cara
   `CONCURRENTLY`: buka satu lajur, kerja sambil lalu lintas jalan, lebih lama,
@@ -46,22 +48,20 @@
   [B] Fase build `CONCURRENTLY` di `pg_stat_progress_create_index`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim ingin menambah index di tabel transaksi 200 juta baris
-  pada jam kerja. Satu orang bilang `CREATE INDEX` biasa "cuma beberapa menit".
-  Apa risikonya, apa alternatifnya, dan apa yang kamu periksa sesudahnya?
-- **Pertanyaan varian:** Build `CONCURRENTLY` dibatalkan di tengah karena
-  `statement_timeout`. Pagi harinya tulis ke tabel itu terasa lebih lambat
-  dari kemarin. Apa dugaanmu dan bagaimana membuktikannya?
-- **Kriteria tuntas:** Build biasa menahan semua tulis selama menit itu, jadi
-  antrean menumpuk dan request timeout. Alternatif: `CREATE INDEX CONCURRENTLY`
-  di luar blok transaksi, di luar jam puncak, dengan `statement_timeout`
-  yang cukup. Sesudahnya periksa `pg_index.indisvalid` dan plan. Varian:
-  ada index `INVALID` yang masih dirawat saat tulis (`indisready = true`).
-  Bukti: `SELECT ... FROM pg_index WHERE NOT indisvalid`. Perbaikan: `DROP INDEX
-  CONCURRENTLY`, lalu ulangi build di waktu yang tepat.
-- **Jawaban keliru yang lazim:** "Index `INVALID` hilang sendiri." "`REINDEX`
-  memperbaikinya tanpa melihat kenapa gagal." "Jalankan di dalam transaksi
-  supaya bisa di-rollback."
+- **Pertanyaan:** Index `(user_id)` di tabel sibuk mau diganti dengan `(user_id,
+  created_at)` tanpa membuat tulis berhenti dan tanpa ada saat query kehilangan
+  index. Urutkan langkahmu, dan sebutkan apa yang kamu cek di antaranya.
+- **Pertanyaan varian:** `CREATE INDEX CONCURRENTLY` di tabel `A` tertahan di
+  `waiting for old snapshots`, padahal tidak ada yang menyentuh tabel `A`.
+  Mungkinkah? Apa yang kamu periksa?
+- **Kriteria tuntas:** (1) pastikan tidak ada transaksi panjang, (2) `CREATE INDEX
+  CONCURRENTLY` index baru di luar transaksi, (3) cek `indisvalid` dan plan, (4)
+  baru `DROP INDEX CONCURRENTLY` index lama. Varian: mungkin. Yang ditunggu
+  adalah transaksi dengan snapshot lama, walau hanya membaca tabel lain di
+  database itu. Cek `pg_stat_activity` (`xact_start`, `state`, `backend_xmin`),
+  lalu selesaikan transaksi itu lewat pemiliknya.
+- **Jawaban keliru yang lazim:** "Buang dulu yang lama supaya disk lega." "Staging
+  cepat, jadi produksi aman."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Saat `CREATE INDEX` biasa berjalan, apakah

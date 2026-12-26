@@ -23,7 +23,11 @@ sebelum selesai.
   langkah (lock, durasi, beban tulis dan replikasi, ruang disk, tabel membengkak),
   cara memverifikasi tiap langkah, dan rencana mundurnya. Yang belum kamu ketahui,
   katakan dan sebut cara mengujinya.
-- **Kriteria tuntas:** Menilai **penalaran**, bukan menghafal resep. Harus ada:
+- **Kriteria tuntas:** Menilai **penalaran**, bukan menghafal resep. Butir (b),
+  pola kolom baru di (c), dan `USING INDEX` di (d) tidak diajarkan Track 3: itu
+  nilai tambah, cukup mentee mengatakan belum tahu dan cara mengujinya di
+  salinan. Yang wajib pada (c): menolak `ALTER COLUMN TYPE` langsung karena
+  menulis ulang tabel sambil menguncinya. Acuan lengkap:
   (a) **Uji di salinan dulu**, ukur durasi dan lock di data sebesar produksi, jangan
   mengira dari 2 juta baris (di lab, `ALTER COLUMN TYPE` di 2,3 juta baris menulis
   ulang tabel dan memakan kurang lebih beberapa detik; skalakan, lalu sadari ia

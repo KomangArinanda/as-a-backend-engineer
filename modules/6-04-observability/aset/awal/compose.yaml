@@ -1,0 +1,34 @@
+name: idp-lab-6-04
+services:
+  db:
+    image: postgres:${PG_TAG}
+    environment:
+      POSTGRES_USER: idp
+      POSTGRES_DB: idpspring
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${DB_PORT:-56614}:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U idp -d idpspring"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  app:
+    image: eclipse-temurin:${JAVA_VERSION}-jre
+    command: ["java", "-Xmx256m", "-jar", "/app/app.jar"]
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:58640:8080"
+    volumes:
+      - ./deploy:/app:ro
+    mem_limit: 500m
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  dbdata:

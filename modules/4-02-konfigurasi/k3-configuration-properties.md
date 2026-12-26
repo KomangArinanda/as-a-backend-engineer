@@ -24,6 +24,9 @@
   membungkus kelasnya dengan proxy CGLIB tanpa perlu, dan pada `record` ia gagal
   dengan `Cannot subclass final class`. Pakai `@ConfigurationProperties` saja,
   daftarkan lewat scan.
+  **Placeholder:** `${NAMA}` tanpa nilai bawaan yang variabelnya tidak ada **tidak**
+  menggagalkan binding. Field berisi teks `${NAMA}` dan lolos `@NotBlank`. `${NAMA:}` memberi
+  teks kosong yang bisa ditolak.
 - **Analogi:** Petugas bea cukai di bandara. Barang (nilai konfigurasi) diperiksa di
   pintu masuk, sebelum penumpang (request) boleh lewat. Analogi ini berhenti di satu
   titik: petugasnya hanya memeriksa aturan yang kamu tuliskan. Aturan yang tidak ada
@@ -35,24 +38,24 @@
   diam. (2) "Kelas dengan `@ConfigurationProperties` otomatis jadi bean." Tidak, ia harus
   didaftarkan. (3) "Default di kode membuat aplikasi lebih tangguh." Untuk nilai
   spesifik-lingkungan, default menyembunyikan konfigurasi yang hilang (Break-it 2).
-- **Pendalaman:** [S] Objek bersarang butuh `@Valid` pada field-nya, dan `@DefaultValue`
-  pada parameter record memberi default yang memang aman. TODO(verify): belum dijalankan
-  di modul ini. [B] Binding ke `List` dan `Map`.
+- **Pendalaman:** [S] Objek bersarang butuh `@Valid` pada field-nya: tanpa itu constraint di
+  dalamnya tidak dijalankan. `@DefaultValue` pada parameter record memberi default yang
+  memang aman (TODO(verify): belum dijalankan di modul ini). [B] Binding ke `List` dan `Map`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu menambah `@ConfigurationProperties` dan `@NotBlank` pada
-  `PaymentGatewayProperties`, lalu menjalankan aplikasi **tanpa** `base-url`. Aplikasi
-  start normal. Sebutkan tiga penyebab yang mungkin dan cara membedakannya.
-- **Pertanyaan varian:** Rekanmu menaruh `@Configuration` di atas `record` supaya "pasti
-  terdeteksi". Apa yang terjadi, dan apa cara mendaftarkan yang benar?
-- **Kriteria tuntas:** Tiga penyebab: kelas tidak didaftarkan (tidak ada scan atau
-  `@EnableConfigurationProperties`, dan tidak ada yang menginjeksinya, jadi tidak pernah
-  terikat), `@Validated` tidak ada, starter validation tidak ada di classpath (cek
-  `cp.txt`). Atau nilainya ternyata terisi dari sumber lain (K1). Varian: `@Configuration`
-  pada `record` gagal karena record `final` tidak bisa diproxy. Cara benar:
-  `@ConfigurationPropertiesScan` atau `@EnableConfigurationProperties`.
-- **Jawaban keliru yang lazim:** "Tambah default supaya tidak kosong." "Pakai `@Value`
-  per field, lebih sederhana."
+- **Pertanyaan:** `record EksporProperties(@NotBlank String folder, int batas)` sudah bertanda `@Validated`,
+  terdaftar, dan starter validation ada. YAML berisi `folder: ${EKSPOR_FOLDER}`, tanpa kunci
+  `batas`, dan variabelnya belum disetel. Aplikasi start atau tidak? Apa isi kedua field, dan
+  apa yang kamu ubah supaya salah setel ketahuan saat start?
+- **Pertanyaan varian:** Kelas properti dipindah ke package di luar package kelas aplikasi, yang memakai
+  `@ConfigurationPropertiesScan` tanpa argumen. Sebuah service memintanya lewat constructor.
+  Apa yang terjadi, dan sebutkan dua perbaikan.
+- **Kriteria tuntas:** Start berhasil. `folder` berisi teks `${EKSPOR_FOLDER}` (tidak kosong, lolos `@NotBlank`),
+  `batas` 0 (tanpa constraint). Perbaikan: `${EKSPOR_FOLDER:}` dan `@Min(1)` pada `batas`.
+  Varian: kelas tidak terpindai, start gagal dengan "required a bean of type ... could not be
+  found". Perbaikan: `@EnableConfigurationProperties(Kelas.class)`, atau beri `basePackages`
+  pada scan, atau pindahkan kelasnya ke bawah package aplikasi.
+- **Jawaban keliru yang lazim:** "Placeholder yang tidak ketemu pasti error." "`int` yang kosong membuat start gagal."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Untuk skenario `daftar` dengan nilai benar, kosong,

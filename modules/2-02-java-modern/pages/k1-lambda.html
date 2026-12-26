@@ -2,126 +2,318 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Lambda dan method reference · Modul 2-02 · Java Modern</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T08:06:02Z">
+<meta name="generated-at" content="2026-12-26T04:56:53Z">
 <meta name="source-file" content="modules/2-02-java-modern/k1-lambda.md">
-<meta name="source-sha" content="de58e9f699">
-<meta name="base-commit" content="4790dd0+uncommitted">
+<meta name="source-sha" content="dc72251fa3">
+<meta name="base-commit" content="cd8fa56">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 2-02 · Java Modern</div>
 <h1>Lambda dan method reference</h1>
-<div class="meta">Konsep 1 dari 7 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 7 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>apa itu lambda dan method reference, dan kenapa Java punya keduanya,</li>
-<li>kelima jenis lambda yang paling sering muncul,</li>
-<li>kenapa variabel luar yang dipakai lambda tidak boleh diubah.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa isi sebuah lambda, dan di tempat mana Java menerimanya</li>
+<li>kapan method reference bisa menggantikan lambda</li>
+<li>apa yang sebenarnya dibawa lambda dari variabel di luarnya</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Tanda panah itu kelihatan aneh? Sebentar lagi terbaca.">Cerita</h2>
 <div class="story">
-<p>Kamu membaca kode orang lain dan menemukan <code>executor.submit(() -> kirimEmail(id))</code> dan <code>list.sort((a, b) -> a.length() - b.length())</code>. Tanda panah itu apa? Kenapa tidak ada nama method atau class?</p>
-<p>Tanpa lambda, kamu harus membuat satu class lengkap hanya untuk satu kalimat instruksi. Lambda membuat potongan itu bisa ditulis langsung di tempatnya.</p>
+<p>Kamu membuka kode tim dan menemukan baris seperti <code>executor.submit(() -&gt; kirimStruk(id))</code> dan <code>produk.sort((a, b) -&gt; a.harga() - b.harga())</code>.</p>
+<ol class="pain">
+<li>Ada panah, tapi tidak ada nama method.</li>
+<li>Ada variabel <code>id</code> dari luar yang ikut terbawa ke dalam.</li>
+<li>Saat kamu coba mengubah variabel itu sesudahnya, compiler menolak.</li>
+</ol>
+<p>Ketiganya soal satu fitur: <b>lambda</b>, cara mengirim potongan perilaku sebagai nilai.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Enam istilah saja. Tidak perlu dihafal, nanti ketemu lagi.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Lambda</b><span>Potongan kode kecil tanpa nama, ditulis <code>(input) -&gt; hasil</code>.</span></div>
-<div class="term"><b>Functional interface</b><span>Interface dengan tepat satu method abstrak. Lambda cocok ke interface ini.</span></div>
-<div class="term"><b>Method reference</b><span>Singkatan lambda yang hanya memanggil satu method: <code>Integer::sum</code>.</span></div>
-<div class="term"><b>Capture</b><span>Lambda memakai variabel dari luarnya.</span></div>
-<div class="term"><b>Effectively final</b><span>Variabel yang tidak pernah diubah setelah diisi.</span></div>
+<div class="term"><b>Lambda</b><span>potongan kode tanpa nama, ditulis <code>(masukan) -&gt; hasil</code></span></div>
+<div class="term"><b>Interface</b><span>daftar method yang dijanjikan sebuah tipe</span></div>
+<div class="term"><b>Functional interface</b><span>interface dengan tepat satu method abstrak (belum ada isinya)</span></div>
+<div class="term"><b>Method reference</b><span>singkatan lambda yang hanya memanggil satu method: <code>String::strip</code></span></div>
+<div class="term"><b>Capture</b><span>lambda memakai variabel dari luar dirinya</span></div>
+<div class="term"><b>Effectively final</b><span>variabel yang tidak pernah diisi ulang sesudah nilai pertamanya</span></div>
 </div>
 
-<h2>Lima jenis yang paling sering</h2>
+<h2 data-pip="Ini pondasinya: lambda selalu mengisi sebuah interface.">Wujud sebuah lambda</h2>
+<p>Lambda punya tiga bagian: masukan di kiri, panah, dan isi di kanan. <code>(berat, tarif) -&gt; berat * tarif</code> berarti "terima dua nilai, kembalikan hasil kalinya". Tipe masukannya tidak perlu ditulis. Kenapa bisa? Karena compiler sudah tahu dari tempat kamu menaruhnya.</p>
+<p>Java tidak punya tipe "fungsi" yang berdiri sendiri. Lambda selalu dipasang ke <b>functional interface</b>. Karena interface itu hanya punya satu method abstrak, tidak ada keraguan method mana yang sedang kamu isi.</p>
+<pre><code>BinaryOperator&lt;Integer&gt; ongkir = (berat, tarif) -&gt; berat * tarif;
+ongkir.apply(3, 9000);   <span class="c">// apply adalah method tunggal itu</span></code></pre>
+<p>Tanpa lambda, kamu harus menulis class yang <code>implements BinaryOperator&lt;Integer&gt;</code>, lengkap dengan method <code>apply</code>, lalu membuat objeknya. Lambda hanya cara ringkas menulis hal yang sama.</p>
+<p>Perhatikan juga: menulis lambda <b>belum menjalankannya</b>. Isinya baru jalan saat method tunggalnya dipanggil. Kadang itu sekarang, kadang nanti, kadang di thread lain.</p>
+
+<h2 data-pip="Lima nama ini paling sering muncul. Lihat bedanya di masukan dan keluaran.">Lima jenis yang paling sering</h2>
 <table>
-<tr><th>Jenis</th><th>Tugasnya</th><th>Contoh</th></tr>
-<tr><td><code>Function&lt;A,B&gt;</code></td><td>ubah A jadi B</td><td><code>x -&gt; x * 2</code></td></tr>
-<tr><td><code>Predicate&lt;A&gt;</code></td><td>jawab ya/tidak</td><td><code>s -&gt; s.length() &gt; 3</code></td></tr>
-<tr><td><code>Consumer&lt;A&gt;</code></td><td>lakukan sesuatu dengan A</td><td><code>System.out::println</code></td></tr>
-<tr><td><code>Supplier&lt;A&gt;</code></td><td>hasilkan A</td><td><code>() -&gt; new ArrayList&lt;&gt;()</code></td></tr>
-<tr><td><code>Runnable</code></td><td>kerjakan, tanpa input/output</td><td><code>() -&gt; System.out.println("jalan")</code></td></tr>
+<tr><th>Jenis dan method-nya</th><th>Tugasnya, dengan contoh</th></tr>
+<tr><td><code>Function&lt;A,B&gt;</code><br><code>apply</code></td><td>ubah A jadi B<br><code>x -&gt; x * 2</code></td></tr>
+<tr><td><code>Predicate&lt;A&gt;</code><br><code>test</code></td><td>jawab ya atau tidak<br><code>s -&gt; s.isEmpty()</code></td></tr>
+<tr><td><code>Consumer&lt;A&gt;</code><br><code>accept</code></td><td>kerjakan sesuatu dengan A<br><code>System.out::println</code></td></tr>
+<tr><td><code>Supplier&lt;A&gt;</code><br><code>get</code></td><td>hasilkan A tanpa masukan<br><code>ArrayList::new</code></td></tr>
+<tr><td><code>Runnable</code><br><code>run</code></td><td>kerjakan saja<br><code>() -&gt; simpan()</code></td></tr>
 </table>
-<p>Seperti catatan instruksi singkat yang kamu selipkan ke orang lain: "kalau sudah selesai, kalikan dua". Kamu tidak perlu membuat buku panduan untuk satu kalimat. Analogi ini berhenti di capture: catatan itu membawa salinan nilai dari luar, bukan variabelnya.</p>
+<p>Kenapa perlu banyak jenis? Supaya tanda tangan method jujur. Method yang meminta <code>Predicate</code> jelas mau jawaban ya atau tidak. Kalau kamu memberinya lambda yang mengembalikan teks, compiler langsung menolak.</p>
 
-<h2>Contoh nyata</h2>
-<pre><code>list.sort((a, b) -&gt; Integer.compare(a.length(), b.length()));
-list.forEach(System.out::println);                <span class="c">// method reference</span>
-BinaryOperator&lt;Integer&gt; tambah = Integer::sum;    <span class="c">// sama dengan (a, b) -&gt; a + b</span>
+<aside class="bot"><p><b>Bit:</b> Bingung tipe lambda? Lihat tempat ia ditaruh. Interface di situ yang menentukan masukan dan keluarannya.</p></aside>
 
-int pengali = 3;
-Function&lt;Integer,Integer&gt; f = x -&gt; x * pengali;
-<span class="h">pengali = 4;</span>      <span class="c">// ERROR: harus effectively final</span></code></pre>
-<p>Aturan effectively final ada karena lambda membawa salinan nilai. Kalau variabel asli boleh berubah, lambda dan kode luar bisa melihat angka berbeda.</p>
+<h2 data-pip="Titik dua ganda itu cuma singkatan. Santai saja.">Method reference</h2>
+<p>Kalau isi lambda hanya meneruskan masukan ke method yang sudah ada, kamu bisa menunjuk method itu langsung.</p>
+<pre><code>s -&gt; s.strip()             <span class="c">// sama dengan</span>  String::strip
+(a, b) -&gt; Integer.sum(a, b)   <span class="c">// sama dengan</span>  Integer::sum
+x -&gt; System.out.println(x)    <span class="c">// sama dengan</span>  System.out::println</code></pre>
+<p>Ia tidak lebih cepat. Manfaatnya cuma satu: pembaca langsung melihat nama method yang dipakai. Begitu ada logika tambahan, kembali tulis lambda.</p>
+<p>Dua lambda juga bisa disambung. <code>rapi.andThen(besar)</code> berarti "jalankan <code>rapi</code>, hasilnya masuk ke <code>besar</code>".</p>
 
-<h2>Salah kaprah</h2>
-<div class="box bad"><b>"Lambda itu fitur terpisah dari interface."</b> Ia hanya cara menulis implementasi interface dengan satu method.</div>
-<div class="box bad"><b>"Lambda boleh mengubah variabel luar."</b> Compiler menolaknya.</div>
-<div class="box bad"><b>"Lambda panjang itu bagus."</b> Kalau lebih dari beberapa baris, pindahkan jadi method bernama.</div>
+<h2 data-pip="Ini bagian yang sering bikin kaget. Pelan-pelan.">Capture: apa yang dibawa dari luar</h2>
+<p>Lambda boleh memakai variabel lokal di sekitarnya. Saat lambda <b>dibuat</b>, Java menyalin nilai variabel itu ke dalam lambda.</p>
+<p>Kenapa disalin? Variabel lokal hanya hidup selama method-nya berjalan. Lambda bisa dijalankan jauh sesudah itu, misalnya oleh thread lain. Ia butuh bekalnya sendiri.</p>
+<p>Lalu kenapa variabelnya harus effectively final? Kalau variabel asli boleh berubah, kode luar melihat angka baru sementara lambda memegang angka lama. Kode yang terlihat memakai satu variabel ternyata memakai dua. Java memilih menolaknya saat kompilasi.</p>
+<p>Ada satu batas yang penting. Untuk objek seperti <code>List</code> atau array, yang disalin adalah <b>alamat objeknya</b> (reference), bukan isinya. Lambda dan kode luar menunjuk objek yang sama. Jadi perubahan isinya terlihat dari dalam lambda.</p>
+<p>Bayangkan catatan instruksi yang kamu titipkan ke teman. Angka yang kamu tulis di catatan tidak berubah lagi. Tetapi kalau catatannya bilang "lihat papan tulis", teman kamu membaca isi papan saat ia datang. Analogi ini berhenti di sini: Java tidak memberi peringatan kapan isi "papan" berubah.</p>
 
-<div class="box good"><b>Rangkuman</b>
-<ol>
-<li>Lambda = instruksi kecil yang bisa dikirim sebagai nilai, cocok untuk interface dengan satu method.</li>
-<li>Method reference = singkatan lambda yang hanya memanggil satu method yang sudah ada.</li>
-<li>Variabel luar yang dipakai lambda harus effectively final.</li>
+<aside class="bot"><p><b>Bit:</b> Variabelnya terkunci, tetapi isi objek yang ditunjuk belum tentu. Dua hal itu berbeda.</p></aside>
+
+<h2 data-pip="Satu program, empat keadaan. Tebak tiap baris dulu kalau mau.">Ditelusuri: dari dibuat sampai dipanggil</h2>
+<h3>1. Lambda dengan dua masukan</h3>
+<pre><code>ongkir.apply(3, 9000)   <span class="c">// berat * tarif</span>
+ongkir 27000</code></pre>
+<h3>2. Membawa satu angka dari luar</h3>
+<pre><code>int biayaAdmin = 2500;
+Function&lt;Integer, Integer&gt; tagihan = total -&gt; total + biayaAdmin;
+tagihan.apply(27000)
+tagihan 29500</code></pre>
+<h3>3. Angkanya diisi ulang</h3>
+<p>Tambahkan <code>biayaAdmin = 3000;</code> sesudah lambda, lalu jalankan:</p>
+<pre><code>error: local variables referenced from a lambda expression
+must be final or effectively final</code></pre>
+<p>Program tidak jalan sama sekali. Ini pesan compiler, bukan error saat berjalan.</p>
+<h3>4. Membawa sebuah List</h3>
+<pre><code>List&lt;String&gt; catatan = new ArrayList&lt;&gt;();
+Runnable lapor = () -&gt; System.out.println("catatan " + catatan);
+lapor.run();
+catatan.add("lunas");
+lapor.run();</code></pre>
+<pre><code>catatan []
+catatan [lunas]</code></pre>
+<p>Lambdanya sama, keluarannya beda. Variabel <code>catatan</code> tidak pernah diisi ulang, jadi compiler setuju. Yang berubah adalah isi listnya.</p>
+
+<h3>Method reference tidak menambah langkah</h3>
+<p><code>Integer::parseInt</code> hanya berarti <code>s -> Integer.parseInt(s)</code>. Kalau lambda-mu punya langkah tambahan seperti <code>strip()</code>, menggantinya membuang langkah itu: <code>Integer.parseInt(" 7 ")</code> melempar <code>NumberFormatException</code>.</p>
+<h2 data-pip="Bandingkan berdampingan. Mana yang pernah kamu tulis?">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Lambda itu fitur terpisah dari interface." Ia cara menulis implementasi interface dengan satu method.</div>
+<div class="box bad"><b>Salah:</b> lambda belasan baris di tengah pemanggilan. Pembaca kehilangan alur.</div>
+<div class="box good"><b>Benar:</b> beri nama. <code>pesanan.forEach(this::kirimStruk);</code> lalu tulis isinya di method <code>kirimStruk</code>.</div>
+<div class="box bad"><b>Salah:</b> mengakali effectively final dengan array satu isi, <code>int[] n = {0}</code>. Compiler diam, masalahnya pindah ke saat program jalan.</div>
+
+<h2 data-pip="Waktunya jadi detektif. Baca kodenya sebelum menebak.">Studi kasus: semua voucher jadi 30%</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Senin, 08.10.</b> Tim promo: <i>"Kami jadwalkan voucher 10%, 20%, dan 30% untuk tiga grup. Ketiga grup menerima 30%."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Pengiriman ditaruh di antrean dulu, lalu dijalankan sesudahnya. Penulisnya kena error "effectively final", lalu memakai array.</p>
+<pre><code>List&lt;Runnable&gt; antrean = new ArrayList&lt;&gt;();
+int[] persen = {0};
+for (int p : new int[] {10, 20, 30}) {
+    persen[0] = p;
+    antrean.add(() -&gt; System.out.println("kirim voucher " + persen[0] + "%"));
+}
+antrean.forEach(Runnable::run);</code></pre>
+<h3>Gejala</h3>
+<pre><code>kirim voucher 30%
+kirim voucher 30%
+kirim voucher 30%</code></pre>
+<ul><li>Tidak ada error.</li><li>Jumlah kirimannya benar, tiga.</li><li>Angkanya selalu angka terakhir.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa ketiganya 30%?<div class="opts"><button type="button" data-ok="0">Antrean hanya menyimpan lambda terakhir</button><button type="button" data-ok="1">Ketiga lambda membaca array yang sama, saat dijalankan</button><button type="button" data-ok="0">Loop hanya berjalan untuk 30</button></div><p class="why">Lambda menyimpan alamat array, bukan angka di dalamnya. Angkanya baru dibaca saat <code>run()</code>.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Antrean berisi tiga lambda, jadi tidak ada yang tertimpa. Pertanyaannya: kapan <code>persen[0]</code> dibaca? Bukan saat <code>antrean.add</code>, karena isi lambda belum jalan. Ia dibaca saat <code>forEach</code>, sesudah loop selesai.</p>
+<h3>Akar masalah</h3>
+<p>Variabel <code>persen</code> effectively final, tetapi isinya diubah tiga kali. Ketiga lambda menunjuk array yang sama, dan isi terakhirnya 30.</p>
+<h3>Perbaikan</h3>
+<pre><code>for (int p : new int[] {10, 20, 30}) {
+    antrean.add(() -&gt; System.out.println("kirim voucher " + p + "%"));
+}</code></pre>
+<p>Di tiap putaran <code>for-each</code>, <code>p</code> adalah variabel baru yang tidak pernah diisi ulang. Tiap lambda menyalin angkanya sendiri. Array pengakal tidak diperlukan.</p>
+<h3>Bukti</h3>
+<pre><code>kirim voucher 10%
+kirim voucher 20%
+kirim voucher 30%</code></pre>
+<h3>Pelajaran</h3>
+<p>Error compiler soal effectively final sedang memperingatkan sesuatu. Kalau kamu butuh nilai per putaran, simpan di variabel baru per putaran. Jangan bungkus di array.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Kalau lambda dijalankan belakangan, tanyakan: nilai apa yang ia pegang saat itu?</p></aside>
+
+<h2 data-pip="Sampai juga! Panahnya sudah tidak misterius, kan?">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Lambda mengisi satu-satunya method abstrak sebuah functional interface, dan baru jalan saat method itu dipanggil.</li>
+<li>Method reference adalah singkatan untuk lambda yang cuma meneruskan ke satu method.</li>
+<li>Lambda menyalin nilai variabel lokal. Untuk objek, yang disalin alamatnya.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Kamu punya daftar nama pelanggan dan ingin mengurutkannya dari yang terpendek. Lambda apa yang kamu tulis, dan jenis interface apa yang ia isi?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Cari satu aturan "kalau begini, lakukan itu" di aplikasimu. Jenis lambda mana yang paling cocok untuknya?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kamu akan menjalankan lima jenis lambda dan memancing error compiler dengan sengaja.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 15.06 WIB · sumber <code>modules/2-02-java-modern/k1-lambda.md</code> (sha de58e9f699) · commit dasar 4790dd0 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.56 CST · sumber <code>modules/2-02-java-modern/k1-lambda.md</code> (sha dc72251fa3) · commit dasar cd8fa56</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

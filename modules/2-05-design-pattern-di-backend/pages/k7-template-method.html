@@ -2,125 +2,340 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Template Method · Modul 2-05 · Design Pattern di Backend</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T08:41:42Z">
+<meta name="generated-at" content="2026-12-26T04:47:04Z">
 <meta name="source-file" content="modules/2-05-design-pattern-di-backend/k7-template-method.md">
-<meta name="source-sha" content="46340ea4ce">
-<meta name="base-commit" content="e27e673+uncommitted">
+<meta name="source-sha" content="1f6345fd3d">
+<meta name="base-commit" content="8e9a68b+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 2-05 · Design Pattern di Backend</div>
 <h1>Template Method</h1>
-<div class="meta">Konsep 7 dari 7 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 7 dari 7 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>apa itu Template Method dan peran <code>final</code> di dalamnya,</li>
-<li>kapan ia dipilih dan kapan Strategy dengan lambda lebih ringan,</li>
-<li>di mana Spring memakainya.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>cara menulis urutan langkah satu kali dan membiarkan isinya beda</li>
+<li>apa gunanya <code>final</code>, method abstrak, dan hook</li>
+<li>kapan Strategy dengan lambda lebih ringan</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Salin-tempel yang urutannya sama persis. Kamu pasti pernah.">Cerita</h2>
 <div class="story">
-<p>Tiga importer data (email, telepon, alamat) punya 90% kode yang sama: baca baris, validasi, simpan, lalu laporkan. Yang beda hanya aturan validasi dan cara menyimpan. Menyalin kerangkanya tiga kali berarti perbaikan di satu tempat tidak sampai ke dua lainnya.</p>
-<p>Alatnya: <b>Template Method</b>.</p>
+<p>Di warung minuman, membuat teh dan kopi hampir sama: rebus air, seduh, tuang ke gelas, beri tambahan kalau perlu. Yang beda cuma cara menyeduh dan tambahannya.</p>
+<p>Kalau tiap minuman ditulis utuh di class masing-masing:</p>
+<ol class="pain">
+<li>Urutan yang sama disalin berkali-kali.</li>
+<li>Kalau ada langkah baru ("cuci gelas dulu"), semua salinan harus diubah.</li>
+<li>Satu salinan bisa lupa merebus air, dan tidak ada yang mencegah.</li>
+</ol>
+<p><b>Template Method</b> menulis urutannya <b>sekali</b>, lalu menyisakan bagian kosong untuk diisi.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Abstrak, final, hook. Tiga kata kunci halaman ini.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Template Method</b><span>Kerangka langkah yang tetap, dengan beberapa langkah diisi subclass.</span></div>
-<div class="term"><b>Class abstrak</b><span>Class yang tidak bisa dibuat langsung dan boleh punya method tanpa isi.</span></div>
-<div class="term"><b>final</b><span>Method yang tidak boleh ditimpa subclass.</span></div>
-<div class="term"><b>Hook</b><span>Langkah opsional dengan isi bawaan yang boleh diganti.</span></div>
+<div class="term"><b>Template Method</b><span>method di class induk yang menetapkan urutan langkah</span></div>
+<div class="term"><b>class abstrak</b><span>class yang belum lengkap; tidak bisa dibuat langsung dengan <code>new</code></span></div>
+<div class="term"><b>method abstrak</b><span>langkah tanpa isi; subclass wajib mengisinya</span></div>
+<div class="term"><b>hook</b><span>langkah dengan isi bawaan; subclass boleh menggantinya</span></div>
+<div class="term"><b>final</b><span>pada method: tidak boleh ditimpa subclass</span></div>
+<div class="term"><b>@Override</b><span>tanda "method ini menimpa milik induk"; compiler memeriksanya</span></div>
 </div>
 
-<h2>Cara kerjanya</h2>
-<div class="flow">
-<div><b>1. Kerangka</b><code>final jalankan()</code> menyusun urutan</div><div class="ar">→</div>
-<div><b>2. Langkah abstrak</b><code>valid()</code>, <code>simpan()</code></div><div class="ar">→</div>
-<div><b>3. Subclass</b>mengisi langkah itu</div><div class="ar">→</div>
-<div><b>4. Jalan</b>urutan tetap, isi berbeda</div>
-</div>
-<p>Analogi: resep dengan kolom kosong, "panaskan, masukkan ____, aduk 5 menit". Urutannya sama untuk semua masakan. Analogi ini berhenti di satu titik: resep tidak melarang mengubah urutan, sedangkan <code>final</code> melarang.</p>
-
-<h2>Contoh nyata</h2>
-<pre><code>abstract static class Impor {
-    <span class="h">final int jalankan(List&lt;String&gt; baris)</span> { ... valid(b) ... simpan(b) ... }
-    abstract boolean valid(String b);
-    abstract void simpan(String b);
+<h2 data-pip="Cari mana yang dikunci, mana yang wajib diisi, mana yang opsional.">Wujudnya di kode</h2>
+<pre><code>abstract static class Minuman {
+    <span class="h">final</span> void buat() {                 <span class="c">// kerangka, dikunci</span>
+        System.out.println("  rebus air");
+        seduh();
+        System.out.println("  tuang ke gelas");
+        tambahan();
+    }
+    abstract void seduh();             <span class="c">// wajib diisi</span>
+    void tambahan() {}                 <span class="c">// hook, boleh diganti</span>
 }
-static class ImporEmail extends Impor {
-    @Override boolean valid(String b) { return b.contains("@"); }
-    @Override void simpan(String b) { ... }
+
+static class Kopi extends Minuman {
+    @Override void seduh() { System.out.println("  saring kopi"); }
+    @Override void tambahan() { System.out.println("  tambah susu"); }
 }</code></pre>
-<p>Di Spring, <code>JdbcTemplate</code> memegang urutan "buka koneksi, jalankan, tutup, terjemahkan error". Kamu hanya memberi SQL dan cara membaca baris.</p>
+<p>Tiga jenis method, tiga janji berbeda. <code>final</code>: urutan ini milik induk. <code>abstract</code>: kamu harus mengisi, kalau lupa tidak bisa dikompilasi. Hook: ada bawaannya, ganti hanya kalau perlu.</p>
 
-<h2>Salah kaprah</h2>
-<div class="box bad"><b>"Dipakai kapan pun ada pewarisan."</b> Pewarisan mengikat subclass pada satu induk.</div>
-<div class="box bad"><b>"Subclass boleh menimpa method kerangka."</b> Itu sebabnya ia ditulis <code>final</code>.</div>
-<div class="box bad"><b>"Lebih baik daripada Strategy."</b> Untuk kerangka pendek, Strategy dengan lambda lebih mudah dites.</div>
+<aside class="bot"><p><b>Bit:</b> Kunci urutannya, buka hanya langkah yang memang boleh beda.</p></aside>
+<h2 data-pip="Induk yang memanggil anak, bukan sebaliknya. Perhatikan arahnya.">Siapa memanggil siapa</h2>
+<div class="stepper"><div class="lanes"><span class="nk">Induk</span><span class="arrow"></span><span class="ns">Subclass</span></div><ol><li data-a="k" data-s="!">Kamu memanggil <code>buat()</code> pada objek <code>Kopi</code>. Yang jalan method milik induk.</li><li data-a="k" data-s="!">Induk merebus air.</li><li data-a="k" data-s="→">Induk memanggil <code>seduh()</code>. Versi <code>Kopi</code> yang jalan.</li><li data-a="s" data-s="←">Selesai menyaring, kendali kembali ke induk.</li><li data-a="k" data-s="!">Induk menuang ke gelas.</li><li data-a="k" data-s="→">Induk memanggil <code>tambahan()</code>. <code>Kopi</code> menambah susu.</li></ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Subclass tidak pernah mengatur alur. Ia menunggu dipanggil. Ini yang membuat urutannya bisa dijamin: hanya ada satu tempat yang menentukan langkah berikutnya.</p>
+<p>Di Spring, <code>JdbcTemplate</code> memakai gagasan yang sama. Ia memegang urutan buka koneksi, jalankan, tutup, terjemahkan error. Kamu cuma memberi SQL dan cara membaca baris. Bedanya, langkahmu diserahkan sebagai parameter, bukan lewat subclass.</p>
 
-<div class="box good"><b>Rangkuman</b>
-<ol>
-<li>Kerangka ditulis sekali dan dikunci dengan <code>final</code>.</li>
-<li>Subclass hanya mengisi langkah yang memang boleh berbeda.</li>
-<li>Untuk kerangka pendek, pertimbangkan Strategy dengan lambda.</li>
+<h2 data-pip="Dua minuman, satu urutan. Baca dari atas ke bawah.">Ditelusuri: satu kerangka, tiga keadaan</h2>
+<h3>1. Teh: hook dibiarkan</h3>
+<pre><code>Teh:
+  rebus air
+  celup teh
+  tuang ke gelas</code></pre>
+<p><code>tambahan()</code> tetap dipanggil, tetapi isi bawaannya kosong.</p>
+<h3>2. Kopi: hook diganti</h3>
+<pre><code>Kopi:
+  rebus air
+  saring kopi
+  tuang ke gelas
+  tambah susu</code></pre>
+<h3>3. Jus mencoba menimpa kerangka</h3>
+<pre><code>class Jus extends Minuman {
+    @Override void buat() {}
+}
+<span class="c">// error: buat() in Jus cannot override buat() in Minuman
+//   overridden method is final</span></code></pre>
+<p>Ditolak saat kompilasi, jauh sebelum sampai ke pelanggan.</p>
+
+<aside class="bot"><p><b>Bit:</b> <code>final</code> mengubah aturan "tolong jangan diubah" menjadi aturan yang dijaga compiler.</p></aside>
+<h2 data-pip="Ada saingan yang lebih ringan. Kenali kapan memilihnya.">Template Method atau Strategy?</h2>
+<p>Keduanya memisahkan bagian tetap dari bagian yang beda. Caranya lain.</p>
+<table>
+<tr><th>Template Method</th><th>Strategy lewat lambda</th></tr>
+<tr><td>Langkah diisi lewat <b>pewarisan</b></td><td>Langkah diberikan sebagai <b>parameter</b></td></tr>
+<tr><td>Dipilih saat menulis class</td><td>Bisa dipilih saat program jalan</td></tr>
+<tr><td>Subclass terikat pada satu induk</td><td>Potongan bebas dirangkai</td></tr>
+</table>
+<p>Untuk kerangka pendek, <code>impor(baris, valid, simpan)</code> lebih mudah dites daripada hierarki class. Template Method terasa pas saat kerangkanya panjang, punya beberapa hook, dan keluarganya jelas.</p>
+<p>Analogi: resep dengan kolom kosong, "panaskan, masukkan ____, aduk 5 menit". Urutannya sama, bahannya beda. Analogi ini berhenti di satu titik: resep tidak melarangmu mengubah urutan, sedangkan <code>final</code> melarang.</p>
+
+<h2 data-pip="Merancang kerangka itu soal memilih apa yang boleh beda.">Dikunci, wajib, atau hook?</h2>
+<p>Saat memindahkan kode kembar ke induk, taruh tiap langkah di salah satu dari tiga keranjang. Contohnya impor baris data:</p>
+<table>
+<tr><th>Langkah</th><th>Keranjang</th><th>Alasan</th></tr>
+<tr><td>urutan cek lalu simpan</td><td><code>final</code></td><td>harus sama untuk semua</td></tr>
+<tr><td>cara memeriksa baris</td><td>abstrak</td><td>selalu beda, tidak ada bawaan</td></tr>
+<tr><td>laporan di akhir</td><td>hook</td><td>ada bawaan yang wajar</td></tr>
+</table>
+<p>Cara menemukannya: bandingkan dua salinan baris per baris. Yang sama masuk kerangka. Yang beda jadi method.</p>
+<p><code>new Minuman()</code> ditolak compiler, karena class-nya abstrak. Class seperti ini memang cuma untuk diturunkan.</p>
+<p>Ongkosnya, alur program jadi bolak-balik antara dua class. Pembaca subclass tidak melihat kapan methodnya dipanggil sebelum membuka induknya. Hook yang kebanyakan memperburuk ini, jadi tambahkan hanya saat ada subclass yang memang membutuhkannya.</p>
+
+<h2 data-pip="Pewarisan itu kuat, jadi gampang disalahgunakan.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Ada pewarisan, berarti harus Template Method."</div>
+<div class="box bad"><b>Salah:</b> membiarkan subclass mengganti method kerangka "kalau perlu".</div>
+<div class="box good"><b>Benar:</b> kerangka <code>final</code>, langkah wajib <code>abstract</code>, variasi opsional lewat hook.</div>
+<div class="box bad"><b>Salah:</b> "Template Method selalu lebih baik daripada Strategy."</div>
+
+<h2 data-pip="Data aneh masuk gudang. Periksa siapa yang melompati pemeriksaan.">Studi kasus: stok minus di gudang</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 09.40.</b> Gudang: <i>"Ada stok minus dan baris kosong. Semuanya dari unggahan berkas pemasok."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>abstract static class Impor {
+    int jalankan(List&lt;String&gt; baris) {
+        ... for (String b : baris) {
+            if (!valid(b)) { System.out.println("lewati: " + b); continue; }
+            simpan(b);
+        ...
+    }
+}
+static class ImporPemasok extends Impor {
+    @Override int jalankan(List&lt;String&gt; baris) {
+        for (int i = 1; i &lt; baris.size(); i++) simpan(baris.get(i)); <span class="c">// baris 0 = judul</span>
+        return baris.size() - 1;
+    }
+}</code></pre>
+<h3>Gejala</h3>
+<p>Berkas pemasok berisi judul, satu baris benar, satu baris minus, dan satu baris kosong.</p>
+<pre><code>pemasok: 3
+gudang: [KOPI-1,10, TEH-2,-5, ]</code></pre>
+<p>Importer toko, yang tidak menimpa apa pun, menolak <code>TEH-2,-5</code>.</p>
+<div class="quiz"><b>Tebak dulu:</b> apa akar masalahnya?<div class="opts"><button type="button" data-ok="0">Pola di valid() terlalu longgar</button><button type="button" data-ok="1">Subclass menimpa seluruh kerangka, validasi ikut hilang</button><button type="button" data-ok="0">Berkas pemasok salah encoding</button></div><p class="why">Importer toko memakai valid() yang sama dan menolak baris minus. Jalur pemasok tidak memanggilnya.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Tidak ada satu pun baris "lewati:" untuk pemasok. Artinya <code>valid</code> tidak pernah dipanggil, padahal baris kosong jelas tidak cocok dengan polanya.</p>
+<h3>Akar masalah</h3>
+<p>Penulisnya cuma ingin melewati baris judul. Karena kerangka tidak menyediakan tempat untuk itu dan tidak <code>final</code>, ia menyalin ulang loop-nya dan lupa validasi.</p>
+<h3>Perbaikan</h3>
+<p>Kunci kerangka, lalu beri hook untuk kebutuhan yang sah.</p>
+<pre><code>final int jalankan(List&lt;String&gt; baris) {
+    int ok = 0;
+    for (String b : baris.subList(barisJudul(), baris.size())) {
+        if (!valid(b)) { System.out.println("lewati: " + b); continue; }
+        simpan(b);
+        ok++;
+    }
+    return ok;
+}
+int barisJudul() { return 0; }      <span class="c">// hook</span>
+
+<span class="c">// di ImporPemasok</span>
+@Override int barisJudul() { return 1; }</code></pre>
+<h3>Bukti</h3>
+<pre><code>lewati: TEH-2,-5
+lewati: 
+pemasok: 1
+gudang: [KOPI-1,10]</code></pre>
+<h3>Pelajaran</h3>
+<p>Kalau subclass terpaksa menimpa kerangka, kerangkanya kekurangan hook. Tambahkan hook, jangan buka kuncinya.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Butuh variasi kecil? Sediakan hook, supaya tidak ada yang menyalin seluruh alur.</p></aside>
+<h2 data-pip="Konsep terakhir selesai. Keren, kamu menuntaskan tujuh halaman!">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Urutan ditulis sekali di method <code>final</code>.</li>
+<li>Langkah wajib dibuat abstrak, variasi opsional lewat hook.</li>
+<li>Untuk kerangka pendek, Strategy dengan lambda sering cukup.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Kerangkamu hanya tiga baris dan hanya dua importer yang memakainya. Kamu memilih class abstrak atau dua lambda? Kenapa?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Rutinitas pagimu punya urutan tetap dengan isi yang berubah-ubah? Langkah mana yang tidak pernah kamu lewati?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kamu akan menjalankan satu importer dan membaca urutannya.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 15.41 WIB · sumber <code>modules/2-05-design-pattern-di-backend/k7-template-method.md</code> (sha 46340ea4ce) · commit dasar e27e673 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.47 CST · sumber <code>modules/2-05-design-pattern-di-backend/k7-template-method.md</code> (sha 1f6345fd3d) · commit dasar 8e9a68b (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

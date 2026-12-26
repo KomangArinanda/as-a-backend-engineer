@@ -20,7 +20,10 @@
   tanpa terasa. (3) **Setter injection**: `@Autowired void setX(X x)`. Cocok hanya
   untuk dependensi opsional yang boleh diganti setelah objek dibuat. Container
   menyusun urutan sendiri: ia membaca konstruktor, melihat siapa butuh siapa,
-  lalu membuat dari yang paling dalam (`KlienSmtp`) ke luar.
+  lalu membuat dari yang paling dalam (`KlienSmtp`) ke luar. Untuk tiap objek, urutannya:
+  konstruktor dipanggil dulu, baru field dan setter ber-`@Autowired` diisi. Semua ini
+  hanya terjadi pada objek yang dibuat container. Objek hasil `new` di kodemu, juga `new`
+  di dalam sebuah bean, tidak disentuh.
 - **Analogi:** Dapur restoran. Koki tidak menanam sayur dan tidak memotong kayu
   bakar: ia menyatakan "saya butuh sayur dan api", dan manajer dapur (container)
   menyediakannya. Ganti pemasok sayur, resep koki tidak berubah. Analogi ini
@@ -37,21 +40,26 @@
 - **Pendalaman:** [S] `@Autowired(required = false)` dan `Optional<X>` untuk
   dependensi opsional. [B] `ObjectProvider<X>`.
 
+## Studi kasus (dipakai di halaman materi)
+`LayananPesanan` (bean) menghitung ongkir lewat `new PenghitungOngkir()`, sedangkan `PenghitungOngkir`
+mengisi `TabelTarif` dengan `@Autowired` di field. Start berhasil, NPE `"this.tarif" is null` baru muncul saat
+ongkir dihitung. Perbaikan: `PenghitungOngkir` jadi bean dengan konstruktor, lalu diminta lewat konstruktor
+`LayananPesanan`. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekanmu menulis `@Autowired private PengirimEmail pengirim;` di
-  `LayananNotifikasi` karena "lebih pendek". Beri tiga alasan konkret kenapa
-  konstruktor lebih baik, dan jelaskan apa yang terjadi kalau kelas itu dibuat dengan
-  `new` di sebuah tes.
-- **Pertanyaan varian:** `LayananNotifikasi` tadinya butuh dua dependensi dan sekarang
-  tujuh. Apa yang terjadi pada konstruktor, dan kenapa itu justru berguna?
-- **Kriteria tuntas:** Harus menyebut: (a) field bisa `final` dan objek tidak
-  pernah setengah jadi, (b) dependensi terlihat jelas di konstruktor, tidak bisa lupa,
-  (c) di tes cukup `new` dengan tiruan. Dengan `new` biasa, field `@Autowired`
-  tetap `null` dan hasilnya NPE saat dipakai. Varian: konstruktor yang kepanjangan
-  adalah sinyal kelas memikul terlalu banyak tanggung jawab (tanda untuk dipecah).
-- **Jawaban keliru yang lazim:** "Field injection lebih cepat jalannya." (Tidak ada
-  bedanya yang berarti.) "Konstruktor wajib karena Spring mengharuskan." (Tidak: field
-  juga jalan, tetapi tidak aman.)
+- **Pertanyaan:** `LayananTagihan` menerima `KlienBank` lewat konstruktor, dan punya satu field
+  `@Autowired private Pencatat catatan;`. Di dalam konstruktornya ada baris `catatan.tulis("siap");`.
+  Semuanya bean di package scan. Apa yang terjadi saat start, kenapa, dan bagaimana memperbaikinya?
+- **Pertanyaan varian:** `LaporanHarian` meminta `LayananNotifikasi` dan `KlienSmtp`. `LayananNotifikasi` meminta
+  `PengirimEmail`, yang meminta `KlienSmtp`. Semuanya singleton. Urutkan pembuatannya, dan sebut
+  berapa objek `KlienSmtp` yang ada.
+- **Kriteria tuntas:** Start gagal dengan `NullPointerException`: field diisi sesudah konstruktor selesai, jadi
+  `catatan` masih `null` di dalam konstruktor. Perbaikan: jadikan `Pencatat` parameter konstruktor
+  (field `final`). Memindahkan baris ke `@PostConstruct` juga jalan, tetapi dependensinya tetap
+  tersembunyi. Varian: `KlienSmtp`, `PengirimEmail`, `LayananNotifikasi`, `LaporanHarian`, dan hanya
+  satu objek `KlienSmtp`.
+- **Jawaban keliru yang lazim:** "Tidak apa-apa, `@Autowired` sudah mengisi field sejak objek lahir." "Tiap yang meminta
+  `KlienSmtp` mendapat objek sendiri."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Urutan pesan `dibuat: ...` saat container yang

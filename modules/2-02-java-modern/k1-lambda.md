@@ -26,21 +26,26 @@
   mengubah variabel luar." Compiler menolaknya (effectively final). (3) "Method
   reference lebih cepat." Sama saja, hanya lebih ringkas. (4) "Lambda panjang
   itu bagus." Kalau lebih dari beberapa baris, pindahkan jadi method bernama.
+- **Tambahan di halaman:** Menulis lambda belum menjalankannya. Untuk objek
+  (`List`, array) yang disalin adalah reference, jadi perubahan isinya terlihat
+  dari dalam lambda. Studi kasus: `int[]` pengakal effectively final membuat
+  semua lambda yang dijalankan belakangan membaca angka terakhir.
 - **Pendalaman:** [S] `Function.andThen` dan `compose`. [S] interface
   fungsional buatan sendiri dengan `@FunctionalInterface`. [B] closure di
   bahasa lain dan bedanya.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu menulis `int pengali = 3; f = x -> x * pengali;` lalu di
-  baris berikutnya `pengali = 4;`. Compiler menolak. Kenapa aturan itu ada?
-- **Pertanyaan varian:** Kapan method reference `Integer::sum` bisa
-  menggantikan `(a, b) -> Integer.sum(a, b)`, dan kapan tidak?
-- **Kriteria tuntas:** Lambda membawa salinan nilai variabel saat dibuat,
-  bukan variabelnya sendiri. Kalau variabel boleh berubah, lambda dan kode
-  luar bisa melihat nilai berbeda (dan di konkurensi, rusak). Karena itu harus
-  effectively final. Varian: bisa kalau lambda hanya meneruskan argumen yang
-  sama persis ke satu method yang ada. Kalau ada logika tambahan, tulis lambda.
-- **Jawaban keliru yang lazim:** "Itu bug compiler." "Pakai variabel global saja."
+- **Pertanyaan:** `StringBuilder sb = new StringBuilder(); Runnable r = () -> sb.append("x");` lalu
+  `sb.append("a"); r.run();`. Apakah lolos kompilasi, apa isi `sb`, dan satu baris apa yang
+  membuat compiler menolak?
+- **Pertanyaan varian:** Kamu punya `s -> Integer.parseInt(s.strip())`. Bisakah
+  ditulis sebagai `Integer::parseInt`? Apa bedanya untuk input `" 7 "`?
+- **Kriteria tuntas:** Lolos, karena variabel `sb` tidak pernah diisi ulang. Isinya `ax`: lambda dan kode luar
+  menunjuk object yang sama. Compiler menolak kalau variabelnya diisi ulang
+  (`sb = new StringBuilder();`). Varian: tidak setara, karena ada langkah `strip()`;
+  `Integer::parseInt` melempar `NumberFormatException` untuk `" 7 "`.
+- **Jawaban keliru yang lazim:** "Ditolak, karena list-nya berubah." "Isinya
+  hanya `[b]`, lambda punya salinan list sendiri." "Sama saja, lebih ringkas."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Lima lambda dengan jenis berbeda dibuat

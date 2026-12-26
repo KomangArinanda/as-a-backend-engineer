@@ -18,6 +18,11 @@
   sungguhan, sambung lewat jaringan: `-h db` dengan `PGPASSWORD`. Pesan error
   PostgreSQL punya pola: baris `ERROR:` (apa yang salah), `LINE n:` dengan
   tanda `^` (di mana), kadang `HINT:` (tebakan perbaikan). Baca ketiganya dulu.
+  Satu server punya beberapa database; tabel yang dibuat di `postgres` tidak
+  terlihat dari `idplab`. `\conninfo` menunjukkan database dan jalur yang
+  sedang dipakai.
+  Prompt `db=#` siap, `db-#` berarti SQL belum diakhiri `;` (`\r`
+  membatalkan).
 - **Analogi:** `psql` seperti terminal ke dalam gudang: kamu bertanya langsung
   ke penjaga gudang, tanpa lewat aplikasi toko. Analogi ini berhenti di satu
   titik: penjaga gudang menjawab apa pun yang kamu minta, termasuk `DROP`.
@@ -29,19 +34,20 @@
   mengaktifkan `\timing` otomatis.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `SELECT * FROM transaction;` mengembalikan `relation
-  "transaction" does not exist`, padahal kamu yakin tabelnya ada. Apa dua
-  langkah pertama kamu, memakai psql?
-- **Pertanyaan varian:** Rekan bilang "password sudah saya ganti, `exec psql`
-  tetap bisa masuk, jadi aman." Apa yang salah dari kesimpulannya, dan
-  bagaimana kamu mengujinya dengan benar?
-- **Kriteria tuntas:** Baca pesannya (tabel `transaction`, bukan
-  `transactions`), lalu `\dt` untuk melihat nama yang ada, dan `\d nama` untuk
-  kolom. Jangan menebak. Varian: `exec psql` tanpa `-h` lewat socket lokal yang
-  tidak meminta password. Uji lewat jaringan: `exec db sh -c 'PGPASSWORD=...
-  psql -h db ...'` dan lihat apakah koneksi ditolak atau diterima.
-- **Jawaban keliru yang lazim:** "Tabelnya hilang, restore dulu." "Password
-  dicek setiap kali psql terbuka."
+- **Pertanyaan:** `docker compose exec db psql -U idp -d idplab -f
+  /sql/laporan.sql` gagal dengan `No such file or directory`. Di laptop, berkas
+  `laporan.sql` ada di folder project, sejajar dengan `compose.yaml`. Apa
+  penyebabnya dan bagaimana memperbaikinya?
+- **Pertanyaan varian:** Dari dalam container, `psql -h db` dengan password
+  berhasil. Rekan menyimpulkan "berarti aplikasi di laptop juga pasti bisa
+  masuk". Bagian mana yang belum diuji, dan bagaimana mengujinya?
+- **Kriteria tuntas:** psql berjalan di dalam container dan hanya melihat
+  folder yang dipasang (`./sql` menjadi `/sql`). Pindahkan berkas ke `./sql/`
+  (atau tambah mount). Varian: jalur dari laptop lewat port yang dipublikasikan
+  (`127.0.0.1:<port>`) belum diuji. Cek kolom PORTS di `docker compose ps`,
+  lalu sambung dari laptop dengan aplikasi atau klien ke alamat itu.
+- **Jawaban keliru yang lazim:** "Berkasnya rusak." "Kalau `-h db` bisa, semua
+  jalur pasti bisa."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Di database yang baru dibuat, apa isi

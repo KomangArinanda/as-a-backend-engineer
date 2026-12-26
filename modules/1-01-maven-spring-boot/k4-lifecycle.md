@@ -20,6 +20,10 @@
   barang sampai stasiun pengemasan, ia pasti lewat semua stasiun sebelumnya.
 - **Contoh konkret:** `./mvnw package` menjalankan test walau kamu tidak
   memintanya, karena phase `test` berada sebelum `package`.
+- **Terverifikasi (dipakai halaman):** `compile` sesudah perubahan kode tidak menyentuh jar lama,
+  jadi `java -jar` masih menjalankan perilaku lama. Jam berkas jar tidak bisa dipakai menilai (tanggal
+  tetap). Dengan test gagal, `clean package` berhenti di surefire tanpa jar. `-DskipTests` tetap
+  mengompilasi test, `-Dmaven.test.skip=true` tidak.
 - **Salah kaprah umum:** (1) "`mvn install` memasang aplikasi ke server."
   (2) "`-DskipTests` aman untuk dipakai rutin." Bug lolos ke artifact.
   (3) "`clean` itu bagian dari `package`." Itu lifecycle terpisah.
@@ -27,16 +31,15 @@
   `-Dmaven.test.skip=true` (test tidak dikompilasi). [B] profile dan build paralel.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu menjalankan `./mvnw package`. Apa saja yang terjadi dan
-  dalam urutan apa? Kenapa test ikut berjalan padahal tidak diminta?
-- **Pertanyaan varian:** Rekanmu menyarankan `-DskipTests` agar build di CI
-  lebih cepat. Apa risikonya, dan kapan itu masuk akal?
-- **Kriteria tuntas:** `package` menjalankan phase sebelumnya berurutan
-  (resources, compile, test, lalu jar dan repackage). Test berjalan karena
-  phase `test` terikat ke plugin surefire sebelum `package`, dan test gagal
-  menghentikan build. Varian: test dilewati berarti bug lolos ke artifact,
-  hanya dipakai sadar dan sementara.
-- **Jawaban keliru yang lazim:** "Maven hanya menjalankan perintah yang diketik."
+- **Pertanyaan:** Rekanmu menjalankan `./mvnw clean surefire:test` (memanggil goal langsung,
+  bukan phase) lalu melihat `BUILD SUCCESS`. Apakah test-nya lulus? Jelaskan.
+- **Pertanyaan varian:** `./mvnw install` gagal di tahap test. Di laptop yang sama, project lain memakai
+  library ini. Versi mana yang ia pakai sekarang, dan kenapa?
+- **Kriteria tuntas:** Goal yang dipanggil langsung tidak menjalankan phase sebelumnya. Sesudah `clean` tidak
+  ada class, jadi tidak ada test yang jalan (`No tests to run`): sukses tanpa menguji apa pun.
+  Varian: yang lama (hasil `install` sebelumnya), karena build berhenti di `test` sehingga
+  `package` dan `install` tidak pernah dijalankan.
+- **Jawaban keliru yang lazim:** "BUILD SUCCESS berarti semua test lulus."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kalau kamu menjalankan `compile`, apakah
@@ -48,10 +51,9 @@
   ls target
   ./mvnw package 2>&1 | grep -E '^\[INFO\] --- |Tests run:|BUILD'
   ```
-- **Hasil diharapkan:** TODO(verify): format baris log. Setelah `compile`,
-  `target/` berisi `classes` tetapi **tidak ada jar**. Pada `package`, baris
-  `--- … ---` muncul berurutan: resources, compiler, resources untuk test,
-  compiler untuk test, surefire (dengan baris `Tests run:`), jar, lalu
-  `spring-boot:…:repackage`, dan diakhiri `BUILD SUCCESS`.
-- **Gerbang 2:** Jelaskan kenapa `repackage` muncul **setelah** plugin `jar`,
-  dan apa yang akan hilang jika urutannya terbalik.
+- **Hasil diharapkan:** (Terverifikasi di mesin uji.) Setelah `compile`, `target/` berisi
+  `classes` tetapi **tidak ada jar**. Pada `package`, baris `--- … ---` muncul berurutan:
+  resources, compiler, resources test, compiler test, surefire (dengan `Tests run:`), jar, lalu
+  `spring-boot:…:repackage`, diakhiri `BUILD SUCCESS`.
+- **Gerbang 2:** Jalankan `./mvnw clean verify` dan bandingkan baris `---`-nya dengan `package`.
+  Apa yang kamu lihat, dan apa artinya sebuah phase yang tidak punya pekerjaan?

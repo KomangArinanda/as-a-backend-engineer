@@ -41,23 +41,22 @@
   (`pg_advisory_xact_lock`) untuk mengunci sesuatu yang bukan baris.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kenapa `UPDATE ... SET quota = quota - 3 WHERE id = 1 AND quota >=
-  3` aman untuk dua sesi bersamaan, padahal tidak ada `FOR UPDATE`? Apa yang aplikasi
-  periksa setelahnya, dan apa jadinya kalau lupa?
-- **Pertanyaan varian:** Pembeli harus dicek ke layanan pembayaran (300 ms) di tengah
-  proses sebelum kuota dikurangi. Strategi mana yang kamu hindari dan kenapa? Dan untuk
-  antrean 1.000 email dengan 10 worker, kenapa `SKIP LOCKED` tepat di sana tetapi
-  keliru untuk stok?
-- **Kriteria tuntas:** Sesi kedua menunggu lock baris, lalu mengevaluasi ulang `WHERE`
-  dengan data yang sudah di-commit, jadi `quota >= 3` salah dan 0 baris berubah. Aplikasi
-  memeriksa jumlah baris: lupa berarti membuat order untuk pembeli yang ditolak.
-  Varian: hindari `FOR UPDATE` selama menunggu layanan luar (lock tertahan 300 ms,
-  antrean menumpuk). Lebih baik pesan dulu (kurangi atomik), bayar, lalu kembalikan
-  kalau gagal, atau pakai optimistic. `SKIP LOCKED` di antrean: setiap worker mengambil
-  pekerjaan yang belum dipegang orang lain, tidak ada yang menunggu. Di stok, melewati
-  baris yang terkunci berarti pembeli ditolak padahal stok ada.
-- **Jawaban keliru yang lazim:** "`FOR UPDATE` selalu lebih aman, pakai di mana-mana."
-  "Optimistic berarti tidak perlu retry." "`SKIP LOCKED` mempercepat query biasa."
+- **Pertanyaan:** Kode menjalankan `UPDATE kupon SET dipakai_oleh = :user WHERE kode =
+  'HEMAT' AND dipakai_oleh IS NULL`, lalu selalu memberi diskon tanpa melihat hasilnya.
+  Dua pengguna menekan bersamaan. Apa yang terjadi di database, apa yang dialami
+  pengguna kedua, dan apa yang diubah?
+- **Pertanyaan varian:** Tiap laporan harus dibuat satu kali, dan pembuatannya 10 menit.
+  Rekan mengusulkan: `SELECT ... FOR UPDATE SKIP LOCKED`, buat laporan, lalu `COMMIT`.
+  Apa yang baik, apa yang buruk, dan apa usulmu?
+- **Kriteria tuntas:** Sesi kedua menunggu lock baris, mengecek ulang `WHERE`, dan
+  mengubah 0 baris tanpa error. Karena hasilnya tidak diperiksa, ia tetap mendapat
+  diskon. Perbaikan: beri diskon hanya kalau 1 baris berubah. Varian: baik karena dua
+  worker tidak mengambil laporan yang sama; buruk karena transaksi dan lock terbuka 10
+  menit. Usul: transaksi pendek yang menandai baris `DIPROSES` (beserta waktunya), kerja
+  di luar transaksi, transaksi pendek kedua menandai selesai, dan ada aturan untuk
+  mengambil ulang tanda yang basi.
+- **Jawaban keliru yang lazim:** "Database sudah menolak, jadi aman." "`SKIP LOCKED`
+  selalu aman karena tidak ada yang menunggu."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Ulangi percobaan K2 (Ayu dan Budi, 3 dari 5)

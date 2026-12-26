@@ -18,7 +18,8 @@
   bisnis), kegagalan di tengah membuat pesan tercatat "sudah diproses" padahal belum, dan
   pengulangan berikutnya dilewati: pesan hilang. Sesi kedua yang membawa kunci sama
   **menunggu** transaksi pertama selesai, lalu melihat hasilnya: commit berarti
-  duplikat, rollback berarti ia boleh melanjutkan. Constraint ini adalah fondasi
+  duplikat, rollback berarti ia boleh melanjutkan. Duplikat bukan kesalahan: jawab
+  pengirim dengan "berhasil" supaya ia berhenti mengulang. Constraint ini adalah fondasi
   deduplikasi consumer di modul Kafka di track berikutnya.
 - **Analogi:** Stempel "LUNAS" di kuitansi: sebelum memproses, kamu lihat stempelnya,
   tetapi yang menjamin tidak ada dua stempel adalah mesin yang menolak stempel kedua di
@@ -32,19 +33,21 @@
   kunci idempoten.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Consumer menerima event kredit saldo yang sama dua kali pada waktu
-  yang hampir sama. Kenapa "SELECT cek, lalu INSERT" bisa menambah saldo dua kali, dan
-  apa yang kamu ubah supaya aman tanpa lock manual?
-- **Pertanyaan varian:** Kamu mencatat kunci idempoten di tabel, tetapi efek bisnis
-  (update saldo) di transaksi terpisah setelahnya. Apa yang hilang kalau proses mati di
-  antara keduanya?
-- **Kriteria tuntas:** Dua pesan sama-sama lolos `SELECT` sebelum yang lain `INSERT`.
-  Perbaikan: `UNIQUE` pada kunci plus `INSERT ... ON CONFLICT DO NOTHING`, efek bisnis
-  hanya kalau 1 baris masuk, semuanya dalam satu transaksi. Varian: kunci sudah tercatat
-  tetapi saldo belum berubah, pengulangan dilewati sebagai duplikat: kredit hilang
-  selamanya.
-- **Jawaban keliru yang lazim:** "Pakai `sleep` kecil di consumer kedua." "Pakai
-  variabel `static` di aplikasi." (Mati saat restart, dan tidak berlaku antar instance.)
+- **Pertanyaan:** Layanan poin dan layanan voucher sama-sama menerima event `PAY-9`, dan
+  keduanya memakai satu tabel `processed_event (event_id PRIMARY KEY)` dengan pola
+  `ON CONFLICT DO NOTHING`. Apa yang salah, dan bagaimana memperbaikinya?
+- **Pertanyaan varian:** Efek bisnisnya sekarang mengirim email, bukan mengubah tabel.
+  Apakah mencatat kunci dan mengirim email dalam satu transaksi menjamin tepat satu
+  email? Tunjukkan titik mati yang merusaknya.
+- **Kriteria tuntas:** Layanan yang datang kedua melihat kunci sudah ada dan melewati
+  pekerjaannya sendiri, padahal belum pernah dikerjakan. Kunci harus unik per layanan,
+  mis. `PRIMARY KEY (consumer, event_id)`, atau tabel terpisah. Varian: tidak. Email
+  tidak ikut `ROLLBACK`: mati sesudah kirim sebelum `COMMIT` membuat email terkirim dua
+  kali saat diulang. Dibalik (commit dulu, baru kirim), mati di antaranya membuat email
+  hilang. Harus memilih "minimal sekali" atau "maksimal sekali", atau memakai kunci
+  idempoten di penyedia email bila tersedia.
+- **Jawaban keliru yang lazim:** "Sudah `PRIMARY KEY`, jadi aman." "Transaksi juga
+  membatalkan email."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Event `EVT-1` (kredit 100 ke Ayu) tiba dua kali

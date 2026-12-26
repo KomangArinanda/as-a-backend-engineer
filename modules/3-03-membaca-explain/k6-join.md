@@ -34,20 +34,30 @@
 - **Pendalaman:** [S] Join yang memanfaatkan index di sisi dalam (3-05).
   [B] `Batches` pada Hash di plan.
 
+## Fakta tambahan (dipakai halaman)
+- Jatah memori hash: `work_mem` kali `hash_mem_multiplier`. Berlaku per operasi,
+  per proses, per koneksi.
+- Studi kasus halaman: `Hash Join` 600.000 baris dengan `work_mem` 4MB memberi
+  `Batches: 8` dan `temp read/written`; `SET LOCAL work_mem = '64MB'` memberi
+  `Batches: 1` tanpa `temp`. Waktu di mesin uji tidak berbeda nyata.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Sebuah plan menunjukkan `Nested Loop` dengan sisi dalam
-  `Seq Scan on merchants (actual ... loops=1000000)`. Apa yang dikerjakan
-  database, dan apa yang kamu bandingkan untuk menduga penyebabnya?
-- **Pertanyaan varian:** Di `Hash Join`, tabel mana yang sebaiknya di-hash,
-  yang kecil atau yang besar? Kenapa?
-- **Kriteria tuntas:** Untuk tiap satu juta baris luar, tabel `merchants` dibaca
-  ulang (jutaan kali). Bandingkan estimasi `rows=` sisi luar dengan `actual
-  rows`: kemungkinan planner mengira sedikit baris (statistik basi, K5).
-  Varian: yang kecil, karena tabel hash harus muat di memori (`work_mem`),
-  sisi besar cukup dibaca satu kali.
-- **Jawaban keliru yang lazim:** "Matikan `Nested Loop` di konfigurasi."
-  "Tambah index di `merchants` saja." (Mungkin membantu, tetapi tidak
-  memperbaiki tebakan yang salah.)
+- **Pertanyaan:** `Nested Loop` dengan sisi luar `actual rows=300 loops=1` dan
+  sisi dalam `Index Scan (actual time=0.004..0.005 rows=1.00 loops=300)`. Rekan
+  bilang "`loops=300`, ganti jadi Hash Join". Setuju? Hitung dulu.
+- **Pertanyaan varian:** Laporan memakai `SELECT t.id, s.*` pada sebuah `Hash
+  Join`, tabel `s` yang dicatat punya kolom teks panjang, dan plan menunjukkan
+  `Batches: 16`. Laporan hanya menampilkan satu kolom angka dari `s`, dan
+  konfigurasi tidak boleh diubah. Apa yang kamu coba, kenapa masuk akal, dan
+  bagaimana membuktikannya?
+- **Kriteria tuntas:** Sisi dalam total sekitar 0,005 x 300 = 1,5 ms, murah. Tidak
+  ada alasan mengganti; lihat waktu total dan tebakan baris dulu. Varian: minta
+  kolom yang dipakai saja, bukan `s.*`. Baris yang dicatat jadi lebih sempit,
+  tabel hash lebih kecil. Buktikan dengan `EXPLAIN (ANALYZE, BUFFERS)` sebelum
+  dan sesudah: `width`, `Batches`, dan `temp` turun. Di uji dengan 600.000
+  baris, `Batches` 16 menjadi 8 dan `temp read` 15.862 menjadi 8.657 blok.
+- **Jawaban keliru yang lazim:** "Nested Loop selalu lambat." "Tambah index
+  supaya hash-nya hilang."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Join 3 baris `transactions` dengan 500

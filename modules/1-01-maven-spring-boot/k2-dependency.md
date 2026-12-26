@@ -26,6 +26,10 @@
   menyimpan apa yang sudah dibeli supaya tak perlu beli dua kali.
 - **Contoh konkret:** project ini hanya menulis beberapa dependency di `pom.xml`,
   tetapi pohonnya berisi puluhan library.
+- **Terverifikasi (dipakai halaman):** tanpa parent, dua jalur sama panjang dimenangkan yang
+  dideklarasikan lebih dulu walau versinya lebih lama, dan deklarasi langsung mengalahkan keduanya.
+  Library yang hanya datang lewat starter test tidak bisa diimpor dari `src/main/java`
+  (`package ... does not exist`), tetapi bisa dari `src/test/java`.
 - **Salah kaprah umum:** (1) "Yang ada di `pom.xml` itu semua library yang
   dipakai." Banyak yang datang dari transitive. (2) "Versi terbaru selalu
   menang." Yang menang adalah jalur terdekat, atau yang dikelola parent (K3).
@@ -34,15 +38,17 @@
   didukung di plugin terbaru). [B] `./mvnw dependency:analyze`, versi pra-rilis dan range.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `pom.xml`-mu hanya menulis beberapa dependency, tetapi jar
-  akhirnya berisi puluhan library. Dari mana asalnya? Dan jika dua library
-  membawa versi berbeda dari library yang sama, versi mana yang dipakai Maven?
-- **Pertanyaan varian:** Dependency test (mis. library pengujian) bersifat scope
-  `test`. Apakah ikut ke jar produksi, dan kenapa itu penting?
-- **Kriteria tuntas:** Menyebut transitive dependency sebagai asal library
-  tambahan, aturan nearest definition (jalur terpendek, lalu deklarasi
-  pertama), dan alat `dependency:tree`. Varian: scope test tidak ikut
-  classpath produksi, sehingga jar lebih kecil dan aman.
+- **Pertanyaan:** Project tanpa dependency management menulis library A lalu B. A membawa C
+  versi lama lewat dua tingkat di bawahnya. B membawa C versi baru tepat satu tingkat di bawahnya.
+  Tim ingin versi lama. Versi mana yang terpilih sekarang, dan apa satu perubahan di `pom.xml`
+  yang mengubah hasilnya? Bagaimana kamu membuktikannya?
+- **Pertanyaan varian:** Kodemu meng-import class dari library yang tidak tertulis di `pom.xml`; ia ikut
+  terbawa oleh sebuah starter. Build sukses. Apa risikonya saat starter dinaikkan versinya, dan
+  apa yang kamu lakukan?
+- **Kriteria tuntas:** Versi baru (milik B) terpilih karena jalurnya lebih pendek. Sah diubah dengan menulis C
+  versi lama sebagai dependency langsung, lewat `dependencyManagement`, atau `exclusions` pada
+  jalur B. Bukti: `dependency:tree`. Varian: versi baru starter boleh membawa versi lain atau
+  membuang library itu, sehingga compile gagal; tulis sebagai dependency langsung.
 - **Jawaban keliru yang lazim:** "Maven selalu memilih versi tertinggi."
 
 ## Hands-on
@@ -64,5 +70,5 @@
   seperti `:compile` dan `:test`. `du -sh` menunjukkan puluhan MB cache. Perintah dengan `-Dincludes` menampilkan
   hanya cabang yang memuat library bergrup itu (TODO(verify): cocok untuk groupId saja).
   Perintah pertama kali lebih lama karena mengunduh plugin dan dependency.
-- **Gerbang 2:** Jelaskan selisih antara jumlah dependency yang kamu tulis dan
-  jumlah baris di pohon. Dari mana sisanya, dan di mana library itu disimpan?
+- **Gerbang 2:** Pilih satu library di pohonmu yang tidak kamu tulis. Tunjukkan jalur
+  pembawanya dan scope-nya, lalu prediksikan apakah ia ada di jar.

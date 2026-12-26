@@ -17,6 +17,10 @@
   sama di dapur siapa pun.
 - **Contoh konkret:** `./mvnw -v` di mesin yang belum punya Maven tetap jalan,
   karena wrapper mengunduh Maven yang diminta project.
+- **Terverifikasi (dipakai halaman):** `distributionUrl` di `.mvn/wrapper/maven-wrapper.properties`
+  menentukan versi Maven. Skrip mengunduhnya ke `~/.m2/wrapper/dists`. JDK tetap harus terpasang.
+  Build offline (`-o`) berhasil bila cache terisi, gagal pada parent POM bila kosong. Pola `.*`
+  di `.gitignore` ikut menyingkirkan `.mvn/`, lalu `./mvnw` di hasil clone gagal membaca properties.
 - **Salah kaprah umum:** (1) "Maven itu tempat menyimpan library." Itu hanya
   sebagian tugasnya. (2) "Maven dari package manager OS (`apt`, `brew`) dan `mvnw` sama saja."
   Versi dari package manager ditentukan OS, versi `mvnw` ditentukan project.
@@ -25,17 +29,15 @@
   [B] `settings.xml` dan mirror repository.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu menghapus folder `target/` dan `~/.m2`. Yang tersisa
-  hanya kode dan `pom.xml`. Apakah project masih bisa dibangun? Apa yang
-  Maven butuhkan untuk itu, dan kenapa dua folder itu boleh dihapus?
-- **Pertanyaan varian:** Dua developer memakai versi Maven berbeda dan hasil
-  build mereka berbeda. Apa yang menyebabkannya, dan fitur apa yang mencegahnya?
-- **Kriteria tuntas:** Menyebut bahwa `pom.xml` mendeskripsikan project dan
-  dependency, Maven mengunduh ulang dari repository dan membuat ulang `target/`
-  (butuh akses internet), serta `target/` dan `.m2` adalah hasil atau cache.
-  Untuk varian: versi alat build ikut menentukan hasil, wrapper mengunci versinya.
-- **Jawaban keliru yang lazim:** "Tidak bisa, library-nya hilang dari komputer"
-  (lupa bahwa library diunduh dari repository, bukan milik project).
+- **Pertanyaan:** Server CI menghapus seluruh home directory sehabis tiap build. Build jadi lama dan
+  kadang gagal saat jaringan lambat. Folder apa yang kamu minta dipertahankan, dan apa yang
+  masih diunduh ulang kalau hanya `~/.m2/repository` yang disimpan?
+- **Pertanyaan varian:** Dua laptop menjalankan `./mvnw -v` pada project yang sama: versi Maven sama, versi
+  Java berbeda. Apa yang menentukan versi Java, dan apakah wrapper ikut berperan?
+- **Kriteria tuntas:** `~/.m2/repository` (dependency dan plugin) dan `~/.m2/wrapper` (Maven yang diminta
+  wrapper). Kalau hanya `repository` yang disimpan, Maven-nya diunduh lagi. Varian: versi Java
+  datang dari JDK di mesin itu (`JAVA_HOME` atau `PATH`); wrapper hanya mengunci versi Maven.
+- **Jawaban keliru yang lazim:** "Cukup salin `pom.xml`, Maven sudah tahu library-nya."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Project Spring Boot baru akan punya file
@@ -63,6 +65,5 @@
   utama, satu kelas test, dan `application.properties`. `./mvnw -v` **berhasil**:
   mengunduh Maven (beberapa detik) lalu mencetak baris `Apache Maven …` dan
   `Java version: …` yang sesuai README. (Terverifikasi di mesin uji.)
-- **Gerbang 2:** Maven tidak dipasang terpisah, tetapi `./mvnw` berjalan
-  karena wrapper mengunduh Maven yang ditentukan project. Jelaskan kenapa
-  itu membuat build lebih bisa direproduksi.
+- **Gerbang 2:** Di keluaran `./mvnw -v` milikmu ada baris `Maven home`. Folder itu ada di
+  mana, siapa yang menaruhnya di sana, dan apa yang terjadi di komputer lain yang baru clone?

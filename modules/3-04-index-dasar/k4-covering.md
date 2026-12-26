@@ -50,23 +50,27 @@
   ikut mengurutkan dan bisa mencari, `INCLUDE` tidak dan lebih ringan. [B]
   Parameter autovacuum per tabel (`autovacuum_vacuum_scale_factor`).
 
+## Fakta tambahan di halaman (hasil percobaan)
+- Index `(merchant_id, created_at) INCLUDE (amount)`: menambah `trx_code` di `SELECT`
+  mengubah Index Only Scan menjadi Index Scan (8 blok menjadi 27).
+- Index `(merchant_id)` 13 MB; dengan `INCLUDE (amount)` 77 MB (deduplikasi B-tree
+  tidak berlaku untuk index ber-`INCLUDE`).
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Laporan memakai Index Only Scan dan cepat. Setelah job yang
-  meng-update jutaan baris, laporan yang sama memakai plan yang sama tetapi
-  `Heap Fetches` tinggi dan lebih lambat dari sebelum index dibuat. Jelaskan
-  penyebabnya, dan perbaikan yang kamu pilih.
-- **Pertanyaan varian:** Baru saja kamu membuat covering index di tabel yang
-  belum pernah di-`VACUUM`, dan planner memilih `Bitmap Heap Scan`, bukan Index
-  Only Scan. Salahkah itu?
-- **Kriteria tuntas:** `UPDATE` membuat blok tidak all-visible di visibility
-  map, jadi Index Only Scan harus membuka heap untuk tiap entri (`Heap
-  Fetches`), dan menambah pekerjaan karena entri versi lama masih ada.
-  Perbaikan: `VACUUM (ANALYZE)` (dan pastikan autovacuum mengejar), bukan
-  membuang covering index. Varian: tidak salah. Visibility map masih kosong
-  (`relallvisible` nol), jadi planner menilai Index Only Scan mahal dan memilih
-  jalan lain. Setelah `VACUUM`, ia berpindah.
-- **Jawaban keliru yang lazim:** "Index-nya rusak, `REINDEX`." "Hapus covering
-  index karena tidak berguna." "Matikan autovacuum supaya tidak mengganggu."
+- **Pertanyaan:** Tabel catatan hanya pernah diisi `INSERT`. Semalam masuk jutaan
+  baris baru dan autovacuum belum lewat. Pagi ini Index Only Scan untuk data
+  bulan lalu `Heap Fetches` 0, untuk data semalam sangat tinggi. Jelaskan dan
+  sebutkan tindakanmu.
+- **Pertanyaan varian:** `SELECT a, b FROM t WHERE c = 7 ORDER BY a`. Pilih antara
+  `(c) INCLUDE (a, b)`, `(c, a) INCLUDE (b)`, dan `(c, a, b)`. Kenapa?
+- **Kriteria tuntas:** Tanda all-visible dicatat per blok dan diberikan oleh `VACUUM`.
+  Blok lama sudah bertanda, blok berisi baris semalam belum, jadi entrinya harus
+  dicek ke heap. Tindakan: `VACUUM (ANALYZE)` setelah pemuatan, pantau
+  autovacuum. Varian: `(c, a) INCLUDE (b)`: `a` sebagai key memberi urutan,
+  `b` cukup dibawa. Pilihan pertama masih perlu `Sort`; pilihan ketiga jalan,
+  tetapi mengurutkan `b` tanpa manfaat.
+- **Jawaban keliru yang lazim:** "Index-nya rusak untuk data baru." "`INCLUDE (a)` sudah
+  cukup untuk `ORDER BY a`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Setelah covering index dibuat, apakah

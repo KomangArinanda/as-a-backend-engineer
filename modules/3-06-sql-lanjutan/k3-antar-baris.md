@@ -40,23 +40,28 @@
 - **Pendalaman:** [S] frame `GROUPS`, `EXCLUDE CURRENT ROW`. [B] `FIRST_VALUE`,
   `NTH_VALUE`, dan `WINDOW w AS (...)` bernama untuk menghindari pengulangan.
 
+## Studi kasus di halaman
+Ringkasan untuk mentor: saldo mutasi menampilkan 250 di dua baris bertanggal
+sama karena frame bawaan `RANGE`. Perbaikan: `ORDER BY waktu, id` dan
+`ROWS UNBOUNDED PRECEDING` (500, 400, 250, 450).
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Skor `a=10, b=20, c=20, d=30` dengan `SUM(skor) OVER (ORDER BY
-  skor)`. Berapa angka tiap baris, dan kenapa baris `b` dan `c` sama? Apa
-  yang kamu ubah supaya menjadi 10, 30, 50, 80?
-- **Pertanyaan varian:** Kamu menulis moving average tiga transaksi dengan
-  `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`. Berapa baris yang dirata-rata
-  pada transaksi pertama dan kedua user, dan apa yang berubah kalau pakai
-  `RANGE BETWEEN INTERVAL '7 days' PRECEDING AND CURRENT ROW`?
-- **Kriteria tuntas:** Frame bawaan `RANGE ... CURRENT ROW` menyertakan semua
-  baris seri, jadi hasilnya 10, 50, 50, 80. Perbaikan: `ROWS UNBOUNDED
-  PRECEDING` (10, 30, 50, 80), atau tambah pembeda di `ORDER BY`. Moving
-  average: transaksi pertama dirata-rata satu baris (dirinya), kedua dua
-  baris, mulai ketiga tiga baris. Dengan `RANGE` interval, jumlah baris
-  bergantung pada berapa transaksi jatuh dalam tujuh hari terakhir, bisa
-  satu bisa banyak.
-- **Jawaban keliru yang lazim:** "Hasilnya 10, 30, 50, 80 karena `SUM`
-  menjumlah baris satu per satu." "Moving average pertama `NULL`."
+- **Pertanyaan:** Data `(tanggal, x)`: `(1, 5), (2, 7), (3, 4)`. Berapa isi
+  tiap baris untuk `sum(x) OVER ()`, `sum(x) OVER (ORDER BY tanggal)`, dan
+  `last_value(x) OVER (ORDER BY tanggal)`? Kamu ingin kolom ketiga berisi nilai
+  tanggal terakhir di **setiap** baris. Apa yang kamu ubah?
+- **Pertanyaan varian:** Penjualan `1 Mar 10, 2 Mar 20, 5 Mar 60, 6 Mar 40`
+  (tanggal lain tidak ada barisnya). Di baris 5 Mar, berapa rata-rata dengan
+  `ROWS 2 PRECEDING` dan dengan `RANGE BETWEEN INTERVAL '2 days' PRECEDING AND
+  CURRENT ROW`? Mana yang menjawab "3 hari terakhir"?
+- **Kriteria tuntas:** 16,16,16 lalu 5,12,16 lalu 5,7,4. `last_value` membaca
+  nilai terakhir **di frame**, dan frame bawaan berakhir di baris ini. Ubah
+  frame menjadi `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.
+  Varian: `ROWS` memberi (10+20+60)/3 = 30, `RANGE` memberi 60 (hanya 3 sampai
+  5 Mar). Yang hari kalender adalah `RANGE`, dan hari tanpa baris tidak
+  terhitung sebagai nol.
+- **Jawaban keliru yang lazim:** "`last_value` selalu nilai terakhir tabel."
+  "Tiga baris sama dengan tiga hari."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Untuk user 12345 (COMPLETED), kolom
@@ -111,9 +116,9 @@
   `trx_3_terakhir` 1, 2, 3, 3, 3, 3, 3, 3, sedangkan `trx_7_hari` 1, 2, 3, 4, 4,
   5, 6, 6 (bergantung jarak waktu transaksi, bukan jumlah baris). `ex` untuk
   1000 user: tiga `WindowAgg` bertumpuk, `Sort Key: user_id, created_at, id`
-  di memori, kurang lebih 70 sampai 110 ms. Semua user: baris yang sama, tetapi
+  di memori, kurang lebih 0,1 sampai 0,4 detik. Semua user: baris yang sama, tetapi
   `Sort Method: external merge  Disk:` puluhan MB dan kurang lebih 2 sampai
-  3 detik. Window murah di data kecil dan terasa di data besar karena
+  10 detik. Window murah di data kecil dan terasa di data besar karena
   pengurutan. Kenapa tiga `WindowAgg` bukan satu: tiap kombinasi `PARTITION/
   ORDER/frame` yang berbeda butuh satu langkah.
 - **Gerbang 2:** Kalau mentee menduga `ROWS` dan `RANGE` tak pernah beda:

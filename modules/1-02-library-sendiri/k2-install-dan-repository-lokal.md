@@ -8,6 +8,9 @@
   `artifactId`, lalu `version`. Contoh: `~/.m2/repository/id/lab/greeting-lib/1.0.0-SNAPSHOT/`
   berisi `.jar`, `.pom`, dan berkas metadata. Saat meresolusi dependency, Maven memeriksa
   repository **lokal dulu**, baru repository remote.
+- **Jebakan:** konsumen tidak membaca `target/` milik library. Sesudah library diubah,
+  `package` saja tidak cukup: perlu `install`, lalu konsumen dibangun ulang karena fat jar
+  membawa salinan dari build sebelumnya.
 - **Analogi:** `install` seperti menaruh barang di lemari rumahmu sendiri. Siapa pun di rumah
   bisa mengambilnya, tetapi tetanggamu tidak.
 - **Contoh konkret:** setelah `install`, `catalog-service` cukup menulis GAV `greeting-lib`
@@ -18,14 +21,16 @@
 - **Pendalaman:** [S] `./mvnw dependency:get`. [B] mengganti lokasi repository lokal.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Apa yang sebenarnya terjadi saat `./mvnw install`, dan di mana hasilnya?
-  Ketika `catalog-service` menulis GAV `greeting-lib`, bagaimana Maven tahu harus mencarinya ke mana?
-- **Pertanyaan varian:** Apa bedanya `package` dan `install`?
-- **Kriteria tuntas:** `install` membuat jar lalu menyalin jar dan pom ke repository lokal
-  dalam struktur folder yang diturunkan dari GAV. Resolusi dependency memeriksa repository lokal
-  lebih dulu. Varian: `package` hanya membuat jar di `target/`, `install` menyalinnya supaya
-  bisa dipakai project lain.
-- **Jawaban keliru yang lazim:** "`install` mengunggah ke internet."
+- **Pertanyaan:** Kamu mengganti `groupId` `greeting-lib` menjadi `id.lab.tools`, mengubah
+  isi `Greeter`, lalu `install`. `pom.xml` milik `catalog-service` tidak kamu sentuh, dan
+  build-nya tetap sukses. Isi mana yang ia pakai, dan kenapa?
+- **Pertanyaan varian:** Kamu menghapus folder `~/.m2/repository/id/lab`, lalu membangun `catalog-service`.
+  Source `greeting-lib` masih utuh di disk. Apa yang terjadi, dan apa langkahmu?
+- **Kriteria tuntas:** Isi lama. GAV baru berarti folder baru di repository lokal; folder GAV lama masih ada
+  dan konsumen masih menunjuk ke sana, jadi `groupId` di pom konsumen harus diganti. Varian:
+  build gagal karena artifact tidak ditemukan (source di disk tidak dicari); jalankan
+  `install` lagi di `greeting-lib`.
+- **Jawaban keliru yang lazim:** "Konsumen membaca langsung dari folder project library."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Folder apa yang muncul di `~/.m2/repository` setelah
@@ -50,7 +55,7 @@
   ./mvnw -q clean package
   unzip -l target/catalog-service-*.jar | grep greeting-lib
   ```
-- **Hasil diharapkan:** TODO(verify): belum dijalankan. `find` menampilkan jar, pom, dan berkas
+- **Hasil diharapkan:** `find` menampilkan jar, pom, dan berkas
   metadata di bawah `id/lab/greeting-lib/1.0.0-SNAPSHOT/`. `dependency:tree` memuat
   `id.lab:greeting-lib:jar:1.0.0-SNAPSHOT:compile`. Di fat jar muncul
   `BOOT-INF/lib/greeting-lib-1.0.0-SNAPSHOT.jar`.

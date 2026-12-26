@@ -9,12 +9,10 @@
    yang crash?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Endpoint checkout menerima `jumlah` (int) dan `hargaSatuan`
-  (int rupiah), lalu menghitung `int total = jumlah * hargaSatuan`. Status
-  pesanan dibandingkan dengan `if (status == "PAID")`. Setelah seminggu, ada
-  pesanan besar dengan total negatif, dan beberapa pesanan lunas tidak diproses
-  sebagai lunas. Tidak ada error di log. Jelaskan dua penyebab, bagaimana kamu
-  membuktikannya, dan bagaimana kamu memperbaikinya.
+- **Skenario:** Endpoint checkout menghitung `int total = jumlah * hargaSatuan` dan
+  memeriksa hasil webhook dengan `if (status == "PAID")`. Di test semuanya lolos. Di produksi,
+  satu pesanan grosir tercatat minus, dan pesanan yang sudah dibayar tidak pernah dikirim.
+  Tidak ada error di log. Jelaskan, buktikan, dan perbaiki.
 - **Kriteria tuntas:** Dua masalah terpisah. (1) Overflow `int`: hasil kali
   melewati batas dan berputar jadi negatif tanpa error. Pembuktian: hitung
   contoh pesanan besar secara manual atau dengan `long`. Perbaikan: pakai

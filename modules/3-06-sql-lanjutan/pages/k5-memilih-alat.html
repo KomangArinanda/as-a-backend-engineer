@@ -2,115 +2,329 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Memilih alat: GROUP BY, window, LATERAL · Modul 3-06 · SQL Lanjutan</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-22T03:52:47Z">
+<meta name="generated-at" content="2026-12-26T05:36:40Z">
 <meta name="source-file" content="modules/3-06-sql-lanjutan/k5-memilih-alat.md">
-<meta name="source-sha" content="4ca9a31e08">
-<meta name="base-commit" content="59cd7af+uncommitted">
+<meta name="source-sha" content="1820690ad7">
+<meta name="base-commit" content="19818d9+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 3-06 · SQL Lanjutan</div>
 <h1>Memilih alat: GROUP BY, window, LATERAL</h1>
-<div class="meta">Konsep 5 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 5 dari 5 · sekitar 11 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>pertanyaan yang membantumu memilih GROUP BY, window, atau LATERAL,</li>
-<li>cara membuat beberapa hitungan bersyarat dalam satu query dengan FILTER,</li>
-<li>cara mendapat subtotal dan total sekaligus dengan ROLLUP.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>pertanyaan untuk memilih antara <code>GROUP BY</code>, window, dan <code>LATERAL</code></li>
+<li>cara membuat beberapa hitungan bersyarat dalam satu pembacaan dengan <code>FILTER</code></li>
+<li>cara mendapat subtotal dan total dengan <code>ROLLUP</code> dan <code>GROUPING SETS</code></li>
 </ul></div>
-<h2>Cerita</h2>
+
+<h2 data-pip="Satu pertanyaan, tiga cara menulis. Pilih dengan alasan.">Cerita</h2>
 <div class="story">
-<p>Tiga transaksi terbesar per merchant. Ada 500 merchant dan 1,7 juta transaksi. Kamu bisa menulisnya dengan window function, dan benar. Rekanmu menulisnya dengan LATERAL, dan juga benar. Satu versi selesai dalam sekitar satu detik, versi lain dalam sepersepuluh detik, dan dalam keadaan tertentu versi kedua tidak selesai dalam setengah menit. Mana yang kamu pilih, dan kenapa?</p>
+<p>Kamu dan dua rekan diminta membuat "dua artikel terbaru tiap penulis". Tiga query, tiga gaya, hasilnya sama.</p>
+<ol class="pain">
+<li>Di laptop semuanya cepat, jadi tidak ada yang tahu mana yang akan bertahan.</li>
+<li>Sebagian penulis belum punya artikel. Haruskah mereka tampil?</li>
+<li>Minggu depan diminta juga subtotal dan total, dan query-nya membengkak.</li>
+</ol>
+<p>Pilihan alat ditentukan oleh bentuk kebutuhan dan datanya, bukan selera.</p>
 </div>
-<h2>Istilah baru</h2>
+
+<h2 data-pip="Nama-namanya panjang, idenya pendek.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>LATERAL</b><span>subquery di <code>FROM</code> yang boleh merujuk kolom tabel di kirinya, dijalankan sekali per baris kiri.</span></div>
-<div class="term"><b>FILTER</b><span>syarat tambahan untuk satu agregat: <code>count(*) FILTER (WHERE status = 'FAILED')</code>.</span></div>
-<div class="term"><b>ROLLUP</b><span>agregasi bertingkat: per metode, per metode dan status, dan total.</span></div>
-<div class="term"><b>GROUPING SETS</b><span>daftar kelompok agregasi yang kamu pilih sendiri, dalam satu query.</span></div>
+<div class="term"><b>LATERAL</b><span>subquery di <code>FROM</code> yang boleh merujuk kolom tabel di kirinya</span></div>
+<div class="term"><b>DISTINCT ON</b><span>ambil satu baris pertama untuk tiap nilai kolom tertentu</span></div>
+<div class="term"><b>FILTER</b><span>syarat tambahan untuk satu agregat saja</span></div>
+<div class="term"><b>ROLLUP</b><span>agregasi bertingkat: rincian, subtotal, lalu total</span></div>
+<div class="term"><b>GROUPING SETS</b><span>daftar kelompok agregasi yang kamu pilih sendiri</span></div>
+<div class="term"><b>GROUPING()</b><span>bernilai 1 kalau kolom itu sedang dirangkum di baris tersebut</span></div>
 </div>
-<h2>Cara memilih</h2>
+
+<h2 data-pip="Mulai dari pertanyaan, baru alat.">Tiga pertanyaan penentu</h2>
 <div class="flow">
-<div><b>Butuh baris asal?</b>tidak: GROUP BY</div><div class="ar">→</div>
-<div><b>Ya, plus nilai kelompok?</b>window</div><div class="ar">→</div>
-<div><b>Top-N, grup sedikit, ada index?</b>LATERAL</div>
+<div><b>1. Perlu baris asal?</b>Tidak: <code>GROUP BY</code></div><div class="ar">→</div>
+<div><b>2. Grup sedikit atau banyak?</b>Banyak, atau tanpa index: window</div><div class="ar">→</div>
+<div><b>3. Ada index yang cocok?</b>Grup sedikit, isi besar, ada index: <code>LATERAL</code></div>
 </div>
-<h2>Contoh nyata</h2>
-<pre><code>SELECT m.merchant_id, t.id, t.amount
-FROM (SELECT DISTINCT merchant_id FROM transactions) m
+<table>
+<tr><th>Kebutuhan</th><th>Alat</th><th>Cara kerjanya</th></tr>
+<tr><td>satu angka per kelompok</td><td><code>GROUP BY</code></td><td>meringkas, baris asal hilang</td></tr>
+<tr><td>baris asal dan nilai kelompoknya</td><td>window</td><td>baca, urutkan, hitung untuk semua baris</td></tr>
+<tr><td>N teratas dari sedikit grup besar</td><td><code>LATERAL ... LIMIT N</code></td><td>satu pencarian per grup</td></tr>
+<tr><td>satu baris teratas per grup</td><td><code>DISTINCT ON</code></td><td>urutkan, ambil yang pertama tiap grup</td></tr>
+</table>
+
+<h2 data-pip="Bayangkan LATERAL sebagai loop. Itu cukup membantu.">Cara kerja LATERAL</h2>
+<p>Contoh: tiga penulis (Ayu, Bimo, Cahya). Ayu punya tiga artikel, Bimo satu, Cahya belum ada.</p>
+<pre><code>SELECT p.nama, a.judul, a.terbit
+FROM penulis p
 CROSS JOIN LATERAL (
-  SELECT id, amount FROM transactions
-  WHERE merchant_id = m.merchant_id AND status = 'COMPLETED'
-  ORDER BY amount DESC, id LIMIT 3) t;</code></pre>
-<p>Tanpa index, tiap merchant membaca seluruh tabel: 500 kali. Dalam batas waktu 5 detik, query ini dibatalkan. Dengan index <code>(merchant_id, amount DESC, id)</code>, tiap merchant membaca tiga entri lalu berhenti. Waktunya kira-kira 100 ms, dibanding sekitar satu sampai dua detik untuk window. Hasil kedua versi identik: 1500 baris.</p>
-<p>Dua alat lain yang sering menghemat query:</p>
-<pre><code>SELECT payment_method,
-       count(*) AS semua,
-       count(*) FILTER (WHERE status = 'FAILED') AS gagal,
-       sum(amount) FILTER (WHERE status = 'COMPLETED') AS omzet
-FROM transactions
-GROUP BY ROLLUP (payment_method);   <span class="c"># baris terakhir: total, payment_method kosong</span></code></pre>
-<p>Satu pembacaan tabel menghasilkan jumlah, jumlah gagal, omzet, dan baris total. Di baris subtotal <code>ROLLUP</code>, kolom yang dirangkum bernilai <code>NULL</code>. Fungsi <code>GROUPING(kolom)</code> membedakan "NULL karena rangkuman" dari "NULL di data".</p>
-<div class="box bad"><b>Salah kaprah:</b> "Window selalu lebih modern, jadi lebih baik." Untuk grup sedikit dengan index, LATERAL bisa jauh lebih cepat.</div>
-<div class="box bad"><b>Salah kaprah:</b> "LATERAL selalu lebih cepat." Tanpa index, ia bisa jauh lebih lambat.</div>
-<div class="box good"><b>Rangkuman:</b>
-<ol>
-<li>Pilih alat dari kebutuhan: baris asal, jumlah grup, index.</li>
-<li><code>FILTER</code> menggantikan beberapa query dengan satu pembacaan.</li>
-<li><code>ROLLUP</code> memberi subtotal dan total tanpa <code>UNION ALL</code>.</li>
+  SELECT judul, terbit FROM artikel
+  WHERE penulis_id = p.id            <span class="c">-- merujuk baris kiri</span>
+  ORDER BY terbit DESC LIMIT 2
+) a
+ORDER BY p.nama, a.terbit DESC;</code></pre>
+<div class="stepper"><div class="lanes"><span class="nk">Baris kiri</span><span class="arrow"></span><span class="ns">Subquery</span></div><ol>
+<li data-a="k" data-s="→">Ambil penulis Ayu.</li>
+<li data-a="s" data-s="←">Subquery jalan untuk Ayu: dua artikel terbaru dari tiga.</li>
+<li data-a="k" data-s="→">Ambil penulis Bimo.</li>
+<li data-a="s" data-s="←">Subquery jalan lagi: hanya satu artikel yang ada.</li>
+<li data-a="k" data-s="✕">Ambil Cahya. Subquery kosong, jadi Cahya tidak ikut di hasil.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<pre><code> nama |      judul       |   terbit
+------+------------------+------------
+ Ayu  | Membaca plan     | 2026-03-01
+ Ayu  | Join tanpa takut | 2026-02-10
+ Bimo | Git rebase       | 2026-01-20</code></pre>
+<p><code>CROSS JOIN LATERAL</code> membuang baris kiri yang subquery-nya kosong, seperti inner join.</p>
+<p>Subquery jalan sekali per baris kiri. Dengan index yang cocok, di sini <code>(penulis_id, terbit DESC)</code>, tiap putaran membaca N entri lalu berhenti. Tanpa index, tiap putaran bisa membaca seluruh tabel artikel. Window sebaliknya: sekali baca dan urutkan semuanya, berapa pun jumlah grupnya.</p>
+<p>Kalau hanya butuh satu artikel terbaru per penulis, <code>DISTINCT ON</code> lebih ringkas. <code>ORDER BY</code>-nya harus diawali kolom yang sama:</p>
+<pre><code>SELECT DISTINCT ON (penulis_id) penulis_id, judul, terbit
+FROM artikel ORDER BY penulis_id, terbit DESC;</code></pre>
+<aside class="bot"><p><b>Bit:</b> Sebelum memilih <code>LATERAL</code>, cek dua hal: berapa grupnya, dan ada index-nya atau tidak.</p></aside>
+
+<h2 data-pip="Satu pembacaan, banyak hitungan. Hemat dan rapi.">FILTER: hitungan bersyarat</h2>
+<p>Pakai data pembayaran kecil: kanal <code>app</code>, <code>web</code>, dan <code>kios</code>, tiap baris berstatus <code>ok</code> atau <code>gagal</code>.</p>
+<pre><code>SELECT kanal,
+  count(*)                                    AS semua,
+  count(*)   FILTER (WHERE status = 'gagal')  AS gagal,
+  sum(nilai) FILTER (WHERE status = 'ok')     AS masuk
+FROM bayar GROUP BY kanal ORDER BY kanal;</code></pre>
+<pre><code> kanal | semua | gagal | masuk
+-------+-------+-------+-------
+ app   |     3 |     1 |   150
+ kios  |     2 |     0 |   100
+ web   |     3 |     2 |    80</code></pre>
+<p><code>WHERE</code> membuang baris untuk <b>seluruh</b> query. <code>FILTER</code> membuang baris hanya untuk satu agregat.</p>
+
+<h2 data-pip="Cari baris yang kolomnya kosong. Itu rangkumannya.">ROLLUP dan GROUPING SETS</h2>
+<pre><code>SELECT kanal, status, count(*),
+       GROUPING(kanal) AS gk, GROUPING(status) AS gs
+FROM bayar GROUP BY ROLLUP (kanal, status)
+ORDER BY kanal, status;</code></pre>
+<pre><code> kanal | status | count | gk | gs
+-------+--------+-------+----+----
+ app   | gagal  |     1 |  0 |  0
+ app   | ok     |     2 |  0 |  0
+ app   |        |     3 |  0 |  1
+ kios  | ok     |     2 |  0 |  0
+ kios  |        |     2 |  0 |  1
+ web   | gagal  |     2 |  0 |  0
+ web   | ok     |     1 |  0 |  0
+ web   |        |     3 |  0 |  1
+       |        |     8 |  1 |  1</code></pre>
+<p>Baris subtotal mengisi kolom yang dirangkum dengan <code>NULL</code>. Data asli juga bisa <code>NULL</code>, dan tampilannya sama. <code>GROUPING()</code> membedakan keduanya.</p>
+<p><code>ROLLUP (kanal, status)</code> sama dengan <code>GROUPING SETS ((kanal, status), (kanal), ())</code>. Dengan <code>GROUPING SETS</code> kamu memilih sendiri, misalnya <code>((kanal), (status), ())</code>. Ini menggantikan beberapa <code>GROUP BY</code> yang digabung <code>UNION ALL</code>, yang biasanya membaca tabel berulang.</p>
+
+<h2 data-pip="Dua klaim populer ini sama-sama terlalu percaya diri.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Window lebih modern, jadi selalu lebih baik." Untuk sedikit grup besar dengan index, <code>LATERAL</code> bisa jauh lebih cepat.</div>
+<div class="box bad"><b>Salah:</b> "<code>LATERAL</code> selalu lebih cepat." Tanpa index, ia bisa jauh lebih lambat.</div>
+<div class="box good"><b>Benar:</b> pilih dari kebutuhan, lalu buktikan dengan <code>EXPLAIN (ANALYZE)</code> pada data yang ukurannya mirip nyata.</div>
+
+<h2 data-pip="Ada yang hilang dari dashboard. Bisa kamu temukan?">Studi kasus: kanal yang lenyap</h2>
+<h3>Laporan</h3>
+<div class="story"><p><i>"Kios hilang dari dashboard. Padahal hari ini kios ada transaksi."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>SELECT a.kanal, a.semua, g.gagal
+FROM (SELECT kanal, count(*) AS semua
+      FROM bayar GROUP BY kanal) a
+JOIN (SELECT kanal, count(*) AS gagal
+      FROM bayar WHERE status = 'gagal'
+      GROUP BY kanal) g USING (kanal)
+ORDER BY kanal;</code></pre>
+<h3>Gejala</h3>
+<pre><code> kanal | semua | gagal
+-------+-------+-------
+ app   |     3 |     1
+ web   |     3 |     2</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> kenapa kios hilang?<div class="opts"><button type="button" data-ok="0">ORDER BY memotong baris terakhir</button><button type="button" data-ok="1">Kios tidak punya baris gagal, jadi tidak ada pasangan untuk JOIN</button><button type="button" data-ok="0">Subquery kedua membaca tabel yang berbeda</button></div><p class="why">Kanal yang hilang adalah kanal dengan nol kegagalan.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Jalankan subquery <code>g</code> sendirian: hanya <code>app</code> dan <code>web</code> yang keluar. <code>GROUP BY</code> tidak membuat kelompok untuk baris yang sudah dibuang <code>WHERE</code>.</p>
+<h3>Akar masalah</h3>
+<p>Inner join hanya meloloskan kanal yang ada di kedua sisi. Kanal yang paling sehat justru lenyap.</p>
+<h3>Perbaikan</h3>
+<pre><code>SELECT kanal,
+  count(*) AS semua,
+  count(*) FILTER (WHERE status = 'gagal') AS gagal
+FROM bayar GROUP BY kanal ORDER BY kanal;</code></pre>
+<h3>Bukti</h3>
+<pre><code> kanal | semua | gagal
+-------+-------+-------
+ app   |     3 |     1
+ kios  |     2 |     0
+ web   |     3 |     2</code></pre>
+<h3>Pelajaran</h3>
+<p>Uji laporan dengan kelompok yang hitungan bersyaratnya nol. Kalau satu tabel cukup, satu pembacaan lebih aman daripada join antar ringkasan.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Baris hilang tanpa error? Periksa join dan filter, lalu hitung kelompok di data asalnya.</p></aside>
+
+<h2 data-pip="Tamat lima konsep! Kamu sekarang memilih dengan alasan.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Pilih alat dari tiga hal: perlu baris asal atau tidak, jumlah grup, dan index.</li>
+<li><code>FILTER</code> memberi beberapa hitungan bersyarat dalam satu pembacaan.</li>
+<li><code>ROLLUP</code> dan <code>GROUPING SETS</code> memberi subtotal dan total; <code>GROUPING()</code> menandainya.</li>
 </ol></div>
-<details><summary>Pemanasan kecil</summary><p>Kamu perlu "tiga artikel terbaru per penulis" dari 20 penulis dan jutaan artikel. Apa yang kamu periksa dulu sebelum memilih alatnya?</p></details>
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tebak mana yang lebih cepat sebelum mengukur. Ada bagian yang kabur? Bilang saja.</div>
+
+<details><summary>Pemanasan kecil</summary><p>Laporan apa yang pernah kamu lihat dengan baris "Total" di bawahnya? Kira-kira dari mana angka itu dihitung?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 22 Des 2026, 10.52 WIB · sumber <code>modules/3-06-sql-lanjutan/k5-memilih-alat.md</code> (sha 4ca9a31e08) · commit dasar 59cd7af (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.36 CST · sumber <code>modules/3-06-sql-lanjutan/k5-memilih-alat.md</code> (sha 1820690ad7) · commit dasar 19818d9 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

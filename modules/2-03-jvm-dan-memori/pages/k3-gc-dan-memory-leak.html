@@ -2,133 +2,342 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Garbage collector dan memory leak · Modul 2-03 · JVM dan Memori</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T06:53:19Z">
+<meta name="generated-at" content="2026-12-26T04:39:12Z">
 <meta name="source-file" content="modules/2-03-jvm-dan-memori/k3-gc-dan-memory-leak.md">
-<meta name="source-sha" content="7040b8d785">
-<meta name="base-commit" content="4790dd0+uncommitted">
+<meta name="source-sha" content="39cb83a348">
+<meta name="base-commit" content="dbf7694+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 2-03 · JVM dan Memori</div>
 <h1>Garbage collector dan memory leak</h1>
-<div class="meta">Konsep 3 dari 4 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 3 dari 4 · sekitar 11 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>apa yang GC buang dan apa yang tidak boleh ia buang,</li>
-<li>kenapa Java tetap bisa mengalami memory leak,</li>
-<li>cara melihat objek apa yang menumpuk di service yang sedang jalan.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa yang GC buang, dan apa yang tidak boleh ia buang</li>
+<li>kenapa program Java tetap bisa bocor memori</li>
+<li>cara melihat objek apa yang menumpuk di service yang sedang jalan</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Grafik mirip gergaji yang pelan-pelan naik? Ayo cari sebabnya.">Cerita</h2>
 <div class="story">
-<p>Grafik memori service kamu bentuknya seperti gergaji: naik, turun, naik, turun. Tapi puncak dan lembahnya naik pelan-pelan tiap hari. Tiga hari kemudian service restart sendiri.</p>
-<p>Seorang rekan menyarankan, "Panggil <code>System.gc()</code> tiap menit." Kamu coba, dan lembahnya tetap naik. Kenapa petugas kebersihan JVM tidak mau membuang sampahnya?</p>
+<p>Grafik memori service kamu bentuknya seperti gergaji: naik, turun, naik, turun.</p>
+<ol class="pain">
+<li>Titik terendah gergajinya naik pelan-pelan tiap hari.</li>
+<li>Hari ketiga service mati dengan <code>OutOfMemoryError</code>.</li>
+<li>Rekanmu menyarankan memanggil <code>System.gc()</code> tiap menit. Lembahnya tetap naik.</li>
+</ol>
+<p>Kenapa pembersih otomatis Java membiarkan sampah itu? Jawabannya ada pada aturan kerja <b>garbage collector</b>.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Kata kuncinya satu: terjangkau. Pegang itu.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Garbage collector (GC)</b><span>Bagian JVM yang membuang objek yang tidak terpakai.</span></div>
-<div class="term"><b>GC root</b><span>Titik awal pencarian: variabel di stack thread yang hidup, field <code>static</code>, dan thread itu sendiri.</span></div>
-<div class="term"><b>Terjangkau</b><span>Ada jalur referensi dari GC root sampai ke objek itu.</span></div>
-<div class="term"><b>Memory leak</b><span>Objek yang tidak kamu butuhkan lagi, tetapi masih terjangkau.</span></div>
-<div class="term"><b>ThreadLocal</b><span>Variabel yang tiap thread punya salinannya sendiri.</span></div>
-<div class="term"><b>Histogram kelas</b><span>Daftar kelas dengan jumlah dan ukuran objeknya di heap.</span></div>
+<div class="term"><b>garbage collector (GC)</b><span>bagian JVM yang membebaskan memori dari objek yang tidak terjangkau</span></div>
+<div class="term"><b>heap</b><span>area memori tempat semua objek</span></div>
+<div class="term"><b>referensi</b><span>nilai yang menunjuk ke sebuah objek</span></div>
+<div class="term"><b>GC root</b><span>titik awal pencarian: variabel di stack thread yang hidup, field <code>static</code>, dan thread itu sendiri</span></div>
+<div class="term"><b>terjangkau</b><span>ada jalur referensi dari GC root ke objek itu</span></div>
+<div class="term"><b>memory leak</b><span>objek yang tidak kamu butuhkan lagi, tetapi masih terjangkau</span></div>
+<div class="term"><b>ThreadLocal</b><span>variabel yang tiap thread punya salinannya sendiri</span></div>
+<div class="term"><b>thread pool</b><span>sekumpulan thread yang dipakai berulang</span></div>
+<div class="term"><b>histogram kelas</b><span>daftar kelas dengan jumlah dan ukuran objeknya di heap</span></div>
+<div class="term"><b>heap dump</b><span>salinan isi heap ke berkas, untuk diselidiki</span></div>
 </div>
 
-<h2>Cara kerja GC</h2>
+<h2 data-pip="Bayangkan objek sebagai titik yang disambung garis.">Wujud datanya</h2>
+<p>Isi heap itu jaring: objek menunjuk objek lain. Pencarian dimulai dari root.</p>
+<pre><code>GC ROOT                      HEAP
+variabel "keranjang" ──► Keranjang ──► List ──► Barang
+field static CACHE   ──► Map ──► [1.000 hasil lama]   <span class="h">← masih terjangkau</span>
+
+                         Barang lama                  <span class="c">← tidak ditunjuk dari root</span></code></pre>
+<p>GC tidak peduli objek itu masih kamu perlukan atau tidak. Ia hanya bisa menjawab satu pertanyaan: bisakah objek ini dicapai dari root? Itu aturan yang aman, karena objek yang tidak tercapai mustahil dipakai lagi oleh kodemu.</p>
+
+<h2 data-pip="Tiga langkah saja. Coba hafalkan alasannya juga.">Urutan kerja GC</h2>
 <div class="flow">
 <div><b>1. Mulai dari root</b>static, stack, thread</div><div class="ar">→</div>
-<div><b>2. Ikuti referensi</b>tandai semua yang terjangkau</div><div class="ar">→</div>
-<div><b>3. Buang sisanya</b>yang tidak ditandai</div>
+<div><b>2. Tandai</b>ikuti semua referensi</div><div class="ar">→</div>
+<div><b>3. Bebaskan</b>ruang yang tidak ditandai</div>
 </div>
-<p>GC tidak tahu apa yang kamu butuhkan. Ia hanya tahu apa yang masih terjangkau. Analoginya petugas kebersihan yang hanya membuang barang yang tidak ada di meja siapa pun. Kalau satu orang menyimpan semua kertas di laci, petugas tidak akan menyentuhnya. Analogi ini berhenti di sini: petugas manusia bisa bertanya "ini masih dipakai?", GC tidak bisa.</p>
+<p>Kenapa mulai dari root, bukan mencari sampahnya? Karena yang hidup bisa ditemukan dengan mengikuti referensi. Sampah tidak punya daftar: ia adalah sisa dari yang hidup.</p>
+<p>Heap juga dibagi dua: <b>Young</b> untuk objek baru, <b>Old</b> untuk yang bertahan lama. Sebagian besar objek cepat mati, jadi GC bisa sering membersihkan bagian muda saja. Itu muncul di log sebagai <code>Pause Young</code>.</p>
 
-<h2>Tiga sumber leak yang paling sering</h2>
+<h2 data-pip="Satu objek, dua pemegang. Lihat kapan memorinya turun.">Ditelusuri: satu array, empat keadaan</h2>
+<pre><code>static final List&lt;byte[]&gt; laci = new ArrayList&lt;&gt;();
+...
+byte[] foto = new byte[20 * 1024 * 1024];
+laci.add(foto);
+foto = null;
+laci.clear();</code></pre>
+<p>Sesudah tiap langkah, program meminta GC lalu mencetak heap terpakai (kurang lebih sama di mesinmu):</p>
+<table>
+<tr><th>Keadaan</th><th>Heap terpakai</th></tr>
+<tr><td>Belum ada apa-apa</td><td>1 MB</td></tr>
+<tr><td>Dipegang <code>foto</code> dan <code>laci</code></td><td>22 MB</td></tr>
+<tr><td><code>foto = null</code></td><td><b>22 MB</b></td></tr>
+<tr><td><code>laci.clear()</code></td><td>1 MB</td></tr>
+</table>
+<p>Baris ketiga kuncinya. Kamu "membuang" <code>foto</code>, tetapi <code>laci</code> masih menunjuk array yang sama. Menghapus satu referensi tidak membebaskan apa pun selama masih ada jalur lain.</p>
+
+<aside class="bot"><p><b>Bit:</b> GC tidak bertanya "masih dibutuhkan?". Ia bertanya "masih bisa dicapai?".</p></aside>
+<h2 data-pip="Siapa saja yang bisa jadi titik awal? Kenali satu per satu.">Siapa yang jadi root, dan berapa lama</h2>
+<p>Lama hidup sebuah objek ditentukan oleh pemegangnya. Kalau kamu tahu umur pemegangnya, kamu tahu kapan objek itu bisa dibebaskan.</p>
+<table>
+<tr><th>Pemegang</th><th>Objeknya bertahan sampai</th></tr>
+<tr><td>Variabel lokal</td><td>method selesai, atau variabelnya tidak dipakai lagi</td></tr>
+<tr><td>Field <code>static</code></td><td>kelasnya dibuang; di service biasa, praktis selamanya</td></tr>
+<tr><td>Thread hidup (termasuk <code>ThreadLocal</code>)</td><td>thread berhenti atau nilainya dihapus</td></tr>
+<tr><td>Field sebuah objek</td><td>objek pemiliknya sendiri tidak terjangkau lagi</td></tr>
+</table>
+<p>Baris terakhir sering terlewat. Field biasa bukan root, tetapi kalau objek pemiliknya hidup selama aplikasi, isinya juga hidup selama aplikasi.</p>
+
+<h2 data-pip="Gergaji sehat dan gergaji bocor: bedanya di lembahnya.">Membaca log GC</h2>
+<p>Program yang membuat 20.000 array lalu melupakannya, dengan <code>-Xmx64m -Xlog:gc</code>:</p>
+<pre><code>[gc] GC(1) Pause Young (Normal) ... 34M-><span class="h">1M</span>(60M) 1.528ms
+[gc] GC(2) Pause Young (Normal) ... 34M-><span class="h">1M</span>(60M) 1.163ms
+[gc] GC(3) Pause Young (Normal) ... 34M-><span class="h">1M</span>(60M) 2.076ms</code></pre>
+<p>Baca <code>34M->1M(60M)</code> sebagai: sebelum GC 34 MB, sesudahnya 1 MB, ruang heap 60 MB. Angkanya naik turun, tetapi selalu kembali ke 1 MB. Itu sehat. <b>Leak terlihat dari angka sesudah <code>-></code> yang terus naik.</b></p>
+<p>Waktu di ujung baris adalah <b>pause time</b>: lama aplikasi dihentikan. Lawannya <b>throughput</b>, porsi waktu yang dipakai kerja sungguhan. Collector seperti <b>G1</b> (yang tercatat di log ini) dan <b>ZGC</b> menyeimbangkan keduanya dengan cara berbeda.</p>
+
+<h2 data-pip="Tiga tersangka yang paling sering. Kenali mukanya.">Sumber leak yang paling sering</h2>
 <table>
 <tr><th>Sumber</th><th>Kenapa tidak dibuang</th></tr>
-<tr><td><code>static</code> Map atau List yang terus diisi</td><td>Field <code>static</code> adalah GC root.</td></tr>
-<tr><td><code>ThreadLocal</code> tanpa <code>remove()</code> di thread pool</td><td>Thread pool memakai ulang thread. Thread hidup, isinya ikut hidup.</td></tr>
-<tr><td>Koneksi atau stream yang tidak ditutup</td><td>Resource tetap dipegang. Gunakan <code>try-with-resources</code>.</td></tr>
+<tr><td>Koleksi atau cache <code>static</code> tanpa batas</td><td>Field <code>static</code> itu GC root, isinya ikut terjangkau.</td></tr>
+<tr><td><code>ThreadLocal</code> tanpa <code>remove()</code> di thread pool</td><td>Thread dipakai ulang dan tetap hidup, isinya ikut hidup.</td></tr>
+<tr><td>Koneksi atau stream tidak ditutup</td><td>Sumber daya tetap dipegang. Pakai <code>try-with-resources</code>.</td></tr>
 </table>
+<p>Kasus <code>ThreadLocal</code> bisa lebih parah dari leak. Thread yang sama melayani request berikutnya, jadi data login pengguna sebelumnya bisa terbaca. Itu kebocoran data antar pengguna.</p>
 
-<h2>Contoh nyata: ThreadLocal yang bocor</h2>
-<pre><code>ExecutorService pool = Executors.newFixedThreadPool(<span class="h">1</span>);  <span class="c">// satu thread dipakai ulang</span>
-<span class="c">// request 1: USER.set("admin")  ... tidak ada USER.remove()</span>
-<span class="c">// request 2: USER.get()  -&gt; masih "admin"!</span></code></pre>
-<p>Ini lebih parah dari sekadar leak memori. Request kedua melihat data request pertama. Perbaikannya: pakai <code>try { ... } finally { USER.remove(); }</code>.</p>
+<h2 data-pip="Dua alat ini modal detektifmu. Ingat namanya.">Cara melihat apa yang menumpuk</h2>
+<pre><code>jcmd &lt;pid&gt; GC.class_histogram | head    <span class="c"># kelas apa, berapa banyak</span>
+jcmd &lt;pid&gt; GC.heap_info                 <span class="c"># seberapa penuh</span></code></pre>
+<p>Ambil histogram dua kali dengan jeda, lalu bandingkan. Untuk tahu <b>siapa yang menahan</b>, ambil heap dump dan buka dengan alat seperti Eclipse MAT atau VisualVM. Ada juga <b>weak reference</b>: referensi yang tidak menghalangi GC. Itu pendalaman.</p>
 
-<h2>Cara melihat apa yang menumpuk</h2>
-<pre><code>jcmd &lt;pid&gt; GC.class_histogram | head   <span class="c"># kelas apa yang paling banyak?</span>
-jcmd &lt;pid&gt; GC.heap_info                <span class="c"># seberapa penuh heap?</span></code></pre>
-<p>Jalankan dua kali dengan jeda. Kelas yang jumlahnya terus naik adalah tersangka. Lalu cari di kodemu: siapa yang menyimpan referensi ke objek itu?</p>
+<h2 data-pip="Banyak yang pernah percaya ini. Sekarang kamu bisa menjawabnya.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Java punya GC, jadi tidak mungkin leak."</div>
+<div class="box good"><b>Benar:</b> bisa. Bentuknya referensi yang terlupa.</div>
+<div class="box bad"><b>Salah:</b> "Panggil <code>System.gc()</code> supaya bersih."</div>
+<div class="box good"><b>Benar:</b> objek yang terjangkau tidak dibuang, berapa kali pun diminta.</div>
+<div class="box bad"><b>Salah:</b> "Memori naik berarti leak."</div>
+<div class="box good"><b>Benar:</b> heap wajar naik lalu turun. Perhatikan titik terendahnya.</div>
 
-<h2>Salah kaprah</h2>
-<div class="box bad"><b>"Java punya GC, jadi tidak mungkin leak."</b> Leak tetap mungkin, bentuknya referensi yang terlupa.</div>
-<div class="box bad"><b>"Panggil <code>System.gc()</code>."</b> Objek yang masih terjangkau tidak akan dibuang, berapa kali pun dipanggil.</div>
-<div class="box bad"><b>"Memori naik berarti leak."</b> Heap boleh naik lalu turun saat GC jalan. Leak terlihat dari titik terendah yang terus naik.</div>
+<h2 data-pip="Pegang histogramnya, cari yang jumlahnya naik.">Studi kasus: dasbor harga yang tumbang sore hari</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 15.40.</b> Ops: <i>"Service dasbor harga restart lagi. Makin banyak orang membuka dasbor, makin cepat matinya. Padahal mereka langsung menutup tabnya."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>static void layani(SiaranHarga siaran, int harga) {
+    Sesi sesi = new Sesi();      <span class="c">// punya buffer 20.000 byte</span>
+    siaran.daftar(sesi);         <span class="c">// masuk daftar pendengar</span>
+    siaran.siarkan(harga);
+    <span class="c">// klien menutup tab, method selesai</span>
+}</code></pre>
+<p><code>siaran</code> hidup selama aplikasi hidup dan menyimpan <code>List&lt;Sesi&gt;</code>. Lab memakai 4.000 koneksi buatan.</p>
+<h3>Gejala</h3>
+<pre><code>java -Xmx64m Dasbor
+koneksi selesai: 3000
+Exception in thread "main" java.lang.OutOfMemoryError: Java heap space
+        at Dasbor$Sesi.&lt;init&gt;(Dasbor.java:6)</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> variabel <code>sesi</code> sudah hilang saat method selesai. Kenapa objeknya tidak dibuang?<div class="opts"><button type="button" data-ok="0">GC belum sempat jalan</button><button type="button" data-ok="1">Daftar pendengar masih menunjuk tiap sesi</button><button type="button" data-ok="0">byte[] tidak bisa dibuang GC</button></div><p class="why">Sama seperti <code>laci</code>: satu referensi hilang, referensi lain masih ada.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Jalankan lagi, ambil histogram dua kali berjarak beberapa detik (baris terpilih):</p>
+<pre><code>jcmd &lt;pid&gt; GC.class_histogram
+  #instances      #bytes  class name
+       8889    16506488  [B
+        807       12912  Dasbor$Sesi
+<span class="c"># beberapa detik kemudian</span>
+       9892    36582536  [B
+       <span class="h">1810</span>       28960  Dasbor$Sesi</code></pre>
+<p><code>[B</code> artinya array byte, sering nangkring di atas dan tidak memberi tahu pemiliknya. Petunjuknya <code>Dasbor$Sesi</code>: kelas kita sendiri, jumlahnya naik terus, dan tiap sesi membawa satu buffer. Log GC sejalan:</p>
+<pre><code>Pause Full (Heap Inspection ...) 16M->16M(60M)
+Pause Full (Heap Inspection ...) <span class="h">36M->36M</span>(62M)</code></pre>
+<h3>Akar masalah</h3>
+<p>Jalurnya: variabel <code>siaran</code> di stack thread utama → daftar pendengar → tiap <code>Sesi</code> → buffer. Sesi didaftarkan tetapi tidak pernah dilepas. Tidak ada <code>static</code> di sini. Objek berumur panjang apa pun bisa jadi penahan.</p>
+<h3>Perbaikan</h3>
+<p>Setiap pendaftaran harus punya pelepasan:</p>
+<pre><code>siaran.daftar(sesi);
+try {
+    siaran.siarkan(harga);
+} finally {
+    siaran.lepas(sesi);
+}</code></pre>
+<h3>Bukti</h3>
+<p>Versi ini selesai 4.000 koneksi. <code>Dasbor$Sesi</code> tidak lagi muncul di potongan histogram, dan log GC tetap rata:</p>
+<pre><code>Pause Young ... 5M->1M(8M)
+Pause Young ... 4M->1M(8M)
+koneksi selesai: 4000
+habis</code></pre>
+<h3>Pelajaran</h3>
+<p>Di histogram, cari kelas buatanmu yang jumlahnya terus naik, jangan berhenti di <code>[B</code>. Lalu cari siapa yang mendaftarkannya dan di mana seharusnya ia dilepas.</p>
+</div>
 
-<div class="box good"><b>Rangkuman</b>
-<ol>
-<li>GC membuang yang tidak terjangkau dari GC root, bukan yang tidak kamu butuhkan.</li>
-<li>Leak = masih terjangkau tapi tidak dipakai. Penyebab umum: <code>static</code> tanpa batas, <code>ThreadLocal</code>, resource tidak ditutup.</li>
+<aside class="bot"><p><b>Bit:</b> Di mana ada <code>daftar</code>, cari pasangannya: <code>lepas</code>.</p></aside>
+<h2 data-pip="Sampai juga! Coba sebutkan jalur dari root dengan kata-katamu.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>GC membuang yang tidak terjangkau dari root, bukan yang tidak kamu butuhkan.</li>
+<li>Leak = masih terjangkau tetapi tidak dipakai. Heap dasarnya terus naik.</li>
 <li>Diagnosis: histogram kelas atau heap dump, lalu telusuri siapa yang menahan.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Sebuah cache <code>static Map</code> menyimpan hasil per user dan tidak pernah menghapus. Service punya 1 juta user per tahun. Apa yang kamu perkirakan terjadi, dan apa pilihanmu supaya cache tetap berguna tapi tidak tumbuh tanpa batas?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Di aplikasi yang pernah kamu buat, adakah sesuatu yang "didaftarkan" (listener, timer, langganan) tetapi tidak pernah dilepas?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kamu akan menjalankan program yang bocor dan melihat histogramnya sendiri.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja. Sesudah ini kamu menjalankan program yang bocor dan membaca histogramnya sendiri.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 13.53 WIB · sumber <code>modules/2-03-jvm-dan-memori/k3-gc-dan-memory-leak.md</code> (sha 7040b8d785) · commit dasar 4790dd0 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.39 CST · sumber <code>modules/2-03-jvm-dan-memori/k3-gc-dan-memory-leak.md</code> (sha 39cb83a348) · commit dasar dbf7694 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

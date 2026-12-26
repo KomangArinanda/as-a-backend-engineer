@@ -29,23 +29,26 @@
   banyak thread (`2-04`). (3) "Tipe mentah (`List` tanpa `<T>`) boleh."
   Kamu kehilangan pengecekan tipe. (4) "Semua field `public` supaya mudah."
   Siapa pun bisa mengubahnya.
+- **Tambahan di halaman:** `List` tanpa `<...>` lolos kompilasi (hanya
+  warning) dan baru meledak `ClassCastException` saat diambil. Studi kasus:
+  `private static final List` membuat semua keranjang berbagi satu list;
+  perbaikan: tanpa `static`, kembalikan `List.copyOf`.
 - **Pendalaman:** [S] `StringBuilder` untuk menyusun teks di loop dan
   `String.format`/text block untuk teks panjang. [S] wildcard (`? extends T`).
   [B] type erasure dan akibatnya.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu melihat `private static int dibuat = 0;` yang dinaikkan
-  di konstruktor sebuah class. Apa artinya `static` di sini, dan apa risikonya
-  kalau banyak thread membuat objek bersamaan?
-- **Pertanyaan varian:** `final List<String> daftar = new ArrayList<>();` lalu
-  `daftar.add("x")` berhasil. Kenapa `final` tidak mencegahnya?
-- **Kriteria tuntas:** `static` berarti satu variabel milik class dan dibagi
-  semua objek, jadi menghitung semua objek yang dibuat. Risikonya: banyak thread
-  menaikkan angka yang sama tanpa aturan (race condition, `2-04`). Varian:
-  `final` mengunci variabel `daftar` supaya tidak menunjuk objek lain, bukan
-  mengunci isi `ArrayList`-nya.
-- **Jawaban keliru yang lazim:** "`final` membuat semua yang ditunjuk tidak
-  bisa berubah." "`static` berarti konstanta."
+- **Pertanyaan:** `Kasir` punya `static int total;`. `kasirA` menambah 10, lalu `kasirB` menambah 5.
+  Berapa nilai `kasirA.total`, dan apa yang kamu ubah kalau yang diinginkan total per kasir?
+- **Pertanyaan varian:** Struk butuh `nomorBerikutnya` (urut untuk seluruh toko)
+  dan `namaKasir`. Untuk tiap field, pilih `static` atau tidak, `final` atau
+  tidak, beserta alasannya.
+- **Kriteria tuntas:** 15, karena field `static` milik class dan dipakai bersama semua object. Untuk total per
+  kasir, hapus `static`; total seluruh toko bisa dihitung dengan menjumlahkan daftar kasir.
+  Varian: `nomorBerikutnya` `static` dan bukan `final` karena terus naik; `namaKasir` per
+  object dan `final` kalau tidak pernah diganti.
+- **Jawaban keliru yang lazim:** "Jadikan semuanya `static`, beres."
+  "`final` supaya angkanya aman."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Method generik `pertama` dipakai untuk
@@ -83,8 +86,7 @@
   di `main`) dan `Salah3.java` (`List<String> k = new ArrayList<>(); k.add(5);`).
 - **Hasil diharapkan:** `dibuat=2 mata uang=IDR`, `x 7`, `1,2,3`. `Salah2`:
   `cannot assign a value to static final variable BATAS`. `Salah3`:
-  `no suitable method found for add(int)`. TODO(verify): teks pesan di versi
-  referensi.
+  `no suitable method found for add(int)`.
 - **Gerbang 2:** Kalau mentee tidak yakin tipe hasil `pertama`: minta ia
   menulis `Integer s = pertama(List.of("x"))` dan membaca pesan error.
   Tekankan bahwa pesan itu datang dari compiler, bukan saat program jalan.

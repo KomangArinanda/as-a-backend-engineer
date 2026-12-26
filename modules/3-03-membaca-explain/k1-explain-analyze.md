@@ -33,22 +33,28 @@
 - **Pendalaman:** [S] `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` untuk
   dibaca alat visual. [B] Opsi `SETTINGS`, `WAL`, dan `auto_explain`.
 
+## Fakta tambahan (dipakai halaman)
+- Studi kasus halaman: nomor invoice loncat. `EXPLAIN ANALYZE INSERT` dua kali di
+  dalam `BEGIN ... ROLLBACK` memakai dua nomor sequence (invoice berikutnya `6`,
+  bukan `4`). `EXPLAIN` biasa tidak memakai nomor.
+- Transaksi yang masih terbuka menahan kunci baris yang diubah.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekan ingin "melihat plan saja" dari
-  `DELETE FROM transactions WHERE status = 'FAILED'` di database staging dan
-  mengetik `EXPLAIN ANALYZE DELETE ...`. Apa yang terjadi, dan apa dua cara
-  yang benar?
-- **Pertanyaan varian:** Query `SELECT` laporan sudah 10 menit berjalan di
-  produksi. Apakah aman menjalankan `EXPLAIN ANALYZE` pada query yang sama
-  untuk "melihat kenapa lambat"? Apa yang kamu lakukan lebih dulu?
-- **Kriteria tuntas:** Baris `FAILED` benar-benar terhapus, dan perubahan itu
-  permanen kalau tidak dibungkus. Dua cara: `EXPLAIN` tanpa `ANALYZE` (hanya
-  plan), atau `BEGIN; EXPLAIN ANALYZE DELETE ...; ROLLBACK;`. Varian: `SELECT`
-  tidak mengubah data, tetapi `ANALYZE` menjalankan ulang query 10 menit itu,
-  jadi beban ikut bertambah. Lebih dulu: `EXPLAIN` biasa untuk melihat plan, lalu
-  uji versi yang lebih kecil (filter lebih sempit atau `LIMIT`) di staging.
-- **Jawaban keliru yang lazim:** "`ANALYZE` itu cuma membaca statistik, jadi
-  aman." "Bungkus dengan `ROLLBACK` saja, tanpa `BEGIN`."
+- **Pertanyaan:** Rekan ingin tahu berapa lama pembuatan tabel arsip di staging.
+  Ia menjalankan `EXPLAIN ANALYZE CREATE TABLE arsip AS SELECT * FROM
+  transactions WHERE id <= 100;`. Sesudahnya, apa yang ada di database, kenapa,
+  dan bagaimana ia mengukur tanpa meninggalkan tabel itu?
+- **Pertanyaan varian:** Fungsi `catat_akses()` menulis satu baris ke tabel log
+  tiap dipanggil. Rekan bilang `EXPLAIN ANALYZE SELECT catat_akses() FROM
+  transactions WHERE id <= 5;` aman karena "cuma SELECT". Berapa baris log
+  bertambah, dan apa bedanya kalau dibungkus `BEGIN ... ROLLBACK`?
+- **Kriteria tuntas:** Tabel `arsip` benar-benar terbuat berisi 100 baris, karena
+  `ANALYZE` menjalankan perintahnya. Cara: `BEGIN; EXPLAIN ANALYZE CREATE TABLE
+  ...; ROLLBACK;`. Varian: 5 baris bertambah, karena fungsi ikut dijalankan untuk
+  tiap baris. Di dalam transaksi yang dibatalkan, baris log itu ikut batal
+  (kecuali fungsinya punya efek di luar database).
+- **Jawaban keliru yang lazim:** "`EXPLAIN` tidak membuat apa pun." "`SELECT`
+  selalu aman." "`ROLLBACK` sesudahnya cukup, tanpa `BEGIN`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Apa bedanya keluaran `EXPLAIN` dan

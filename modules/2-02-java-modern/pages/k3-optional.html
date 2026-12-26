@@ -2,121 +2,318 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Optional: nilai yang mungkin tidak ada · Modul 2-02 · Java Modern</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T07:25:16Z">
+<meta name="generated-at" content="2026-12-26T04:56:54Z">
 <meta name="source-file" content="modules/2-02-java-modern/k3-optional.md">
-<meta name="source-sha" content="8a323a4cfc">
-<meta name="base-commit" content="4790dd0+uncommitted">
+<meta name="source-sha" content="3ba84404f4">
+<meta name="base-commit" content="cd8fa56">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 2-02 · Java Modern</div>
 <h1>Optional: nilai yang mungkin tidak ada</h1>
-<div class="meta">Konsep 3 dari 7 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 3 dari 7 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>apa itu Optional dan kenapa ia ada,</li>
-<li>cara membaca isinya dengan aman,</li>
-<li>kenapa <code>get()</code> tanpa cek sama berbahayanya dengan <code>null</code>.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa isi sebuah <code>Optional</code> dan cara membuatnya</li>
+<li>cara mengambil isinya sesuai makna "tidak ada"</li>
+<li>kapan nilai pengganti benar-benar dihitung</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Pernah dikejar NullPointerException? Kita cegah dari tipenya.">Cerita</h2>
 <div class="story">
-<p>Job kirim email jalan lancar berminggu-minggu. Jam tiga pagi ia berhenti dengan <code>NoSuchElementException: No value present</code>. Satu pelanggan dihapus tadi malam, dan kode memanggil <code>cari(id).get()</code> tanpa memeriksa.</p>
-<p>Method <code>cari</code> sebenarnya sudah memberi tahu bahwa hasilnya mungkin tidak ada, lewat tipenya. Pemanggil mengabaikannya.</p>
+<p>Kamu memanggil <code>cariBarang("SKU-9")</code>. Method itu mengembalikan <code>String</code>.</p>
+<ol class="pain">
+<li>Tipenya tidak bilang bahwa hasilnya bisa <code>null</code>.</li>
+<li>Kamu langsung memanggil <code>.toUpperCase()</code> di hasilnya.</li>
+<li>Suatu malam barangnya sudah dihapus, dan program mati dengan <code>NullPointerException</code>.</li>
+</ol>
+<p>Masalahnya bukan barang yang hilang. Itu wajar. Masalahnya pemanggil <b>tidak diberi tahu</b>. <code>Optional</code> memberi tahu lewat tipe kembalian.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Nama-namanya mirip. Perhatikan bedanya pelan-pelan.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Optional</b><span>Kotak berisi satu nilai, atau kosong.</span></div>
-<div class="term"><b>ofNullable</b><span>Membuat Optional dari nilai yang boleh <code>null</code>.</span></div>
-<div class="term"><b>orElse</b><span>Nilai pengganti kalau kosong.</span></div>
-<div class="term"><b>orElseThrow</b><span>Lempar exception pilihanmu kalau kosong.</span></div>
-<div class="term"><b>ifPresent</b><span>Kerjakan sesuatu hanya kalau ada isinya.</span></div>
+<div class="term"><b>null</b><span>penanda "tidak menunjuk objek apa pun"</span></div>
+<div class="term"><b>Optional&lt;T&gt;</b><span>kotak berisi satu nilai bertipe T, atau kosong</span></div>
+<div class="term"><b>of / ofNullable / empty</b><span>tiga cara membuat kotaknya</span></div>
+<div class="term"><b>map</b><span>ubah isinya, kalau ada</span></div>
+<div class="term"><b>orElse / orElseGet</b><span>beri nilai pengganti</span></div>
+<div class="term"><b>orElseThrow</b><span>lempar exception pilihanmu kalau kosong</span></div>
+<div class="term"><b>ifPresent</b><span>kerjakan sesuatu kalau ada isinya</span></div>
 </div>
 
-<h2>Cara membaca isinya</h2>
+<h2 data-pip="Cuma dua wujud: berisi atau kosong.">Wujud kotaknya</h2>
+<p><code>Optional</code> hanya punya dua keadaan. Kalau dicetak, kelihatan jelas:</p>
+<pre><code>SKU-1 -&gt; Optional[Meja]
+SKU-9 -&gt; Optional.empty</code></pre>
+<p>Kotak kosong tetap sebuah objek. Kamu bisa memanggil method di atasnya tanpa <code>NullPointerException</code>. Itu yang membuatnya berbeda dari <code>null</code>.</p>
+<h3>Membuatnya</h3>
+<pre><code>Optional.of("Meja");                 <span class="c">// pasti ada. null ditolak</span>
+Optional.ofNullable(STOK.get(sku));  <span class="c">// boleh null, jadi kosong</span>
+Optional.empty();                    <span class="c">// sengaja kosong</span></code></pre>
+<p>Kenapa <code>of</code> menolak <code>null</code>? Karena dengan <code>of</code> kamu menyatakan "di sini pasti ada nilai". Kalau ternyata tidak, lebih baik gagal di situ daripada jauh di belakang. Di percobaan, <code>Optional.of(STOK.get("SKU-9"))</code> langsung melempar <code>NullPointerException</code>.</p>
+<p>Selain buatanmu sendiri, kamu akan menerimanya dari library. Contohnya <code>findFirst()</code> dan <code>max()</code> pada stream, karena stream bisa saja kosong.</p>
+
+<aside class="bot"><p><b>Bit:</b> <code>of</code> kalau pasti ada, <code>ofNullable</code> kalau ragu.</p></aside>
+
+<h2 data-pip="Ini inti halaman: tiap cara baca punya makna.">Membaca isinya</h2>
 <div class="flow">
-<div><b>Ada isinya</b><code>map</code> mengubahnya</div><div class="ar">→</div>
-<div><b>Kosong</b><code>orElse</code> atau <code>orElseThrow</code> memutuskan</div>
+<div><b>1. Tanya</b>ada isinya?</div><div class="ar">→</div>
+<div><b>2. Ubah</b><code>map</code> jalan hanya kalau ada</div><div class="ar">→</div>
+<div><b>3. Putuskan</b>kalau kosong, mau apa?</div>
 </div>
-<p>Seperti kotak paket yang bisa kosong: kamu wajib melihat isinya sebelum memakai. Analogi ini berhenti di <code>get()</code>, yang membuka kotak tanpa melihat dan langsung meledak kalau kosong.</p>
+<p><code>map</code> mengembalikan <code>Optional</code> lagi. Kalau kotaknya kosong, fungsinya tidak dijalankan dan hasilnya tetap kosong. Jadi kamu bisa merangkai beberapa perubahan tanpa <code>if</code> di tiap langkah.</p>
+<p>Keputusan di ujung tergantung arti "tidak ada" di kasusmu:</p>
+<table>
+<tr><th>Arti "tidak ada"</th><th>Cara baca</th></tr>
+<tr><td>wajar, ada nilai cadangan</td><td><code>orElse</code> atau <code>orElseGet</code></td></tr>
+<tr><td>wajar, cukup dilewati</td><td><code>ifPresent</code></td></tr>
+<tr><td>sebuah kesalahan</td><td><code>orElseThrow</code> dengan pesan jelas</td></tr>
+</table>
+<p>Ada juga <code>get()</code>. Ia mengambil isi tanpa rencana untuk keadaan kosong, lalu melempar <code>NoSuchElementException</code>. Pesannya "No value present", yang tidak menyebut data mana yang hilang. Hindari.</p>
+<p>Analoginya kotak paket yang bisa kosong. Kamu lihat isinya dulu sebelum memakai. Analogi ini berhenti di satu hal: Java tidak memaksa kamu sopan. <code>get()</code> tetap bisa dipanggil tanpa melihat.</p>
 
-<h2>Contoh nyata</h2>
-<pre><code>cari(1).map(String::toUpperCase).orElse("?");            <span class="c">// "ANI"</span>
-cari(9).map(String::toUpperCase).orElse("tidak ditemukan"); <span class="c">// pengganti</span>
-cari(2).ifPresent(n -&gt; System.out.println("ada: " + n));
+<h2 data-pip="Bedanya cuma tiga huruf, akibatnya bisa besar.">orElse dan orElseGet</h2>
+<p><code>orElse(x)</code> menerima <b>nilai</b>. Java selalu menghitung argumen sebelum memanggil method. Jadi kalau kamu menulis <code>orElse(cadangan())</code>, fungsi <code>cadangan()</code> jalan dulu, ada isinya atau tidak.</p>
+<p><code>orElseGet(Main::cadangan)</code> menerima <b>resep</b> (sebuah <code>Supplier</code>). Resepnya baru dijalankan kalau kotaknya kosong.</p>
+<pre><code>kotak.orElse(cadangan());        <span class="c">// cadangan() selalu jalan</span>
+kotak.orElseGet(Main::cadangan); <span class="c">// jalan hanya saat kosong</span></code></pre>
+<p>Untuk konstanta seperti <code>"?"</code>, <code>orElse</code> baik-baik saja. Untuk pekerjaan mahal atau yang mengubah sesuatu, pakai <code>orElseGet</code>.</p>
 
-cari(9).<span class="h">get()</span>;                                         <span class="c">// NoSuchElementException</span>
-cari(9).orElseThrow(() -&gt; new IllegalArgumentException("tidak ada"));</code></pre>
-<p>Pilih sesuai maknanya. Kalau "tidak ada" itu kesalahan, pakai <code>orElseThrow</code> dengan exception yang jelas. Kalau normal, pakai <code>orElse</code> atau <code>ifPresent</code>.</p>
+<h2 data-pip="Dua barang, satu ada satu tidak. Ikuti alurnya.">Ditelusuri: ada dan tidak ada</h2>
+<p>Stok hanya berisi <code>SKU-1</code> (Meja) dan <code>SKU-2</code> (Kursi). <code>cadangan()</code> mencetak satu baris setiap dipanggil.</p>
+<h3>1. Barang ada</h3>
+<pre><code>SKU-1 -&gt; Optional[Meja]
+  map      Optional[MEJA]
+  orElseGet Meja</code></pre>
+<p>Tidak ada baris dari <code>cadangan()</code>.</p>
+<h3>2. Barang tidak ada</h3>
+<pre><code>SKU-9 -&gt; Optional.empty
+  map      Optional.empty
+  (cadangan() dipanggil)
+  orElseGet Tanpa nama</code></pre>
+<h3>3. Tidak ada itu kesalahan</h3>
+<pre><code>cari("SKU-9").orElseThrow(
+    () -&gt; new IllegalArgumentException("SKU-9 tidak ada"));
 
-<h2>Salah kaprah</h2>
-<div class="box bad"><b>"<code>get()</code> aman karena tipenya Optional."</b> Sama berbahayanya dengan <code>null</code> kalau tidak dicek.</div>
-<div class="box bad"><b>"Pakai Optional untuk semua field dan parameter."</b> Ia untuk tipe kembalian.</div>
-<div class="box bad"><b>"<code>orElse(f())</code> hanya memanggil <code>f()</code> kalau kosong."</b> <code>f()</code> selalu dipanggil. Pakai <code>orElseGet</code>.</div>
+orElseThrow: SKU-9 tidak ada</code></pre>
+<p>Sekarang pesan errornya menyebut barang yang dicari. Orang yang membaca log jam tiga pagi akan berterima kasih.</p>
 
-<div class="box good"><b>Rangkuman</b>
-<ol>
-<li>Optional membuat "mungkin tidak ada" terlihat di tipe kembalian.</li>
-<li>Baca dengan <code>map</code>, <code>orElse</code>, <code>orElseThrow</code>, <code>ifPresent</code>. Hindari <code>get()</code> tanpa cek.</li>
-<li>Satu data buruk tidak boleh menghentikan seluruh job. Tangani per item.</li>
+<h2 data-pip="Optional juga bisa menyaring. Lihat contohnya.">Menyaring dan memilih alat</h2>
+<p><code>filter</code> pada <code>Optional</code> mempertahankan isinya hanya kalau syaratnya lolos. Kalau tidak lolos, kotaknya jadi kosong.</p>
+<pre><code>Optional.of("Meja").filter(n -&gt; n.startsWith("K"));   <span class="c">// Optional.empty</span>
+Optional.of("Kursi").filter(n -&gt; n.startsWith("K"));  <span class="c">// Optional[Kursi]</span></code></pre>
+<p>Ini berguna untuk aturan seperti "pakai akunnya hanya kalau masih aktif". Aturannya jadi satu baris di rantai, bukan <code>if</code> bersarang.</p>
+<p>Tidak semua "kosong" perlu <code>Optional</code>. Kalau method mengembalikan banyak hasil, kembalikan list kosong. Pemanggil bisa langsung memutarinya tanpa memeriksa apa pun. Membungkus list dengan <code>Optional</code> membuat dua cara menyatakan "tidak ada", dan pembaca harus menebak bedanya.</p>
+<p>Lalu bagaimana dengan kegagalan, misalnya database mati? Itu bukan "tidak ada data". Biarkan sebagai exception. Kalau kegagalan diubah jadi kotak kosong, pemanggil mengira datanya memang tidak ada, lalu mengambil keputusan yang salah.</p>
+<p>Aturan praktisnya: satu hasil yang boleh tidak ada memakai <code>Optional</code>, banyak hasil memakai list, dan hal yang rusak memakai exception.</p>
+
+<h3>Kalau map menghasilkan null</h3>
+<p>Fungsi di dalam <code>map</code> boleh mengembalikan <code>null</code>. Hasilnya bukan error, melainkan Optional kosong:</p>
+<pre><code>Optional.of("a").map(s -> (String) null)   // Optional.empty</code></pre>
+<h2 data-pip="Optional juga bisa salah pakai. Cek daftarnya.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Tipenya Optional, jadi <code>get()</code> aman." Kotak kosong tetap meledak.</div>
+<div class="box bad"><b>Salah:</b> field dan parameter semuanya <code>Optional</code>. Ia dirancang untuk tipe kembalian. Pemanggil parameter masih bisa mengirim <code>null</code>.</div>
+<div class="box bad"><b>Salah:</b> "Optional sudah menangani error." Ia hanya membuat "tidak ada" kelihatan. Keputusannya tetap di kamu.</div>
+<div class="box good"><b>Benar:</b> <code>Optional&lt;Pelanggan&gt; cari(int id)</code>, lalu pemanggil memilih: cadangan, lewati, atau lempar exception yang bermakna.</div>
+
+<aside class="bot"><p><b>Bit:</b> Sebelum memilih method, jawab dulu: kalau kosong, itu wajar atau kesalahan?</p></aside>
+
+<h2 data-pip="Kali ini tidak ada yang meledak. Justru itu bahayanya.">Studi kasus: akun yang beranak</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 15.30.</b> Tim data: <i>"Tabel akun tumbuh terus, padahal tidak ada pendaftar baru."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Kalau akunnya ada, pakai. Kalau belum ada, buat.</p>
+<pre><code>static Akun masuk(String email) {
+    return cari(email).orElse(daftarkan(email));
+}</code></pre>
+<p><code>daftarkan</code> menambah satu baris akun lalu mengembalikannya.</p>
+<h3>Gejala</h3>
+<pre><code>login 1: pakai akun id=1, baris akun=2
+login 2: pakai akun id=1, baris akun=3
+login 3: pakai akun id=1, baris akun=4</code></pre>
+<ul><li>Pengguna selalu mendapat akun lamanya, jadi tidak ada keluhan.</li><li>Setiap login menambah satu baris.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> dari mana baris tambahan itu?<div class="opts"><button type="button" data-ok="1">Argumen orElse dihitung walau akunnya ada</button><button type="button" data-ok="0">cari() kadang kosong</button><button type="button" data-ok="0">Login terpanggil dua kali</button></div><p class="why">Akun yang dipakai selalu id=1, jadi <code>cari</code> berhasil. Yang tetap jalan adalah argumen <code>orElse</code>.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p><code>id=1</code> di tiap baris berarti <code>cari</code> menemukan akunnya. Tetapi jumlah baris naik satu per login. Hanya <code>daftarkan</code> yang menambah baris.</p>
+<h3>Akar masalah</h3>
+<p>Sebelum <code>orElse</code> dipanggil, Java menghitung <code>daftarkan(email)</code> dulu. Akun baru tercipta, lalu dibuang karena kotaknya berisi.</p>
+<h3>Perbaikan</h3>
+<pre><code>return cari(email).orElseGet(() -&gt; daftarkan(email));</code></pre>
+<h3>Bukti</h3>
+<pre><code>login 1: pakai akun id=1, baris akun=1
+login 2: pakai akun id=1, baris akun=1
+login 3: pakai akun id=1, baris akun=1</code></pre>
+<h3>Pelajaran</h3>
+<p>Argumen <code>orElse</code> tidak boleh punya efek samping. Kalau cadangannya berupa pekerjaan, bungkus dalam lambda.</p>
+</div>
+
+<h2 data-pip="Sampai juga! Kotak kosong tidak lagi mengagetkan.">Rangkuman</h2>
+<div class="box good"><ol>
+<li><code>Optional</code> membuat "mungkin tidak ada" terlihat di tipe kembalian.</li>
+<li>Pilih cara baca menurut arti "tidak ada", dan hindari <code>get()</code>.</li>
+<li><code>orElse</code> menerima nilai yang sudah dihitung. <code>orElseGet</code> menerima resep.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Sebuah method <code>cariProduk(id)</code> dipanggil dari endpoint "detail produk". Kalau produknya tidak ada, apa yang sebaiknya terjadi: nilai pengganti atau exception? Kenapa?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Di aplikasimu, sebutkan satu pencarian yang boleh pulang dengan tangan kosong. Apa yang sebaiknya dilihat pengguna saat itu?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kamu akan melihat sendiri empat cara berbeda membuka Optional yang kosong.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 14.25 WIB · sumber <code>modules/2-02-java-modern/k3-optional.md</code> (sha 8a323a4cfc) · commit dasar 4790dd0 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.56 CST · sumber <code>modules/2-02-java-modern/k3-optional.md</code> (sha 3ba84404f4) · commit dasar cd8fa56</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

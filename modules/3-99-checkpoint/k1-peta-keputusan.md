@@ -44,23 +44,32 @@
 | Query rekursif tak selesai | Siklus di data | `statement_timeout` pendek, cari simpul jadi turunan dirinya | `CYCLE`, perbaiki data. 3-06 K4 |
 | Sesi menggantung, lock timeout, deadlock | Sesi `idle in transaction` atau urutan lock | `pg_stat_activity`, `pg_locks` | Akhiri sesi setelah diperiksa, urutan lock. 3-07 K5 |
 
+## Contoh di halaman (domain lain, bukan soal checkpoint)
+Halaman `pages/k1-peta-keputusan.html` sengaja tidak memuat peta di atas, karena
+peta itu memberi arah diagnosis tiket. Jangan tampilkan peta selama tugas mandiri.
+- Seminar: `hadir / total * 100` dengan bilangan bulat memberi 0 untuk 3 dari 4,
+  tetapi benar untuk 0 dari 4 dan 4 dari 4. `100 * hadir / total` memberi 75.
+- Klinik: `id NOT IN (SELECT pasien_id ...)` menjadi kosong begitu ada satu
+  `pasien_id` yang `NULL`. `NOT EXISTS` tetap memberi pasien yang belum konfirmasi.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tiga laporan masuk bersamaan: satu query lambat 300 ms padahal
-  target 20 ms, satu stok yang negatif, dan satu total pencairan yang dobel.
-  Urutan mana yang kamu kerjakan, dan apa bukti pertama yang kamu kumpulkan untuk
-  masing-masing sebelum mengubah apa pun?
-- **Pertanyaan varian:** Kamu menambah index dan query-nya tetap lambat. Sebutkan
-  tiga hipotesis berbeda dan satu perintah yang membedakan tiap hipotesis.
-- **Kriteria tuntas:** Yang merusak data (stok negatif, dobel) lebih dulu karena
-  kerugiannya bertambah tiap menit, lambat belakangan. Bukti pertama: stok dengan
-  query invarian dan dua sesi atau banyak klien; dobel dengan `GROUP BY ... HAVING
-  count(*) > 1` dan `\d`; lambat dengan `EXPLAIN (ANALYZE, BUFFERS)`. Varian:
-  predikat tidak sargable (`Filter:` bukan `Index Cond:`), statistik basi
-  (`rows` jauh dari `actual rows`), index salah urutan atau tidak dipilih
-  (planner memilih scan lain), atau query benar tapi datanya memang besar. Mengubah satu
-  hal dan mengukur ulang.
-- **Jawaban keliru yang lazim:** "Tambah index di semua kolom `WHERE`." Atau
-  memperbaiki lalu langsung menyatakan selesai tanpa mengukur ulang.
+- **Pertanyaan:** Aplikasi parkir punya dua masalah data. Impor kemarin salah
+  mengisi 500 baris tarif, dan impornya sudah berhenti. Selain itu, sampai
+  sekarang tiap beberapa menit muncul satu tiket keluar dengan jam yang salah.
+  Mana yang kamu tangani dulu, dan apa yang ingin kamu ketahui sebelum memutuskan?
+- **Pertanyaan varian:** Aplikasi perpustakaan salah menghitung denda selama
+  seminggu. Rumusnya sudah kamu perbaiki dan hasilnya sudah kamu uji di beberapa
+  keadaan. Apa yang belum beres?
+- **Kriteria tuntas:** Pertanyaan pertama: keduanya merusak data, jadi "data dulu"
+  saja belum cukup. Menimbang apakah kerusakan masih bertambah (tahan sumbernya
+  dulu) dan apakah data yang salah sudah atau akan segera dipakai (misal tagihan),
+  lalu menyebut apa yang dicek untuk tahu. Urutan mana pun boleh bila alasannya
+  dari dua hal itu. Varian: akibat yang sudah terlanjur terjadi. Mencari denda
+  mana yang salah dan siapa yang sudah membayar atau menerima tagihan, mengoreksi
+  dengan jejak (bukan menimpa diam-diam), memberi tahu pihak terdampak, lalu
+  memeriksa hasil koreksinya.
+- **Jawaban keliru yang lazim:** "Yang barisnya paling banyak dulu." Atau "Kodenya
+  sudah benar, jadi selesai."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Query "20 transaksi PENDING terbaru merchant 77"

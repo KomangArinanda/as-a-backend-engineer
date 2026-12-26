@@ -25,6 +25,11 @@
   Tanpa itu, perencana query bekerja dengan tebakan, dan modul EXPLAIN
   memberi hasil menyesatkan. Satu hal tidak deterministik: `created_at`
   memakai `now()`, jadi nilainya bergeser antar run. Hitungan lain identik.
+  `setseed` hanya berlaku di sesi yang memanggilnya: dua `psql -c` terpisah
+  berarti dua sesi. Tanpa `ON_ERROR_STOP`, `psql -f` melanjutkan sesudah error
+  dan keluar dengan kode 0; dengannya, berhenti dengan kode 3.
+  Uji dulu dengan 1.000 baris; periksa jumlah, rentang, sebaran, dan `sum`,
+  bandingkan dua run dengan `diff`.
 - **Analogi:** Seed seperti mencetak ulang soal ujian dari satu master. Siapa
   pun yang mencetak dari master yang sama mendapat lembar yang sama. Analogi
   ini berhenti di satu titik: master-nya hanya sama kalau urutan pertanyaan
@@ -40,18 +45,21 @@
   `COPY` untuk memuat data besar.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekan menjalankan skrip seed tanpa `TRUNCATE` dua kali
-  "untuk memastikan". Apa yang terjadi pada jumlah baris, `trx_code`, dan
-  laporan pendapatan, dan bagaimana kamu memeriksanya dengan satu query?
-- **Pertanyaan varian:** Kamu ingin 90% COMPLETED dan 10% FAILED saja. Tulis
-  bentuk `CASE`-nya, dan kenapa angka acaknya harus dihitung di subquery.
-- **Kriteria tuntas:** Baris jadi 4.000.000 dan tiap `trx_code` muncul dua
-  kali, jadi total pendapatan dua kali lipat. Periksa dengan `count(*)` dan
-  `GROUP BY trx_code HAVING count(*) > 1`. Varian: `CASE WHEN r < 0.90 THEN
-  'COMPLETED' ELSE 'FAILED' END` dengan `random() AS r` di subquery. Angka
-  diundi sekali per baris supaya probabilitas tiap cabang sesuai.
-- **Jawaban keliru yang lazim:** "Hapus baris dengan `id > 2000000` secara
-  manual." Itu menambal gejala, dan urutan id berikutnya sudah lompat.
+- **Pertanyaan:** Seed memakai `setseed` dan selalu memberi hitungan per status
+  yang sama. Rekan menambah satu kolom lagi di subquery, `random() AS r_promo`,
+  ditulis paling akhir "supaya kolom lama tidak terganggu". Apakah hitungan per
+  status masih persis sama? Kenapa?
+- **Pertanyaan varian:** Berapa persen tiap nilai dari `CASE WHEN r < 0.50 THEN
+  'A' WHEN r < 0.30 THEN 'B' ELSE 'C' END`, dengan `r` satu angka acak per
+  baris? Jelaskan.
+- **Kriteria tuntas:** Tidak persis sama (persentase tetap mirip). Semua
+  `random()` mengambil dari satu deret, baris demi baris; tambahan satu
+  panggilan per baris membuat baris kedua dan seterusnya menerima angka lain,
+  di posisi mana pun kolom itu ditulis. Varian: A sekitar 50, B 0, C sekitar
+  50. `CASE` berhenti di syarat pertama yang benar, jadi semua `r < 0.30` sudah
+  diambil A.
+- **Jawaban keliru yang lazim:** "Ditaruh di akhir, jadi aman." "A 50, B 30, C
+  20."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dari dua juta baris, kira-kira berapa

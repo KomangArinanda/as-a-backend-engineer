@@ -1,4 +1,4 @@
-# Panduan halaman materi untuk pemula
+# Panduan halaman materi untuk pemula (template v2)
 
 Pembaca: orang yang belum pernah mendengar topiknya. Jangan mengandaikan apa pun.
 
@@ -18,6 +18,27 @@ Pembaca: orang yang belum pernah mendengar topiknya. Jangan mengandaikan apa pun
 Kerangka halaman (kicker, judul, titik progres, cap) sudah diurus `template.html`
 dan `build-page.py`. Kamu hanya menulis fragmen isi, mulai dari `.goal`.
 
+## Studi kasus (sesudah Salah kaprah, sebelum Rangkuman)
+`<h2>Studi kasus: ...</h2>` dengan `<h3>` berurutan: Laporan, Kode yang berjalan, Gejala, kuis tebak,
+lalu di dalam `.reveal`: Penyelidikan, Akar masalah, Perbaikan, Bukti, Pelajaran.
+- Teori dan istilah tetap utuh. Cerita **tidak menggantikan** penjelasan konsep.
+- Cerita boleh rekaan. Keluaran, angka, dan perbaikan wajib hasil menjalankan sungguhan.
+
+## Kedalaman
+Sekitar 800 kata inti, ditambah studi kasus. Tiap langkah mekanisme menjawab "kenapa", ada satu contoh
+yang ditelusuri dari awal sampai akhir, dan salah vs benar berdampingan.
+
+## Nasihat robot Bit
+`<aside class="bot"><p><b>Bit:</b> ..</p></aside>`, ditaruh tepat sesudah bagian yang dibahasnya.
+- Maksimal 5 per halaman, 1-2 kalimat.
+- Hanya merangkum hal yang **sudah ada** di konsep itu. Bukan materi baru.
+- Tidak membocorkan jawaban kuis atau cek pemahaman, jadi jangan diletakkan sebelum kuisnya.
+
+## Robot penyemangat Pip
+Gambarnya otomatis dari template; jangan menulisnya di fragmen. Pesannya mengikuti section:
+isi `<h2 data-pip="..">` dengan semangat yang menyebut hal di section itu (1 kalimat).
+Pip menyemangati, Bit menasihati. Jangan membocorkan jawaban kuis. Tanpa `data-pip`, dipakai pesan umum.
+
 ## Komponen
 ```
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul><li>..</li></ul></div>
@@ -31,7 +52,17 @@ dan `build-page.py`. Kamu hanya menulis fragmen isi, mulai dari `.goal`.
 <div class="box good"><b>Solusi:</b> ..</div>
 <details><summary>Pemanasan kecil</summary><p>..</p></details>
 <div class="next"><b>Sudah selesai baca?</b> ..</div>
+<div class="quiz"><b>Tebak dulu:</b> ..<div class="opts">
+  <button type="button" data-ok="0">..</button><button type="button" data-ok="1">..</button>
+</div><p class="why">..</p></div>
+<div class="reveal">hasil nyata, terbuka sesudah menjawab</div>
+<div class="stepper"><div class="lanes"><span class="nk">Klien</span><span class="arrow"></span><span class="ns">Server</span></div>
+  <ol><li data-a="k" data-s="→">..</li><li data-a="s" data-s="←">..</li></ol>
+  <div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
 ```
+Daftar isi, garis progres, tombol Salin, dan mode terang/gelap sudah otomatis dari template.
+Diagram per langkah hanya untuk urutan yang tidak terlihat (request, thread, transaksi, retry).
+Jangan menambah simulator.
 Di dalam `<pre><code>`, karakter `<` `>` `&` harus ditulis `&lt;` `&gt;` `&amp;`.
 Tombol "Salin" ditambahkan otomatis ke setiap `<pre>`.
 

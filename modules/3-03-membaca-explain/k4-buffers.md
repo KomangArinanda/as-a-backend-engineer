@@ -38,22 +38,26 @@
 - **Pendalaman:** [S] `shared_buffers` dan hubungannya dengan RAM.
   [B] `pg_prewarm`, `pg_buffercache`, dan `track_io_timing`.
 
+## Fakta tambahan (dipakai halaman)
+- Studi kasus halaman: `UPDATE` semua baris menggandakan ukuran tabel latihan
+  (6667 menjadi 13810 blok untuk `count(*)`). `VACUUM` biasa tidak mengecilkan
+  berkas; `VACUUM FULL` mengecilkannya (7143 blok) tetapi mengunci tabel penuh.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekan melaporkan "query saya turun dari 6 ms ke 0,8 ms
-  setelah saya ubah satu baris". Plan-nya identik. Apa yang kamu minta ia
-  tunjukkan sebelum kamu percaya, dan apa yang kamu cari di keluaran?
-- **Pertanyaan varian:** Dua node: node A `shared hit=170`, node B
-  `shared hit=10 read=25000`. Mana yang kerjanya lebih besar, dan apa yang
-  terjadi pada `read` kalau query diulang untuk masing-masing (node B adalah
-  `Seq Scan` pada tabel besar)?
-- **Kriteria tuntas:** Minta `EXPLAIN (ANALYZE, BUFFERS)` sebelum dan sesudah,
-  dijalankan beberapa kali, dan bandingkan jumlah blok (`hit + read`), bukan
-  hanya milidetik. Kalau blok sama dan hanya `read` berubah jadi `hit`, itu cache,
-  bukan perbaikan. Varian: B kerjanya jauh lebih besar (sekitar 25 ribu blok vs 170).
-  Pada A, pengulangan membuat `read` menjadi `hit`. Pada B, `read` tetap
-  besar karena tabel lebih besar dari shared buffers.
-- **Jawaban keliru yang lazim:** "`read` lebih kecil berarti query lebih
-  baik." "Restart database membuat semuanya benar-benar dingin."
+- **Pertanyaan:** Sebuah node menunjukkan `Buffers: shared hit=1200 read=3800`
+  dan mengembalikan 50 baris. Kira-kira berapa MB yang disentuh, berapa MB
+  datang dari luar shared buffers, berapa blok dikerjakan per baris hasil, dan
+  apa yang kamu periksa berikutnya?
+- **Pertanyaan varian:** Dua query sama-sama mengembalikan 1 baris. A:
+  `shared hit=4`. B: `shared hit=25000`, tanpa `read`, 60 ms. Rekan bilang B
+  sudah optimal karena semuanya dari memori. Setuju?
+- **Kriteria tuntas:** 5000 blok x 8 kB, sekitar 39 MB; 3800 blok, sekitar 30
+  MB dari luar. Sekitar 100 blok per baris hasil: banyak kerja untuk sedikit
+  hasil. Periksa jenis scan dan `Rows Removed by Filter` di node itu. Varian:
+  tidak. B mengerjakan 25.000 blok (sekitar 195 MB) untuk 1 baris, ribuan kali
+  kerja A. `hit` hanya berarti sumbernya memori.
+- **Jawaban keliru yang lazim:** "`read` 3800 berarti disknya lambat." "Semua `hit`
+  berarti sudah paling efisien."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Setelah restart, query rentang `id`

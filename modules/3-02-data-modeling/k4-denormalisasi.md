@@ -40,23 +40,29 @@
   dalam satu baris (tidak untuk agregat lintas baris).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim ingin menaruh `customer_name` di tabel `orders` "supaya
-  laporan cepat, tidak perlu JOIN". Jawab dengan tiga syarat: apa yang kamu
-  tanyakan, dan kapan jawabanmu "boleh"?
-- **Pertanyaan varian:** Laporan finance menampilkan total order lama yang
-  berubah tiap kali harga produk diperbarui. Bagian skema mana yang salah, dan
-  perbaikannya?
-- **Kriteria tuntas:** Tanya: berapa lama query-nya dan kenapa JOIN ke
-  `customers` (kunci ter-index) tidak cukup? Mana sumber kebenarannya (tabel
-  `customers`)? Siapa yang memperbarui salinan saat nama berubah, dan bagaimana
-  kamu tahu kalau salah (uji)? Tanpa jawaban terukur: tolak. "Boleh" bila
-  ada ukuran nyata, ada satu penulis (trigger atau service), dan ada query
-  uji. Dan nama saat order bisa jadi **snapshot sah** kalau bisnis memang
-  perlu nama yang tercetak di invoice saat itu. Varian: skema membaca harga
-  dari `products` lewat JOIN, bukan menyimpan snapshot `unit_price` di
-  `order_items`. Perbaikan: simpan `unit_price` di baris item.
-- **Jawaban keliru yang lazim:** "Boleh saja asal aplikasi yang mengisi."
-  "Snapshot itu duplikasi, jadi hapus."
+- **Pertanyaan:** Aplikasi katering ingin menyimpan (a) `alamat_antar` di baris
+  pesanan, disalin dari profil, (b) `nama_menu` di baris pesanan, (c)
+  `sisa_kuota` di jadwal masak. Untuk tiap kolom: snapshot, turunan, atau salinan
+  liar? Pertanyaan apa yang harus kamu ajukan dulu, dan apa yang menjaganya?
+- **Pertanyaan varian:** `proyek.total_jam` dijaga trigger
+  `AFTER INSERT OR DELETE` pada tabel `entri_jam`. Seorang anggota mengoreksi
+  jumlah jam di entri lama. Apa yang terjadi, bagaimana ketahuan, dan apa
+  perbaikannya termasuk untuk data yang sudah meleset?
+- **Kriteria tuntas:** (a) snapshot: pesanan yang sudah dikirim tidak boleh
+  berubah saat profil diganti. (b) tergantung jawaban product owner: kalau struk
+  harus menampilkan nama saat dipesan, snapshot. Kalau selalu nama terbaru,
+  salinannya liar, pakai `JOIN`. (c) turunan: sumbernya baris pesanan, perlu
+  alasan terukur, satu penulis, dan query uji. Varian: `UPDATE` tidak memicu
+  trigger, total basi tanpa error, ketahuan lewat query uji (total vs
+  `sum(jam)`). Tambah kejadian `UPDATE` (kurangi `OLD`, tambah `NEW`), lalu
+  hitung ulang dari `entri_jam`.
+- **Jawaban keliru yang lazim:** "Semua salinan harus dihapus." "Sudah ada
+  trigger, pasti benar."
+- **Batas penting trigger hitung ulang:** tanpa baris `PERFORM ... FOR NO KEY
+  UPDATE` di hands-on, `sum()` meleset kalau dua transaksi menambah item ke
+  order yang sama berbarengan (percobaan: total 10, jumlah item 20; dengan
+  kunci: 20 dan 20). Penambahan `total = total + x` tidak kena masalah ini.
+  Sampaikan bila mentee memakai trigger di tugas mandiri.
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Setelah nama pelanggan diubah, apa
@@ -101,6 +107,7 @@
   CREATE FUNCTION lat_sync_total() RETURNS trigger LANGUAGE plpgsql AS $$
   DECLARE v_id BIGINT := COALESCE(NEW.order_id, OLD.order_id);
   BEGIN
+    PERFORM 1 FROM lat_order WHERE id = v_id FOR NO KEY UPDATE;  -- antre per order
     UPDATE lat_order
        SET total_amount = COALESCE((SELECT sum(quantity * unit_price) FROM lat_item WHERE order_id = v_id), 0)
      WHERE id = v_id;

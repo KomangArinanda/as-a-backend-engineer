@@ -61,5 +61,6 @@ dengan yang kamu pelajari di sini, hanya URL dan produknya yang berbeda.
 TODO(mentor): cerita nyata tentang token bocor di repo atau library internal yang tak bisa diunduh CI.
 
 ## Rujukan
-- GitHub Docs: Working with the Apache Maven registry. TODO(verify): URL halaman terbaru
+- GitHub Docs: Working with the Apache Maven registry.
+  https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-apache-maven-registry
 - Maven: Settings Reference (servers, interpolasi `${env.*}`). TODO(verify): URL

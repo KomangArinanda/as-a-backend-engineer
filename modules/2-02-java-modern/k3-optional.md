@@ -24,24 +24,24 @@
   hanya memanggil `f()` bila kosong." `f()` selalu dipanggil. Pakai `orElseGet`.
   (4) "Optional menggantikan penanganan error." Ia hanya membuat "tidak ada"
   eksplisit.
+- **Tambahan di halaman:** `Optional.of(null)` langsung melempar
+  `NullPointerException`. `map` pada kotak kosong tidak menjalankan fungsinya.
+  Studi kasus: `orElse(daftarkan(email))` membuat akun baru di tiap login;
+  argumen `orElse` tidak boleh punya efek samping.
 - **Pendalaman:** [S] `flatMap`, `filter`, `or`. [S] `Optional` vs exception
   untuk kasus "tidak ditemukan" (Track 1). [B] `OptionalInt` untuk primitive.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Job kirim email berhenti jam 3 pagi dengan
-  `NoSuchElementException: No value present`. Kodenya
-  `repo.cari(id).get().email()`. Apa yang terjadi dan bagaimana kamu menulisnya
-  ulang?
-- **Pertanyaan varian:** Apa beda `orElse(hitungMahal())` dan
-  `orElseGet(() -> hitungMahal())`?
-- **Kriteria tuntas:** Satu pelanggan sudah tidak ada, `cari` mengembalikan
-  Optional kosong, dan `get()` meledak. Perbaikan: putuskan eksplisit,
-  mis. `orElseThrow(() -> new PelangganTidakAda(id))` kalau itu kesalahan, atau
-  `ifPresent`/`map` dan lewati kalau itu normal. Varian: `orElse` selalu
-  mengevaluasi argumennya (mahal bila dihitung sia-sia), `orElseGet` hanya
-  saat kosong.
-- **Jawaban keliru yang lazim:** "Bungkus dengan `try/catch` `NoSuchElementException`."
-  "Cek `isPresent()` lalu `get()`" (bekerja, tapi melewatkan alat yang lebih jelas).
+- **Pertanyaan:** `cariProfil(id)` mengembalikan `Optional<Profil>`, dan `Profil::telepon` bisa
+  mengembalikan `null`. Tulis satu rantai yang memberi `"-"` kalau profil tidak ada **atau**
+  teleponnya `null`. Bagaimana kalau teleponnya `""`?
+- **Pertanyaan varian:** Ubah `if (o.isPresent()) return o.get().email(); else
+  return "-";` tanpa `isPresent` dan `get`. Apa untungnya?
+- **Kriteria tuntas:** `cariProfil(id).map(Profil::telepon).orElse("-")`. Hasil `null` dari `map` menjadi Optional
+  kosong. Teks `""` bukan `null`, jadi lolos; tambahkan `.filter(t -> !t.isBlank())`.
+  Varian: `o.map(P::email).orElse("-")`; tidak ada jalan memanggil `get` tanpa cek.
+- **Jawaban keliru yang lazim:** "Perlu `if (telepon != null)` di dalam
+  `ifPresent`." "`map` melempar `NullPointerException` kalau hasilnya `null`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Method `cari(9)` mengembalikan Optional

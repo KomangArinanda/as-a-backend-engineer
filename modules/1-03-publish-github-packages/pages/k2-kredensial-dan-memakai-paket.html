@@ -2,123 +2,333 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Kredensial dan memakai paket remote · Modul 1-03 · Konsep 2 dari 2</title>
+<title>Kredensial dan memakai paket remote · Modul 1-03 · Publish Library ke GitHub Packages</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T04:09:39Z">
+<meta name="generated-at" content="2026-12-26T04:56:53Z">
 <meta name="source-file" content="modules/1-03-publish-github-packages/k2-kredensial-dan-memakai-paket.md">
-<meta name="source-sha" content="93ec717f01">
-<meta name="base-commit" content="a342afb+uncommitted">
+<meta name="source-sha" content="df64168c8e">
+<meta name="base-commit" content="cd8fa56">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
-<div class="kicker">Modul 1-03 · Konsep 2 dari 2</div>
+<div class="kicker">Modul 1-03 · Publish Library ke GitHub Packages</div>
 <h1>Kredensial dan memakai paket remote</h1>
-<div class="meta">sekitar 8 menit baca</div>
+<div class="meta">Konsep 2 dari 2 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>di mana kredensial Maven disimpan dan kenapa bukan di <code>pom.xml</code>,</li>
-<li>cara memakai token tanpa menuliskan nilainya,</li>
-<li>cara project lain mengambil library dari repository remote.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>di mana token disimpan, dan bagaimana Maven memakainya tanpa menuliskannya di project</li>
+<li>apa yang terjadi di jaringan saat project lain meminta library dari repository remote</li>
+<li>kenapa build bisa tetap gagal padahal paketnya sudah terbit</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Token bocor itu pernah dialami banyak orang. Lebih baik paham sekarang.">Cerita</h2>
 <div class="story">
-<p>Kamu butuh token supaya GitHub mau menerima paketmu. Demi cepat, kamu menempelnya langsung di <code>pom.xml</code>. Pom itu ikut di-commit, lalu di-push. Sekarang token-mu ada di riwayat Git, dan siapa pun yang bisa membaca repository bisa mengirim paket atas namamu.</p>
+<p>Server repository tidak mau menerima atau memberi paket kepada orang tak dikenal. Kamu butuh bukti siapa kamu.</p>
+<p>Demi cepat, seseorang menempel tokennya langsung di <code>pom.xml</code>:</p>
+<ol class="pain">
+<li>Pom di-commit dan di-push. Token sekarang ada di riwayat Git.</li>
+<li>Siapa pun yang bisa membaca repository bisa memakai token itu atas namanya.</li>
+<li>Rekan yang lain tidak bisa memakai token sendiri tanpa mengubah pom.</li>
+</ol>
+<p>Jalan keluarnya: alamat tinggal di pom, rahasia tinggal di luar project. Alatnya <code>settings.xml</code> dan environment variable.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Kenali nama-namanya dulu. Nanti dipakai semua.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>settings.xml</b><span>Berkas pengaturan pribadi Maven di <code>~/.m2</code>, tidak ikut Git.</span></div>
-<div class="term"><b>Token</b><span>Kata sandi khusus (personal access token) dengan izin terbatas.</span></div>
-<div class="term"><b>Secret</b><span>Data rahasia yang tidak boleh dicetak, dibagikan, atau di-commit.</span></div>
-<div class="term"><b>Environment variable</b><span>Nilai yang hidup di sesi terminal, bukan di file.</span></div>
+<div class="term"><b>kredensial</b><span>bukti identitas: nama pengguna dan token</span></div>
+<div class="term"><b>token</b><span>kata sandi khusus dengan izin terbatas; di GitHub: personal access token (classic)</span></div>
+<div class="term"><b>scope</b><span>daftar izin yang menempel pada token</span></div>
+<div class="term"><b>secret</b><span>data rahasia: tidak dicetak, tidak dibagikan, tidak di-commit</span></div>
+<div class="term"><b>settings.xml</b><span>pengaturan pribadi Maven di <code>~/.m2</code>, di luar project</span></div>
+<div class="term"><b>environment variable</b><span>nilai yang hidup di sesi terminal dan diwariskan ke program yang dijalankan dari sana</span></div>
+<div class="term"><b>&lt;repositories&gt;</b><span>bagian pom pemakai: di mana lagi mencari library</span></div>
+<div class="term"><b>revoke</b><span>mencabut token sehingga tidak berlaku lagi</span></div>
+<div class="term"><b>.lastUpdated</b><span>catatan Maven di <code>~/.m2</code> bahwa sebuah pencarian pernah gagal</span></div>
 </div>
 
-<h2>Kredensial lewat settings.xml</h2>
+<h2 data-pip="Tiga tempat, tiga tugas. Kalau ini nyantol, sisanya mudah.">Tiga tempat, tiga tugas</h2>
+<table>
+<tr><th>Tempat</th><th>Isinya</th><th>Ikut Git?</th></tr>
+<tr><td><code>pom.xml</code></td><td>alamat repository dan <code>id</code></td><td>ya</td></tr>
+<tr><td><code>~/.m2/settings.xml</code></td><td>kredensial untuk <code>id</code> itu, berupa rujukan</td><td>tidak</td></tr>
+<tr><td>environment variable</td><td>nilai token yang sebenarnya</td><td>tidak</td></tr>
+</table>
+<p>Isi <code>settings.xml</code>. Kalau berkasnya sudah ada, tambahkan bagian <code>server</code> saja, jangan menimpa:</p>
 <pre><code>&lt;settings&gt;
   &lt;servers&gt;
     &lt;server&gt;
-      &lt;id&gt;<span class="h">github</span>&lt;/id&gt;                      <span class="c">&lt;!-- sama persis dengan id di pom --&gt;</span>
+      &lt;id&gt;<span class="h">github</span>&lt;/id&gt;                     <span class="c">&lt;!-- sama dengan id di pom --&gt;</span>
       &lt;username&gt;${env.GITHUB_ACTOR}&lt;/username&gt;
-      &lt;password&gt;${env.GITHUB_TOKEN}&lt;/password&gt;  <span class="c">&lt;!-- nilai dari environment --&gt;</span>
+      &lt;password&gt;${env.GITHUB_TOKEN}&lt;/password&gt;
     &lt;/server&gt;
   &lt;/servers&gt;
 &lt;/settings&gt;</code></pre>
-<div class="flow">
-<div><b>1. pom</b>menyebut id <code>github</code></div><div class="ar">→</div>
-<div><b>2. settings.xml</b>punya server ber-id sama</div><div class="ar">→</div>
-<div><b>3. environment</b>menyuplai token</div>
-</div>
-<p>Ketiganya terhubung lewat <code>id</code>. Karena itu tulisannya harus identik. Token cukup ada di sesi terminalmu, tidak di file mana pun di project. Setelah itu amankan berkasnya: <code>chmod 600 ~/.m2/settings.xml</code>.</p>
+<p><code>${env.GITHUB_TOKEN}</code> artinya "ambil dari environment variable bernama itu saat Maven jalan". Berkasnya hanya memuat nama, bukan nilai. Batasi juga siapa yang bisa membacanya: <code>chmod 600 ~/.m2/settings.xml</code>.</p>
+<p>Isi variabelnya di terminalmu sendiri. <code>read -s</code> membuat ketikan tidak tampil dan tidak masuk riwayat perintah:</p>
+<pre><code>read -s GITHUB_TOKEN &amp;&amp; export GITHUB_TOKEN
+export GITHUB_ACTOR=username-kamu</code></pre>
+<p>Analoginya: pom itu papan pengumuman, token itu kunci di sakumu. Papan cukup menulis "pintunya di sini". Analogi ini berhenti di satu titik: kunci yang pernah difoto tidak bisa "dihapus fotonya" saja, gemboknya yang harus diganti.</p>
+<aside class="bot"><p><b>Bit:</b> Alamat di pom, rujukan di settings.xml, nilai token di environment. Tidak ada satu pun berkas project yang memuat rahasia.</p></aside>
 
-<h2>Memakai paket dari repository remote</h2>
-<p>Project pemakai menambahkan alamat repository di pom-nya, dan (bila paket privat) memakai kredensial yang sama di <code>settings.xml</code>:</p>
+<h2 data-pip="Izinnya secukupnya saja. Token kecil, risikonya juga kecil.">Token dan izinnya</h2>
+<p>GitHub Packages hanya menerima personal access token <b>jenis classic</b>. Kamu membuatnya di web GitHub, pada pengaturan akunmu.</p>
+<table>
+<tr><th>Mau apa</th><th>Scope</th></tr>
+<tr><td>mengunduh paket</td><td><code>read:packages</code></td></tr>
+<tr><td>menerbitkan paket</td><td><code>write:packages</code></td></tr>
+</table>
+<p>Kenapa dipisah? Mesin yang hanya membangun aplikasi cukup bisa membaca. Kalau tokennya bocor, orang lain tidak bisa menerbitkan apa pun atas namamu. Akunmu juga tetap harus punya izin pada repository-nya.</p>
+<p>GitHub meminta kredensial bahkan untuk mengunduh paket Maven. Jadi setiap komputer pemakai butuh <code>settings.xml</code> sendiri.</p>
+
+<h2 data-pip="Sekarang kita pindah ke sisi pemakai. Lihat ke mana Maven mencari.">Memakai paket dari repository remote</h2>
+<p>Project pemakai menulis dependency seperti biasa, plus alamat tempat mencarinya:</p>
 <pre><code>&lt;repositories&gt;
   &lt;repository&gt;
-    &lt;id&gt;github&lt;/id&gt;
-    &lt;url&gt;https://maven.pkg.github.com/owner/greeting-lib&lt;/url&gt;
+    &lt;id&gt;<span class="h">github</span>&lt;/id&gt;
+    &lt;url&gt;https://maven.pkg.github.com/OWNER/greeting-lib&lt;/url&gt;
   &lt;/repository&gt;
 &lt;/repositories&gt;</code></pre>
-<p>Urutan pencarian Maven tidak berubah: <code>~/.m2</code> dulu, baru repository remote. Jar yang diunduh disimpan ke <code>~/.m2</code> untuk pemakaian berikutnya.</p>
+<div class="flow">
+<div><b>1. ~/.m2</b>sudah ada? pakai</div><div class="ar">→</div>
+<div><b>2. repositories</b>tanya alamat di pom</div><div class="ar">→</div>
+<div><b>3. central</b>gudang bawaan Maven</div><div class="ar">→</div>
+<div><b>4. Simpan</b>hasilnya ke ~/.m2</div>
+</div>
+<p><b>Kenapa <code>~/.m2</code> dulu?</b> Versi release dianggap tidak berubah, jadi salinan lokal sudah cukup. <b>Kenapa perlu <code>repositories</code>?</b> Maven Central tidak pernah mendengar tentang <code>greeting-lib</code>. <b>Kenapa <code>id</code> lagi?</b> Untuk menemukan kredensial yang cocok di <code>settings.xml</code>.</p>
+<p>Ingin satu alamat untuk semua paket milik satu akun? Pakai <code>https://maven.pkg.github.com/OWNER/*</code>.</p>
 
-<div class="box bad"><b>Salah kaprah:</b> "Token yang terlanjur ter-commit cukup dihapus dari file." Ia tetap ada di riwayat Git. Yang benar-benar menyelesaikan: <b>cabut</b> token di GitHub dan buat yang baru.</div>
+<h2 data-pip="Ada satu 401 yang normal di sini. Cari di langkah kedua.">Langkah per langkah saat mengunduh</h2>
+<div class="stepper"><div class="lanes"><span class="nk">Maven</span><span class="arrow"></span><span class="ns">Repository</span></div><ol><li data-a="k" data-s="?">Maven memeriksa ~/.m2. greeting-lib tidak ada di sana.</li><li data-a="k" data-s="→">GET file pom, awalnya tanpa kredensial.</li><li data-a="s" data-s="←">Server menjawab 401: "kamu siapa?"</li><li data-a="k" data-s="→">Maven mengambil kredensial dengan id yang sama dari settings.xml, lalu mengulang permintaan.</li><li data-a="s" data-s="←">200. Pom sampai, disusul checksum-nya untuk dicocokkan.</li><li data-a="k" data-s="→">Dari pom, Maven tahu apa lagi yang dibutuhkan. Lalu ia mengambil jar dan checksum-nya.</li><li data-a="k" data-s="✓">Berkas disimpan ke ~/.m2, bersama catatan repository asalnya. Compile berjalan.</li></ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Urutan ini dari log server tiruan. Catatan asalnya ada di berkas <code>_remote.repositories</code>, kurang lebih <code>greeting-lib-1.1.0.jar&gt;github-7835b2d…=</code>.</p>
+<aside class="bot"><p><b>Bit:</b> Mengunduh juga butuh kredensial. Pom diambil dulu, karena dari situ Maven tahu apa lagi yang harus diambil.</p></aside>
 
-<div class="box good"><b>Rangkuman:</b><ol>
-<li>Kredensial di <code>settings.xml</code>, bukan di pom.</li>
-<li>Token dirujuk dari environment variable, tidak pernah dicetak atau ditempel ke chat.</li>
-<li>Pemakai cukup menambah <code>&lt;repositories&gt;</code>. Sisanya Maven yang urus.</li></ol></div>
+<h2 data-pip="Project-nya sama. Ubah satu hal, lihat akibatnya.">Ditelusuri: satu project, empat keadaan</h2>
+<p><code>catalog-service</code> meminta <code>greeting-lib:1.1.0</code>, di komputer yang belum pernah punya salinannya. Perintahnya <code>./mvnw clean package</code>.</p>
+<h3>1. Tanpa repositories</h3>
+<pre><code>Could not find artifact id.lab:greeting-lib:jar:1.1.0 in central</code></pre>
+<p>Maven hanya tahu Central, dan di sana tidak ada.</p>
+<h3>2. Ada repositories, tanpa kredensial</h3>
+<pre><code>Could not transfer artifact id.lab:greeting-lib:pom:1.1.0 from/to github
+(http://localhost:18103/owner/greeting-lib): HTTP Status: 401</code></pre>
+<p>Alamatnya sudah benar, identitasnya yang belum ada.</p>
+<h3>3. Lengkap</h3>
+<pre><code>Downloading from github: .../greeting-lib-1.1.0.pom
+Downloading from github: .../greeting-lib-1.1.0.jar
+BUILD SUCCESS</code></pre>
+<h3>4. Build sekali lagi</h3>
+<pre><code>BUILD SUCCESS          <span class="c"># tanpa satu pun baris Downloading</span></code></pre>
+<p>Salinan di <code>~/.m2</code> sudah ada, jadi server tidak dihubungi.</p>
 
-<details><summary>Pemanasan kecil</summary><p>Rekanmu meng-clone project dan build-nya gagal 401 padahal pom-nya sama. Apa yang kira-kira belum ia punya?</p></details>
+<h2 data-pip="Kalau pernah mencoba cara yang salah, sekarang kamu tahu alasannya.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Taruh token di pom supaya CI jalan." Seluruh pembaca repository mendapat token itu.</div>
+<div class="box good"><b>Benar:</b> CI menyimpan token di penyimpanan secret miliknya, lalu memberikannya ke build sebagai environment variable.</div>
+<div class="box bad"><b>Salah:</b> "Token yang terlanjur ter-commit cukup dihapus di commit berikutnya." Commit lama masih menyimpannya.</div>
+<div class="box good"><b>Benar:</b> <b>revoke</b> token itu di GitHub sekarang juga, buat yang baru, lalu simpan di luar project. Membersihkan riwayat boleh menyusul.</div>
+<div class="box bad"><b>Salah:</b> menempel token di chat supaya dibantu. Untuk mengecek variabelnya ada, cukup <code>[ -n "$GITHUB_TOKEN" ] &amp;&amp; echo ada</code>.</div>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabarmu ke mentor. Ada bagian yang kabur? Bilang saja.</div>
+<h2 data-pip="Kasus ini menjebak orang yang sudah berpengalaman juga. Tebak dulu!">Studi kasus: sudah terbit, tetapi tetap gagal</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 09.00.</b> Kamu menaikkan <code>catalog-service</code> ke <code>greeting-lib:1.2.0</code> dan membangunnya. Gagal, wajar: rekanmu belum menerbitkannya.</p><p><b>09.20.</b> Rekanmu: <i>"Sudah saya deploy."</i> <b>09.30.</b> Build-mu masih gagal.</p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>&lt;dependency&gt;
+  &lt;groupId&gt;id.lab&lt;/groupId&gt;
+  &lt;artifactId&gt;greeting-lib&lt;/artifactId&gt;
+  &lt;version&gt;1.2.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p><code>repositories</code> dan <code>settings.xml</code> sama dengan yang berhasil untuk <code>1.1.0</code>.</p>
+<h3>Gejala</h3>
+<pre><code>id.lab:greeting-lib:jar:1.2.0 was not found in http://localhost:18103/owner/greeting-lib
+during a previous attempt. This failure was cached in the local repository and
+resolution is not reattempted until the update interval of github has elapsed
+or updates are forced</code></pre>
+<ul><li>Versi <code>1.2.0</code> sudah ada di repository.</li><li>Di log server, build pukul 09.30 tidak mengirim satu permintaan pun.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa masih gagal?<div class="opts"><button type="button" data-ok="0">Token-nya tidak punya izin membaca</button><button type="button" data-ok="0">Rekanmu sebenarnya belum berhasil menerbitkan</button><button type="button" data-ok="1">Maven memakai catatan gagal dari pukul 09.00 dan tidak bertanya lagi</button></div><p class="why">Server tidak menerima permintaan apa pun. Keputusan "tidak ada" diambil di komputermu sendiri.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Lihat folder versinya di <code>~/.m2</code>:</p>
+<pre><code>ls ~/.m2/repository/id/lab/greeting-lib/1.2.0
+greeting-lib-1.2.0.jar.lastUpdated
+greeting-lib-1.2.0.pom.lastUpdated</code></pre>
+<p>Tidak ada jar, hanya catatan kegagalan.</p>
+<h3>Akar masalah</h3>
+<p>Supaya tidak bertanya terus untuk hal yang tidak ada, Maven menyimpan hasil "tidak ketemu" dan memakainya sampai jeda pemeriksaan habis. Build pukul 09.00 membuat catatan itu, sebelum paketnya terbit.</p>
+<h3>Perbaikan</h3>
+<pre><code>./mvnw <span class="h">-U</span> clean package</code></pre>
+<p><code>-U</code> memaksa Maven bertanya lagi ke repository. Folder <code>.m2</code> tidak perlu dihapus.</p>
+<h3>Bukti</h3>
+<pre><code>Downloaded from github: .../1.2.0/greeting-lib-1.2.0.pom
+Downloaded from github: .../1.2.0/greeting-lib-1.2.0.jar
+BUILD SUCCESS</code></pre>
+<p>Folder versinya sekarang berisi jar dan pom, tanpa <code>.lastUpdated</code>. Ini hasil server tiruan; dengan GitHub pesannya kurang lebih sama.</p>
+<h3>Pelajaran</h3>
+<p>Baca kalimat lengkapnya. "during a previous attempt" berarti Maven mengulang jawaban lama. Periksa apakah paketnya sudah ada, lalu paksa dengan <code>-U</code>.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> "Cached" di pesan error berarti Maven belum bertanya lagi. Pastikan paketnya ada, lalu pakai <code>-U</code>.</p></aside>
+
+<h2 data-pip="Beres! Coba sebutkan tiga tempat tadi tanpa mengintip.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Alamat di pom, kredensial di <code>settings.xml</code>, nilai token di environment. Token yang bocor dicabut, bukan sekadar dihapus.</li>
+<li>Pemakai butuh <code>repositories</code> dan kredensial ber-<code>id</code> sama. Hasil unduhan disimpan di <code>~/.m2</code>.</li>
+<li>Kegagalan juga disimpan. Sesudah paketnya terbit, <code>-U</code> memaksa Maven memeriksa ulang.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Rahasia apa saja yang pernah kamu taruh di dalam berkas project, di bahasa atau alat apa pun? Di mana seharusnya tinggalnya?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 11.09 WIB · sumber <code>modules/1-03-publish-github-packages/k2-kredensial-dan-memakai-paket.md</code> (sha 93ec717f01) · commit dasar a342afb (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.56 CST · sumber <code>modules/1-03-publish-github-packages/k2-kredensial-dan-memakai-paket.md</code> (sha df64168c8e) · commit dasar cd8fa56</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

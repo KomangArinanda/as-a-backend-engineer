@@ -2,141 +2,330 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Dari gejala ke alat: peta keputusan · Modul 3-99 · Checkpoint Track 3</title>
+<title>Dari gejala ke bukti · Modul 3-99 · Checkpoint Track 3</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-22T04:58:53Z">
+<meta name="generated-at" content="2026-12-26T06:27:16Z">
 <meta name="source-file" content="modules/3-99-checkpoint/k1-peta-keputusan.md">
-<meta name="source-sha" content="ead662f2d6">
-<meta name="base-commit" content="d856e63+uncommitted">
+<meta name="source-sha" content="d4508c43a1">
+<meta name="base-commit" content="c98e225+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 3-99 · Checkpoint Track 3</div>
-<h1>Dari gejala ke alat: peta keputusan</h1>
-<div class="meta">Konsep 1 dari 1 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>Dari gejala ke bukti</h1>
+<div class="meta">Konsep 1 dari 1 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>kenapa di insiden nyata kamu harus memetakan gejala ke penyebab dulu, bukan langsung mencari alat</li>
-<li>enam langkah kerja yang sama untuk hampir semua insiden database</li>
-<li>satu peta yang mengikat tiap gejala ke bukti dan alat dari modul 3-02 sampai 3-07</li>
+<li>cara mengubah keluhan yang kabur jadi pertanyaan yang bisa dicek</li>
+<li>enam langkah kerja yang bisa kamu pakai saat menerima masalah yang belum kamu kenal</li>
+<li>kenapa gejala yang hilang belum tentu berarti masalahnya beres</li>
 </ul></div>
+<p>Halaman ini tentang <b>cara bekerja</b>. Tidak ada pembahasan soal checkpoint di sini. Semua contohnya dari tempat lain: seminar dan klinik. Menentukan apa yang salah di tiketmu nanti adalah bagianmu.</p>
 
-<h2>Cerita: "pokoknya lambat"</h2>
+<h2 data-pip="Pernah dapat laporan yang cuma bilang &quot;angkanya aneh&quot;? Kita mulai dari situ.">Cerita: "angkanya salah, tolong betulkan"</h2>
 <div class="story">
-<p>Senin pagi, satu tiket masuk: "layanan lambat, tolong cepatkan." Seorang engineer langsung menambah index di kolom yang paling sering muncul di <code>WHERE</code>. Dashboard sedikit lebih cepat, jadi tiketnya ditutup.</p>
+<p>Kamu panitia teknis sebuah seminar. Di tengah acara, ketua panitia mengirim pesan: "Persentase kehadiran di layar 0%, padahal ruangan ramai. Cepat betulkan."</p>
+<p>Godaannya besar untuk langsung mengubah sesuatu:</p>
 <ol class="pain">
-<li>Seminggu kemudian dashboard lain melambat lagi, karena penyebab aslinya tidak pernah disentuh.</li>
-<li>Penulisan data jadi lebih berat, karena ada index baru yang tidak dipakai siapa pun.</li>
-<li>Di tiket yang sama ada laporan "stok minus", dan tidak ada yang mengerjakannya karena "kan yang diminta cepat".</li>
+<li>Kamu menebak petugas lupa mencatat, lalu meminta semua orang check-in ulang.</li>
+<li>Angkanya tetap 0. Antrean di pintu jadi panjang.</li>
+<li>Kamu menebak lagi, lalu mengubah dua hal sekaligus. Kalau angkanya berubah, kamu tidak tahu perubahan mana yang bekerja.</li>
 </ol>
-<p>Masalahnya bukan kurang alat. Masalahnya melompat ke alat sebelum tahu penyakitnya. Karena itu halaman ini hanya berisi satu hal: peta dari gejala ke alat, dan cara memakainya.</p>
+<p>Masalahnya bukan kurang alat. Kamu belum tahu apa yang sebenarnya terjadi. Yang kamu perlukan adalah urutan kerja: ukur dulu, tebak dengan jujur, lalu buktikan.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Enam istilah saja. Semuanya akan langsung kamu pakai di bawah.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Gejala</b><span>apa yang dilihat orang: lambat, angka salah, error. Bukan penyebab.</span></div>
+<div class="term"><b>Gejala</b><span>yang dilihat orang: angka aneh, daftar kosong, halaman lama terbuka. Ini bukan penyebab.</span></div>
+<div class="term"><b>Akar masalah</b><span>hal yang kalau diperbaiki, gejalanya tidak bisa muncul lagi dengan cara yang sama.</span></div>
+<div class="term"><b>Triase</b><span>mengurutkan pekerjaan menurut kerugiannya, bukan menurut siapa yang paling keras bersuara.</span></div>
 <div class="term"><b>Hipotesis</b><span>tebakan satu kalimat tentang penyebab, yang bisa terbukti salah.</span></div>
-<div class="term"><b>Triase</b><span>mengurutkan pekerjaan: yang merusak data dulu, yang hanya lambat belakangan.</span></div>
-<div class="term"><b>Invarian</b><span>aturan yang harus selalu benar, misalnya "stok ditambah terjual sama dengan stok awal".</span></div>
-<div class="term"><b>Bukti</b><span>satu perintah yang hasilnya membedakan hipotesismu dari hipotesis lain.</span></div>
+<div class="term"><b>Bukti pembeda</b><span>satu pengecekan yang hasilnya lain kalau hipotesismu salah.</span></div>
+<div class="term"><b>Ukuran awal</b><span>catatan hasil sebelum kamu mengubah apa pun. Ini pembandingmu.</span></div>
 </div>
 
-<h2>Cara kerja: enam langkah</h2>
+<h2 data-pip="Perhatikan alasan tiap langkah, bukan cuma namanya.">Cara kerja: enam langkah</h2>
 <div class="flow">
-<div><b>1. Klasifikasi</b>merusak data atau hanya lambat?</div><div class="ar">→</div>
-<div><b>2. Ukur</b>plan, statistik, dua sesi</div><div class="ar">→</div>
-<div><b>3. Hipotesis</b>satu kalimat</div><div class="ar">→</div>
-<div><b>4. Bukti</b>satu perintah pembeda</div>
+<div><b>1. Klasifikasi</b>hasilnya salah, atau hanya lambat?</div><div class="ar">→</div>
+<div><b>2. Ukur</b>catat keadaan sekarang</div><div class="ar">→</div>
+<div><b>3. Hipotesis</b>satu kalimat</div>
 </div>
 <div class="flow">
-<div><b>5. Ubah satu hal</b>jangan tiga sekaligus</div><div class="ar">→</div>
-<div><b>6. Ukur lagi</b>bandingkan dengan langkah 2</div><div class="ar">→</div>
-<div><b>Ulangi</b>sampai semua gejala punya bukti</div>
+<div><b>4. Bukti</b>satu pengecekan pembeda</div><div class="ar">→</div>
+<div><b>5. Ubah satu hal</b>bukan tiga</div><div class="ar">→</div>
+<div><b>6. Ukur lagi</b>bandingkan dengan langkah 2</div>
 </div>
-<p>Satu penyebab bisa menimbulkan beberapa gejala, dan satu gejala bisa punya beberapa penyebab. Jadi jangan berhenti di perbaikan pertama yang membuat angka membaik.</p>
+<h3>1. Klasifikasi: apa ruginya kalau dibiarkan?</h3>
+<p>Tanyakan dulu: apakah hasil atau datanya salah, atau hanya lambat? Data dan hasil yang salah dikerjakan lebih dulu. Orang mengambil keputusan dari angka itu, dan keputusan yang salah susah ditarik kembali. Lambat itu menyebalkan, tetapi biasanya tidak membuat catatan jadi keliru. Kalau ada dua hasil yang sama-sama salah, bandingkan: mana yang kerusakannya masih bertambah (tahan dulu sumbernya), dan mana yang angkanya segera dipakai orang.</p>
+<h3>2. Ukur: tulis apa yang kamu lihat</h3>
+<p>Catat angkanya, contoh barisnya, keluaran perintahnya, dan jamnya. Kenapa sebelum mengubah? Karena sesudah diubah, keadaan lama sering tidak bisa dilihat lagi. Tanpa ukuran awal, "sudah membaik" cuma perasaan.</p>
+<h3>3. Hipotesis: berani salah</h3>
+<p>"Ada yang salah dengan sistem" bukan hipotesis, karena tidak ada hasil yang bisa membantahnya. "Angkanya 0 karena belum ada check-in yang tersimpan" bisa dibantah: cukup hitung check-in yang tersimpan.</p>
+<h3>4. Bukti pembeda: pilih yang bisa memisahkan</h3>
+<p>Tulis paling tidak dua tebakan. Lalu cari pengecekan yang hasilnya berbeda untuk masing-masing. Pengecekan yang hasilnya sama untuk semua tebakan tidak memberimu apa-apa.</p>
+<h3>5. Ubah satu hal</h3>
+<p>Kalau dua hal berubah sekaligus dan hasilnya membaik, kamu tidak tahu mana yang perlu dipertahankan. Bisa jadi yang satu lagi malah merusak sesuatu.</p>
+<h3>6. Ukur lagi, dengan cara yang sama</h3>
+<p>Pakai pengecekan yang persis sama dengan langkah 2. Lalu coba juga keadaan lain: data kosong, data penuh, data sebagian. Perbaikan yang baik benar di semuanya. Ingat juga bahwa membetulkan sebab tidak otomatis membetulkan akibat: hasil salah yang sudah terlanjur disimpan atau dikirim perlu dicari, dikoreksi secara terbuka (orang yang terdampak diberi tahu), lalu diperiksa lagi.</p>
 
-<h2>Peta gejala ke alat</h2>
+<aside class="bot"><p><b>Bit:</b> Catat dulu, ubah belakangan. Ukuran awal tidak bisa kamu buat setelah keadaannya berubah.</p></aside>
+
+<h2 data-pip="Tekan &quot;Lanjut&quot; pelan-pelan. Di tiap layar, tanya: apa yang sudah pasti?">Ditelusuri: kehadiran 0%</h2>
+<p>Sekarang keluhan seminar tadi dikerjakan urut. Panah menunjukkan arah tanya dan jawab antara kamu dan database.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Kamu</span><span class="arrow"></span><span class="ns">Database</span></div><ol>
+<li data-a="k" data-s="→">Klasifikasi: angka yang tampil salah dan dipakai ketua panitia. Kerjakan sekarang.</li>
+<li data-a="s" data-s="←">Ukur: ada 4 peserta, 3 sudah check-in, tetapi persen = 0.</li>
+<li data-a="k" data-s="→">Dua hipotesis: (a) check-in tidak tersimpan, (b) cara menghitung persennya salah.</li>
+<li data-a="s" data-s="←">Bukti: hitungan check-in = 3. Data tersimpan, jadi (a) gugur.</li>
+<li data-a="k" data-s="→">Ubah satu hal: urutan hitungnya, kali 100 dulu baru dibagi.</li>
+<li data-a="s" data-s="←">Ukur lagi: 3 dari 4 menghasilkan 75. Keadaan 0 dari 4 menghasilkan 0.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Penyebabnya: kedua angka yang dibagi adalah bilangan bulat. Di PostgreSQL, hasil baginya juga bulat, jadi 3 dibagi 4 menjadi 0. Baru sesudah itu dikali 100.</p>
+<pre><code><span class="c">-- rumus lama</span>
+hadir / total * 100
+<span class="c">-- rumus baru</span>
+100 * hadir / total</code></pre>
+<p>Rumus lama yang sama, dicoba di tiga keadaan:</p>
 <table>
-<tr><th>Gejala</th><th>Hipotesis pertama</th><th>Bukti pembeda</th><th>Alat (modul)</th></tr>
-<tr><td>Query lambat, <code>Seq Scan</code>, banyak baris dibuang</td><td>Predikat tidak bisa memakai index</td><td><code>Filter:</code> bukan <code>Index Cond:</code></td><td>Predikat sargable, composite, partial (3-03 sampai 3-05)</td></tr>
-<tr><td><code>rows=</code> jauh dari <code>actual rows</code>, plan berubah setelah bulk load</td><td>Statistik basi</td><td><code>reltuples</code>, <code>last_analyze</code>, <code>reloptions</code></td><td><code>ANALYZE</code>, autovacuum (3-03)</td></tr>
-<tr><td>Tulis melambat, index lebih besar dari tabel</td><td>Index berlebih, kembar, atau INVALID</td><td><code>pg_stat_user_indexes</code>, <code>indisvalid</code></td><td><code>DROP INDEX</code> terukur (3-05)</td></tr>
-<tr><td>Laporan tidak cocok, selisih sen</td><td>Tipe atau ejaan data</td><td><code>\d</code>, <code>GROUP BY</code> nilai</td><td><code>NUMERIC</code>, <code>CHECK</code> (3-02)</td></tr>
-<tr><td>Baris kembar</td><td>Tidak ada <code>UNIQUE</code></td><td><code>HAVING count(*) &gt; 1</code></td><td><code>UNIQUE</code>, <code>ON CONFLICT</code> (3-02, 3-07)</td></tr>
-<tr><td>Stok minus tanpa error</td><td>Baca-hitung-tulis bersamaan</td><td>Banyak klien, cek invarian</td><td>Atomic <code>UPDATE</code>, <code>FOR UPDATE</code>, <code>CHECK</code> (3-07)</td></tr>
-<tr><td>Peringkat aneh saat nilai sama</td><td>Fungsi ranking</td><td>Bandingkan tiga fungsi ranking</td><td>Window (3-06)</td></tr>
-<tr><td>Query rekursif tak selesai</td><td>Siklus di data</td><td><code>statement_timeout</code> pendek</td><td><code>CYCLE</code>, perbaiki data (3-06)</td></tr>
-<tr><td>Menggantung, lock timeout, deadlock</td><td>Sesi <code>idle in transaction</code> atau urutan lock</td><td><code>pg_stat_activity</code>, <code>pg_locks</code></td><td>Periksa sebelum mematikan, urutan lock (3-07)</td></tr>
+<tr><th>Keadaan</th><th>Rumus lama</th><th>Seharusnya</th></tr>
+<tr><td>0 dari 4 hadir</td><td>0</td><td>0</td></tr>
+<tr><td>3 dari 4 hadir</td><td><b>0</b></td><td>75</td></tr>
+<tr><td>4 dari 4 hadir</td><td>100</td><td>100</td></tr>
 </table>
-<p>Peta ini sengaja tidak lengkap. Tiap kali kamu menemukan gejala baru, tambahkan barisnya sendiri.</p>
+<p>Baris terakhir penting. Seandainya peserta keempat datang sebelum kamu memeriksa, layar menampilkan 100 dan keluhannya berhenti. Rumusnya tetap salah, dan akan muncul lagi di acara berikutnya.</p>
 
-<h2>Contoh: satu query, dua masalah</h2>
-<p>Query "20 transaksi PENDING terbaru milik satu merchant" ditulis begini:</p>
-<pre><code>SELECT id, amount FROM transactions
-WHERE merchant_id = 77 AND <span class="h">lower(status)</span> = 'pending'
-ORDER BY created_at DESC LIMIT 20;</code></pre>
-<p>Di tabel dua juta baris tanpa index, plan-nya <code>Seq Scan</code>. Ada dua hal yang mencurigakan: fungsi di sekitar kolom <code>status</code>, dan tidak adanya index di <code>merchant_id</code>. Dengan langkah 4 (bukti), kamu mencoba satu perbaikan, mengukur, lalu mencoba perbaikan lainnya. Tebak dulu mana yang menolong sebelum menjalankannya. Hasilnya di hands-on bisa berbeda dari tebakanmu.</p>
+<aside class="bot"><p><b>Bit:</b> Gejala yang diam bukan bukti. Coba keadaan yang tadi membuatnya muncul.</p></aside>
 
-<div class="box bad"><b>Salah kaprah:</b> "Lambat berarti tambah index." Index hanya membantu bila predikatnya bisa memakainya, statistiknya benar, dan harga tulisnya layak.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Perbaikan pertama yang membuat angka membaik adalah akar masalahnya." Bisa jadi hanya cache yang hangat.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Satu insiden, satu penyebab." Insiden besar hampir selalu gabungan beberapa masalah kecil.</div>
+<h2 data-pip="Bandingkan kiri dan kanan: yang mana kebiasaanmu selama ini?">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Gejalanya sama dengan yang dulu, pasti penyebabnya sama." Gejala yang mirip bisa datang dari penyebab yang berbeda.</div>
+<div class="box good"><b>Benar:</b> anggap penyebab yang dulu sebagai satu hipotesis, lalu buktikan seperti hipotesis lain.</div>
+<div class="box bad"><b>Salah:</b> "Perbaikan pertama yang membuat angkanya membaik adalah akar masalahnya."</div>
+<div class="box good"><b>Benar:</b> jelaskan kenapa perubahan itu bekerja, dan coba keadaan lain.</div>
+<div class="box bad"><b>Salah:</b> "Satu laporan, satu penyebab." Satu penyebab bisa menimbulkan banyak gejala, dan satu gejala bisa punya beberapa penyebab.</div>
+<p>Analoginya dokter di UGD. Ia mengukur dulu sebelum memberi obat, dan mengurus yang berbahaya sebelum yang hanya mengganggu. Bedanya, pasien tidak bisa dibuat ulang dari nol. Database lab bisa, jadi kamu boleh membangunnya lagi untuk memastikan perbaikanmu bisa diulang.</p>
 
-<div class="box good"><b>Rangkuman:</b><ol>
-<li>Pisahkan dulu yang merusak data dari yang hanya lambat.</li>
-<li>Ukur, buat hipotesis, cari satu bukti pembeda, ubah satu hal, ukur lagi.</li>
-<li>Peta gejala ke alat membantu memilih hipotesis, bukan menggantikan bukti.</li>
+<h2 data-pip="Kasus klinik ini rekaan, keluarannya sungguhan. Tebak dulu sebelum membuka.">Studi kasus: daftar pengingat klinik yang kosong</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Selasa, 08.15.</b> Resepsionis klinik gigi: <i>"Daftar pasien yang belum konfirmasi kosong. Padahal saya tahu Pak Seto belum membalas."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Tabel <code>pasien</code> berisi 5 orang. Tabel <code>konfirmasi</code> diisi dari pesan balasan.</p>
+<pre><code>SELECT nama FROM pasien
+WHERE id NOT IN (
+  SELECT pasien_id FROM konfirmasi
+)
+ORDER BY id;</code></pre>
+<h3>Gejala</h3>
+<ul><li>Kemarin daftar itu menampilkan Seto dan Vina.</li><li>Hari ini hasilnya <code>(0 rows)</code>, tanpa error.</li><li>Sejak kemarin ada satu balasan baru masuk.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> pengecekan mana yang paling berguna sebagai langkah pertama?<div class="opts"><button type="button" data-ok="0">Ganti query-nya, lalu lihat apakah daftarnya muncul</button><button type="button" data-ok="1">Hitung pasien dan yang sudah konfirmasi, bandingkan dengan daftar</button><button type="button" data-ok="0">Minta semua pasien membalas ulang</button></div><p class="why">Ukur dulu. Kalau semua pasien memang sudah membalas, daftar kosong itu benar.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Hipotesis pertama: semua pasien sudah konfirmasi. Hitung:</p>
+<pre><code> pasien | sudah_konfirmasi
+--------+------------------
+      5 |                3</code></pre>
+<p>Gugur. Harusnya ada 2 orang di daftar. Lalu lihat isi balasannya:</p>
+<pre><code> baris | berisi_nomor
+-------+--------------
+     4 |            3</code></pre>
+<p>Ada satu balasan tanpa nomor pasien, jadi kolomnya <code>NULL</code>. Hipotesis kedua: baris itu yang mengosongkan daftar. Buktinya, keluarkan baris itu hanya di dalam query, tanpa menghapus apa pun:</p>
+<pre><code>... SELECT pasien_id FROM konfirmasi
+    WHERE pasien_id IS NOT NULL ...
+
+ nama
+------
+ Seto
+ Vina</code></pre>
+<h3>Akar masalah</h3>
+<p><code>NULL</code> berarti "tidak diketahui". Untuk pasien nomor 2, database bertanya: apakah 2 tidak ada di (1, 3, 4, tidak diketahui)? Ia tidak bisa memastikan, karena yang tidak diketahui itu bisa saja 2. Hasilnya bukan benar, jadi barisnya tidak ikut.</p>
+<pre><code>SELECT 2 NOT IN (1, NULL);  <span class="c">-- kosong (NULL)</span>
+SELECT 2 NOT IN (1, 3);     <span class="c">-- t</span></code></pre>
+<h3>Perbaikan</h3>
+<p>Tanyakan per pasien: adakah konfirmasi miliknya?</p>
+<pre><code>SELECT p.nama FROM pasien p
+WHERE NOT EXISTS (
+  SELECT 1 FROM konfirmasi k
+  WHERE k.pasien_id = p.id
+)
+ORDER BY p.id;</code></pre>
+<p>Balasan tanpa nomor tidak cocok dengan siapa pun, jadi tidak memengaruhi orang lain. Baris itu tetap disimpan supaya resepsionis bisa menelusuri pengirimnya.</p>
+<h3>Bukti</h3>
+<table>
+<tr><th>Keadaan</th><th>Query lama</th><th>Query baru</th></tr>
+<tr><td>Belum ada balasan tanpa nomor</td><td>Seto, Vina</td><td>tidak dijalankan</td></tr>
+<tr><td>Ada satu balasan tanpa nomor</td><td>kosong</td><td>Seto, Vina</td></tr>
+<tr><td>Semua sudah konfirmasi</td><td>tidak dijalankan</td><td>kosong</td></tr>
+</table>
+<h3>Pelajaran</h3>
+<p>Hasil kosong tanpa error tetap sebuah klaim yang perlu dicek dengan hitungan lain. Untuk mencegah terulang, simpan satu tes yang memasukkan balasan tanpa nomor, lalu pastikan daftarnya tetap terisi.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Tidak ada error bukan berarti hasilnya benar. Cocokkan dengan hitungan dari arah lain.</p></aside>
+
+<h2 data-pip="Sampai juga! Coba sebutkan enam langkahnya tanpa mengintip.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Urutkan dulu menurut kerugian: hasil yang salah sebelum yang hanya lambat.</li>
+<li>Ukur, buat hipotesis, cari bukti pembeda, ubah satu hal, ukur lagi.</li>
+<li>Gejala yang hilang belum cukup. Jelaskan sebabnya dan uji keadaan lain.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary><p>Kamu melihat dua query sama-sama lambat 300 ms. Satu <code>Seq Scan</code> dengan <code>Filter</code> besar, satu lagi <code>Index Scan</code> tapi <code>rows=</code> dan <code>actual rows</code> berbeda seribu kali. Apakah perbaikannya sama? Apa yang kamu ukur lebih dulu di masing-masing?</p></details>
+<details><summary>Pemanasan kecil</summary><p>Ambil satu keluhan yang pernah kamu dengar tentang sebuah aplikasi. Tulis ulang jadi satu kalimat gejala, tanpa menyebut penyebabnya.</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang masih kabur? Sesudahnya kita praktik satu query yang punya dua masalah sekaligus.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja. Sesudah itu kita latihan sebentar sebelum tiketmu dibuka.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 22 Des 2026, 11.58 WIB · sumber <code>modules/3-99-checkpoint/k1-peta-keputusan.md</code> (sha ead662f2d6) · commit dasar d856e63 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.27 CST · sumber <code>modules/3-99-checkpoint/k1-peta-keputusan.md</code> (sha d4508c43a1) · commit dasar c98e225 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

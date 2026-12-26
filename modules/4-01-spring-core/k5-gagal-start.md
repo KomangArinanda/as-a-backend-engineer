@@ -18,7 +18,8 @@
   **Description** sampai selesai, sebut nama kelas dan parameter, (c) baru lihat **Action**
   sebagai petunjuk (ia menebak penyebab umum, bukan selalu penyebabmu), (d) kalau
   tidak ada laporan rapi dan yang muncul tumpukan trace panjang, baca dari bawah ke
-  atas sampai baris `Caused by:` terakhir. Pada versi referensi,
+  atas sampai baris `Caused by:` terakhir. Nomor di `Parameter N` dihitung dari 0.
+  Contohnya `@PostConstruct` yang melempar exception: hasilnya trace panjang tanpa laporan rapi. Pada versi referensi,
   ketergantungan melingkar **dilarang secara bawaan** (properti
   `spring.main.allow-circular-references`). Perbaikan yang benar adalah **mendesain ulang**:
   cari tanggung jawab yang bocor lalu pecah (keluarkan bagian bersama ke kelas
@@ -43,22 +44,25 @@
 - **Pendalaman:** [S] `FailureAnalyzer` (kelas Boot yang menulis laporan itu).
   [B] Setter injection dan kenapa siklus lewat setter "jalan" (dan kenapa itu jebakan).
 
+## Studi kasus (dipakai di halaman materi)
+`PenulisEkspor` memeriksa folder `ekspor` di `@PostConstruct`, dan `LayananLaporan` memintanya. Di server
+baru folder itu tidak ada: tidak ada blok `APPLICATION FAILED TO START`, hanya trace panjang. Baris pertama
+menyebut `layananLaporan`, `Caused by` terakhir `IllegalStateException: folder ekspor tidak ada`.
+Perbaikan: siapkan folder sebagai bagian deploy. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Setelah rilis, aplikasi gagal start dengan: `Parameter 0 of constructor in
-  OrderController required a bean of type 'OrderService' that could not be found`. Kelas
-  `OrderService` ada dan berlabel `@Service`. Sebutkan dua penyebab yang paling
-  mungkin dan bagaimana membedakannya.
-- **Pertanyaan varian:** Aplikasi gagal start karena siklus antara `OrderService` dan
-  `StokService`. Rekan menyarankan `@Lazy`. Jelaskan kenapa itu menunda masalah, dan
-  tawarkan perbaikan desain.
-- **Kriteria tuntas:** Penyebab: label stereotype hilang atau kelas ada di luar
-  package scan (cek anotasi di kelasnya, lalu cek package-nya terhadap package kelas
-  utama). Varian: `@Lazy` hanya memasang proxy yang menunda
-  pembuatan, siklus desainnya tetap ada. Perbaikan: pecah tanggung jawab (kelas ketiga
-  yang dipakai keduanya) atau balik arah (satu pihak saja yang memanggil, pihak lain
-  lewat event atau parameter).
-- **Jawaban keliru yang lazim:** "Nyalakan `allow-circular-references`." "Ganti ke
-  field injection supaya jalan." (Menyembunyikan siklus.)
+- **Pertanyaan:** Aplikasi gagal start karena bean tidak ditemukan di kelas A. Kamu memperbaikinya, menjalankan lagi, dan
+  sekarang muncul `required a single bean, but 2 were found` di kelas B. Rekan bilang perbaikanmu pasti
+  merusak B. Benarkah? Bagaimana kamu memastikannya?
+- **Pertanyaan varian:** Description menunjukkan siklus tiga bean, `a` ke `b` ke `c` kembali ke `a`. Rekan memberi `@Primary`
+  pada `b`. Apakah membantu, dan apa langkah pertamamu untuk memperbaikinya?
+- **Kriteria tuntas:** Belum tentu. Container berhenti di kegagalan pertama, jadi masalah B bisa sudah ada tetapi belum
+  sempat diperiksa. Tetapi kalau perbaikan A menambah bean setipe dengan yang diminta B, memang itu
+  penyebabnya. Bukti: bandingkan daftar kandidat di Description dengan perubahanmu. Varian: tidak,
+  `@Primary` memilih antar kandidat setipe, tidak memutus panah. Langkah pertama: tulis apa yang dipakai
+  tiap bean dari bean berikutnya, lalu pindahkan atau balik panah yang paling lemah.
+- **Jawaban keliru yang lazim:** "Ya, sebelum perbaikan B jalan." (B belum tentu pernah diperiksa.) "Nyalakan
+  `allow-circular-references`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Untuk tiap dari tiga skenario (`hilang`, `kembar`,

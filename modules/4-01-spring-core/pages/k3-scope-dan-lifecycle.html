@@ -2,129 +2,323 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Scope dan lifecycle · Modul 4-01 · Spring Core</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-25T15:09:24Z">
+<meta name="generated-at" content="2026-12-26T06:46:32Z">
 <meta name="source-file" content="modules/4-01-spring-core/k3-scope-dan-lifecycle.md">
-<meta name="source-sha" content="4c9ce2b8c7">
-<meta name="base-commit" content="3181aff+uncommitted">
+<meta name="source-sha" content="61011f4481">
+<meta name="base-commit" content="5617cbd+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 4-01 · Spring Core</div>
 <h1>Scope dan lifecycle</h1>
-<div class="meta">Konsep 3 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 3 dari 6 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>kenapa satu bean dipakai semua request, dan apa akibatnya untuk field,</li>
-<li>urutan bean lahir dan mati, dan apa yang terjadi saat aplikasi dihentikan,</li>
-<li>bahwa bean kadang "dibungkus" objek lain, dan cara membuktikannya.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>berapa objek yang dibuat container, dan apa artinya untuk field</li>
+<li>urutan bean lahir dan mati, dan kapan <code>@PreDestroy</code> tidak jalan</li>
+<li>bahwa bean kadang dibungkus subkelas buatan Spring, dan cara melihatnya</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Berapa objek sebenarnya ada? Pertanyaan kecil, akibatnya besar.">Cerita</h2>
 <div class="story">
-<p>Sebuah <code>@Service</code> menyimpan "pengguna aktif" di sebuah field. Di laptop semuanya benar. Di produksi, kadang pengguna A menerima data pengguna B. Tidak ada error.</p>
-<p>Sebelum memperbaikinya, kita perlu tahu satu hal: <b>berapa objek</b> yang sebenarnya dibuat container, dan <b>sampai kapan</b> mereka hidup.</p>
+<p>Aplikasimu melayani banyak orang sekaligus. Kamu menulis satu <code>@Service</code>, dan menaruh beberapa data di field.</p>
+<ol class="pain">
+<li>Di laptop, kamu satu-satunya pengguna. Semuanya benar.</li>
+<li>Di produksi, banyak request masuk bersamaan. Mereka semua memakai objek yang mana?</li>
+<li>Saat deploy, aplikasi dimatikan. Apa yang sempat dibereskan?</li>
+</ol>
+<p>Dua pertanyaan: <b>scope</b> (berapa objek) dan <b>lifecycle</b> (kapan lahir dan mati).</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Singleton dan prototype: satu kata, beda jumlah objek.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Scope</b><span>Aturan "berapa objek dibuat" untuk sebuah bean.</span></div>
-<div class="term"><b>Singleton</b><span>Scope bawaan: satu objek untuk seluruh aplikasi.</span></div>
-<div class="term"><b>Prototype</b><span>Scope yang membuat objek baru setiap diminta.</span></div>
-<div class="term"><b>Lifecycle</b><span>Urutan hidup bean: dibuat, diisi, dipakai, dibuang.</span></div>
-<div class="term"><b>@PostConstruct / @PreDestroy</b><span>Method yang dipanggil setelah bean siap, dan sebelum dibuang.</span></div>
-<div class="term"><b>Graceful shutdown</b><span>Berhenti dengan menunggu request yang sedang jalan selesai.</span></div>
+<div class="term"><b>Scope</b><span>aturan berapa objek dibuat untuk sebuah bean</span></div>
+<div class="term"><b>Singleton</b><span>scope bawaan: satu objek untuk seluruh aplikasi</span></div>
+<div class="term"><b>Prototype</b><span>scope yang membuat objek baru setiap kali diminta dari container</span></div>
+<div class="term"><b>Lifecycle</b><span>urutan hidup bean: dibuat, diisi, disiapkan, dipakai, dibuang</span></div>
+<div class="term"><b>@PostConstruct</b><span>method yang dipanggil sesudah dependensi terisi</span></div>
+<div class="term"><b>@PreDestroy</b><span>method yang dipanggil sebelum bean dibuang</span></div>
+<div class="term"><b>Graceful shutdown</b><span>berhenti sambil menunggu request yang sedang jalan selesai</span></div>
+<div class="term"><b>CGLIB</b><span>cara membuat subkelas pembungkus saat program jalan</span></div>
 </div>
 
-<h2>Cara kerjanya</h2>
-<div class="flow">
-<div><b>1. Start</b>konstruktor, lalu <code>@PostConstruct</code>, dari bean terdalam</div><div class="ar">→</div>
-<div><b>2. Jalan</b>satu objek dipakai semua request</div><div class="ar">→</div>
-<div><b>3. Stop</b>server berhenti menerima, request berjalan selesai</div><div class="ar">→</div>
-<div><b>4. Bersih</b><code>@PreDestroy</code>, urutan terbalik</div>
-</div>
-<p>Analogi: papan tulis di ruang rapat. Semua orang menulis di papan yang sama. Aman untuk aturan tetap, berbahaya untuk catatan pribadi. Analogi ini berhenti di satu titik: papan tulis bisa dihapus, field bean singleton hidup sampai aplikasi mati.</p>
+<h2 data-pip="Ingat satu kalimat: field singleton itu memori bersama.">Teori: satu objek untuk semua</h2>
+<p>Bean singleton dibuat sekali, lalu dipakai oleh semua thread yang melayani request. Akibatnya, <b>field di bean itu adalah memori bersama</b>. Apa pun yang ditulis satu request terlihat oleh request lain.</p>
+<pre><code>@Service
+class LayananContoh {
+    private final KlienSmtp klien;   <span class="c">// aman: diisi sekali, tidak berubah</span>
+    private int hitungan;            <span class="h">// dipakai bersama semua request</span>
 
-<h2>Contoh nyata</h2>
-<pre><code>@Component
-class Penghitung { int n; void tambah() { n++; } }
+    void proses(String data) {
+        String sementara = data.trim(); <span class="c">// aman: variabel lokal milik satu pemanggilan</span>
+    }
+}</code></pre>
+<p>Aturan praktisnya: data milik satu request hidup di <b>parameter dan variabel lokal</b>. Field diisi oleh konstruktor, lalu dibiarkan.</p>
+<p>Menambah <code>synchronized</code> membuat request mengantre, dan data tetap ditaruh di tempat bersama. Prototype juga bukan obat otomatis: kalau bean prototype disuntik ke singleton, suntikan terjadi <b>sekali</b> saat singleton dibuat. Singleton itu memegang satu salinan selamanya.</p>
+<p>Analogi: papan tulis di ruang rapat. Semua orang menulis di papan yang sama. Aman untuk aturan yang tidak berubah, berbahaya untuk catatan pribadi. Analogi ini berhenti di satu titik: papan tulis bisa dihapus kapan saja, field bean singleton hidup sampai aplikasi mati.</p>
 
-var s1 = ctx.getBean(Penghitung.class);
-var s2 = ctx.getBean(Penghitung.class);
-s1.tambah();
-<span class="c">// s2.n sekarang 1, padahal s2 tidak pernah dipanggil</span>
+<aside class="bot"><p><b>Bit:</b> Lihat field tanpa <code>final</code> di <code>@Service</code>? Tanya: "data ini milik siapa?"</p></aside>
 
-@Configuration class Konfigurasi { @Bean String salam() { ... } }
-<span class="c">// ctx.getBean(Konfigurasi.class).getClass().getName()</span>
-<span class="c">// -&gt; ...Konfigurasi$$SpringCGLIB$$0 : bukan kelasmu, tapi subkelas buatan Spring</span></code></pre>
-<p>Nama <code>$$SpringCGLIB$$0</code> adalah bukti bahwa Spring membungkus kelas <code>@Configuration</code> yang punya method <code>@Bean</code> (proxy, ingat 2-02 K7). Tujuannya: memanggil method <code>@Bean</code> dua kali tetap menghasilkan satu bean.</p>
-
-<h2>Salah kaprah</h2>
-<div class="box bad"><b>"Satu request, satu objek service."</b> Singleton: satu objek untuk semua request.</div>
-<div class="box bad"><b>"<code>synchronized</code> memperbaiki state bersama."</b> Request jadi mengantre, dan data masih di tempat yang salah.</div>
-<div class="box bad"><b>"<code>@PreDestroy</code> selalu jalan."</b> Tidak kalau proses dihentikan paksa (<code>kill -9</code>) atau crash.</div>
-
-<div class="box good"><b>Rangkuman</b>
+<h2 data-pip="Lahir dari dalam ke luar, mati terbalik. Lihat kenapa.">Urutan hidup dan mati</h2>
+<div class="stepper"><div class="lanes"><span class="nk">Container</span><span class="arrow"></span><span class="ns">Gudang, Kasir</span></div>
 <ol>
-<li>Bean itu singleton: field-nya dipakai bersama oleh semua request. Data per request tempatnya di variabel lokal dan parameter.</li>
-<li>Hidup: konstruktor, <code>@PostConstruct</code>, dipakai, <code>@PreDestroy</code>. Matinya terbalik.</li>
-<li>Spring bisa membungkus beanmu dengan proxy, dan kamu bisa melihatnya dari nama kelas.</li>
+<li data-a="k" data-s="→"><code>Kasir</code> butuh <code>Gudang</code>, jadi konstruktor <code>Gudang</code> jalan lebih dulu.</li>
+<li data-a="k" data-s="→"><code>@PostConstruct</code> <code>Gudang</code>. Ia harus benar-benar siap sebelum diserahkan.</li>
+<li data-a="k" data-s="→">Konstruktor <code>Kasir</code>, lalu <code>@PostConstruct</code> <code>Kasir</code>.</li>
+<li data-a="s" data-s="⇄">Aplikasi jalan. Semua request memakai objek yang sama.</li>
+<li data-a="k" data-s="!">Ada <code>kill</code> (SIGTERM). Di Boot, server berhenti menerima request baru dan menunggu yang sedang jalan, dengan batas waktu.</li>
+<li data-a="k" data-s="←"><code>@PreDestroy</code> <code>Kasir</code> dulu, karena ia bergantung pada <code>Gudang</code>.</li>
+<li data-a="k" data-s="←"><code>@PreDestroy</code> <code>Gudang</code> terakhir.</li>
+</ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p><code>@PostConstruct</code> dipakai untuk pekerjaan yang butuh dependensi lengkap. <code>@PreDestroy</code> untuk membereskan: menutup koneksi, menyimpan sisa data. Keduanya dipanggil oleh container, jadi hanya berlaku untuk bean.</p>
+<p><code>kill -9</code> (SIGKILL) tidak memberi proses kesempatan apa pun. Crash atau listrik mati juga begitu.</p>
+
+<h2 data-pip="Coba tebak angka n sebelum membaca keluarannya.">Ditelusuri: satu program, lima pengamatan</h2>
+<pre><code>var s1 = ctx.getBean(Penghitung.class);
+var s2 = ctx.getBean(Penghitung.class);
+s1.tambah(); s1.tambah();          <span class="c">// s2 tidak pernah dipanggil</span>
+var p1 = ctx.getBean(Sekali.class); <span class="c">// @Scope prototype</span>
+var p2 = ctx.getBean(Sekali.class);</code></pre>
+<pre><code>1 konstruktor Gudang
+2 @PostConstruct Gudang
+3 konstruktor Kasir
+4 @PostConstruct Kasir
+--- konteks siap
+singleton sama? true
+s2 melihat n = 2 (s2 tidak pernah dipanggil)
+dibuat: Sekali
+dibuat: Sekali
+prototype sama? false
+kelas @Configuration: lab.idp.latihan.k3.K3$$SpringCGLIB$$0
+kelas @Component   : lab.idp.latihan.k3.Penghitung
+--- tutup konteks
+@PreDestroy Kasir
+@PreDestroy Gudang</code></pre>
+<p><code>s2</code> melihat <code>n = 2</code> karena <code>s1</code> dan <code>s2</code> adalah dua nama untuk satu objek.</p>
+
+<h2 data-pip="Dua tanda dolar itu petunjuk. Siapa yang membungkus?">Bean yang dibungkus</h2>
+<p>Lihat baris <code>K3$$SpringCGLIB$$0</code>. Itu bukan kelasmu, melainkan subkelas buatan Spring (proxy, ingat 2-02 K7). Kenapa perlu? Method <code>@Bean</code> di kelas <code>@Configuration</code> boleh saling memanggil. Tanpa pembungkus, tiap panggilan menjalankan badan method lagi. Pembungkus itu mencegat panggilan dan menyerahkan bean yang sudah ada.</p>
+<p>Penjagaan ini milik <code>@Configuration</code> yang punya method <code>@Bean</code>. Coba hapus method <code>salam()</code> lalu jalankan lagi: nama kelasnya kembali <code>K3</code> polos, karena tidak ada yang perlu dijaga.</p>
+
+<h2 data-pip="Empat anggapan umum. Mana yang pernah kamu pegang?">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Satu request, satu objek service." Satu objek melayani semua request.</div>
+<div class="box bad"><b>Salah:</b> "<code>synchronized</code> membereskan data bersama." Request mengantre, data masih di tempat yang salah.</div>
+<div class="box bad"><b>Salah:</b> "<code>@PreDestroy</code> pasti jalan." Tidak pada <code>kill -9</code> atau crash.</div>
+<div class="box good"><b>Benar:</b> bean singleton tanpa data per request, dan data yang tidak boleh hilang disimpan saat itu juga.</div>
+
+<h2 data-pip="Data hilang tanpa error. Lihat cara aplikasinya dimatikan.">Studi kasus: catatan audit yang lenyap tiap deploy</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 16.30.</b> Tim audit: <i>"Transaksi menjelang deploy tidak ada di catatan. Padahal aplikasinya menjawab 'diterima'."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>@Component
+class CatatanAudit {
+    private final List&lt;String&gt; penampung = new ArrayList&lt;&gt;();
+    synchronized void catat(String baris) { penampung.add(baris); }
+
+    @PreDestroy
+    synchronized void simpan() throws IOException {
+        Files.write(Path.of("audit.txt"), penampung, CREATE, APPEND);
+        System.out.println("@PreDestroy: " + penampung.size() + " baris disimpan");
+    }
+}</code></pre>
+<h3>Gejala</h3>
+<p>Tiga transaksi diterima, lalu skrip deploy mematikan aplikasi. Berkas <code>audit.txt</code> tidak ada. Tidak ada error di log.</p>
+<div class="quiz"><b>Tebak dulu:</b> apa penyebabnya?<div class="opts">
+<button type="button" data-ok="1">Cara mematikannya melewati <code>@PreDestroy</code></button>
+<button type="button" data-ok="0"><code>ArrayList</code> tidak bisa ditulis ke berkas</button>
+<button type="button" data-ok="0"><code>@PreDestroy</code> hanya untuk prototype</button></div>
+<p class="why">Kodenya benar saat <code>@PreDestroy</code> dipanggil. Pertanyaannya: apakah ia dipanggil?</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Jalankan ulang, kirim tiga transaksi, lalu matikan persis seperti skrip deploy (<code>kill -9</code>):</p>
+<pre><code>3 transaksi diterima
+kode keluar 137        <span class="c"># 128 + 9</span>
+audit.txt: tidak ada</code></pre>
+<p>Baris <code>@PreDestroy:</code> tidak pernah muncul.</p>
+<h3>Akar masalah</h3>
+<p>SIGKILL menghentikan proses seketika. Container tidak sempat menutup konteks. Data yang hanya ada di memori ikut hilang.</p>
+<h3>Perbaikan</h3>
+<p>Skrip deploy memakai <code>kill</code> biasa dan memberi waktu sebelum memaksa. Itu menutup kasus deploy, bukan crash. Untuk catatan audit, tulis tiap baris ke penyimpanan tahan lama saat diterima, dan jangan menunggu aplikasi mati.</p>
+<h3>Bukti</h3>
+<p>Kode yang sama, dimatikan dengan <code>kill</code> biasa:</p>
+<pre><code>3 transaksi diterima
+@PreDestroy: 3 baris disimpan
+kode keluar 143        <span class="c"># 128 + 15</span></code></pre>
+<p>Bukti ini hanya untuk perubahan skrip deploy. Penulisan per baris tidak saya jalankan di sini.</p>
+<h3>Pelajaran</h3>
+<p><code>@PreDestroy</code> itu untuk beres-beres, bukan satu-satunya jalan data selamat.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Data hilang tiap deploy? Cek sinyal yang dikirim skrip deploy sebelum mengubah kode.</p></aside>
+
+<h2 data-pip="Beres! Coba gambar urutan hidup bean dari ingatan.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Bawaannya singleton: field-nya dipakai bersama. Data per request ada di parameter dan variabel lokal.</li>
+<li>Hidup: konstruktor, <code>@PostConstruct</code>, dipakai, <code>@PreDestroy</code>. Matinya terbalik, dan tidak terjadi pada <code>kill -9</code>.</li>
+<li>Kelas <code>@Configuration</code> ber-<code>@Bean</code> dibungkus CGLIB supaya satu bean tetap satu.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Bean A butuh bean B. Mana yang kamu duga selesai disiapkan lebih dulu, dan mana yang dibuang lebih dulu?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan satu pekerjaan di aplikasimu yang cocok ditaruh di <code>@PostConstruct</code>. Kenapa tidak cukup di field biasa?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kamu akan melihat urutan lahir dan mati di layar.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Sesudah itu kamu melihat urutan lahir dan mati di layar sendiri.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 25 Des 2026, 22.09 WIB · sumber <code>modules/4-01-spring-core/k3-scope-dan-lifecycle.md</code> (sha 4c9ce2b8c7) · commit dasar 3181aff (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.46 CST · sumber <code>modules/4-01-spring-core/k3-scope-dan-lifecycle.md</code> (sha 61011f4481) · commit dasar 5617cbd (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

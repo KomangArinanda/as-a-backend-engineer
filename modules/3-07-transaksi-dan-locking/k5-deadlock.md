@@ -38,22 +38,21 @@
   untuk menserialkan pekerjaan yang bukan baris.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Dua transfer berjalan: 1 ke 2 dan 2 ke 1, masing-masing `UPDATE`
-  pengirim lalu penerima. Gambarkan siapa memegang dan menunggu apa. Apa perbaikan
-  kodenya, dan kenapa menaikkan `deadlock_timeout` bukan perbaikan?
-- **Pertanyaan varian:** Pengguna melapor "aplikasi macet hanya untuk akun tertentu",
-  tidak ada error. Dengan dua query, bagaimana kamu menemukan siapa yang menahan lock dan
-  apa yang sedang ia lakukan?
-- **Kriteria tuntas:** T1 memegang baris 1 menunggu 2, T2 memegang 2 menunggu 1: siklus.
-  Perbaikan: kunci baris dalam urutan id yang sama di kedua jalur (urutkan id lalu
-  `FOR UPDATE`) sebelum mengubah. `deadlock_timeout` hanya menentukan berapa lama
-  menunggu sebelum salah satu dibatalkan. Varian: `pg_stat_activity` dengan
-  `pg_blocking_pids(pid)` menunjukkan yang menunggu dan pemblokirnya, lalu cari baris
-  pemblokir: `state = 'idle in transaction'` dan kolom `query` berisi perintah
-  terakhirnya. Obat jangka panjang: transaksi pendek dan
-  `idle_in_transaction_session_timeout`.
-- **Jawaban keliru yang lazim:** "Bungkus dengan `try/catch` dan abaikan." "Tambahkan
-  `Thread.sleep` di salah satu transfer." "Restart database."
+- **Pertanyaan:** "Ubah harga massal" mengubah produk sesuai urutan id yang dikirim
+  admin. Tiga permintaan datang bersamaan: `[1,2]`, `[2,3]`, `[3,1]`. Tidak ada dua
+  daftar yang persis berkebalikan. Bisakah deadlock? Tunjukkan siapa menunggu siapa,
+  dan apa perbaikannya.
+- **Pertanyaan varian:** Urutan lock sudah dibereskan, tetapi simpan masih kadang
+  timeout. Pemblokirnya berstatus `active`: sesudah `UPDATE`, transaksi itu menjalankan
+  query laporan panjang. Apakah `idle_in_transaction_session_timeout` menolong, dan apa
+  tindakanmu?
+- **Kriteria tuntas:** Ya: A pegang 1 minta 2, B pegang 2 minta 3, C pegang 3 minta 1.
+  Perbaikan: urutkan id dan kunci dalam urutan itu sebelum mengubah, di semua jalur.
+  Varian: tidak menolong, karena sesinya tidak diam. Keluarkan laporan dari transaksi
+  atau `COMMIT` dulu; `lock_timeout` membatasi penunggu, `statement_timeout` boleh
+  disebut sebagai pagar.
+- **Jawaban keliru yang lazim:** "Deadlock butuh dua daftar yang berkebalikan."
+  "Naikkan `deadlock_timeout`." "Restart database."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Transfer 1 ke 2 (100) dan 2 ke 1 (30) dimulai

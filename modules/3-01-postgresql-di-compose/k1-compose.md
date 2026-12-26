@@ -21,6 +21,11 @@
   bawaan PostgreSQL yang menjawab "sudah menerima koneksi atau belum".
   Perintah harian: `up -d` (jalankan di latar belakang), `up -d --wait` (tunggu
   sampai healthy), `ps`, `logs`, `down`.
+  `depends_on` bentuk daftar hanya mengatur urutan menyalakan. Supaya service
+  lain menunggu database siap: `depends_on: {db: {condition:
+  service_healthy}}`. Saat volume masih kosong, image menyiapkan data dengan
+  server sementara yang hanya mendengar di socket lokal, jadi healthcheck
+  sebaiknya `pg_isready -h 127.0.0.1`.
 - **Analogi:** Compose seperti resep tertulis di dapur. Siapa pun yang punya
   resep dan bahan yang sama bisa memasak hidangan yang sama. Analogi ini
   berhenti di satu titik: resep tidak menyimpan hasil masakan. Data basis data
@@ -35,19 +40,21 @@
   sendiri, jadi service lain memanggil database dengan nama `db`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekan menulis `ports: ["5432:5432"]` dan password literal
-  `POSTGRES_PASSWORD: admin123` di `compose.yaml`, lalu push ke git. Apa dua
-  risikonya di VPS, dan apa perbaikan untuk masing-masing?
-- **Pertanyaan varian:** Aplikasi di container lain (satu Compose) perlu
-  menghubungi database. Apakah ia butuh port yang dipublikasikan ke host?
-- **Kriteria tuntas:** Risiko 1: port terbuka ke semua alamat, database bisa
-  dijangkau dari internet. Perbaikan: ikat ke `127.0.0.1`. Risiko 2: password
-  masuk riwayat git dan bisa dibaca siapa pun yang punya repo. Perbaikan: ambil
-  dari `.env` (di-`.gitignore`), commit hanya `.env.example`. Varian: tidak.
-  Container dalam jaringan Compose yang sama memanggil `db:5432` langsung.
-  `ports` hanya untuk akses dari luar jaringan itu.
-- **Jawaban keliru yang lazim:** "Ganti password-nya saja yang lebih panjang."
-  "Firewall VPS pasti menutup port itu."
+- **Pertanyaan:** `compose.yaml` sebuah project berisi
+  `"127.0.0.1:6000:5432"` pada service `db`. Aplikasi GUI di laptop menyambung
+  ke port berapa? Service `api` di project yang sama memakai host dan port apa?
+  Kenapa berbeda?
+- **Pertanyaan varian:** Dua project berbeda di satu laptop sama-sama menulis
+  `"127.0.0.1:${DB_PORT:-55432}:5432"`. `up` di project kedua gagal. Kenapa,
+  padahal tiap container punya port 5432 sendiri, dan apa yang kamu ubah tanpa
+  menyentuh berkas yang ada di git?
+- **Kriteria tuntas:** GUI ke `127.0.0.1` port 6000. `api` ke host `db` port
+  5432: ia lewat jaringan internal Compose, langsung ke port di dalam
+  container, tidak lewat pemetaan laptop. Varian: port di sisi laptop hanya
+  bisa dipakai satu pihak (55432 bentrok), sedangkan 5432 di dalam tiap
+  container terpisah. Isi `DB_PORT` lain di `.env` project kedua.
+- **Jawaban keliru yang lazim:** "`api` pakai `localhost:6000`." "Ganti 5432 di
+  sisi container."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Sebelum `docker compose up`, apa yang

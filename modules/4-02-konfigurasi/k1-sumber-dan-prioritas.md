@@ -13,8 +13,10 @@
   Di folder yang sama `application.properties` mengalahkan `application.yml`, jadi
   Initializr dan YAML buatanmu bisa bertabrakan. **Relaxed binding:** kunci
   `app.payment-gateway.base-url` bisa diisi dari variabel lingkungan
-  `APP_PAYMENT_GATEWAY_BASE_URL` (huruf besar, titik dan strip jadi garis bawah).
-  Aturan ini perlu karena variabel lingkungan tidak boleh memuat titik atau strip.
+  `APP_PAYMENTGATEWAY_BASEURL` (bentuk resmi: titik jadi garis bawah, strip dibuang, huruf
+  besar) atau `APP_PAYMENT_GATEWAY_BASE_URL` (strip jadi garis bawah, masih diterima).
+  Bentuk campuran seperti `APP_PAYMENT_GATEWAY_BASEURL` diabaikan.
+  Aturan ini perlu karena banyak sistem tidak mengizinkan titik atau strip di nama variabel.
   **`@Value` versus binding:** `@Value("${kunci:default}")` membaca satu kunci tunggal,
   tanpa tipe kelompok, tanpa validasi, dan dengan default yang bisa menutupi kesalahan.
   Di `@Value`, tulis kunci dalam bentuk kebab-case (`app.payment-gateway.base-url`):
@@ -36,19 +38,19 @@
   server terpusat (di luar kurikulum ini).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `application.yml` berisi `app.salam: dari-yaml`. Di server, jar yang sama
-  dijalankan dengan `APP_SALAM=dari-env` dan argumen `--app.salam=dari-argumen`. Nilai
-  mana yang dipakai, dan bagaimana kamu membuktikannya tanpa menebak?
-- **Pertanyaan varian:** Operator menyetel `APP_PAYMENT_GATEWAY_BASEURL` tetapi aplikasi
-  tetap memakai alamat dari YAML. Kemungkinan apa yang kamu cek lebih dulu?
-- **Kriteria tuntas:** Harus menyebut: argumen baris perintah menang atas variabel
-  lingkungan, dan variabel lingkungan menang atas YAML di dalam jar. Bukti: cetak nilai
-  beserta nama property source-nya (seperti `K1` di bawah), atau jalankan dengan
-  `--debug`. Varian: nama variabel harus mengikuti relaxed binding (`APP_PAYMENT_GATEWAY_BASE_URL`);
-  periksa ejaan, dan periksa apakah ada sumber berprioritas lebih tinggi yang menimpanya
-  (argumen, properti JVM).
-- **Jawaban keliru yang lazim:** "YAML menang karena ada di proyek." "Variabel
-  lingkungan hanya berlaku kalau YAML kosong."
+- **Pertanyaan:** Sebuah jar berisi `application.yml` dengan `app.ekspor.batas: 50`. Di folder kerja ada
+  `config/application.properties` berisi `app.ekspor.batas=100`, di shell ada
+  `APP_EKSPOR_BATAS=300`, dan perintahnya `java -Dapp.ekspor.batas=200 -jar app.jar`. Nilai
+  mana yang dipakai? Kalau `-D` dihapus, jadi berapa? Bagaimana kamu membuktikannya?
+- **Pertanyaan varian:** Kuncinya `app.ekspor.ukuran-halaman`. Tiga server mengisi variabel berbeda:
+  `APP_EKSPOR_UKURAN_HALAMAN`, `APP_EKSPOR_UKURANHALAMAN`, dan `APP_EKSPORUKURAN_HALAMAN`.
+  Server mana yang membaca nilainya?
+- **Kriteria tuntas:** 200, lalu 300 sesudah `-D` dihapus: properti JVM di atas variabel lingkungan, yang di atas
+  berkas. Bukti: cetak nilai beserta nama property source-nya (`systemProperties`,
+  `systemEnvironment`). Varian: dua yang pertama terbaca (strip jadi garis bawah, atau strip
+  dibuang). Yang ketiga tidak, karena titik antara `ekspor` dan kuncinya hilang.
+- **Jawaban keliru yang lazim:** "Berkas di `config/` menang karena paling dekat dengan aplikasi." "Variabel lingkungan
+  selalu menang atas apa pun."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kunci `app.salam` ada di YAML, di variabel
@@ -113,7 +115,7 @@
   ```
   APP_PAYMENT_GATEWAY_BASE_URL=https://staging-api.payment.id jl lab.idp.latihan.k1.K1
   mkdir config && printf 'app:\n  salam: dari-config-luar\n' > config/application.yml
-  jl lab.idp.latihan.k1.K1 | head -1; rm -r config
+  jl lab.idp.latihan.k1.K1 | head -1; rm config/application.yml && rmdir config
   ```
   ```
   cat > src/main/java/lab/idp/latihan/k1b/K1b.java <<'EOF'

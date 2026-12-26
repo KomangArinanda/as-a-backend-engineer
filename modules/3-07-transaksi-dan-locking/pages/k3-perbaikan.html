@@ -2,112 +2,310 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Memperbaiki: atomic UPDATE, FOR UPDATE, optimistic locking · Modul 3-07 · Transaksi, Isolation Level, dan Locking</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-22T04:19:54Z">
+<meta name="generated-at" content="2026-12-26T05:52:23Z">
 <meta name="source-file" content="modules/3-07-transaksi-dan-locking/k3-perbaikan.md">
-<meta name="source-sha" content="c3cc53206b">
-<meta name="base-commit" content="871d805+uncommitted">
+<meta name="source-sha" content="4028a51120">
+<meta name="base-commit" content="cb01841+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 3-07 · Transaksi, Isolation Level, dan Locking</div>
 <h1>Memperbaiki: atomic UPDATE, FOR UPDATE, optimistic locking</h1>
-<div class="meta">Konsep 3 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 3 dari 6 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>tiga cara menutup jarak antara baca dan tulis,</li>
-<li>apa yang masing-masing "bayar": menunggu, kerja ulang, atau kerumitan,</li>
-<li>kapan <code>NOWAIT</code> dan <code>SKIP LOCKED</code> berguna.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>tiga cara menutup celah antara membaca dan menulis,</li>
+<li>apa yang dibayar tiap cara,</li>
+<li>apa yang wajib diperiksa aplikasimu sesudah menulis.</li>
 </ul></div>
-<h2>Cerita</h2>
+
+<h2 data-pip="Celahnya sudah kita temukan. Sekarang kita tutup.">Cerita</h2>
 <div class="story">
-<p>Kamu sudah melihat dua pembeli menjual 6 tiket dari stok 5. Sekarang kamu harus menutup jarak itu. Ada tiga pintu, dan tiap pintu punya harga.</p>
+<p>Dina dan Eko tadi membuat 11 voucher keluar dari 8. Masalahnya bukan pada angkanya, tetapi pada waktunya: keputusan dibuat dengan data yang sudah basi.</p>
+<ol class="pain">
+<li>Cek dan tulis dibuat jadi satu perintah.</li>
+<li>Atau orang lain disuruh antre selama kamu bekerja.</li>
+<li>Atau kamu menulis hanya kalau datanya belum berubah.</li>
+</ol>
+<p>Tiga ide itu punya nama. Kita kenalan.</p>
 </div>
-<h2>Istilah baru</h2>
+
+<h2 data-pip="Namanya panjang, idenya sederhana.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Atomic UPDATE</b><span>cek dan ubah dalam satu perintah, lalu periksa jumlah baris yang terpengaruh.</span></div>
-<div class="term"><b>Pessimistic lock</b><span><code>SELECT ... FOR UPDATE</code>: kunci baris dulu, yang lain menunggu.</span></div>
-<div class="term"><b>Optimistic lock</b><span>tidak mengunci, tapi tulisan hanya berlaku kalau kolom <code>version</code> belum berganti.</span></div>
-<div class="term"><b>NOWAIT / SKIP LOCKED</b><span>langsung gagal, atau lewati baris yang sedang dikunci.</span></div>
+<div class="term"><b>Atomic UPDATE bersyarat</b><span>satu <code>UPDATE</code> yang mengecek di <code>WHERE</code> sekaligus mengubah</span></div>
+<div class="term"><b>Lock baris</b><span>tanda "baris ini sedang dipakai"; yang lain harus menunggu untuk mengubahnya</span></div>
+<div class="term"><b>Pessimistic locking</b><span>kunci dulu (<code>SELECT ... FOR UPDATE</code>), baru baca dan tulis</span></div>
+<div class="term"><b>Optimistic locking</b><span>tidak mengunci saat membaca; periksa kolom <code>version</code> saat menulis</span></div>
+<div class="term"><b>Baris terpengaruh</b><span>jumlah baris yang benar-benar diubah, misalnya <code>UPDATE 1</code> atau <code>UPDATE 0</code></span></div>
+<div class="term"><b>NOWAIT</b><span>kalau terkunci, langsung gagal, jangan antre</span></div>
+<div class="term"><b>lock_timeout</b><span>batas lama menunggu lock</span></div>
+<div class="term"><b>SKIP LOCKED</b><span>lewati baris yang sedang dikunci sesi lain</span></div>
 </div>
-<h2>Cara kerja</h2>
-<div class="flow">
-<div><b>(a) Atomic</b>satu UPDATE dengan syarat di WHERE</div><div class="ar">→</div>
-<div><b>(b) Lock</b>kunci, baca, tulis, commit</div><div class="ar">→</div>
-<div><b>(c) Version</b>tulis kalau version sama, kalau tidak ulangi</div>
+
+<h2 data-pip="Cara pertama paling ringkas. Perhatikan WHERE-nya.">Cara 1: satu UPDATE bersyarat</h2>
+<pre><code>UPDATE voucher SET sisa = sisa - 5 WHERE id = 1 AND sisa &gt;= 5;
+<span class="c">-- UPDATE 1   (berhasil, sisa 8 jadi 3)</span>
+UPDATE voucher SET sisa = sisa - 6 WHERE id = 1 AND sisa &gt;= 6;
+<span class="h">-- UPDATE 0   (tidak cukup, tidak ada yang berubah)</span></code></pre>
+<p>Bagaimana kalau keduanya datang bersamaan? <code>UPDATE</code> mengunci baris yang ia ubah sampai transaksinya selesai. Yang kedua menunggu, lalu memeriksa <b>ulang</b> <code>WHERE</code> memakai isi yang sudah disahkan.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Dina</span><span class="arrow"></span><span class="ns">Eko</span></div><ol>
+<li data-a="k" data-s="→">Dina: UPDATE dengan syarat sisa &gt;= 5. Baris voucher dikunci.</li>
+<li data-a="s" data-s="…">Eko: UPDATE dengan syarat sisa &gt;= 6. Baris masih dikunci, jadi ia menunggu.</li>
+<li data-a="k" data-s="✓">Dina COMMIT. Sisa resmi menjadi 3, lock dilepas.</li>
+<li data-a="s" data-s="!">Eko bangun, mengecek ulang: 3 &gt;= 6 salah. Hasilnya UPDATE 0, tanpa error.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p><code>UPDATE 0</code> bukan error. Database hanya melapor "tidak ada baris yang cocok". Karena itu aplikasi <b>wajib</b> memeriksa jumlah baris sebelum menganggap pembelian berhasil. Di psql jumlahnya ada di variabel <code>ROW_COUNT</code>; di kode aplikasi biasanya nilai kembalian dari perintah update.</p>
+
+<aside class="bot"><p><b>Bit:</b> UPDATE yang mengubah nol baris itu diam saja. Kamu yang harus bertanya berapa baris berubah.</p></aside>
+
+<h2 data-pip="Cara kedua: antre yang rapi.">Cara 2: kunci dulu dengan FOR UPDATE</h2>
+<p>Kadang aturannya tidak muat di satu <code>WHERE</code>. Misalnya harus membaca harga, kuota per orang, dan status akun, lalu memutuskan di aplikasi.</p>
+<pre><code>BEGIN;
+SELECT sisa FROM voucher WHERE id = 1 FOR UPDATE;  <span class="c">-- kunci barisnya</span>
+<span class="c">-- aplikasi menghitung dan memutuskan</span>
+UPDATE voucher SET sisa = 3 WHERE id = 1;
+COMMIT;                                            <span class="c">-- lock lepas</span></code></pre>
+<p>Sesi lain yang menjalankan <code>FOR UPDATE</code> pada baris itu menunggu, lalu membaca angka <b>terbaru</b>. Sekarang menulis nilai absolut aman, karena tidak ada yang bisa mengubah baris di antara baca dan tulis. Yang dikunci hanya baris yang terpilih, bukan seluruh tabel. <code>SELECT</code> biasa tetap bisa membacanya.</p>
+<p>Harganya: lock ditahan sampai <code>COMMIT</code>. Jadi transaksinya harus pendek, dan jangan memanggil layanan lain di tengahnya. Kalau kamu tidak mau antre tanpa batas:</p>
+<table>
+<tr><th>Pilihan</th><th>Saat baris terkunci</th></tr>
+<tr><td>biasa</td><td>menunggu</td></tr>
+<tr><td><code>FOR UPDATE NOWAIT</code></td><td>langsung error <code>could not obtain lock</code></td></tr>
+<tr><td><code>SET lock_timeout</code></td><td>menunggu sampai batas, lalu error</td></tr>
+<tr><td><code>FOR UPDATE SKIP LOCKED</code></td><td>baris itu tidak ikut di hasil</td></tr>
+</table>
+<p><code>SKIP LOCKED</code> cocok untuk antrean pekerjaan: tiap worker mengambil tugas yang belum dipegang worker lain, jadi mereka tidak saling menunggu. Ingat, hasilnya sengaja tidak lengkap.</p>
+
+<h2 data-pip="Cara ketiga tidak mengunci saat membaca. Kok bisa aman?">Cara 3: kolom version</h2>
+<p>Simpan nomor revisi di barisnya. Tulis hanya kalau nomornya masih sama dengan yang kamu baca, lalu naikkan.</p>
+<pre><code>SELECT sisa, version FROM voucher WHERE id = 1;   <span class="c">-- 8, version 0</span>
+UPDATE voucher SET sisa = 3, version = version + 1
+ WHERE id = 1 AND version = 0;                    <span class="c">-- UPDATE 1 atau 0</span></code></pre>
+<p>Kalau orang lain sudah menulis duluan, <code>version</code> bukan 0 lagi, dan hasilnya <code>UPDATE 0</code>. Aplikasi harus <b>mengulang dari membaca</b>: angka, keputusan, semuanya. Optimistic locking tidak mencegah bentrok, ia mendeteksinya.</p>
+
+<aside class="bot"><p><b>Bit:</b> Versi berubah? Jangan memaksa menulis. Baca lagi, putuskan lagi.</p></aside>
+
+<h2 data-pip="Tidak ada cara gratis. Lihat apa yang dibayar masing-masing.">Apa yang dibayar</h2>
+<table>
+<tr><th>Cara</th><th>Biayanya</th><th>Pertanyaan sebelum memilih</th></tr>
+<tr><td>Atomic <code>UPDATE</code></td><td>aturan harus muat di perintah itu; cek baris</td><td>Apakah syaratnya sederhana?</td></tr>
+<tr><td><code>FOR UPDATE</code></td><td>yang lain menunggu selama transaksi</td><td>Berapa lama lock ditahan?</td></tr>
+<tr><td><code>version</code></td><td>kerja ulang saat bentrok; butuh logika retry</td><td>Seberapa sering bentrok?</td></tr>
+</table>
+<p>Jawabannya tergantung beban dan aturanmu, jadi ukur di lab. Untuk jaring pengaman, pasang juga <code>CHECK (sisa &gt;= 0)</code>. Ia tidak menggantikan ketiga cara di atas, tetapi menahan angka mustahil kalau ada kode yang lupa.</p>
+
+<h2 data-pip="Coba cek: apa bedanya dua versi ini?">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> cek <code>if (sisa &gt; 0)</code> di aplikasi, lalu menganggap database tetap menjaga. Cek di aplikasi bisa usang.</div>
+<div class="box good"><b>Benar:</b> syaratnya ada di <code>WHERE</code>, atau barisnya sudah dikunci saat dicek, atau versinya diperiksa saat menulis.</div>
+<div class="box bad"><b>Salah:</b> "<code>FOR UPDATE</code> mengunci tabel." Hanya baris yang dipilih.</div>
+<div class="box bad"><b>Salah:</b> "Optimistic locking membuat konflik tidak terjadi." Konflik tetap terjadi, hanya ketahuan.</div>
+
+<h2 data-pip="Halaman wiki yang suka menelan tulisan orang. Yuk selidiki.">Studi kasus: tulisan yang lenyap</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 10.05.</b> Sari: <i>"Saya sudah ganti jam buka jadi 09.00 di halaman info. Sekarang balik 08.00 lagi."</i> Pada jam yang sama, Bayu menambah kalimat soal parkir.</p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code><span class="c">-- form edit: baca artikel, orang mengetik, lalu simpan seluruh isi</span>
+UPDATE artikel SET isi = :isi_dari_form WHERE id = 1;</code></pre>
+<h3>Gejala</h3>
+<pre><code>UPDATE 1        <span class="c">-- simpanan Sari</span>
+UPDATE 1        <span class="c">-- simpanan Bayu, formnya dibuka sebelum Sari menyimpan</span>
+               isi
+---------------------------------
+ Jam buka: 08.00. Parkir gratis.</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> cara mana yang pas, mengingat orang bisa mengetik bermenit-menit?<div class="opts">
+<button type="button" data-ok="0">FOR UPDATE sejak form dibuka</button>
+<button type="button" data-ok="1">Kolom versi, diperiksa saat menyimpan</button>
+<button type="button" data-ok="0">Simpan dua kali</button>
+</div><p class="why">Menahan lock selama orang mengetik membuat yang lain menunggu lama. Bentrok di halaman info juga jarang.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Kedua perintah melapor <code>UPDATE 1</code>. Bayu menyimpan salinan lama seluruh isi, ditambah kalimatnya.</p>
+<h3>Akar masalah</h3>
+<p>Antara membaca dan menulis ada waktu mengetik, dan tidak ada yang memeriksa apakah artikelnya sudah berubah.</p>
+<h3>Perbaikan</h3>
+<p>Form menyimpan <code>versi</code> yang dibacanya, di sini 7:</p>
+<pre><code>UPDATE artikel SET isi = :isi, versi = versi + 1
+ WHERE id = 1 AND versi = 7;</code></pre>
+<p>Kalau hasilnya 0 baris, tampilkan isi terbaru dan minta orangnya menggabungkan.</p>
+<h3>Bukti</h3>
+<pre><code>UPDATE 1        <span class="c">-- Sari</span>
+UPDATE 0        <span class="c">-- Bayu ditahan</span>
+       isi       | versi
+-----------------+-------
+ Jam buka: 09.00 |     8</code></pre>
+<h3>Pelajaran</h3>
+<p>Celah tidak harus milidetik. Selama orang membuka form, itu celah juga, dan transaksi di saat menyimpan tidak tahu kapan form dibaca.</p>
 </div>
-<h2>Contoh nyata</h2>
-<pre><code><span class="c">-- (a) atomic: 0 baris berubah berarti stok tidak cukup</span>
-UPDATE event_ticket_tiers SET available_quota = available_quota - 3
- WHERE id = 1 AND available_quota &gt;= 3;
 
-<span class="c">-- (b) pessimistic: yang kedua menunggu, lalu membaca nilai TERBARU</span>
-SELECT available_quota FROM event_ticket_tiers WHERE id = 1 FOR UPDATE;
+<aside class="bot"><p><b>Bit:</b> Kalau celahnya selama orang mengetik, jangan tahan lock. Periksa versi saat menyimpan.</p></aside>
 
-<span class="c">-- (c) optimistic: 0 baris berubah berarti ada yang mendahului</span>
-UPDATE event_ticket_tiers SET available_quota = 2, version = version + 1
- WHERE id = 1 AND version = 0;</code></pre>
-<p>Di (a), sesi kedua menunggu sesi pertama commit, lalu mengevaluasi ulang <code>WHERE</code> dengan data baru. Di (b), lock ditahan sampai commit, jadi transaksi harus pendek. Di (c) tidak ada yang menunggu, tapi yang kalah harus mengulang dari membaca. Di satu baris yang diperebutkan ribuan orang, (c) bisa menumpuk pengulangan.</p>
-<p><code>SKIP LOCKED</code> cocok untuk antrean pekerjaan: tiap worker mengambil pekerjaan yang belum dipegang orang lain. Untuk stok, ia keliru, karena kamu justru perlu baris itu.</p>
-<div class="box bad"><b>Salah kaprah:</b> "<code>FOR UPDATE</code> mengunci tabel." Hanya baris yang kamu pilih.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Optimistic locking mencegah konflik." Ia hanya mendeteksinya. Aplikasi wajib mengulang.</div>
-<div class="box good"><b>Rangkuman:</b>
-<ol>
-<li>Atomic UPDATE: paling sederhana kalau aturannya muat di satu <code>WHERE</code>.</li>
-<li>FOR UPDATE: untuk aturan yang rumit, dengan transaksi pendek.</li>
-<li>Version: untuk konflik yang jarang, dengan retry di aplikasi.</li>
+<h2 data-pip="Sampai juga! Tiga cara, sebutkan biayanya satu per satu.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Atomic <code>UPDATE</code> menggabungkan cek dan tulis; periksa jumlah barisnya.</li>
+<li><code>FOR UPDATE</code> membuat yang lain antre; jaga transaksinya pendek.</li>
+<li><code>version</code> mendeteksi bentrok; aplikasi mengulang dari membaca.</li>
 </ol></div>
-<details><summary>Pemanasan kecil</summary><p>Dokumen yang diedit satu orang per hari tapi dibuka ribuan kali. Pintu mana yang paling pas, dan kenapa bukan <code>FOR UPDATE</code> saat membuka dokumen?</p></details>
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tebak: pada skrip optimistic, apa yang dilakukan Budi saat konflik? Ada bagian yang kabur? Bilang saja.</div>
+
+<details><summary>Pemanasan kecil</summary><p>Di loket bioskop, "antre" dan "cek lagi sebelum bayar" terasa seperti apa? Mana yang lebih kamu sukai sebagai pembeli?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan tebak hasil ketiga skrip perbaikan sebelum menjalankannya. Ada yang kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 22 Des 2026, 11.19 WIB · sumber <code>modules/3-07-transaksi-dan-locking/k3-perbaikan.md</code> (sha c3cc53206b) · commit dasar 871d805 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.52 CST · sumber <code>modules/3-07-transaksi-dan-locking/k3-perbaikan.md</code> (sha 4028a51120) · commit dasar cb01841 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

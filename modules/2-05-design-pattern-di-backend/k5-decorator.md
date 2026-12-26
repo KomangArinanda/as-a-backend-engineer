@@ -21,6 +21,9 @@
 - **Contoh konkret:** `PakaiLog(PakaiDiskon(Dasar(2500), 1000))` mencetak
   keluaran akhir `1500`. `PakaiDiskon(PakaiLog(Dasar(2500)), 1000)` mencetak
   `2500` di log, lalu hasil akhirnya tetap `1500`.
+- **Fakta di halaman:** `Collections.unmodifiableList` adalah pembungkus, bukan
+  salinan: perubahan di list asli tetap terlihat. Studi kasus: cache dipasang di
+  luar pemeriksaan izin, jadi hasil milik HR diberikan ke magang tanpa cek.
 - **Salah kaprah umum:** (1) "Decorator itu pewarisan (`extends`)." Pewarisan
   tidak bisa ditumpuk dan tidak bisa dipilih saat jalan. (2) "Urutan bungkus
   tidak berpengaruh." Berpengaruh pada apa yang tiap lapisan lihat. (3)
@@ -30,18 +33,19 @@
   untuk akses lambat (*lazy loading*). [B] Aspect-oriented programming.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu ingin menambah log ke 8 implementasi metode bayar.
-  Kenapa menulis log di tiap implementasi buruk, dan apa yang kamu tulis dengan
-  Decorator?
-- **Pertanyaan varian:** Decorator log ditaruh di luar diskon lalu dipindah ke
-  dalam. Apa yang berubah pada log, dan apakah hasil akhir berubah?
-- **Kriteria tuntas:** Menulis log di 8 tempat berarti 8 kali menyalin dan
-  tiap tambahan baru bisa lupa. Satu `PakaiLog` yang membungkus `Metode` apa
-  pun cukup, dan implementasi aslinya tidak disentuh. Varian: log di luar
-  melihat angka setelah diskon, log di dalam melihat angka sebelum diskon.
-  Hasil akhir sama karena diskon dan log tidak saling mengubah.
-- **Jawaban keliru yang lazim:** "Buat subclass `MetodeKartuDenganLog`."
-  "Taruh log di class dasar semua metode."
+- **Pertanyaan:** Kamu punya `PakaiUlang` (mencoba lagi kalau gagal) dan
+  `PakaiUkur` (mencatat lama panggilan). Kamu mau melihat lama **tiap
+  percobaan**, bukan totalnya. Tulis susunan bungkusnya dan jelaskan.
+- **Pertanyaan varian:** `PakaiUlang` membungkus pengirim SMS. Satu SMS sampai,
+  tetapi jawaban jaringannya hilang. Apa yang terjadi, dan kapan mencoba lagi
+  itu aman?
+- **Kriteria tuntas:** `PakaiUlang(PakaiUkur(asli))`: tiap percobaan lewat
+  lapisan ukur. Susunan sebaliknya hanya mencatat satu kali, totalnya. Varian:
+  pembungkus mengira gagal lalu mengirim lagi, jadi penerima dapat dua SMS.
+  Aman kalau operasinya boleh diulang tanpa efek ganda, misalnya penerima
+  mengenali nomor permintaan yang sama.
+- **Jawaban keliru yang lazim:** "Urutannya tidak berpengaruh." "Gagal pasti
+  berarti SMS belum terkirim."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dua susunan bungkus untuk biaya dasar 2500

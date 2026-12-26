@@ -38,24 +38,25 @@
 - **Pendalaman:** [S] `@Bean` dengan parameter (dependensi antar `@Bean`), `@Profile`
   (4-02). [B] `@Lazy` dan `ObjectProvider`.
 
+## Studi kasus (dipakai di halaman materi)
+`Kasir` memilih cara bayar dari `Map<String, Pembayaran>`. `PembayaranTransfer` berlabel
+`@Component("transfer")`, sedangkan `PembayaranQris` hanya `@Component`. Start normal, tetapi kanal `qris`
+dijawab `kanal tidak dikenal: qris` karena kuncinya `pembayaranQris`. Perbaikan: `@Component("qris")`.
+Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu menambah `@RestController class LaporanController` di package
-  `lab.idp.laporan`, sedangkan kelas utama aplikasi ada di `lab.idp.notifikasi`.
-  Aplikasi start normal tanpa satu pun peringatan, tetapi `GET /laporan` menjawab 404.
-  Apa penyebabnya, dan apa perbaikan yang tepat? Lalu: ada dua kelas yang
-  mengimplementasikan `Pengirim`, dan satu kelas lain meminta satu `Pengirim`.
-  Sebutkan tiga cara menyelesaikannya dan kapan memakai tiap cara.
-- **Pertanyaan varian:** Kamu butuh memilih implementasi berdasarkan teks `"sms"`
-  dari request. Kenapa `@Qualifier` tidak cocok, dan apa gantinya?
-- **Kriteria tuntas:** Kelas berada di luar package scan jadi tidak terdaftar.
-  Perbaikan: pindahkan ke bawah package kelas utama (bukan menambah `scanBasePackages`
-  sebagai tambal sulam). Tiga cara: `@Primary` (ada pilihan bawaan yang masuk akal),
-  `@Qualifier` (pemakai tertentu butuh yang spesifik), `Map` atau `List` (butuh
-  semuanya atau memilih saat jalan). Varian: pilihan ditentukan data saat jalan, jadi
-  pakai `Map<String, Pengirim>` dan cari berdasar kunci, bukan anotasi yang tetap
-  saat kompilasi.
-- **Jawaban keliru yang lazim:** "Tambahkan `@ComponentScan` di kelas itu." (Sering
-  malah menduplikasi bean.) "Hapus salah satu implementasi." (Mengorbankan fitur.)
+- **Pertanyaan:** Ada `@Component @Primary class Email implements Pengirim` dan `@Component class Sms implements
+  Pengirim`. Sebuah konstruktor berbunyi `Pemberitahu(Pengirim sms, List<Pengirim> cadangan)` tanpa
+  `@Qualifier`. Apa yang masuk ke `sms`, berapa isi `cadangan`, dan apa yang kamu ubah kalau maksudnya
+  memang SMS?
+- **Pertanyaan varian:** Ada `@Component class Email` dan `@Component class Sms`, tanpa `@Primary`
+  maupun `@Qualifier`. `Pemberitahu(Pengirim sms)` ternyata start dengan lancar. Kenapa, dan apa yang
+  terjadi kalau rekanmu mengganti nama parameternya jadi `kanal`?
+- **Kriteria tuntas:** `sms` berisi `Email`: `@Primary` diputuskan sebelum nama variabel dilihat. `cadangan` berisi dua,
+  `@Primary` tidak menyaring `List`. Perbaikan: `@Qualifier("sms")`. Varian: tipenya punya dua kandidat, lalu nama parameter `sms` cocok dengan nama bean
+  `sms` sebagai penengah terakhir. Setelah jadi `kanal`, tidak ada yang cocok dan start gagal (`required
+  a single bean, but 2 were found`). Pilihan yang disengaja sebaiknya ditulis dengan `@Qualifier`.
+- **Jawaban keliru yang lazim:** "`sms`, karena nama variabelnya cocok." "`List` hanya berisi yang `@Primary`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Nama bean apa saja yang terdaftar? Apakah

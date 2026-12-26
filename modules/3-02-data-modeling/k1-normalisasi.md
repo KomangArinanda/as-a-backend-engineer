@@ -39,22 +39,30 @@
   sampai 5NF tidak sepadan.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Sebuah tabel `pesanan(id, nama_toko, kota_toko, kode_pos_kota)`
-  menyimpan toko di tiap pesanan. Sebutkan satu dependensi transitif di
-  dalamnya, satu anomali update yang ditimbulkannya, dan tabel hasil pecahannya.
-- **Pertanyaan varian:** Tim bilang `item_names` CSV "tidak apa-apa, kami
-  tidak pernah JOIN ke item". Tiga bulan kemudian, product manager minta
-  "berapa Kopi Susu terjual bulan ini?". Apa yang sulit, dan apa yang salah
-  dari asumsi awalnya?
-- **Kriteria tuntas:** `kota_toko` ditentukan oleh `nama_toko` (bukan oleh
-  `id` pesanan), dan `kode_pos_kota` ditentukan oleh `kota_toko`. Ubah
-  nama kota di satu pesanan dan pesanan lain tetap lama. Pecah menjadi
-  `toko` dan `pesanan(toko_id)`. Varian: perlu memecah string per baris
-  (`string_to_table`), tidak bisa pakai FK atau index biasa, ejaan item
-  tidak bisa dijaga, dan kuantitas tidak punya tempat. Asumsi "tidak pernah"
-  adalah tebakan tentang masa depan.
-- **Jawaban keliru yang lazim:** "Cukup ganti dengan `UPDATE ... WHERE
-  customer_name = ...`." "Pakai `LIKE '%Kopi%'` saja."
+- **Pertanyaan:** Tabel `janji_temu(id_janji, id_dokter, nama_dokter, id_poli,
+  nama_poli, lantai_poli)`, satu dokter bertugas di satu poli. Tulis rantai
+  ketergantungannya. Apa yang terjadi kalau satu-satunya janji di sebuah poli
+  dibatalkan lalu barisnya dihapus, dan bagaimana mencatat poli baru yang belum
+  punya dokter? Pecah tabelnya.
+- **Pertanyaan varian:** Tabel `nilai(nim, kode_matkul, nilai, nama_mahasiswa,
+  sks_matkul)` berkunci `(nim, kode_matkul)`. Kolom mana yang berada di tempat
+  yang salah, kenapa, apa yang rusak saat SKS satu mata kuliah diubah lewat satu
+  baris, dan jadi tabel apa saja?
+- **Kriteria tuntas:** `id_janji` menentukan `id_dokter`, `id_dokter` menentukan
+  `id_poli` (dan `nama_dokter`), `id_poli` menentukan `nama_poli` dan
+  `lantai_poli` (transitif, melanggar 3NF). Menghapus janji itu ikut menghapus
+  data poli dan dokternya (delete), dan poli tanpa janji tidak punya tempat
+  (insert). Pecah: `poli`, `dokter(id_poli)`, `janji_temu(id_dokter)`. Varian:
+  `nama_mahasiswa` hanya bergantung pada `nim`, `sks_matkul` hanya pada
+  `kode_matkul`, keduanya bagian dari kunci (melanggar 2NF). Mengubah SKS di satu
+  baris membuat satu mata kuliah punya dua SKS. Pecah: `mahasiswa`,
+  `mata_kuliah`, `nilai(nim, kode_matkul, nilai)`.
+- **Jawaban keliru yang lazim:** "Semua bergantung pada `id_janji`, jadi sudah
+  3NF." "Cukup `UPDATE` semua baris yang SKS-nya beda."
+- **Catatan halaman:** contoh halaman memakai peminjaman perpustakaan dan kelas
+  pelatihan, bukan `orders_legacy`, supaya tugas mandiri tidak terjawab. Halaman
+  juga menyebut kunci alami vs pengganti dan bahwa tabel berkunci satu kolom
+  tidak bisa melanggar 2NF.
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa nama berbeda yang tertulis

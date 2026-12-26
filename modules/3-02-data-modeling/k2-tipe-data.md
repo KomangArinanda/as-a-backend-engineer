@@ -39,23 +39,28 @@
   Menyimpan uang sebagai bilangan bulat sen.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekonsiliasi harian membandingkan total order di database
-  dengan total dari bank memakai `=`. Dua hari lalu selisihnya `0.0000001`
-  walau tidak ada transaksi yang salah. Apa penyebabnya, dan kenapa
-  pembulatan di aplikasi hanya menunda masalah?
-- **Pertanyaan varian:** Kolom `created_at TIMESTAMP` diisi `now()` oleh server
-  yang berjalan di UTC. Aplikasi baru di WIB membaca nilainya dan
-  menampilkannya sebagai jam lokal. Apa yang terjadi, dan tipe apa yang
-  mencegahnya?
-- **Kriteria tuntas:** `FLOAT` biner tidak bisa mewakili banyak pecahan
-  desimal secara eksak (0,1), jadi penjumlahan dan perbandingan membawa
-  selisih sangat kecil. Pembulatan di aplikasi menutupi tampilan, bukan
-  data: dua nilai yang tampak sama tetap tidak `=`, dan jumlah banyak baris
-  menumpuk. Perbaikan: `NUMERIC(15,2)`. Varian: tanpa zona, jam dinding UTC
-  terbaca sebagai WIB (selisih tujuh jam) tanpa error. `TIMESTAMPTZ`
-  menyimpan instan dan menampilkan sesuai zona sesi.
-- **Jawaban keliru yang lazim:** "Pakai `ROUND` di semua query." "Server
-  harus selalu pakai zona yang sama."
+- **Pertanyaan:** Tabel promo sekarang serba `TEXT`: `kode`, `diskon_persen`,
+  `masih_berlaku`, `mulai_tayang` (jam kampanye dimulai). Untuk tiap kolom, beri
+  satu nilai buruk yang sekarang bisa masuk dan pilih tipenya. Nilai buruk apa
+  yang **masih** lolos sesudah tipenya benar?
+- **Pertanyaan varian:** Tanggal lahir disimpan sebagai `TIMESTAMPTZ` pukul
+  00:00 dari komputer di zona Jakarta. Laporan yang sesinya UTC menampilkan
+  tanggal lain. Tanggal berapa, kenapa, dan tipe apa yang tepat?
+- **Kriteria tuntas:** `kode` menjadi `VARCHAR(n)` (menolak yang kepanjangan),
+  `diskon_persen` bertipe `NUMERIC` atau bilangan bulat (menolak "sepuluh"),
+  `masih_berlaku`
+  `BOOLEAN` (menolak "mungkin"), `mulai_tayang` `TIMESTAMPTZ` (menolak teks
+  bukan waktu dan jelas zonanya). Masih lolos: diskon negatif atau di atas 100,
+  kode kosong atau asal; itu tugas constraint. Varian: sehari sebelumnya, karena
+  00:00 di +07 adalah 17:00 UTC hari sebelumnya dan ditampilkan menurut zona
+  sesi. Tanggal kalender memakai `DATE`.
+- **Jawaban keliru yang lazim:** "Tipe yang benar sudah menolak semua nilai
+  buruk." "Samakan saja zona semua server."
+- **Fakta di halaman:** `numeric(5,2)` membulatkan digit berlebih di belakang
+  koma (`12.345` jadi `12.35`) tetapi menolak kelebihan di depan koma. Telepon
+  disimpan sebagai teks karena bilangan membuang nol depan. `AT TIME ZONE` pada
+  `timestamp` berarti "jam ini milik zona itu", pada `timestamptz` berarti
+  "tampilkan di zona itu". Studi kasusnya absensi yang tersimpan sebagai jam UTC.
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Apakah `0.1 + 0.2 = 0.3` untuk `float8`?

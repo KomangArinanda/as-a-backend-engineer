@@ -2,109 +2,307 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Membuat index di tabel hidup: CONCURRENTLY dan INVALID · Modul 3-05 · Index Lanjut</title>
+<title>Index di tabel hidup: CONCURRENTLY dan INVALID · Modul 3-05 · Index Lanjut</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-22T03:24:51Z">
+<meta name="generated-at" content="2026-12-26T05:41:09Z">
 <meta name="source-file" content="modules/3-05-index-lanjut/k6-index-produksi.md">
-<meta name="source-sha" content="2f15832b6f">
-<meta name="base-commit" content="be3c2b4+uncommitted">
+<meta name="source-sha" content="834c331ae4">
+<meta name="base-commit" content="19818d9+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 3-05 · Index Lanjut</div>
-<h1>Membuat index di tabel hidup: CONCURRENTLY dan INVALID</h1>
-<div class="meta">Konsep 6 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>Index di tabel hidup: CONCURRENTLY dan INVALID</h1>
+<div class="meta">Konsep 6 dari 6 · sekitar 11 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>kenapa <code>CREATE INDEX</code> biasa berbahaya di tabel yang sedang dipakai,</li>
-<li>apa yang <code>CONCURRENTLY</code> ubah, dan harganya,</li>
-<li>apa itu index <code>INVALID</code>, cara mendeteksi dan membersihkannya.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa yang tertahan saat <code>CREATE INDEX</code> biasa berjalan</li>
+<li>apa yang <code>CONCURRENTLY</code> ubah, dan harganya</li>
+<li>cara mendeteksi dan membersihkan index <code>INVALID</code></li>
 </ul></div>
-<h2>Cerita</h2>
+
+<h2 data-pip="Satu perintah kecil, satu aplikasi ikut diam. Kok bisa?">Cerita</h2>
 <div class="story">
-<p>Jam 10 pagi, seseorang menjalankan <code>CREATE INDEX</code> di tabel transaksi. "Cuma beberapa menit." Selama beberapa menit itu tidak ada transaksi baru yang bisa ditulis. Antrean menumpuk, aplikasi timeout, pelanggan menelepon.</p>
+<p>Tabel pembayaran sedang ramai. Seseorang ingin mempercepat satu query, lalu mengetik <code>CREATE INDEX</code>.</p>
+<ol class="pain">
+<li>Halaman baca tetap jalan.</li>
+<li>Semua pembayaran baru diam menunggu.</li>
+<li>Koneksi aplikasi menumpuk, request mulai timeout.</li>
+</ol>
 </div>
-<h2>Istilah baru</h2>
+
+<h2 data-pip="Istilah lock dulu, sisanya gampang diikuti.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Lock</b><span>penanda yang menahan operasi lain pada tabel agar tidak bentrok.</span></div>
-<div class="term"><b>CONCURRENTLY</b><span>membangun index tanpa menahan tulis. Lebih lama, dengan syarat.</span></div>
-<div class="term"><b>INVALID</b><span>index yang gagal selesai. Tidak dipakai planner, tetapi masih ada.</span></div>
-<div class="term"><b>indisvalid</b><span>kolom di <code>pg_index</code> yang menandai index valid atau tidak.</span></div>
+<div class="term"><b>Lock</b><span>penanda yang menahan operasi lain yang bertabrakan</span></div>
+<div class="term"><b>ShareLock</b><span>lock build biasa: baca boleh, tulis menunggu</span></div>
+<div class="term"><b>ShareUpdateExclusiveLock</b><span>lock build concurrent: tulis tetap boleh</span></div>
+<div class="term"><b>Snapshot</b><span>pandangan data yang dipegang sebuah transaksi</span></div>
+<div class="term"><b>INVALID</b><span>index yang pembangunannya tidak selesai; tidak dipakai mencari</span></div>
+<div class="term"><b>indisvalid / indisready</b><span>kolom di <code>pg_index</code>: boleh dipakai query / ikut ditulis saat ada perubahan</span></div>
+<div class="term"><b>statement_timeout</b><span>batas lama satu perintah sebelum dibatalkan</span></div>
 </div>
-<h2>Cara kerja</h2>
-<div class="flow">
-<div><b>Biasa</b>tahan tulis sampai selesai</div><div class="ar">→</div>
-<div><b>CONCURRENTLY</b>tulis tetap jalan, build lebih lama</div><div class="ar">→</div>
-<div><b>Gagal</b>index <code>INVALID</code> tertinggal</div><div class="ar">→</div>
-<div><b>Bersihkan</b>buang, lalu ulangi</div>
-</div>
-<pre><code>CREATE INDEX CONCURRENTLY idx_x ON transactions (merchant_id);
-<span class="c">-- tidak boleh di dalam BEGIN ... COMMIT</span>
+
+<h2 data-pip="Siapa menunggu siapa? Itu inti bagian ini.">Build biasa: cepat, tapi menahan tulis</h2>
+<p><code>CREATE INDEX</code> perlu gambaran tabel yang tidak berubah selagi ia membacanya. Ia mengambil <code>ShareLock</code>. <code>SELECT</code> tidak bertabrakan dengannya. <code>INSERT</code>, <code>UPDATE</code>, dan <code>DELETE</code> bertabrakan, jadi antre.</p>
+<p>Lock dipegang sampai <b>transaksinya</b> selesai, bukan sekadar sampai perintahnya selesai. Di tabel kecil ini sebentar. Di tabel ratusan juta baris bisa bermenit-menit.</p>
+<aside class="bot"><p><b>Bit:</b> "Pembacaan jalan terus" tidak sama dengan "aplikasi jalan terus".</p></aside>
+
+<h2 data-pip="Lebih sabar, lebih sopan. Perhatikan tahap menunggunya.">CONCURRENTLY: bertahap dan menunggu</h2>
+<pre><code>CREATE INDEX CONCURRENTLY b_pel ON pembayaran (pelanggan_id);</code></pre>
+<div class="stepper"><div class="lanes"><span class="nk">Build</span><span class="arrow"></span><span class="ns">Transaksi lain</span></div><ol>
+<li data-a="k" data-s="!">Index didaftarkan di katalog dengan status belum valid.</li>
+<li data-a="k" data-s="→">Menunggu transaksi yang sedang menulis tabel itu selesai, lalu membaca tabel dan membangun index. Tulis baru tetap jalan.</li>
+<li data-a="s" data-s="←">Index mulai ikut ditulis oleh perubahan baru (<code>indisready</code>).</li>
+<li data-a="k" data-s="→">Membaca tabel sekali lagi untuk mengejar perubahan yang terjadi selama tahap pertama.</li>
+<li data-a="s" data-s="!">Menunggu transaksi yang masih memegang snapshot lama. Satu transaksi yang menggantung menahan tahap ini.</li>
+<li data-a="k" data-s="!">Baru index ditandai valid dan boleh dipakai query.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Harganya: tabel dibaca dua kali, totalnya lebih lama, dan perintahnya <b>tidak boleh</b> di dalam blok transaksi karena ia sendiri perlu beberapa transaksi.</p>
+<pre><code>BEGIN; CREATE INDEX CONCURRENTLY ...
+<span class="h">ERROR:  CREATE INDEX CONCURRENTLY cannot run inside a transaction block</span></code></pre>
+
+<h2 data-pip="Ini yang terjadi saat ada transaksi lama. Lihat phase-nya.">Ditelusuri: tulis selagi build menunggu</h2>
+<p>Contoh: 1.000.000 baris pembayaran. Satu transaksi <code>REPEATABLE READ</code> sengaja dibiarkan terbuka sekitar 9 detik, lalu build concurrent dijalankan.</p>
+<pre><code>SELECT phase FROM pg_stat_progress_create_index;
+  <span class="h">waiting for old snapshots</span>
+
+indexrelid | indisvalid | indisready
+ b_pel     | f          | t
+
+SET lock_timeout='1s'; INSERT INTO pembayaran ...;
+  <span class="h">INSERT 0 1</span>
+
+<span class="c">-- setelah transaksi lama selesai</span>
+CREATE INDEX   Time: 8089.517 ms
+ b_pel | indisvalid = t</code></pre>
+<p>Hampir seluruh 8 detik itu menunggu, bukan bekerja. Selama itu tulis tetap diterima.</p>
+<p>Analoginya memperbaiki jalan yang ramai. Cara biasa: tutup jalan, cepat selesai, semua berhenti. Cara concurrent: kerja di samping lalu lintas, lebih lama. Analogi berhenti di sini: jalan setengah jadi tidak dipakai siapa pun, sedangkan index setengah jadi bisa tetap ikut ditulis.</p>
+
+<h2 data-pip="Gagal itu bisa. Yang penting tahu cara membereskannya.">Kalau gagal: index INVALID tertinggal</h2>
+<p>Build concurrent tidak atomik. Kalau gagal di tengah (dibatalkan, koneksi putus, deadlock, atau ada duplikat pada <code>UNIQUE</code>), catatan index-nya tidak ikut hilang.</p>
+<pre><code>CREATE UNIQUE INDEX CONCURRENTLY b_uni ON pembayaran (pelanggan_id);
+ERROR:  could not create unique index "b_uni"
+DETAIL:  Key (pelanggan_id)=(4094) is duplicated.
 
 SELECT indexrelid::regclass, indisvalid, indisready
 FROM pg_index WHERE NOT indisvalid;
+ b_uni | f | f</code></pre>
+<p>Di kegagalan ini <code>indisready</code> juga <code>f</code>, karena gagalnya di tahap awal. Kalau gagalnya lebih belakang, <code>indisready</code> bisa <code>t</code>: index tidak menolong baca, tetapi tetap ditulis dan memakan disk.</p>
+<pre><code>DROP INDEX CONCURRENTLY b_uni;</code></pre>
+<p>Buang dulu, perbaiki penyebabnya, baru bangun lagi. Nama yang sama ditolak selama sisa lama masih ada.</p>
+<h3>Daftar periksa</h3>
+<ul>
+<li>Cari transaksi panjang di <code>pg_stat_activity</code> sebelum mulai.</li>
+<li>Jadwalkan di luar jam puncak dan atur <code>statement_timeout</code> dengan sadar.</li>
+<li>Setelah selesai, cek <code>indisvalid</code> dan plan.</li>
+<li>Lewat alat migrasi seperti Flyway butuh pengaturan transaksi tersendiri (Track 4).</li>
+</ul>
+<aside class="bot"><p><b>Bit:</b> Perintah selesai belum tentu index jadi. Tanyakan ke <code>pg_index</code>.</p></aside>
 
-DROP INDEX CONCURRENTLY idx_x;</code></pre>
-<p>Membangun jalan baru di jalan yang masih ramai: cara biasa menutup jalan, selesai cepat, semua mobil berhenti. Cara <code>CONCURRENTLY</code> membuka satu lajur, lebih lama, dan kalau pekerjanya pergi di tengah, setengah jalan tertinggal dan harus kamu bongkar.</p>
-<p>Menjalankannya lewat migrasi (Flyway) butuh pengaturan transaksi tersendiri. Itu dibahas di Track 4.</p>
-<div class="box bad"><b>Salah kaprah:</b> "<code>CONCURRENTLY</code> pasti aman." Ia bisa gagal dan meninggalkan index <code>INVALID</code> yang harus kamu buang sendiri.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Index <code>INVALID</code> tidak masalah karena tidak dipakai." Ia bisa tetap menambah biaya tulis dan selalu memakan disk.</div>
-<div class="box good"><b>Rangkuman:</b>
-<ol>
-<li><code>CREATE INDEX</code> biasa menahan tulis. Di tabel yang sibuk, pakai <code>CONCURRENTLY</code> di luar jam puncak.</li>
-<li>Selalu cek <code>pg_index.indisvalid</code> sesudahnya.</li>
-<li>Index <code>INVALID</code> dibuang dengan <code>DROP INDEX CONCURRENTLY</code>, lalu build diulang.</li>
+<h2 data-pip="Tiga anggapan yang bikin repot di produksi.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Cuma beberapa menit, tidak apa-apa." Beberapa menit tanpa tulis adalah gangguan layanan.</div>
+<div class="box bad"><b>Salah:</b> "<code>CONCURRENTLY</code> pasti aman." Ia bisa menunggu lama dan bisa gagal.</div>
+<div class="box good"><b>Benar:</b> bangun concurrent, awasi, dan verifikasi hasilnya.</div>
+
+<h2 data-pip="Aplikasi 'hang' tanpa error. Telusuri siapa menahan siapa.">Studi kasus: pembayaran macet jam 10 pagi</h2>
+<h3>Laporan</h3>
+<div class="story"><p>Kanal insiden: <i>"Pembayaran baru tidak masuk, riwayat masih bisa dibuka. CPU database tidak penuh."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>-- diketik seorang engineer di psql produksi
+BEGIN;
+CREATE INDEX b_pel ON pembayaran (pelanggan_id);
+-- belum COMMIT, ia sedang memeriksa hasilnya</code></pre>
+<h3>Gejala</h3>
+<ul><li><code>SELECT</code> biasa tetap menjawab.</li><li><code>INSERT</code> menggantung tanpa error.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> apa yang terjadi?<div class="opts"><button type="button" data-ok="0">Disk penuh karena index baru</button><button type="button" data-ok="1">INSERT menunggu lock yang masih dipegang sesi pembuat index</button><button type="button" data-ok="0">Index INVALID menolak baris baru</button></div><p class="why">Baca jalan dan tulis diam adalah ciri lock yang menahan tulis. Lock itu baru lepas saat transaksi selesai.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>SELECT pid, wait_event_type, wait_event,
+       pg_blocking_pids(pid), left(query, 30)
+FROM pg_stat_activity WHERE datname = current_database()
+  AND pid &lt;&gt; pg_backend_pid();
+
+3280 | Timeout | PgSleep  | {}     | SELECT pg_sleep(8)
+3311 | <span class="h">Lock    | relation | {3280}</span> | INSERT INTO pembayaran
+
+SELECT pid, mode, granted FROM pg_locks
+WHERE relation = 'pembayaran'::regclass;
+
+3280 | <span class="h">ShareLock</span>        | t
+3311 | RowExclusiveLock | f</code></pre>
+<p>Di percobaan ini <code>pg_sleep</code> berperan sebagai engineer yang belum menekan <code>COMMIT</code>. Sesi dengan <code>lock_timeout = '1s'</code> gagal dengan <code>canceling statement due to lock timeout</code>.</p>
+<h3>Akar masalah</h3>
+<p>Build biasa mengambil <code>ShareLock</code>, dan transaksi yang dibiarkan terbuka menahannya jauh lebih lama daripada waktu build-nya.</p>
+<h3>Perbaikan</h3>
+<p>Saat insiden: minta sesi itu <code>COMMIT</code> atau <code>ROLLBACK</code>. Untuk seterusnya: tanpa <code>BEGIN</code>, pakai <code>CREATE INDEX CONCURRENTLY</code>, lalu cek <code>indisvalid</code>.</p>
+<h3>Bukti</h3>
+<p>Begitu sesi 3280 selesai, <code>INSERT</code> yang antre langsung sukses (<code>INSERT 0 1</code>). Dengan build concurrent pada uji di atas, <code>INSERT</code> diterima selagi build berjalan.</p>
+<h3>Pelajaran</h3>
+<p>Kalau tulis diam tapi baca jalan, tanya <code>pg_blocking_pids</code> dulu sebelum menyalahkan server.</p>
+</div>
+
+<h2 data-pip="Sampai di konsep terakhir. Mantap!">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Build biasa menahan tulis sampai transaksinya selesai.</li>
+<li><code>CONCURRENTLY</code> membiarkan tulis jalan, dengan waktu lebih lama, tahap menunggu, dan larangan blok transaksi.</li>
+<li>Selalu cek <code>indisvalid</code>. Sisa yang gagal dibuang dengan <code>DROP INDEX CONCURRENTLY</code>.</li>
 </ol></div>
-<details><summary>Pemanasan kecil</summary><p>Kenapa menurutmu <code>CONCURRENTLY</code> tidak boleh dijalankan di dalam blok transaksi yang bisa di-rollback?</p></details>
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tebak: saat build biasa berjalan, apakah <code>SELECT</code> ikut tertahan? Ada bagian yang kabur? Bilang saja.</div>
+<details><summary>Pemanasan kecil</summary><p>Kalau kamu harus mengerjakan sesuatu di tabel produksi, apa yang kamu lihat dulu sebelum menekan Enter?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Tebak dulu apakah <code>SELECT</code> ikut tertahan. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 22 Des 2026, 10.24 WIB · sumber <code>modules/3-05-index-lanjut/k6-index-produksi.md</code> (sha 2f15832b6f) · commit dasar be3c2b4 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.41 CST · sumber <code>modules/3-05-index-lanjut/k6-index-produksi.md</code> (sha 834c331ae4) · commit dasar 19818d9 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

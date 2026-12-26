@@ -9,7 +9,7 @@
   isi classpath). **Starter** (1-01) adalah satu dependency yang menarik banyak
   dependency lain: `spring-boot-starter-webmvc` menarik Spring MVC, Jackson untuk JSON,
   dan Tomcat sebagai **server tertanam**, jadi `java -jar` saja cukup, tanpa server
-  terpisah.
+  terpisah. Bean yang menyalakan server itu pun dipasang oleh auto-configuration.
 - **Mekanisme:** **Auto-configuration** adalah kumpulan kelas `@Configuration` milik
   Boot, terdaftar di berkas `META-INF/spring/org.springframework.boot.autoconfigure.
   AutoConfiguration.imports` di dalam jar. Tiap bean bawaan dijaga **kondisi**:
@@ -42,22 +42,25 @@
 - **Pendalaman:** [S] `@SpringBootApplication(exclude = ...)`, `spring.autoconfigure.
   exclude`. [B] Membuat starter sendiri.
 
+## Studi kasus (dipakai di halaman materi)
+`spring.jackson.serialization.indent-output=true` membuat `GET /profil` menjawab JSON berindentasi. Sesudah
+rekan menambah `@Bean JsonMapper jsonMapperTim()` polos, jawabannya sebaris walau properti masih ada.
+`--debug`: `jacksonJsonMapper ... Did not match ... found beans ... jsonMapperTim`. Perbaikan: hapus bean
+itu, atur lewat properti. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Aplikasimu tiba-tiba mengembalikan JSON dengan format yang berbeda
-  dari rekanmu, padahal kodenya sama. Rekan itu menambah satu `@Bean` bertipe
-  `JsonMapper`. Jelaskan apa yang terjadi di dalam Boot, dan bagaimana kamu
-  membuktikannya tanpa membaca kode rekanmu.
-- **Pertanyaan varian:** Kamu menghapus starter `webmvc` dari `pom.xml`. Apa yang
-  terjadi pada `@RestController` dan servernya, dan kenapa aplikasinya tidak
-  "rusak" dengan error?
-- **Kriteria tuntas:** Auto-configuration Jackson bersyarat `@ConditionalOnMissingBean`
-  untuk `JsonMapper`: begitu ada bean buatan sendiri, bawaan Boot mundur. Bukti: jalankan
-  dengan `--debug`, baca Negative matches (`found beans ... <nama bean>`). Varian: tanpa
-  starter, kelas Tomcat dan MVC hilang dari classpath, jadi `@ConditionalOnClass`
-  gagal dan auto-configuration terkait tidak dipasang. Aplikasi hanya jadi proses
-  biasa yang start lalu selesai, tanpa server.
-- **Jawaban keliru yang lazim:** "Boot menimpa beanku." (Terbalik: ia mundur.) "Cek
-  `application.properties`." (Properti tidak menjelaskan keputusan bean.)
+- **Pertanyaan:** Di laporan `--debug` ada dua entri `Did not match`. Entri pertama: `@ConditionalOnClass did not find
+  required class 'contoh.Antrean'`. Entri kedua: `@ConditionalOnMissingBean ... found beans of type
+  'contoh.Pencatat' pencatatKita`. Kamu ingin kedua bean bawaan itu terpasang. Apa yang kamu ubah untuk
+  masing-masing?
+- **Pertanyaan varian:** Rekan mengganti `@SpringBootApplication` dengan `@Configuration` dan `@ComponentScan` saja. Starter
+  `webmvc` tetap ada di `pom.xml`. Apa yang terjadi saat aplikasi dijalankan, dan kenapa?
+- **Kriteria tuntas:** Entri pertama: tambahkan dependency (atau starter) yang memuat kelas itu ke classpath. Entri kedua:
+  hapus `pencatatKita` supaya bawaan tidak punya alasan mundur. Varian: start gagal (`Unable to start
+  web server`): library web ada, tetapi tanpa `@EnableAutoConfiguration` tidak ada yang memasang bean
+  pembuat server.
+- **Jawaban keliru yang lazim:** "Tambahkan `--debug` supaya terpasang." (Ia hanya melaporkan.) "Server tetap jalan karena Tomcat ada
+  di jar."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Di log, mana yang lebih dulu: "Tomcat started"
@@ -86,7 +89,7 @@
   ./mvnw -q -DskipTests package
   java -jar target/notifikasi-*-SNAPSHOT.jar --server.port=58010 --debug > run.log 2>&1 &
   echo $! > run.pid
-  sleep 6
+  for i in $(seq 60); do grep -qE 'Started |FAILED TO START' run.log && break; sleep 1; done
   curl -s localhost:58010/halo; echo
   grep -E 'Tomcat (initialized|started)|Started ' run.log | cut -c1-200
   grep -A1 'JacksonAutoConfiguration#jacksonJsonMapper' run.log
@@ -118,7 +121,7 @@
   ./mvnw -q -DskipTests package
   java -jar target/notifikasi-*-SNAPSHOT.jar --server.port=58010 --debug > run.log 2>&1 &
   echo $! > run.pid
-  sleep 6
+  for i in $(seq 60); do grep -qE 'Started |FAILED TO START' run.log && break; sleep 1; done
   grep -A2 'JacksonAutoConfiguration#jacksonJsonMapper' run.log | cut -c1-230
   kill $(cat run.pid); sleep 3
   rm src/main/java/lab/idp/notifikasi/KonfigurasiJson.java

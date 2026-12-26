@@ -19,6 +19,10 @@
   membawa piring kosong.
 - **Contoh konkret:** `Pabrik.dari("KARTU")` memberi `Persen("KARTU", 0.029)`.
   `dari("QRIS")` melempar `IllegalArgumentException: metode tidak dikenal: QRIS`.
+- **Fakta di halaman:** Factory yang mengembalikan `null` meledak di pemakai
+  (`NullPointerException`), bukan di tempat kode salah masuk. Studi kasus: tiga
+  tempat menyusun penulis CSV sendiri, satu memakai pemisah lain; diperbaiki
+  dengan satu factory `untukBank()`.
 - **Salah kaprah umum:** (1) "Factory itu pasti class `XxxFactory` yang rumit."
   Satu method `static` sudah cukup. (2) "Factory mengembalikan `null` untuk
   input asing." Itu memindahkan ledakan ke tempat lain. (3) "Memakai `new`
@@ -28,20 +32,21 @@
   [S] `ServiceLoader` dan `Supplier<T>` sebagai factory. [B] Abstract Factory.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Ada 12 tempat di kode yang menulis `new Persen("KARTU",
-  new BigDecimal("0.029"))`. Tarifnya naik jadi 3%. Apa masalahnya, dan apa
-  yang berubah kalau semua tempat memanggil `dari("KARTU")`?
-- **Pertanyaan varian:** Factory menerima kode `"qris"` (huruf kecil). Bagaimana
-  kamu memutuskan: menolak, atau menerima? Apa risikonya kalau diam-diam
-  menerima?
-- **Kriteria tuntas:** Tarif ada di dua belas tempat, jadi satu tempat yang
-  terlewat membuat hasil berbeda tanpa ada yang tahu. Dengan factory, tarif
-  ada di satu tempat dan 12 pemanggil ikut berubah. Varian: keputusan harus
-  eksplisit dan konsisten. Menolak input asing aman. Menormalkan huruf
-  (`toUpperCase`) boleh kalau disengaja dan didokumentasikan, tetapi jangan
-  menebak maksud pemanggil.
-- **Jawaban keliru yang lazim:** "Factory dipakai supaya lebih cepat."
-  "Kembalikan `null` kalau kode tidak ada."
+- **Pertanyaan:** Aplikasi menyimpan berkas ke disk lokal di laptop dan ke
+  layanan penyimpanan di server, dipilih lewat satu baris konfigurasi. Di mana
+  keputusan itu ditaruh, apa tipe kembaliannya, dan apa yang terjadi kalau
+  nilai konfigurasinya salah ketik?
+- **Pertanyaan varian:** Factory-mu menyimpan objek yang pernah dibuat di `Map`
+  dan memberikannya lagi ke pemanggil berikutnya. Kapan itu aman, kapan
+  berbahaya?
+- **Kriteria tuntas:** Satu factory yang membaca nilai konfigurasi dan
+  mengembalikan interface (misalnya `Penyimpan`), jadi pemanggil tidak tahu
+  class-nya. Nilai asing menggagalkan aplikasi saat start dengan pesan yang
+  menyebut nilainya, bukan `null` yang meledak saat upload pertama. Varian:
+  aman kalau objeknya tidak punya isi yang berubah; kalau bisa berubah, satu
+  pemanggil memengaruhi yang lain.
+- **Jawaban keliru yang lazim:** "Tiap pemanggil membaca konfigurasi lalu
+  `new` sendiri." "Kalau salah ketik, pakai lokal saja sebagai bawaan."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Factory dipanggil dengan tiga kode:

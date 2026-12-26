@@ -2,121 +2,325 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>install, repository lokal, dan GAV · Modul 1-02 · Konsep 2 dari 3</title>
+<title>install, repository lokal, dan GAV · Modul 1-02 · Membuat dan memakai library sendiri</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T04:08:20Z">
+<meta name="generated-at" content="2026-12-26T04:56:53Z">
 <meta name="source-file" content="modules/1-02-library-sendiri/k2-install-dan-repository-lokal.md">
-<meta name="source-sha" content="c2db9ee932">
-<meta name="base-commit" content="a342afb+uncommitted">
+<meta name="source-sha" content="d5defaef59">
+<meta name="base-commit" content="cd8fa56">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
-<div class="kicker">Modul 1-02 · Konsep 2 dari 3</div>
+<div class="kicker">Modul 1-02 · Membuat dan memakai library sendiri</div>
 <h1>install, repository lokal, dan GAV</h1>
-<div class="meta">sekitar 8 menit baca</div>
+<div class="meta">Konsep 2 dari 3 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>apa yang dilakukan <code>install</code> dan ke mana hasilnya pergi,</li>
-<li>kenapa GAV bisa jadi "alamat" sebuah library,</li>
-<li>kenapa rekan di komputer lain belum bisa memakai library-mu.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa yang dilakukan <code>install</code>, dan ke mana hasilnya pergi</li>
+<li>bagaimana GAV berubah menjadi alamat folder</li>
+<li>jar mana yang sebenarnya dipakai project lain saat build</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Jar-nya sudah jadi. Sekarang bagaimana project lain menemukannya?">Cerita</h2>
 <div class="story">
-<p>Library sudah jadi di <code>target/</code>. Project lain mau memakainya. Haruskah kamu menyalin jar-nya ke folder <code>lib</code> mereka? Itu copy-paste lagi, hanya berpindah bentuk.</p>
-<p>Maven punya jalan lain: library ditaruh di satu gudang, dan semua project mengambil lewat nama, bukan lewat lokasi file.</p>
+<p><code>greeting-lib</code> sudah punya jar di <code>target/</code>. <code>catalog-service</code> mau memakainya.</p>
+<p>Ide pertama: salin jar itu ke folder <code>lib</code> di project pemakai. Lalu:</p>
+<ol class="pain">
+<li>Tiap ada perbaikan, kamu harus menyalin ulang ke semua project.</li>
+<li>Nama file tidak bisa dipercaya: isinya versi yang mana?</li>
+<li>Dependency milik library tidak ikut tersalin.</li>
+</ol>
+<p>Maven punya jalan lain: library ditaruh di satu <b>gudang</b>, dan project mengambilnya dengan menyebut <b>nama</b>, bukan lokasi file.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Kata &quot;install&quot; di sini beda dengan memasang aplikasi. Lihat artinya.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Repository lokal</b><span>Gudang di komputermu, <code>~/.m2/repository</code>.</span></div>
-<div class="term"><b>install</b><span>Tahap build yang menyalin jar dan pom ke repository lokal.</span></div>
-<div class="term"><b>GAV</b><span>groupId, artifactId, version. Alamat unik sebuah library.</span></div>
-<div class="term"><b>Resolusi</b><span>Proses Maven mencari library berdasarkan GAV.</span></div>
+<div class="term"><b>GAV</b><span>groupId, artifactId, version: nama lengkap sebuah library</span></div>
+<div class="term"><b>Repository</b><span>gudang berisi jar dan pom, tersusun menurut GAV</span></div>
+<div class="term"><b>Repository lokal</b><span>gudang di komputermu, bawaannya <code>~/.m2/repository</code></span></div>
+<div class="term"><b>Repository remote</b><span>gudang di jaringan, misalnya Maven Central</span></div>
+<div class="term"><b>package</b><span>tahap build yang membuat jar di <code>target/</code></span></div>
+<div class="term"><b>install</b><span>tahap sesudah package: menyalin jar dan pom ke repository lokal</span></div>
+<div class="term"><b>Resolusi</b><span>proses Maven mencari berkas untuk sebuah GAV</span></div>
+<div class="term"><b>Metadata</b><span>berkas catatan Maven di gudang, misalnya daftar versi yang ada</span></div>
 </div>
 
-<h2>Dari GAV ke folder</h2>
-<p>Lokasi dihitung dari GAV: titik pada groupId menjadi folder, lalu artifactId, lalu versi.</p>
+<h2 data-pip="Lihat: nama folder bisa kamu tebak sendiri dari GAV.">Wujud gudangnya: GAV menjadi folder</h2>
+<p>Repository lokal hanyalah folder biasa. Tidak ada database, tidak ada server. Letak tiap library dihitung dari GAV-nya:</p>
+<ul>
+<li>titik pada <code>groupId</code> menjadi garis miring,</li>
+<li>lalu folder bernama <code>artifactId</code>,</li>
+<li>lalu folder bernama <code>version</code>.</li>
+</ul>
 <pre><code>id.lab : greeting-lib : 1.0.0-SNAPSHOT
         ↓
-~/.m2/repository/id/lab/greeting-lib/1.0.0-SNAPSHOT/
-    greeting-lib-1.0.0-SNAPSHOT.jar
-    greeting-lib-1.0.0-SNAPSHOT.pom
-    <span class="c">... berkas metadata</span></code></pre>
+~/.m2/repository/<span class="h">id/lab</span>/<span class="h">greeting-lib</span>/<span class="h">1.0.0-SNAPSHOT</span>/
+    greeting-lib-1.0.0-SNAPSHOT.jar   <span class="c"># kodenya</span>
+    greeting-lib-1.0.0-SNAPSHOT.pom   <span class="c"># GAV dan daftar dependency-nya</span>
+    maven-metadata-local.xml          <span class="c"># catatan Maven</span>
+    _remote.repositories              <span class="c"># catatan asal berkas</span></code></pre>
+<p>Kenapa pom ikut disalin? Karena jar tidak menyebut kebutuhannya. Maven membaca pom itu untuk tahu dependency transitive yang harus ikut diambil.</p>
+<p>Kenapa susunannya harus baku? Supaya siapa pun yang tahu GAV bisa menghitung letaknya tanpa bertanya. Gudang remote memakai susunan yang sama.</p>
+<aside class="bot"><p><b>Bit:</b> Folder di <code>.m2</code> tidak acak. Itu GAV yang dipecah jadi path.</p></aside>
 
-<h2>Cara kerjanya</h2>
-<div class="flow">
-<div><b>1. install</b>build sampai package</div><div class="ar">→</div>
-<div><b>2. salin</b>jar dan pom ke <code>~/.m2</code></div><div class="ar">→</div>
-<div><b>3. project lain</b>menulis GAV di pom</div><div class="ar">→</div>
-<div><b>4. Maven</b>mencari di <code>~/.m2</code> dulu</div>
-</div>
-<p>Pemakaiannya di project lain:</p>
+<h2 data-pip="Ini inti konsepnya. Perhatikan siapa membaca dari folder yang mana.">Urutan kejadian: dari install sampai dipakai</h2>
+<pre><code>cd greeting-lib &amp;&amp; ./mvnw install</code></pre>
+<p><code>install</code> bukan perintah terpisah dari build. Ia tahap sesudah <code>package</code>, jadi Maven menjalankan semua tahap sebelumnya dulu: compile, test, package, baru menyalin.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Project</span><span class="arrow"></span><span class="ns">~/.m2</span></div><ol>
+<li data-a="k" data-s="·">greeting-lib: compile dan package. Jar lahir di <code>target/</code>. Gudang belum tahu apa-apa.</li>
+<li data-a="k" data-s="→">greeting-lib: install menyalin jar dan pom ke folder sesuai GAV.</li>
+<li data-a="k" data-s="→">catalog-service: build membaca <code>&lt;dependency&gt;</code> dan mendapat GAV.</li>
+<li data-a="s" data-s="?">Maven memeriksa repository lokal dulu. Ada? Pakai. Tidak perlu jaringan.</li>
+<li data-a="s" data-s="←">Berkas masuk classpath. Saat package, jar itu ikut ke <code>BOOT-INF/lib</code>.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Kalau di lokal tidak ada, Maven baru bertanya ke repository remote. Urutan ini menghemat unduhan: library yang sudah pernah diambil tidak diambil lagi.</p>
+<p>Perhatikan langkah 3 sampai 5: <code>catalog-service</code> <b>tidak pernah</b> melihat folder <code>greeting-lib</code> atau <code>target/</code>-nya. Ia hanya melihat gudang.</p>
+<p>Di sisi pemakai cukup ditulis nama:</p>
 <pre><code>&lt;dependency&gt;
   &lt;groupId&gt;id.lab&lt;/groupId&gt;
   &lt;artifactId&gt;greeting-lib&lt;/artifactId&gt;
   &lt;version&gt;1.0.0-SNAPSHOT&lt;/version&gt;
 &lt;/dependency&gt;</code></pre>
-<p>Tidak ada alamat folder di sini. Maven menemukannya dari GAV. Setelah itu library ikut masuk ke pohon dependency dan ke fat jar aplikasi.</p>
+<p>Lalu kodenya dipakai seperti library orang lain: <code>import id.lab.greeting.Greeter;</code>. Bagi Maven, tidak ada bedanya.</p>
 
-<div class="box bad"><b>Salah kaprah:</b> "<code>install</code> mengirim library ke semua orang." Tidak: hanya ke <code>~/.m2</code> di komputermu. "<code>package</code> dan <code>install</code> sama." <code>package</code> berhenti di <code>target/</code>.</div>
+<h2 data-pip="Tiga keadaan, satu GAV. Cari apa yang berubah di tiap langkah.">Ditelusuri: satu library, tiga keadaan</h2>
+<h3>1. Baru package</h3>
+<pre><code>$ ./mvnw -q clean package
+$ ls ~/.m2/repository/id/lab
+ls: cannot access '.../id/lab': No such file or directory</code></pre>
+<p>Jar ada di <code>target/</code>, tetapi gudang masih kosong.</p>
+<h3>2. Sesudah install</h3>
+<pre><code>$ ./mvnw -q install
+$ find ~/.m2/repository/id/lab/greeting-lib -type f
+.../1.0.0-SNAPSHOT/greeting-lib-1.0.0-SNAPSHOT.jar
+.../1.0.0-SNAPSHOT/greeting-lib-1.0.0-SNAPSHOT.pom
+.../1.0.0-SNAPSHOT/maven-metadata-local.xml
+.../1.0.0-SNAPSHOT/_remote.repositories
+.../greeting-lib/maven-metadata-local.xml</code></pre>
+<h3>3. Konsumen dibangun</h3>
+<pre><code>$ ./mvnw dependency:tree
+[INFO] id.lab:catalog-service:jar:0.0.1-SNAPSHOT
+[INFO] +- <span class="h">id.lab:greeting-lib:jar:1.0.0-SNAPSHOT:compile</span>
+...
+$ unzip -l target/catalog-service-*.jar | grep greeting-lib
+  2160  BOOT-INF/lib/greeting-lib-1.0.0-SNAPSHOT.jar</code></pre>
+<p>Di <code>pom.xml</code> konsumen tidak ada satu pun alamat folder.</p>
 
-<div class="box good"><b>Rangkuman:</b><ol>
-<li><code>install</code> menyalin jar dan pom ke repository lokal.</li>
-<li>Letaknya diturunkan dari GAV.</li>
-<li>Repository lokal hanya ada di komputermu. Rekan butuh gudang bersama (modul berikutnya).</li></ol></div>
+<h2 data-pip="Gudang rumah sendiri: enak, tapi tetangga tidak bisa mampir.">Gudang ini milik komputermu saja</h2>
+<p>Analoginya lemari di rumah. <code>install</code> menaruh barang di lemari itu. Semua project di rumah bisa mengambilnya, tetangga tidak. Bedanya dengan lemari asli: mengambil tidak membuat barangnya habis.</p>
+<p>Jadi <code>install</code> tidak mengirim apa pun lewat internet. Komputer lain punya <code>~/.m2</code> sendiri, dengan isinya sendiri. Berbagi ke orang lain butuh gudang yang bisa diakses bersama, dan itu bahan modul 1-03.</p>
+<aside class="bot"><p><b>Bit:</b> <code>install</code> berhenti di komputermu. Tidak ada yang terkirim ke siapa pun.</p></aside>
 
-<details><summary>Pemanasan kecil</summary><p>Kalau kamu menghapus folder <code>greeting-lib</code> dari <code>~/.m2</code>, apa yang terjadi pada build project pemakai?</p></details>
+<h2 data-pip="Dua kata yang sering tertukar. Sesudah ini kamu tidak akan bingung.">Salah dan benar</h2>
+<table><tr><th></th><th><code>package</code></th><th><code>install</code></th></tr>
+<tr><td>Jar di <code>target/</code></td><td>dibuat</td><td>dibuat</td></tr>
+<tr><td>Salinan di <code>~/.m2</code></td><td>tidak disentuh</td><td>ditulis</td></tr>
+<tr><td>Dipakai saat</td><td>aplikasi yang akan dijalankan</td><td>library yang dipakai project lain</td></tr></table>
+<div class="box bad"><b>Salah:</b> "<code>install</code> mengirim library ke semua orang." Hanya ke repository lokal.</div>
+<div class="box bad"><b>Salah:</b> menulis path jar di komputermu ke <code>pom.xml</code> konsumen. Di komputer lain path itu tidak ada.</div>
+<div class="box good"><b>Benar:</b> tulis GAV saja, dan biarkan Maven mencarinya di gudang.</div>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabarmu ke mentor. Ada bagian yang kabur? Bilang saja.</div>
+<h2 data-pip="Kasus ini pernah menjebak banyak orang. Jadilah detektifnya.">Studi kasus: perbaikan yang tidak sampai</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Senin, 10.15.</b> Kamu mengganti sapaan "Halo" menjadi "Hai". Penguji membalas: <i>"Masih 'Halo'."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code><span class="c">// greeting-lib, sudah diubah</span>
+return "Hai, " + name + "!";</code></pre>
+<pre><code>cd greeting-lib    &amp;&amp; ./mvnw -q clean package
+cd catalog-service &amp;&amp; ./mvnw -q clean package</code></pre>
+<h3>Gejala</h3>
+<ul><li>Kedua build sukses, tanpa peringatan.</li><li>Program di <code>catalog-service</code> tetap mencetak <code>Halo, Dina!</code>.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> apa penyebabnya?<div class="opts"><button type="button" data-ok="0">catalog-service tidak dibangun ulang</button><button type="button" data-ok="1">catalog-service mengambil jar lama dari gudang</button><button type="button" data-ok="0">Maven mengunduh jar lama dari internet</button></div><p class="why">Konsumen sudah <code>clean package</code>, dan library ini tidak pernah ada di internet. Sisanya gudang lokal.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Ada dua jar bernama sama. Bandingkan sidik isinya dan jam dibuatnya:</p>
+<pre><code><span class="c"># sha256sum, 12 karakter pertama</span>
+a8ab433e4fc3  greeting-lib/target/greeting-lib-1.0.0-SNAPSHOT.jar
+d0004279e6d5  ~/.m2/repository/.../greeting-lib-1.0.0-SNAPSHOT.jar
+
+<span class="c"># jam dibuat</span>
+11:18  target/   (baru)
+11:16  ~/.m2/    (lama)</code></pre>
+<h3>Akar masalah</h3>
+<p><code>package</code> hanya memperbarui <code>target/</code> milik library. Konsumen membaca gudang, dan di sana masih jar lama. Nama file yang sama membuat keduanya tampak seperti satu benda.</p>
+<h3>Perbaikan</h3>
+<pre><code>cd greeting-lib    &amp;&amp; ./mvnw -q clean install
+cd catalog-service &amp;&amp; ./mvnw -q clean package</code></pre>
+<p>Urutannya penting. Sesudah <code>install</code>, fat jar lama masih berisi salinan lama, jadi konsumen harus dibangun ulang.</p>
+<h3>Bukti</h3>
+<table><tr><th>Langkah</th><th>Keluaran program</th></tr>
+<tr><td>Library hanya <code>package</code>, konsumen dibangun</td><td><code>Halo, Dina!</code></td></tr>
+<tr><td>Library <code>install</code>, konsumen belum dibangun</td><td><code>Halo, Dina!</code></td></tr>
+<tr><td>Konsumen dibangun ulang</td><td><code>Hai, Dina!</code></td></tr></table>
+<h3>Pelajaran</h3>
+<p>Saat perubahan library "tidak sampai", tanyakan dua hal: gudang sudah diperbarui? konsumen sudah dibangun ulang?</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Konsumen tidak pernah mengintip <code>target/</code> milik library. Ia hanya membaca gudang.</p></aside>
+
+<h2 data-pip="Sampai juga! Gudang itu sekarang tidak misterius lagi, kan?">Rangkuman</h2>
+<div class="box good"><ol>
+<li><code>install</code> membangun sampai package, lalu menyalin jar dan pom ke repository lokal.</li>
+<li>Letaknya dihitung dari GAV, dan resolusi memeriksa lokal lebih dulu.</li>
+<li>Repository lokal hanya ada di komputer yang menjalankan <code>install</code>.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Menurutmu, berapa banyak library di <code>~/.m2</code>-mu yang tidak pernah kamu tulis sendiri di pom? Dari mana datangnya?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 11.08 WIB · sumber <code>modules/1-02-library-sendiri/k2-install-dan-repository-lokal.md</code> (sha c2db9ee932) · commit dasar a342afb (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.56 CST · sumber <code>modules/1-02-library-sendiri/k2-install-dan-repository-lokal.md</code> (sha d5defaef59) · commit dasar cd8fa56</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

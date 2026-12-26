@@ -40,20 +40,25 @@
   untuk FK melingkar. [B] `EXCLUDE` constraint.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim berdebat: "validasi `quantity > 0` sudah ada di service,
-  untuk apa `CHECK`?" Beri dua skenario nyata di mana service tidak
-  menolongnya, dan apa yang dilakukan `CHECK` di sana.
-- **Pertanyaan varian:** `order_items.order_id` punya FK ke `orders`. Mana yang
-  kamu pilih saat order dihapus: `RESTRICT` (bawaan) atau `CASCADE`, dan
-  untuk tabel `payments` yang juga menunjuk `orders`?
-- **Kriteria tuntas:** Skenario: skrip migrasi atau import langsung ke
-  database, rekan menjalankan `UPDATE` manual, service lain atau versi lama
-  yang tidak punya validasi sama. `CHECK` menolak semuanya tanpa kode
-  tambahan. Varian: `CASCADE` untuk `order_items` karena item tidak berarti
-  tanpa order. Untuk `payments`, `RESTRICT`: catatan uang tidak boleh hilang
-  diam-diam karena order dihapus.
-- **Jawaban keliru yang lazim:** "`CASCADE` selalu lebih praktis." "Constraint
-  memperlambat tulis, jadi hindari."
+- **Pertanyaan:** Tabel pemesanan hotel punya `kamar_id`, `tgl_masuk`,
+  `tgl_keluar`, `jumlah_tamu`. Tiga aturan: (a) keluar sesudah masuk, (b) kamarnya
+  harus ada, (c) tamu tidak melebihi `kapasitas` yang tercatat di tabel `kamar`.
+  Mana dijaga apa, dan mana yang tidak bisa memakai `CHECK`? Kenapa?
+- **Pertanyaan varian:** Akun pengguna dihapus, tetapi ulasan produk yang ia
+  tulis harus tetap tampil sebagai "anonim". Isi keranjang belanjanya tidak
+  perlu disimpan. Pilih `ON DELETE` untuk masing-masing, dan apa syarat kolom
+  `penulis_id`?
+- **Kriteria tuntas:** (a) `CHECK (tgl_keluar > tgl_masuk)`, dua kolom satu
+  baris. (b) FK ke `kamar`. (c) tidak bisa `CHECK` karena perlu melihat tabel
+  lain (subquery ditolak), jaga lewat transaksi atau trigger. Varian: ulasan
+  `SET NULL` dan `penulis_id` harus boleh `NULL` (kalau `NOT NULL`, penghapusan
+  akun gagal). Keranjang `CASCADE`.
+- **Jawaban keliru yang lazim:** "Semua aturan bisa jadi `CHECK`."
+  "`CASCADE` untuk dua-duanya."
+- **Fakta di halaman:** `CHECK` hanya melihat baris yang ditulis dan meloloskan
+  `NULL`. Aturan "tidak kembar" yang dicek aplikasi (`SELECT` lalu `INSERT`)
+  bocor saat dua transaksi berbarengan. `UNIQUE` menutup celah itu (studi kasus
+  kursi bioskop).
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Tabel kecil dibuat dengan semua

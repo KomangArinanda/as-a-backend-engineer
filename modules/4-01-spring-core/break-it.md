@@ -15,7 +15,7 @@ Jangan beri tahu mentee isi sabotase sebelum dia mencoba mendiagnosis.
   ./mvnw -q -DskipTests package
   java -jar target/notifikasi-*-SNAPSHOT.jar --server.port=58010 > run.log 2>&1 &
   echo $! > run.pid
-  sleep 6
+  for i in $(seq 60); do grep -qE 'Started |FAILED TO START' run.log && break; sleep 1; done
   echo "== satu pengguna"
   curl -s "localhost:58010/sapa?nama=Ayu&jeda=0"; echo
   echo "== dua pengguna bersamaan"

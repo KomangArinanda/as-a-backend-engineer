@@ -2,135 +2,345 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>IoC dan Dependency Injection · Modul 4-01 · Spring Core</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-25T15:09:24Z">
+<meta name="generated-at" content="2026-12-26T06:46:32Z">
 <meta name="source-file" content="modules/4-01-spring-core/k1-ioc-dan-di.md">
-<meta name="source-sha" content="166838ad85">
-<meta name="base-commit" content="3181aff+uncommitted">
+<meta name="source-sha" content="1d81553fa8">
+<meta name="base-commit" content="5617cbd+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 4-01 · Spring Core</div>
 <h1>IoC dan Dependency Injection</h1>
-<div class="meta">Konsep 1 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 6 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>kenapa menulis <code>new</code> berantai itu menyakitkan, dan apa itu Dependency Injection,</li>
-<li>apa kerja container Spring, dalam satu kalimat,</li>
-<li>kenapa dependensi sebaiknya masuk lewat konstruktor, bukan lewat field.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>kenapa <code>new</code> berantai jadi beban, dan apa yang dibalik oleh Dependency Injection</li>
+<li>urutan container membuat dan menyambung objek</li>
+<li>kenapa dependensi sebaiknya masuk lewat konstruktor, dan apa yang terjadi di luar container</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Satu baris new yang panjang. Pernah menulis yang begini?">Cerita</h2>
 <div class="story">
-<p>Kamu menulis layanan notifikasi. Ia butuh pengirim email, yang butuh klien SMTP. Di <code>main</code> kamu menulis satu baris: <code>new LayananNotifikasi(new PengirimEmail(new KlienSmtp()))</code>.</p>
+<p>Kamu menulis layanan notifikasi. Ia butuh pengirim email, yang butuh klien SMTP. Di <code>main</code> kamu menulis: <code>new LayananNotifikasi(new PengirimEmail(new KlienSmtp()))</code>.</p>
 <ol class="pain">
-<li>Klien SMTP butuh parameter baru. Semua tempat yang memanggil <code>new</code> ikut rusak.</li>
-<li>Di tes, kamu ingin mengganti pengirim email dengan tiruan. Tidak bisa tanpa mengubah kode produksi.</li>
-<li>Ada rantai dua puluh kelas. Siapa membuat siapa lebih dulu? Kamu harus hafal.</li>
+<li>Klien SMTP butuh satu parameter baru. Semua tempat yang memanggil <code>new</code> ikut rusak.</li>
+<li>Di tes, kamu ingin pengirim email tiruan. Kalau <code>new</code> ada di dalam kelas, kamu harus mengubah kode produksi.</li>
+<li>Kelasnya jadi dua puluh. Siapa dibuat lebih dulu? Kamu harus hafal sendiri.</li>
 </ol>
-<p>Pekerjaan "membuat dan menyambung objek" ternyata bisa diserahkan ke program lain: <b>container Spring</b>.</p>
+<p>Pekerjaan "membuat dan menyambung objek" bisa diserahkan ke program lain: <b>container Spring</b>.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Enam istilah saja. IoC dan DI sering tertukar, baca pelan-pelan.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Dependensi</b><span>Objek lain yang dibutuhkan sebuah kelas untuk bekerja.</span></div>
-<div class="term"><b>Dependency Injection (DI)</b><span>Kelas hanya menyatakan kebutuhannya, pihak lain yang menyerahkan objeknya.</span></div>
-<div class="term"><b>IoC</b><span>Inversion of Control: bukan kodemu yang memanggil <code>new</code>, container yang membuat dan menyambung.</span></div>
-<div class="term"><b>Container</b><span>Bagian Spring yang membuat dan menyimpan objek-objek aplikasimu.</span></div>
-<div class="term"><b>Constructor injection</b><span>Dependensi masuk lewat parameter konstruktor.</span></div>
+<div class="term"><b>Dependensi</b><span>objek lain yang dibutuhkan sebuah kelas untuk bekerja</span></div>
+<div class="term"><b>Dependency Injection (DI)</b><span>kelas hanya menyatakan kebutuhannya, pihak lain yang menyerahkan objeknya</span></div>
+<div class="term"><b>IoC (Inversion of Control)</b><span>bukan kodemu yang memanggil <code>new</code>, tetapi container</span></div>
+<div class="term"><b>Container</b><span>bagian Spring yang membuat, menyimpan, dan menyambung objek aplikasimu</span></div>
+<div class="term"><b>Bean</b><span>objek yang dikelola container (dibahas penuh di konsep 2)</span></div>
+<div class="term"><b>Constructor injection</b><span>dependensi masuk lewat parameter konstruktor</span></div>
 </div>
 
-<h2>Cara kerjanya</h2>
-<div class="flow">
-<div><b>1. Baca label</b>kelas berlabel dikenali lewat reflection</div><div class="ar">→</div>
-<div><b>2. Lihat konstruktor</b>siapa butuh siapa</div><div class="ar">→</div>
-<div><b>3. Buat berurutan</b>dari yang paling dalam</div><div class="ar">→</div>
-<div><b>4. Serahkan</b>objek siap pakai</div>
-</div>
-<p>Analogi: manajer dapur. Koki berkata "saya butuh sayur dan api", manajer yang mencarikan. Ganti pemasok sayur, resep koki tidak berubah. Analogi ini berhenti di satu titik: manajer dapur tidak punya akal sehat. Ia menyerahkan apa yang cocok dengan tipenya, bukan yang masuk akal.</p>
-<p>Kamu sudah mengenal ini dari 2-05: container itu <b>Factory + Singleton</b> yang membaca anotasi lewat reflection (2-02 K7).</p>
+<h2 data-pip="Lihat siapa yang memegang new. Itu inti seluruh konsep ini.">Teori: siapa memegang new</h2>
+<p>Bandingkan dua kelas ini. Yang pertama memilih sendiri rekan kerjanya.</p>
+<pre><code><span class="c">// terkunci: kelas ini memutuskan implementasinya sendiri</span>
+class LayananNotifikasi {
+    private final PengirimEmail pengirim = new PengirimEmail(new KlienSmtp());
+}
 
-<h2>Tiga cara menyuntik</h2>
+<span class="c">// DI: kelas ini hanya bilang "saya butuh PengirimEmail"</span>
+class LayananNotifikasi {
+    private final PengirimEmail pengirim;
+    LayananNotifikasi(PengirimEmail pengirim) { this.pengirim = pengirim; }
+}</code></pre>
+<p>Di versi kedua, kalau cara membuat <code>PengirimEmail</code> berubah, kelas ini tidak perlu disentuh. Itu gunanya: keputusan "pakai objek yang mana" pindah ke satu tempat.</p>
+<p>DI adalah <b>pola</b>, bukan fitur Spring. Kalau kamu mengoper dependensi lewat konstruktor dari <code>main</code>, itu sudah DI. Spring hanya mengotomasi bagian menyambungnya. Kamu sudah kenal bahannya dari 2-05 dan 2-02 K7: container adalah <b>Factory + Singleton</b> yang membaca label lewat reflection.</p>
+<p>Analogi: dapur restoran. Koki bilang "saya butuh sayur dan api", manajer dapur yang menyediakan. Ganti pemasok sayur, resep tidak berubah. Analogi ini berhenti di satu titik: manajer dapur ini tidak punya akal sehat. Ia menyerahkan apa yang cocok dengan <b>tipe</b>nya, bukan yang "masuk akal".</p>
+
+<h2 data-pip="Ikuti urutannya. Kenapa KlienSmtp duluan?">Urutan kejadian saat start</h2>
+<div class="stepper"><div class="lanes"><span class="nk">Container</span><span class="arrow"></span><span class="ns">Objekmu</span></div>
+<ol>
+<li data-a="k" data-s="?">Container membaca kelas berlabel. Belum ada objek, baru daftar "resep". Kenapa dicatat dulu? Supaya ia tahu siapa butuh siapa sebelum membuat apa pun.</li>
+<li data-a="k" data-s="?">Ia melihat konstruktor <code>LayananNotifikasi</code>: butuh <code>PengirimEmail</code>. Yang ini butuh <code>KlienSmtp</code>.</li>
+<li data-a="s" data-s="←"><code>KlienSmtp</code> dibuat pertama, karena ia tidak butuh siapa pun.</li>
+<li data-a="s" data-s="←"><code>PengirimEmail</code> dibuat dengan <code>KlienSmtp</code> tadi sebagai argumen.</li>
+<li data-a="s" data-s="←"><code>LayananNotifikasi</code> dibuat terakhir. Semua konstruktornya sudah punya bahan.</li>
+<li data-a="k" data-s="✓">Objek disimpan. Yang meminta lagi mendapat objek yang sama.</li>
+</ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Untuk <b>satu</b> objek pun ada urutannya: konstruktor dipanggil dulu, baru field dan setter ber-<code>@Autowired</code> diisi. Kenapa? Field tidak bisa diisi pada objek yang belum ada.</p>
+
+<h2 data-pip="Tiga cara menyuntik. Yang paling ringkas belum tentu paling aman.">Tiga cara menyuntik</h2>
 <pre><code>@Service
 class LayananNotifikasi {
     <span class="c">// 1. constructor: dianjurkan</span>
     private final PengirimEmail pengirim;
     LayananNotifikasi(PengirimEmail pengirim) { this.pengirim = pengirim; }
 
-    <span class="c">// 2. field: singkat, tapi tidak bisa final, dan null bila dibuat tanpa container</span>
+    <span class="c">// 2. field: ringkas, tetapi tidak bisa final</span>
     @Autowired private KlienSmtp klien;
 
-    <span class="c">// 3. setter: hanya untuk dependensi opsional</span>
-    @Autowired void setKlien(KlienSmtp k) { ... }
+    <span class="c">// 3. setter: untuk dependensi opsional</span>
+    @Autowired void setArsip(Arsip arsip) { ... }
 }</code></pre>
-<p>Dengan constructor injection, dependensi bisa <code>final</code>, objek tidak pernah setengah jadi, dan di tes kamu cukup memanggil <code>new</code> dengan tiruan, tanpa Spring.</p>
+<table><tr><th>Cara</th><th>Bisa <code>final</code></th><th>Terlihat dari luar</th><th>Diisi tanpa Spring</th></tr>
+<tr><td>Constructor</td><td>ya</td><td>ya, di parameter</td><td><code>new</code> biasa</td></tr>
+<tr><td>Field</td><td>tidak</td><td>tersembunyi</td><td>tidak bisa dengan cara biasa</td></tr>
+<tr><td>Setter</td><td>tidak</td><td>lewat method</td><td>panggil setter, bisa lupa</td></tr></table>
+<p>Kalau kelas hanya punya satu konstruktor, <code>@Autowired</code> tidak perlu ditulis. Dengan konstruktor, objek tidak pernah setengah jadi, dan di tes kamu cukup memanggil <code>new</code> dengan tiruan.</p>
 
-<h2>Salah kaprah</h2>
-<div class="box bad"><b>"DI itu fitur Spring."</b> DI itu pola. Mengoper dependensi lewat konstruktor sudah DI, dengan atau tanpa Spring.</div>
-<div class="box bad"><b>"<code>@Autowired</code> di field itu sama saja, malah lebih ringkas."</b> Ia menyembunyikan dependensi dan menggagalkan <code>final</code>.</div>
-<div class="box bad"><b>"Container bekerja karena sihir."</b> Ia membaca label dan memanggil konstruktor.</div>
+<aside class="bot"><p><b>Bit:</b> Konstruktor itu daftar belanja yang jujur. Siapa pun yang membaca langsung tahu kelasmu butuh apa.</p></aside>
 
-<div class="box good"><b>Rangkuman</b>
-<ol>
-<li>DI: kelas menyatakan kebutuhan, container yang membuat dan menyambung.</li>
+<h2 data-pip="Contoh ini sama dengan hands-on nanti. Perhatikan urutan barisnya.">Ditelusuri: tiga kelas, tiga keadaan</h2>
+<h3>1. Kamu yang menyambung</h3>
+<pre><code>var manual = new LayananNotifikasi(new PengirimEmail(new KlienSmtp()));</code></pre>
+<pre><code>dibuat: KlienSmtp
+dibuat: PengirimEmail
+dibuat: LayananNotifikasi
+lewat smtp.contoh.test: halo</code></pre>
+<p>Urutannya kamu yang tentukan lewat susunan kurung.</p>
+<h3>2. Container yang menyambung</h3>
+<pre><code>try (var ctx = new AnnotationConfigApplicationContext(K1.class)) {
+    System.out.println(ctx.getBean(LayananNotifikasi.class).kirim("halo"));
+}</code></pre>
+<pre><code>dibuat: KlienSmtp
+dibuat: PengirimEmail
+dibuat: LayananNotifikasi
+lewat smtp.contoh.test: halo
+objek sama? true</code></pre>
+<p>Urutannya persis sama, tetapi tidak ada satu pun <code>new</code> yang kamu tulis. Dua kali <code>getBean</code> memberi objek yang sama.</p>
+<h3>3. Field injection, dibuat tanpa container</h3>
+<pre><code>new TanpaContainer().host()   <span class="c">// klien diisi @Autowired</span></code></pre>
+<pre><code>java.lang.NullPointerException: ... because "this.klien" is null</code></pre>
+<p>Anotasi itu hanya label. Yang membacanya adalah container. Objek hasil <code>new</code>-mu tidak pernah ia lihat, jadi fieldnya tetap <code>null</code>.</p>
+
+<h2 data-pip="Tiga anggapan yang sering terdengar. Pernah percaya salah satunya?">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "DI itu fitur Spring." DI itu pola, Spring hanya mengotomasinya.</div>
+<div class="box bad"><b>Salah:</b> "<code>@Autowired</code> di field sama saja, malah ringkas." Ia menyembunyikan dependensi dan menggagalkan <code>final</code>.</div>
+<div class="box bad"><b>Salah:</b> "Anotasinya yang mengisi field." Anotasi tidak menjalankan apa pun. Container yang mengisi, dan hanya untuk objek buatannya.</div>
+<div class="box good"><b>Benar:</b> nyatakan dependensi di konstruktor, simpan di field <code>final</code>, dan biarkan container yang membuat objeknya.</div>
+
+<h2 data-pip="Detektif, mulai. Aplikasi start mulus tetapi jatuh di request.">Studi kasus: ongkir yang jatuh saat checkout</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Senin, 09.10.</b> Tim toko: <i>"Deploy tadi pagi mulus, tidak ada error saat start. Tapi setiap checkout gagal."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>@Component
+class TabelTarif { int perKg() { return 9000; } }
+
+class PenghitungOngkir {
+    @Autowired private TabelTarif tarif;
+    int hitung(int kg) { return kg * tarif.perKg(); }
+}
+
+@Service
+class LayananPesanan {
+    int total(int kg) { return new PenghitungOngkir().hitung(kg); }
+}</code></pre>
+<h3>Gejala</h3>
+<pre><code>start berhasil
+java.lang.NullPointerException: Cannot invoke "...TabelTarif.perKg()" because "this.tarif" is null
+    at ...PenghitungOngkir.hitung
+    at ...LayananPesanan.total</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> kenapa <code>tarif</code> kosong?<div class="opts">
+<button type="button" data-ok="0"><code>TabelTarif</code> lupa diberi label</button>
+<button type="button" data-ok="1"><code>PenghitungOngkir</code> dibuat dengan <code>new</code>, di luar container</button>
+<button type="button" data-ok="0">Field <code>private</code> tidak bisa disuntik</button></div>
+<p class="why"><code>TabelTarif</code> sudah berlabel, dan container bisa mengisi field <code>private</code>. Masalahnya ada di siapa yang membuat <code>PenghitungOngkir</code>.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Baca trace dari atas: baris pertama menyebut <code>this.tarif</code>, baris di bawahnya menunjukkan pemanggilnya, <code>LayananPesanan.total</code>. Di situ ada <code>new PenghitungOngkir()</code>.</p>
+<h3>Akar masalah</h3>
+<p>Berada di dalam bean tidak membuat hasil <code>new</code> ikut dikelola. Container tidak tahu objek itu ada. Start tetap berhasil karena tidak ada sambungan yang bisa ia periksa.</p>
+<h3>Perbaikan</h3>
+<pre><code>@Component
+class PenghitungOngkir {
+    private final TabelTarif tarif;
+    PenghitungOngkir(TabelTarif tarif) { this.tarif = tarif; }
+    int hitung(int kg) { return kg * tarif.perKg(); }
+}
+
+@Service
+class LayananPesanan {
+    private final PenghitungOngkir ongkir;
+    LayananPesanan(PenghitungOngkir ongkir) { this.ongkir = ongkir; }
+    int total(int kg) { return ongkir.hitung(kg); }
+}</code></pre>
+<h3>Bukti</h3>
+<pre><code>start berhasil
+total: 27000</code></pre>
+<p>Untuk 3 kg. Dan kalau suatu hari <code>TabelTarif</code> tidak ada, kamu tahu saat start, bukan saat checkout.</p>
+<h3>Pelajaran</h3>
+<p>NPE pada field ber-<code>@Autowired</code>? Tanya dulu: objek pemiliknya dibuat oleh siapa?</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Label <code>@Autowired</code> tidak punya tenaga sendiri. Cari dulu siapa yang membuat objeknya.</p></aside>
+
+<h2 data-pip="Beres! Coba sebutkan tiga poinnya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>DI: kelas menyatakan kebutuhan, container membuat dan menyambung, dari yang paling dalam.</li>
 <li>Constructor injection membuat dependensi jelas, <code>final</code>, dan mudah diganti di tes.</li>
-<li>Container itu Factory + Singleton + reflection, bukan sihir.</li>
+<li>Container hanya mengurus objek buatannya. <code>new</code> di kodemu berada di luar jangkauannya.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Di sebuah tes, kamu membuat <code>LayananNotifikasi</code> dengan <code>new</code>. Apa saja yang tidak perlu kamu siapkan kalau dependensinya masuk lewat konstruktor?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Ambil satu kelas yang pernah kamu tulis dengan <code>new</code> di dalamnya. Kalau dependensinya pindah ke konstruktor, baris mana yang berubah?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kamu akan menyambung tiga kelas dengan tangan, lalu membiarkan container melakukannya.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor: bagian mana yang jelas, mana yang kabur. Sesudah itu kamu menyambung tiga kelas dengan tangan, lalu membiarkan container melakukannya.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 25 Des 2026, 22.09 WIB · sumber <code>modules/4-01-spring-core/k1-ioc-dan-di.md</code> (sha 166838ad85) · commit dasar 3181aff (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.46 CST · sumber <code>modules/4-01-spring-core/k1-ioc-dan-di.md</code> (sha 1d81553fa8) · commit dasar 5617cbd (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

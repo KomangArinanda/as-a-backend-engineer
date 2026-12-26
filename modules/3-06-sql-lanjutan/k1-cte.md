@@ -36,25 +36,32 @@
   selalu dijalankan sekali, apa pun pemakaiannya. [B] `WITH` bersarang dan
   CTE di dalam `INSERT ... SELECT`.
 
+## Studi kasus di halaman
+Ringkasan untuk mentor: CTE `lunas` yang dulu dipakai sekali lalu dipakai dua
+kali berubah dari filter yang masuk ke index menjadi 1,7 juta baris yang
+dimaterialisasi (tumpah ke disk). Perbaikan: pindahkan filter ke dalam CTE.
+Angka di halaman diukur di VM uji dengan index sementara `(merchant_id)`.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Query mencari user yang total belanjanya di atas rata-rata
-  semua user. Versi subquery menulis blok `SELECT user_id, sum(amount) ...
-  GROUP BY user_id` dua kali. Apa bedanya dengan versi CTE bernama `per_user`
-  yang dipakai dua kali, bagaimana kamu membuktikannya dari plan, dan apakah
-  hasil keduanya sama?
-- **Pertanyaan varian:** Kamu menulis `WITH r AS MATERIALIZED (SELECT * FROM
-  transactions WHERE status = 'REFUNDED') SELECT ... FROM r WHERE user_id =
-  12345` dan ada index di `user_id`. Apa yang terjadi dibanding tanpa
-  `MATERIALIZED`, dan kapan `MATERIALIZED` justru berguna?
-- **Kriteria tuntas:** Versi subquery menghitung agregat dua kali (dua
-  `Seq Scan` pada `transactions`), versi CTE sekali (satu `Seq Scan`, lalu
-  `CTE Scan` dua kali). Hasil sama (`24339`). Varian: `MATERIALIZED` memaksa
-  membaca semua baris REFUNDED dulu, lalu menyaring `user_id` di `CTE Scan`:
-  index `user_id` tidak terpakai. Tanpa `MATERIALIZED`, filter masuk ke dalam
-  dan index dipakai. `MATERIALIZED` berguna kalau isi CTE mahal dan dipakai
-  berulang, atau kamu sengaja ingin membatasi apa yang dilihat planner.
-- **Jawaban keliru yang lazim:** "CTE selalu lebih lambat karena dihitung
-  dulu." "Subquery dan CTE selalu sama." "`MATERIALIZED` membuat query cepat."
+- **Pertanyaan:** Laporan punya CTE `h` berisi omzet per merchant dari seluruh
+  `transactions`. `h` dipakai dua kali: untuk baris yang tampil dan untuk
+  rata-rata semua merchant. PM sekarang hanya mau baris merchant 7, rata-rata
+  tetap semua merchant. Rekanmu menambah `NOT MATERIALIZED` "supaya filternya
+  masuk". Apa yang berubah pada pembacaan tabel, apakah pasti lebih cepat, dan
+  bagaimana kamu membuktikannya?
+- **Pertanyaan varian:** Satu query memakai view agregasi `v_omzet` di dua
+  tempat. Menurut kamu berapa kali tabel dasarnya dibaca, dan apa yang kamu
+  tulis kalau ingin sekali saja?
+- **Kriteria tuntas:** `NOT MATERIALIZED` menempel salinan isi CTE ke tiap
+  pemakai, jadi agregasi dihitung dua kali. Salinan untuk baris tampil bisa
+  menerima filter `merchant_id = 7` (dan memakai index kalau ada), salinan
+  rata-rata tetap membaca semuanya. Tidak pasti lebih cepat: tergantung apakah
+  akses tersaring jauh lebih murah daripada membaca ulang hasil. Buktinya
+  `EXPLAIN (ANALYZE)` kedua versi: jumlah scan tabel, node `CTE`, dan waktu.
+  Varian: view di-inline seperti subquery, jadi dibaca dua kali. Bungkus dalam
+  CTE yang dipakai dua kali (atau `AS MATERIALIZED`).
+- **Jawaban keliru yang lazim:** "`NOT MATERIALIZED` selalu lebih cepat."
+  "View menyimpan hasil, jadi dibaca sekali."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Versi subquery menyentuh `transactions`
@@ -88,14 +95,14 @@
   pl -c "DROP VIEW v_refunded" -c "DROP INDEX idx_tmp_user"
   ```
 - **Hasil diharapkan:** Kedua `pl -f` mencetak `24339`. Plan `c1`: **dua** baris
-  `Parallel Seq Scan on transactions`, kurang lebih 550 sampai 650 ms. Plan `c2`:
+  `Parallel Seq Scan on transactions`, kurang lebih 0,5 sampai 5 detik tergantung mesin. Plan `c2`:
   `CTE per_user`, **satu** `Parallel Seq Scan`, dan dua `CTE Scan on per_user`,
   kurang lebih setengah waktu `c1` (milikmu berbeda). Sekali, inline:
   `Bitmap Heap Scan` dengan `Bitmap Index Scan on idx_tmp_user`, `Index Cond:
-  (user_id = 12345)`, `Filter` status, kurang dari 1 ms, tanpa `CTE Scan`.
+  (user_id = 12345)`, `Filter` status, beberapa milidetik atau kurang, tanpa `CTE Scan`.
   Sekali, `MATERIALIZED`: `CTE r`, `Parallel Seq Scan` dengan `Filter` status,
   lalu `CTE Scan on r` dengan `Filter: (user_id = 12345)` dan `Rows Removed by
-  Filter` kurang lebih 40 ribu, puluhan milidetik. Dua kali: `CTE u` dengan
+  Filter` kurang lebih 40 ribu, puluhan sampai ratusan milidetik. Dua kali: `CTE u` dengan
   dua `CTE Scan`. Dua kali, `NOT MATERIALIZED`: dua akses index terpisah,
   tanpa `CTE`. View: plan **sama** dengan inline (tanpa node view).
 - **Gerbang 2:** Kalau mentee menduga CTE "selalu dihitung dulu": minta ia

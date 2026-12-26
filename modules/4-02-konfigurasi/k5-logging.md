@@ -11,7 +11,8 @@
   `logging.level.lab.idp.gerbang=DEBUG`, atau untuk semua: `logging.level.root=WARN`.
   Lewat env var: `LOGGING_LEVEL_LAB_IDP_LATIHAN_K5=TRACE`. Pola:
   `logging.pattern.console`. Pakai **placeholder** `log.info("pesanan {} diterima", id)`,
-  bukan penyambungan teks: teks hanya dirakit kalau levelnya aktif. Pilih level dengan
+  bukan penyambungan teks: teks hanya dirakit kalau levelnya aktif (argumennya tetap dihitung,
+  jadi bungkus hitungan berat dengan `log.isDebugEnabled()`). Pilih level dengan
   tujuan: `ERROR` untuk yang butuh tindakan manusia, `WARN` untuk anomali yang tertangani,
   `INFO` untuk peristiwa bisnis penting (satu baris per peristiwa, bukan per iterasi),
   `DEBUG` untuk bahan diagnosis. Argumen terakhir berupa `Throwable` mencetak stack trace.
@@ -30,15 +31,17 @@
 - **Pendalaman:** [B] Log berformat JSON dan MDC (`traceId`) menunggu Track 6.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Produksi lambat dan kamu ingin melihat log rinci satu modul. Bagaimana
-  menyalakannya hanya untuk modul itu, tanpa rilis ulang, dan apa risikonya kalau lupa
-  dimatikan?
-- **Pertanyaan varian:** Kapan kamu memilih `WARN` dan bukan `ERROR`?
-- **Kriteria tuntas:** Setel `logging.level.<package>=DEBUG` lewat env var atau argumen,
-  restart, baca, lalu kembalikan. Risiko: volume log dan performa, juga kemungkinan
-  data sensitif ikut tercetak. Varian: `WARN` untuk kondisi tak biasa yang sudah
-  ditangani aplikasi, `ERROR` untuk yang menggagalkan operasi dan butuh tindakan.
-- **Jawaban keliru yang lazim:** "Ubah level di kode lalu deploy." "Pakai `System.out`."
+- **Pertanyaan:** Setelan: `logging.level.root=WARN`, `logging.level.lab.idp=INFO`,
+  `logging.level.lab.idp.ekspor.Pengunggah=DEBUG`. Level apa saja yang tercetak dari
+  `lab.idp.ekspor.Pengunggah`, dari `lab.idp.ekspor.Penyusun`, dan dari sebuah library di
+  `org.contoh`? Kenapa?
+- **Pertanyaan varian:** Unggah berkas dicoba tiga kali. Kasus A: gagal sekali lalu berhasil. Kasus B: tiga kali
+  gagal dan berkas tidak terkirim. Level apa untuk tiap peristiwa, dan apa isi barisnya?
+- **Kriteria tuntas:** `Pengunggah`: DEBUG ke atas (setelan paling spesifik). `Penyusun`: INFO ke atas (diwarisi
+  dari `lab.idp`). Library: WARN ke atas (dari `root`). Varian: A cukup `WARN` (sudah
+  tertangani). B `ERROR` sesudah percobaan terakhir (butuh tindakan), dengan pengenal berkas
+  dan exception sebagai argumen terakhir.
+- **Jawaban keliru yang lazim:** "`root=WARN` membungkam semua package." "Setiap percobaan yang gagal harus `ERROR`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dengan level bawaan, baris mana dari lima yang

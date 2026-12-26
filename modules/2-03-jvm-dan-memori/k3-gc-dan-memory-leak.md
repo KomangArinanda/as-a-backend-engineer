@@ -27,23 +27,28 @@
   untuk membersihkan." Objek yang terjangkau tidak akan dibuang, berapa kali
   pun dipanggil. (3) "Memori naik berarti leak." Heap boleh naik sampai batas
   lalu turun saat GC jalan. Leak terlihat dari titik terendah yang terus naik.
+- **Membaca log GC:** `34M->1M(60M)` berarti sebelum GC, sesudah GC, dan ukuran
+  heap. Heap dibagi Young dan Old; `Pause Young` membersihkan bagian muda.
+  Di histogram, `[B` sering teratas tetapi tidak menunjukkan pemiliknya; cari
+  kelas buatan sendiri yang jumlahnya naik. Penahan leak tidak harus `static`:
+  objek berumur panjang dengan daftar listener yang tidak pernah dilepas juga
+  bisa.
 - **Pendalaman:** [S] G1 dan ZGC: pause time dan throughput, dibaca dari log
   GC (`-Xlog:gc`). [S] heap dump dibuka di alat GUI (Eclipse MAT, VisualVM)
   untuk mencari objek penahan. [B] weak reference.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Grafik memori service naik pelan-pelan selama tiga hari dan
-  turun sedikit tiap GC, tetapi dasarnya terus naik. Kamu mau tahu objek
-  apa yang menumpuk, dan siapa yang menahannya. Apa langkahmu?
-- **Pertanyaan varian:** Rekanmu bilang, "Tambahkan `System.gc()` setiap menit,
-  pasti beres." Kenapa itu tidak menyelesaikan leak?
-- **Kriteria tuntas:** Mengambil histogram kelas (jumlah dan ukuran objek per
-  kelas, mis. `jcmd <pid> GC.class_histogram`) atau heap dump, mencari kelas
-  yang jumlahnya terus naik, lalu menelusuri siapa yang menahan referensi
-  (field `static`, `ThreadLocal`, koleksi). Varian: objek yang masih terjangkau
-  tidak dibuang oleh GC, jadi memaksa GC tidak mengubah apa pun.
-- **Jawaban keliru yang lazim:** "Restart service tiap malam." (Itu menutupi,
-  bukan menyelesaikan.) "Tambah RAM."
+- **Pertanyaan:** Objek A menunjuk B, B menunjuk A. Tidak ada lagi variabel atau
+  field lain yang menunjuk keduanya. Apakah GC membuangnya? Kenapa?
+- **Pertanyaan varian:** Sebuah cache dibatasi 10 kunci, tetapi service tetap
+  `OutOfMemoryError`. Tiap nilai adalah daftar riwayat yang terus ditambah.
+  Kenapa batasnya tidak menolong, dan bagaimana kamu membuktikannya?
+- **Kriteria tuntas:** Dibuang, karena tidak terjangkau dari GC root; saling
+  menunjuk tidak membuat objek terjangkau. Varian: yang dibatasi jumlah kunci,
+  bukan ukuran isi; daftar di dalamnya tetap terjangkau dan tumbuh. Buktikan
+  dengan histogram berulang atau heap dump, lalu batasi isi tiap nilai juga.
+- **Jawaban keliru yang lazim:** "Tidak dibuang, karena masih ada yang
+  menunjuk." "Cache berbatas pasti tidak leak."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kamu menjalankan `Leak.java` (dari K2)

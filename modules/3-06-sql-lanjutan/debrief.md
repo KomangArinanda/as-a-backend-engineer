@@ -15,37 +15,25 @@
    utama, dan kapan `LATERAL` mengalahkan window dan kapan sebaliknya?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Laporan "top 3 pelanggan per kota" di aplikasi marketplace
-  kadang menampilkan 4 pelanggan untuk satu kota, kadang hanya 2 untuk kota
-  lain, dan hari ini daftar kota Bandung berbeda dari kemarin padahal tidak
-  ada transaksi baru. Query-nya memakai `DENSE_RANK() ... WHERE r <= 3` di
-  satu tempat dan `ROW_NUMBER()` di tempat lain. Seorang rekan mengusulkan
-  menambah `LIMIT 3` ke seluruh query. Di modul lain, halaman "struktur
-  organisasi" yang memakai recursive CTE sesekali menggantung dan DBA melihat
-  file sementara tumbuh. Jelaskan penyebab tiap gejala, bukti yang kamu
-  kumpulkan di database, perbaikan yang kamu pilih (termasuk keputusan yang
-  harus diambil bisnis), dan apa yang kamu ubah supaya tidak terulang.
-- **Kriteria tuntas:** (1) Penyebab "4 pelanggan": `RANK` atau `DENSE_RANK`
-  memberi nomor sama untuk nilai sama, jadi `<= 3` meloloskan semua yang seri
-  (`DENSE_RANK` bahkan bisa jauh lebih banyak). Bukti: hitung berapa
-  pelanggan per kota yang punya nilai sama di batas peringkat, dan bandingkan
-  jumlah baris per fungsi. (2) Penyebab "2 pelanggan" dan daftar yang
-  berubah: kemungkinan `ROW_NUMBER` tanpa pembeda yang memilih sendiri
-  di antara yang seri, atau filter yang membuang pelanggan sebelum diberi
-  peringkat (misalnya `WHERE` status di tempat yang salah). Bukti: ubah plan
-  (`max_parallel_workers_per_gather`) atau jalankan dua kali dan bandingkan
-  dengan `EXCEPT`. Kota yang punya kurang dari tiga pelanggan wajar
-  menampilkan dua: pastikan itu bukan bug. (3) `LIMIT 3` global memotong
-  seluruh hasil, bukan per kota, dan tidak menyelesaikan seri. (4) Perbaikan:
-  **keputusan bisnis** untuk seri ("tepat 3" memakai `ROW_NUMBER` dengan
-  pembeda tertulis misalnya total belanja lalu id, atau "semua yang seri
-  ikut" memakai `RANK`), ditulis di dokumen atau komentar, dan filter
-  peringkat di CTE luar. (5) Recursive CTE: siklus di data membuat rekursi tak
-  berhenti. Bukti: query "naik" dengan `CYCLE` mengenali simpul anggota
-  siklus, `pg_stat_database.temp_bytes` naik, query panjang di
-  `pg_stat_activity`. Perbaikan: `CYCLE` atau array jalur di query, perbaiki
-  data dan sumber migrasinya, `statement_timeout` untuk role aplikasi,
-  validasi di penulisan. (6) Pencegahan: tes dengan data yang sengaja seri dan
-  sengaja siklik, serta pemeriksaan berkala. Bonus: menyebut bahwa hasil
-  "top N" harus stabil di plan apa pun, dan bahwa `LATERAL` dengan index
-  dipertimbangkan kalau jumlah kota kecil dan tiap kota besar.
+- **Skenario:** Kamu mewarisi layanan antrean klinik. (1) "Kunjungan terakhir
+  tiap pasien" diambil dengan `max(waktu)` per pasien lalu di-join balik, dan
+  sebagian pasien muncul dua baris. (2) Kolom "jeda dari pasien sebelumnya" di
+  layar dokter kadang negatif atau berjam-jam pada pasien pertama hari itu.
+  (3) Rekap per poli punya dua baris tanpa nama poli dengan angka berbeda.
+  (4) Fitur "rantai rujukan" antarklinik sejak kemarin tidak pernah selesai
+  dimuat. Untuk tiap gejala: dugaan penyebab, bukti yang kamu ambil dari
+  database, perbaikan, dan keputusan apa yang harus ditanyakan ke pemilik
+  produk.
+- **Kriteria tuntas:** (1) Dua kunjungan punya `waktu` yang sama, join
+  meloloskan keduanya. Bukti: `GROUP BY pasien_id, waktu HAVING count(*) > 1`.
+  Perbaikan: `ROW_NUMBER` (atau `DISTINCT ON`) dengan pembeda tertulis; produk
+  memutuskan mana yang "terakhir". (2) `LAG` tanpa `PARTITION BY` dokter dan
+  tanggal, atau `ORDER BY` yang tidak menentukan satu urutan. Bukti: tampilkan
+  baris sebelumnya lewat `lag(dokter_id)`, `lag(waktu)`. Perbaikan: partisi per
+  dokter per tanggal, urut `waktu, id`; baris pertama `NULL` ditampilkan
+  sebagai kosong. (3) Satu baris total dari `ROLLUP`, satu baris pasien yang
+  polinya `NULL`. Bukti: kolom `GROUPING(poli)`. Perbaikan: beri label dari
+  `GROUPING`; produk memutuskan label untuk poli kosong. (4) Rujukan berputar.
+  Bukti: query rekursif dengan `CYCLE` dan `statement_timeout`. Perbaikan:
+  `CYCLE` di query, bersihkan data, tolak siklus saat menulis. Pencegahan: data
+  uji yang sengaja seri, kosong, dan siklik.

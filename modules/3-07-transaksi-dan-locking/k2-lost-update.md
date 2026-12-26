@@ -34,21 +34,19 @@
   Pola yang sama muncul di cache, counter, dan "baca profil lalu simpan".
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Sisa 5 tiket, dua pembeli masing-masing membeli 3 dengan pola
-  baca-hitung-tulis absolut. Berapa kuota akhir dan berapa tiket terjual? Kalau
-  polanya cek dulu lalu `quota = quota - 3`, berapa kuota akhirnya, dan kenapa
-  berbeda?
-- **Pertanyaan varian:** Rekan bilang "kami bungkus semuanya dengan `@Transactional`,
-  jadi aman." Atau: "kami tambahkan `Thread.sleep(random)` supaya request tidak
-  bertabrakan." Apa tanggapanmu, dan bagaimana kamu membuktikannya dengan dua sesi?
-- **Kriteria tuntas:** Absolut: kuota 2, terjual 6 (lost update plus oversell).
-  Relatif: kuota -1, terjual 6. Bedanya: yang pertama menimpa dengan nilai usang,
-  yang kedua menjumlahkan dua pengurangan yang lolos cek yang sama. Varian: transaksi
-  biasa tidak mengunci bacaan, jadi hasilnya sama persis (buktikan dengan `BEGIN ...
-  COMMIT` di sekeliling skrip). `sleep` acak hanya mengubah peluang, tidak
-  menghapus jendela balapan. Bukti: jalankan skrip dengan jeda berbeda.
-- **Jawaban keliru yang lazim:** "Naikkan stok jadi 10 supaya cukup." "Tambahkan
-  index di kolom kuota." "Karena database lambat."
+- **Pertanyaan:** Stok gudang 10. Layanan lama membaca stok, lalu menulis hasil
+  hitungannya (restock +20). Layanan baru menjalankan `SET stok = stok - 4`. Layanan lama
+  membaca dulu, layanan baru menulis di tengah, layanan lama menulis terakhir. Berapa
+  stok akhirnya, berapa seharusnya, dan apakah perubahan relatif tadi aman?
+- **Pertanyaan varian:** Dua kurir menekan "ambil paket". Kodenya membaca status
+  `MENUNGGU`, lalu `UPDATE` menjadi `DIAMBIL` beserta nama kurir. Tidak ada angka atau
+  stok di sini. Apakah masalah yang sama bisa terjadi, dan apa akibatnya?
+- **Kriteria tuntas:** Akhir 30, seharusnya 26: pengurangan 4 hilang. Perubahan relatif
+  tidak melindungi dirinya dari penulis lain yang menimpa dengan nilai absolut dari
+  bacaan usang. Varian: ya. Keduanya lolos cek `MENUNGGU`, tulisan kedua menimpa nama
+  kurir pertama, keduanya mengira memegang paket, tanpa error.
+- **Jawaban keliru yang lazim:** "Sudah relatif, jadi aman." "Race condition hanya
+  untuk angka." "Tambahkan index di kolom itu."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Pembeli Ayu dan Budi masing-masing membeli 3

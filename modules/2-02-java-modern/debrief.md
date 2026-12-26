@@ -9,20 +9,13 @@
    tidaknya laporan harian?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Job harian mengirim email ulang tahun. Kodenya:
-  `LocalDate hariIni = LocalDate.now();` lalu untuk tiap pengguna dicek
-  `ulangTahun.equals(hariIni)`, dengan pengguna dicari lewat
-  `repo.cari(id).get()`. Server berjalan di zona UTC, pengguna berada di
-  Jakarta. Pengguna melapor email datang sehari lebih awal untuk sebagian
-  orang, dan job sering mati di tengah jalan. Jelaskan dua masalah, bagaimana
-  kamu membuktikannya, dan bagaimana kamu memperbaikinya.
-- **Kriteria tuntas:** Dua masalah terpisah. (1) `LocalDate.now()` memakai
-  zona sistem server (UTC), sedangkan "hari ini" bagi pengguna menurut
-  Jakarta. Menjelang tengah malam UTC dan Jakarta tanggalnya berbeda.
-  Pembuktian: cetak `LocalDate.now()` dan `LocalDate.now(ZoneId.of("Asia/Jakarta"))`
-  pada jam berbeda. Perbaikan: berikan zona eksplisit (zona bisnis atau zona
-  pengguna) dan jangan bergantung pada zona mesin. (2) `Optional.get()` pada
-  pengguna yang sudah dihapus melempar `NoSuchElementException` dan
-  menghentikan seluruh batch. Perbaikan: `ifPresent`/`orElseThrow` dengan
-  penanganan per item, hitung dan laporkan yang gagal. Bonus: menyebut `Clock`
-  supaya mudah dites dengan tanggal tertentu.
+- **Skenario:** Job yang jalan pukul 06.00 WIB mengirim ringkasan "transaksi hari
+  ini" ke pemilik toko. Kodenya memakai `LocalDate hariIni = LocalDate.now();` dan mengambil
+  pemilik dengan `repo.cari(id).get()`. Server berzona UTC. Pemilik mengeluh isinya transaksi
+  kemarin, dan job sering mati di tengah jalan. Jelaskan dua masalah, buktikan, dan perbaiki.
+- **Kriteria tuntas:** (1) Pukul 06.00 WIB masih pukul 23.00 hari sebelumnya di UTC, jadi
+  `LocalDate.now()` memberi tanggal kemarin. Bukti: cetak `LocalDate.now()` dan
+  `LocalDate.now(ZoneId.of("Asia/Jakarta"))`. Perbaikan: zona bisnis yang eksplisit, dan
+  tentukan hari mana yang dimaksud ringkasan itu. (2) `Optional.get()` pada data yang sudah
+  dihapus melempar `NoSuchElementException` dan menghentikan batch: tangani per item dan
+  laporkan yang gagal. Bonus: `Clock` supaya mudah dites.

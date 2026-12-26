@@ -14,7 +14,8 @@
   classpath (folder atau jar). Kalau kelas ada saat compile tetapi tidak ada di
   runtime: `NoClassDefFoundError`. Kalau kelasnya ada tetapi versinya berbeda
   dan method yang dicari tidak ada: `NoSuchMethodError`. Dua error ini hampir
-  selalu masalah classpath atau konflik versi, bukan bug logika.
+  selalu masalah classpath atau konflik versi, bukan bug logika. Kecuali
+  `Could not initialize class`: inisialisasi statis kelas itu pernah gagal.
 - **Analogi:** koki baru membaca resep pelan-pelan di hari pertama. Setelah
   hafal, ia memasak cepat tanpa membuka resep. Analogi ini berhenti di satu
   hal: JVM menghafal dari data nyata yang sedang berjalan, jadi hasil
@@ -28,25 +29,28 @@
   yang menyentuh fitur baru bisa lebih lambat. (3) "`NoClassDefFoundError` itu
   kode salah." Biasanya jar atau classpath yang berbeda antara build dan
   server (cek `1-01`: scope dan fat jar).
+- **Mengamati:** `-XX:+PrintCompilation` menunjukkan method dikompilasi bertingkat
+  (tingkat 3 lalu 4) dan versi lama `made not entrant`. `-Xlog:class+load`
+  menunjukkan kelas baru dimuat saat pertama dipakai. Pemanasan sebelum
+  readiness memindahkan biaya ke waktu start; jalurnya tidak boleh mengubah data.
 - **Pendalaman:** [S] mengurangi warm-up: request pemanasan sebelum menerima
   trafik, naikkan trafik bertahap (ramp-up). [B] Class Data Sharing dan native
   image untuk start lebih cepat.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Setelah deploy, selama dua menit pertama p99 latensi tiga
-  detik, lalu turun jadi 200 ms dan stabil. Tidak ada error. Satu rekan bilang
-  "ada memory leak", rekan lain bilang "ada bug performa". Apa dugaanmu dan
-  bagaimana kamu membedakannya dari leak?
-- **Pertanyaan varian:** Di server muncul `NoClassDefFoundError` untuk kelas
-  yang jelas ada saat build. Apa penyebab yang paling mungkin, dan bagaimana
-  kamu menyelidikinya?
-- **Kriteria tuntas:** Warm-up JIT: kode awal masih diinterpretasi, lalu
-  dikompilasi saat panas. Pembeda dari leak: warm-up membaik sendiri dan memori
-  stabil, leak memburuk seiring waktu dan titik terendah memori naik. Mitigasi:
-  request pemanasan atau ramp-up trafik. Varian: kelas ada saat compile tetapi
-  tidak ada di classpath runtime (jar tidak lengkap, scope dependency salah,
-  atau konflik). Selidiki dengan melihat isi jar dan log pemuatan kelas.
-- **Jawaban keliru yang lazim:** "Restart service lagi." "Tambah thread."
+- **Pertanyaan:** Sebuah job dijalankan sebagai proses `java` baru tiap menit
+  dan selesai dalam hitungan detik. Rekanmu mengusulkan menjalankan "program
+  pemanasan" terpisah sebelum tiap job supaya lebih cepat. Apakah menolong?
+- **Pertanyaan varian:** Jar di server lengkap dan berisi `Kurs.class`, tetapi
+  log memuat `NoClassDefFoundError: Could not initialize class Kurs`. Apa yang
+  kamu cari?
+- **Kriteria tuntas:** Tidak. Hasil JIT dan kelas yang dimuat ada di memori satu
+  proses, jadi hilang saat proses selesai dan tidak dibagi ke proses job.
+  Alternatif: proses yang hidup lama, atau cara mempercepat start (mis. Class
+  Data Sharing). Varian: inisialisasi statis kelas itu pernah gagal; cari
+  `ExceptionInInitializerError` pertama lebih awal di log beserta penyebabnya.
+- **Jawaban keliru yang lazim:** "Bisa, JVM-nya jadi hangat." "Jar-nya kurang
+  lengkap, salin ulang."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Method yang sama dipanggil 100.000 kali

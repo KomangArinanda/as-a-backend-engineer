@@ -8,16 +8,13 @@
    terjadi pada `@Transactional` kalau method dipanggil dari class yang sama?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Sebuah `@Service` di Spring Boot punya field
-  `private String kodeVoucher;` yang diisi di awal method `checkout` dan
-  dibaca di akhirnya. Method `hitungBiaya` di service yang sama memakai
-  `if/else` panjang untuk memilih tarif, dengan cabang terakhir `else return
-  BigDecimal.ZERO`. Di produksi, kadang pengguna mendapat voucher orang lain,
-  dan transaksi dari channel baru lolos dengan biaya nol. Tim ingin
-  menambahkan log setiap perhitungan biaya tanpa mengubah rumus. Jelaskan
-  penyebab dua masalah, perbaikannya, dan pola yang kamu pakai untuk log.
+- **Skenario:** Sebuah `@Service` menyimpan `private String alamatKirim;` yang diisi
+  di awal `checkout` dan dibaca di akhir. Method `hitungBiaya` memilih tarif dengan `if/else`
+  yang ditutup `else return BigDecimal.ZERO`. Di produksi, kadang paket terkirim ke alamat
+  orang lain, dan transaksi dari channel baru berbiaya nol. Tim juga ingin mencatat tiap
+  perhitungan biaya tanpa mengubah rumus. Jelaskan penyebab, perbaikan, dan pola untuk log.
 - **Kriteria tuntas:** Dua penyebab terpisah. (1) Bean Spring adalah singleton,
-  jadi `kodeVoucher` dipakai bersama semua request dan ditimpa request lain.
+  jadi `alamatKirim` dipakai bersama semua request dan ditimpa request lain.
   Perbaikan: pindahkan ke parameter atau variabel lokal. Di staging tidak
   terlihat karena tidak ada request bersamaan. (2) Cabang `else` menelan kode
   channel yang tidak dikenal sebagai gratis. Perbaikan: Strategy dengan Factory

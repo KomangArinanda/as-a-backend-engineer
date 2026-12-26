@@ -1,39 +1,31 @@
 # Debrief
 
 ## Jelaskan balik
-1. Dengan kata sendiri: apa yang disimpan sebuah B-tree index, operasi apa yang
-   dibantunya, dan dua harga yang kamu bayar? Kenapa planner kadang memilih
-   `Seq Scan` walau index ada, dan bukti apa yang kamu cari sebelum menyalahkan
-   index?
-2. Index `(status, created_at)` dan query yang hanya memfilter `created_at`:
-   apa yang terjadi di versi yang lebih lama, apa yang bisa terjadi di versi
-   referensi, dan kenapa `(user_id, created_at)` tidak ikut tertolong?
-3. Apa beda `INCLUDE` dengan kolom key, apa yang membuat `Heap Fetches` tinggi,
-   dan kenapa membuang covering index bukan perbaikannya?
-4. Dari hasil ukurmu: urutan mana yang kamu pilih untuk covering index, dan
-   kenapa selisihnya kecil di satu query dan besar di query lain?
+1. Laporan baru: `WHERE merchant_id = ? AND status = ? ORDER BY amount DESC LIMIT 5`.
+   Rancang index-nya, jelaskan urutan kolomnya, dan sebutkan apa yang kamu harap
+   muncul dan hilang di plan.
+2. Saldo dompet di-`UPDATE` ribuan kali per menit dan dibaca lewat `user_id`.
+   Layakkah covering index yang menitipkan saldo? Timbang untung dan ruginya.
+3. Sebuah index `idx_scan`-nya naik puluhan ribu kali sehari, tetapi laporan yang
+   dituju tetap lambat. Beri dua penjelasan yang berbeda dan cara membedakannya.
+4. Dari `INDEX.md`: pilih satu keputusanmu, sebutkan perubahan data atau beban
+   yang akan membaliknya, dan percobaan untuk membuktikannya.
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Tim menambah tujuh index di tabel transaksi (kurang lebih 50
-  juta baris) karena tiap laporan baru terasa lambat. Dua bulan kemudian,
-  `INSERT` batch malam hari memakan waktu dua kali lebih lama, disk bertambah
-  puluhan gigabyte, dan dua laporan masih lambat. Kamu diminta merapikan.
-  Jelaskan kenapa ini masalah, bagaimana kamu memutuskan index mana yang
-  dipertahankan, digabung, atau dibuang, dan bagaimana kamu melakukannya
-  dengan aman di produksi.
-- **Kriteria tuntas:** (1) Masalah: tiap index memperberat tulis dan memakan
-  disk, tidak semuanya dipakai planner, dan index yang dibuat tanpa ukur bisa
-  tidak menolong laporan yang dituju (urutan kolom salah, rentang terlalu lebar,
-  kolom berkardinalitas rendah). (2) Keputusan berdasar bukti: `idx_scan` dan
-  ukuran di `pg_stat_user_indexes` untuk periode yang mencakup beban puncak
-  (laporan akhir bulan), `EXPLAIN (ANALYZE, BUFFERS)` laporan di staging dengan
-  dan tanpa tiap index, selektivitas tiap filter. Jangan membuang `PRIMARY KEY`
-  atau `UNIQUE` karena `idx_scan` nol. (3) Gabung: beberapa index berurutan kolom
-  mirip bisa digantikan satu composite atau covering (equality dulu, range
-  sesudahnya, `INCLUDE` untuk kolom laporan), dengan menimbang ukuran dan
-  `VACUUM` agar Index Only Scan benar-benar bebas heap. (4) Aman di produksi:
-  buat yang baru dengan `CREATE INDEX CONCURRENTLY` dan cek tidak ada index tidak
-  valid, ukur ulang, baru buang yang lama (satu per satu, siap membuat ulang),
-  hindari jam sibuk. Bonus: menyebut bahwa bukti `idx_scan` yang valid butuh
-  periode pengamatan yang cukup panjang, dan bahwa angka laptop tidak sama
-  dengan produksi (cache, ukuran tabel, jumlah penulisan).
+- **Skenario:** Tabel `kunjungan` klinik berisi 80 juta baris dan terus ditulisi
+  dari pagi sampai malam. Tiga query penting: (a) layar dokter, tiap 5 detik:
+  `WHERE dokter_id = ? AND status = 'MENUNGGU' ORDER BY jam_daftar LIMIT 10`;
+  (b) riwayat pasien: `WHERE pasien_id = ? ORDER BY jam_daftar DESC LIMIT 20`;
+  (c) rekap jumlah per poli untuk satu bulan, dijalankan sekali sebulan. Tim
+  mengusulkan satu index untuk tiap kolom yang disebut. Rancang usulanmu, sebut
+  apa yang kamu tolak, bukti yang kamu kumpulkan, dan cara memasangnya.
+- **Kriteria tuntas:** (1) (a) satu composite dengan `dokter_id` dan `status` di
+  depan lalu `jam_daftar`, sehingga tidak ada `Sort`; (b) `(pasien_id,
+  jam_daftar)`. (2) (c) tidak otomatis mendapat index: hitung porsi satu bulan,
+  bandingkan plan, dan timbang jalan sekali sebulan lawan beban tulis terus
+  menerus (menjadwalkan di jam sepi atau di replica juga jawaban sah). (3)
+  Menolak index satu kolom untuk `status` atau `poli` tanpa bukti, dan menjelaskan
+  biaya tulis tiap index. (4) Bukti: `EXPLAIN (ANALYZE, BUFFERS)` sebelum dan
+  sesudah di data yang mirip, ukuran index, lalu `idx_scan` setelah periode yang
+  mencakup rekap bulanan. (5) Pemasangan: `CREATE INDEX CONCURRENTLY` di luar
+  transaksi, cek index tidak valid, satu per satu, siap membuang.

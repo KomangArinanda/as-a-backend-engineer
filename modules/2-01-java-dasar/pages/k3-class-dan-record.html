@@ -2,124 +2,326 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Class, object, dan record · Modul 2-01 · Java Dasar</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T08:05:56Z">
+<meta name="generated-at" content="2026-12-26T04:56:53Z">
 <meta name="source-file" content="modules/2-01-java-dasar/k3-class-dan-record.md">
-<meta name="source-sha" content="a3dcf9b389">
-<meta name="base-commit" content="4790dd0+uncommitted">
+<meta name="source-sha" content="d69b815a38">
+<meta name="base-commit" content="cd8fa56">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 2-01 · Java Dasar</div>
 <h1>Class, object, dan record</h1>
-<div class="meta">Konsep 3 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 3 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>apa itu class, object, dan record,</li>
-<li>kapan dua objek dianggap "sama" oleh Java,</li>
-<li>kenapa <code>HashSet</code> bisa membiarkan duplikat lolos.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa beda class, object, dan record</li>
+<li>bagaimana class menjaga datanya supaya tidak rusak</li>
+<li>kapan Java menganggap dua object "sama"</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Data yang berubah sendiri? Kita cari pelakunya.">Cerita</h2>
 <div class="story">
-<p>Aturan bisnis: satu kode kupon hanya boleh dipakai sekali. Kamu menyimpan kupon yang sudah dipakai di sebuah <code>Set</code>, lalu mengecek apakah kupon baru sudah ada di sana. Seorang pelanggan memakai <code>HEMAT10</code> dua kali, dan sistem mengizinkannya.</p>
-<p>Tidak ada error. Kodenya tampak benar. Java hanya punya definisi "sama" yang berbeda dari yang kamu kira.</p>
+<p>Data toko kamu simpan sebagai variabel lepas: <code>nama1</code>, <code>harga1</code>, <code>stok1</code>. Lalu jumlahnya jadi ratusan.</p>
+<ol class="pain">
+<li>Harga dan nama tertukar karena disimpan di dua daftar berbeda.</li>
+<li>Ada kode entah di mana yang membuat saldo jadi minus.</li>
+<li>Dua data yang isinya persis sama dianggap berbeda oleh program.</li>
+</ol>
+<p>Jawaban Java: bungkus data dan aturannya jadi satu lewat <b>class</b>.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Cetakan dan hasil cetakannya. Mulai dari dua itu.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Class</b><span>Cetakan: gabungan data (field) dan perilaku (method).</span></div>
-<div class="term"><b>Object</b><span>Satu salinan hasil cetakan, dibuat dengan <code>new</code>.</span></div>
-<div class="term"><b>Enkapsulasi</b><span>Field dibuat <code>private</code>, diubah lewat method saja.</span></div>
-<div class="term"><b>Record</b><span>Class ringkas untuk data yang tidak berubah. <code>equals</code>, <code>hashCode</code>, <code>toString</code> dibuatkan compiler.</span></div>
-<div class="term"><b>equals / hashCode</b><span>Dua method yang menentukan kapan dua objek dianggap sama.</span></div>
-<div class="term"><b>final</b><span>Field yang tidak bisa diubah setelah objek dibuat.</span></div>
+<div class="term"><b>class</b><span>cetakan: menentukan data dan perilaku yang dimiliki</span></div>
+<div class="term"><b>object</b><span>satu hasil cetakan, dibuat dengan <code>new</code></span></div>
+<div class="term"><b>field</b><span>data milik object</span></div>
+<div class="term"><b>constructor</b><span>kode yang jalan saat object dibuat</span></div>
+<div class="term"><b>enkapsulasi</b><span>data ditutup (<code>private</code>), diubah hanya lewat method</span></div>
+<div class="term"><b>final</b><span>field yang tidak bisa diisi ulang setelah object dibuat</span></div>
+<div class="term"><b>record</b><span>class ringkas untuk data yang tidak berubah</span></div>
+<div class="term"><b>equals / hashCode</b><span>method penentu "sama", dan angka ringkasannya untuk pencarian</span></div>
 </div>
 
-<h2>Dua formulir yang isinya sama</h2>
-<div class="flow">
-<div><b>Class biasa</b>"sama" = alamat objek sama</div><div class="ar">vs</div>
-<div><b>Record</b>"sama" = isi semua field sama</div>
+<h2 data-pip="Satu cetakan, banyak benda. Lihat saldonya masing-masing.">Class dan object</h2>
+<p>Class belum berisi data siapa pun. Ia hanya menulis bentuknya. Tiap <code>new</code> membuat object baru di heap dengan field sendiri.</p>
+<pre><code>class Akun {
+    private int saldo;
+    void setor(int n) {
+        if (n &lt;= 0) throw new IllegalArgumentException(
+            "setor harus positif: " + n);
+        saldo += n;
+    }
+    int saldo() { return saldo; }
+}
+
+Akun a = new Akun(), b = new Akun();
+a.setor(500);
+<span class="c">// a=500 b=0</span></code></pre>
+<p>Analoginya formulir: class adalah formulir kosong, object adalah satu lembar yang sudah diisi. Mengisi lembar A tidak mengubah lembar B.</p>
+<pre><code>cetakan Akun
+   ├── new ──▶ object a [ saldo 500 ]
+   └── new ──▶ object b [ saldo 0 ]</code></pre>
+
+<h2 data-pip="Pagar di sekitar data. Coba setor angka minus.">Enkapsulasi: kenapa private</h2>
+<p>Kalau <code>saldo</code> dibuat <code>public</code>, kode mana pun bisa menulis <code>a.saldo = -900</code>. Aturan "setoran harus positif" jadi sekadar harapan.</p>
+<p>Dengan <code>private</code>, satu-satunya pintu adalah method. Aturannya cukup dijaga di satu tempat.</p>
+<pre><code>a.setor(-900);   <span class="c">// setor harus positif: -900</span>
+a.saldo()        <span class="c">// masih 500</span></code></pre>
+<p>Saat saldo salah, kamu juga hanya perlu memeriksa method di dalam class itu, bukan seluruh program.</p>
+
+<aside class="bot"><p><b>Bit:</b> Field <code>private</code> plus method yang memeriksa: satu pintu, satu penjaga.</p></aside>
+
+<h2 data-pip="Sama isi belum tentu sama object. Tekan &quot;Lanjut&quot;.">Kapan dua object "sama"</h2>
+<p>Bawaannya, <code>equals</code> pada class buatanmu hanya membandingkan alamat. Java tidak menebak field mana yang menentukan identitas: apakah dua orang bernama sama itu orang yang sama? Hanya kamu yang tahu.</p>
+<pre><code>class TitikBiasa { final int x, y; <span class="c">/* constructor */</span> }
+
+new TitikBiasa(1, 2).equals(new TitikBiasa(1, 2))  <span class="c">// false</span>
+t.equals(t)                                        <span class="c">// true</span></code></pre>
+<p>Kalau kamu ingin "isinya sama berarti sama", tulis <code>equals</code> <b>dan</b> <code>hashCode</code>.</p>
+<p>Kenapa berdua? <code>HashSet</code> dan <code>HashMap</code> bekerja seperti lemari berlaci. <code>hashCode</code> menentukan lacinya, <code>equals</code> memeriksa isi laci itu.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Program</span><span class="arrow"></span><span class="ns">HashSet</span></div><ol>
+<li data-a="k" data-s="→">Program bertanya: <code>set.contains(obj)</code>.</li>
+<li data-a="s" data-s="!">Set meminta <code>obj.hashCode()</code> dan memilih laci dari angka itu.</li>
+<li data-a="s" data-s="!">Hanya isi laci tersebut yang dibandingkan dengan <code>equals</code>.</li>
+<li data-a="k" data-s="←">Ada yang cocok: <code>true</code>. Tidak ada: <code>false</code>.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Karena itu aturannya: dua object yang <code>equals</code> harus punya <code>hashCode</code> yang sama.</p>
+
+<h2 data-pip="Satu baris ini menggantikan banyak kode. Lihat apa saja.">Record</h2>
+<p>Untuk data yang tidak berubah, tulis record. Compiler membuatkan constructor, method pembaca, <code>equals</code>, <code>hashCode</code>, dan <code>toString</code> berdasarkan semua komponennya.</p>
+<pre><code>record Titik(int x, int y) {}
+
+new Titik(1, 2).equals(new Titik(1, 2))  <span class="c">// true</span>
+<span class="c">// hashCode keduanya juga sama</span>
+new Titik(1, 2)                          <span class="c">// Titik[x=1, y=2]</span></code></pre>
+<p>Class biasa tanpa <code>toString</code> hanya tercetak seperti <code>P3$TitikBiasa@&lt;hash&gt;</code>, yang tidak membantu saat membaca log.</p>
+<p>Field record bersifat <code>final</code>: tidak ada cara mengisinya ulang. Kalau data perlu diperiksa saat dibuat, pakai <i>compact constructor</i>:</p>
+<pre><code>record Umur(int tahun) {
+    Umur {
+        if (tahun &lt; 0) throw new IllegalArgumentException(
+            "umur negatif: " + tahun);
+    }
+}
+new Umur(-1);   <span class="c">// umur negatif: -1</span></code></pre>
+<p>Object yang salah tidak pernah sempat ada. Untuk sesuatu yang memang berubah dari waktu ke waktu, seperti saldo, class biasa lebih cocok.</p>
+
+<aside class="bot"><p><b>Bit:</b> Data yang tidak berubah: record. Sesuatu yang punya keadaan berubah: class dengan field tertutup.</p></aside>
+
+<h3>Menyalin list dan membandingkan array</h3>
+<p><code>List.copyOf(list)</code> membuat salinan yang tidak bisa diubah, jadi perubahan pada list asal tidak ikut masuk. Array lain lagi: <code>equals</code> pada array hanya membandingkan alamat. Untuk membandingkan isinya dipakai <code>Arrays.equals</code>.</p>
+<h2 data-pip="Cek satu per satu. Tidak apa-apa kalau pernah begitu.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Dua object berisi sama pasti <code>equals</code>." Untuk class biasa, hanya kalau kamu menulisnya.</div>
+<div class="box bad"><b>Salah:</b> "Cukup <code>equals</code>, <code>hashCode</code> boleh dilewati." <code>HashSet</code> bisa mencari di laci yang keliru.</div>
+<div class="box bad"><b>Salah:</b> "Field <code>public</code> itu praktis." Siapa pun bisa mengubahnya, termasuk bug.</div>
+<div class="box good"><b>Benar:</b> tutup field, jaga aturan di method atau constructor, pakai record untuk nilai tetap.</div>
+
+<h2 data-pip="Struk pagi berubah di sore hari. Kok bisa?">Studi kasus: struk yang berubah sendiri</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 17.00.</b> Kasir: <i>"Struk pagi tadi 18.000. Saya buka lagi sekarang, jadi 22.000. Uang di laci cuma 18.000."</i> Siang tadi harga kopi dinaikkan.</p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>class Menu { String nama; int harga; <span class="c">/* constructor */</span> }
+
+class Struk {
+    final List&lt;Menu&gt; isi = new ArrayList&lt;&gt;();
+    void tambah(Menu m) { isi.add(m); }
+    int total() {
+        int t = 0;
+        for (Menu m : isi) t += m.harga;
+        return t;
+    }
+}</code></pre>
+<h3>Gejala</h3>
+<pre><code>struk pagi       : 18000
+struk pagi, sore : 22000</code></pre>
+<p>Tidak ada kode yang menyentuh struk itu di antara dua baris.</p>
+<div class="quiz"><b>Tebak dulu:</b> kenapa totalnya berubah?<div class="opts"><button type="button" data-ok="1">Struk menyimpan alamat menu yang sama</button><button type="button" data-ok="0">Field final gagal melindungi angka</button><button type="button" data-ok="0">total() salah menjumlahkan</button></div><p class="why"><code>final</code> di sini hanya berarti <code>isi</code> tidak bisa diganti dengan list lain. Ia tidak membekukan object di dalamnya.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Satu-satunya perubahan di antara dua cetakan adalah <code>kopi.harga = 22_000</code>. Struk tidak punya salinan angka, ia membaca <code>m.harga</code> dari object menu saat diminta.</p>
+<h3>Akar masalah</h3>
+<p><code>add(m)</code> menyimpan alamat (K1). Menu dan struk memegang satu object, dan field <code>harga</code> terbuka untuk diubah.</p>
+<h3>Perbaikan</h3>
+<pre><code>record Baris(String nama, int harga) {}
+
+class StrukBaru {
+    private final List&lt;Baris&gt; isi = new ArrayList&lt;&gt;();
+    void tambah(Menu m) { isi.add(new Baris(m.nama, m.harga)); }
+    <span class="c">// total() menjumlahkan b.harga()</span>
+}</code></pre>
+<p>Struk kini menyimpan salinan nilai saat transaksi, di record yang tidak bisa diubah.</p>
+<h3>Bukti</h3>
+<pre><code>baru, pagi       : 18000
+baru, sore       : 18000</code></pre>
+<h3>Pelajaran</h3>
+<p>Bedakan "data yang berlaku sekarang" (menu) dari "catatan kejadian" (struk). Catatan kejadian menyimpan nilainya sendiri.</p>
 </div>
-<p>Class itu formulir kosong, object itu formulir yang sudah diisi. Dua formulir dengan isi sama tetap dua lembar kertas, kecuali kamu mendefinisikan "sama" sebagai "isinya sama". Record sudah mendefinisikannya untukmu.</p>
 
-<h2>Contoh nyata</h2>
-<pre><code>record Produk(int id, String nama, BigDecimal harga, int stok) {}
-
-Set&lt;Produk&gt; s = new HashSet&lt;&gt;();
-s.add(new Produk(1, "kaus", ...));
-s.add(new Produk(1, "kaus", ...));
-s.size();     <span class="c">// 1: isi sama, dianggap satu</span>
-
-<span class="c">// class biasa tanpa equals/hashCode: ukuran jadi 2</span></code></pre>
-<p><code>HashSet</code> mencari lewat <code>hashCode</code> dulu untuk memilih "rak", baru <code>equals</code> untuk membandingkan isi rak. Kalau kamu menulis <code>equals</code> tanpa <code>hashCode</code>, dua objek yang sama bisa berakhir di rak berbeda dan tidak pernah dibandingkan.</p>
-
-<h2>Salah kaprah</h2>
-<div class="box bad"><b>"Dua objek isi sama pasti <code>equals</code>."</b> Hanya kalau <code>equals</code> ditulis.</div>
-<div class="box bad"><b>"Cukup tulis <code>equals</code>."</b> <code>hashCode</code> juga wajib, dan konsisten dengannya.</div>
-<div class="box bad"><b>"Field <code>public</code> itu praktis."</b> Siapa pun bisa mengubahnya, termasuk lewat bug.</div>
-
-<div class="box good"><b>Rangkuman</b>
-<ol>
-<li>Class bawaan menganggap dua objek sama hanya kalau alamatnya sama.</li>
-<li>Record mendefinisikan "sama" sebagai "isinya sama" dan membuat semua field <code>final</code>.</li>
-<li>Kalau menulis <code>equals</code> sendiri, tulis <code>hashCode</code> juga.</li>
+<h2 data-pip="Sampai juga! Sebutkan kapan kamu memilih record.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Class adalah cetakan, object adalah hasilnya. Data ditutup supaya aturannya terjaga.</li>
+<li>Class biasa membandingkan alamat, kecuali <code>equals</code> dan <code>hashCode</code> ditulis berdua.</li>
+<li>Record memberi keduanya gratis, dengan field yang tidak bisa diisi ulang.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Kamu memakai objek <code>Pelanggan</code> sebagai kunci <code>HashMap</code>, lalu mengubah alamat emailnya (field yang ikut <code>equals</code>). Menurutmu apa yang terjadi saat kamu mencarinya lagi?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Lihat struk belanja yang kamu punya. Informasi mana yang harus tetap walau toko mengubah datanya besok?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kita bandingkan class biasa dan record dengan satu program kecil.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 15.05 WIB · sumber <code>modules/2-01-java-dasar/k3-class-dan-record.md</code> (sha a3dcf9b389) · commit dasar 4790dd0 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.56 CST · sumber <code>modules/2-01-java-dasar/k3-class-dan-record.md</code> (sha d69b815a38) · commit dasar cd8fa56</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>
