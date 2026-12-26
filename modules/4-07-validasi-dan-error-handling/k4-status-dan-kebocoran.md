@@ -23,15 +23,23 @@
 - **Salah kaprah umum:** (1) "`200` dengan `success:false` lebih ramah." Monitoring, cache, dan
   retry membaca status, bukan body. (2) "`ex.getMessage()` membantu klien." Ia membocorkan.
   (3) "Semua kegagalan `400` saja." Klien tidak tahu apakah mengulang berguna.
+- **Fakta tambahan (ada di halaman):** kejadian bisnis yang wajar butuh exception dan handler
+  sendiri; kalau jatuh ke handler `Exception`, statusnya `500`, klien bisa mengulang dan alarm 5xx
+  berbunyi.
 - **Pendalaman:** [S] `errorId` diganti trace id dari tracing (modul observability).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Daftarkan voucher dengan kode yang sudah ada: status berapa, dan kenapa bukan
-  `400`?
-- **Pertanyaan varian:** Saldo kurang saat membayar: status berapa? Pertahankan pilihanmu.
-- **Kriteria tuntas:** `409`: request sah bentuknya, bentrok dengan data yang ada. Varian: `422`
-  atau `409` diterima asal alasannya bentuk benar tetapi aturan/keadaan menolak, dan konsisten.
-- **Jawaban keliru yang lazim:** "`500`, karena database menolak."
+- **Pertanyaan:** Saat bayar, layanan bank menjawab "limit kartu tidak cukup". Rekanmu ingin
+  `500` karena penolakannya datang dari sistem lain, dan meneruskan teks jawaban bank apa adanya.
+  Status apa yang kamu pilih, apa isi responsnya, dan apa yang dicatat?
+- **Pertanyaan varian:** Handler `DataIntegrityViolationException` menjawab `409` dengan `detail`
+  berisi pesan asli database. Apa masalahnya? Bagaimana kalau pelanggarannya ternyata kolom
+  `NOT NULL` yang lupa diisi kode kita?
+- **Kriteria tuntas:** `422` atau `409` dengan alasan (bukan bug server, mengulang dengan data sama
+  tidak berguna); kalimat sendiri yang memberi tahu tindakan (ganti cara bayar); jawaban asli bank
+  di log. Varian: bocor nama tabel/kolom/constraint dan nilai data; petakan hanya constraint yang
+  dikenal ke kalimat sendiri; `NOT NULL` karena bug adalah `500` generik ber-`errorId` dan di-log.
+- **Jawaban keliru yang lazim:** "`409` untuk semua pelanggaran constraint."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Advice `catch Exception` yang polos: apa status `DELETE` ke

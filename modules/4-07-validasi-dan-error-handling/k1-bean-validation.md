@@ -17,15 +17,23 @@
 - **Salah kaprah umum:** (1) "`@NotNull` di DTO sudah cukup." Tanpa `@Valid` di parameter, tidak
   ada yang membacanya. (2) "`@Email` menjamin alamatnya benar." `a@b` lolos. (3) "`@Positive`
   menolak field kosong." `null` dianggap sah oleh hampir semua constraint; pasangkan `@NotNull`.
+- **Fakta tambahan (ada di halaman):** `@NotNull`, `@NotEmpty`, `@NotBlank` menolak `null`;
+  `@Positive`, `@Max`, `@Size`, `@Email` meloloskannya. Anotasi di depan `List` mengatur list-nya,
+  anotasi di dalam `< >` mengatur tiap elemen. Objek bersarang tanpa `@Valid` tidak dibuka, dan
+  tanpa `@NotNull` boleh tidak dikirim.
 - **Pendalaman:** [B] validation groups; pesan error per bahasa (`ValidationMessages`).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** DTO sudah penuh anotasi, tetapi data buruk tetap masuk. Sebutkan dua sebab.
-- **Pertanyaan varian:** `quantity` bertipe `Integer` ber-`@Positive` saja. Apa yang terjadi kalau
-  klien tidak mengirimnya, dan bagaimana menutupnya?
-- **Kriteria tuntas:** Dua dari: `@Valid` hilang di parameter; `@Valid` hilang di objek bersarang;
-  constraint menerima `null`; ada pintu masuk lain. Varian: lolos (`null` sah), tambah `@NotNull`.
-- **Jawaban keliru yang lazim:** "Cek manual dengan `if` di service" (bukan jawaban sebabnya).
+- **Pertanyaan:** `record Profil(@NotNull @Size(min = 1) List<String> hobi)` sudah dipakai dengan
+  `@Valid`, tetapi di database ada hobi berisi satu spasi. Kenapa lolos, dan apa yang diubah?
+- **Pertanyaan varian:** `record Akun(@Size(min = 8) String sandi)`, controller ber-`@Valid`.
+  Klien A mengirim `{}`, klien B mengirim `sandi` berisi delapan spasi. Mana yang lolos, dan
+  anotasi apa yang menutup keduanya?
+- **Kriteria tuntas:** Utama: `@Size` di depan `List` hanya menghitung elemen; aturan untuk isi
+  ditulis di elemennya, `List<@NotBlank String>`. Varian: keduanya lolos (`null` sah bagi `@Size`,
+  spasi ikut dihitung sebagai karakter); tambah `@NotBlank`, `@Size` tetap.
+- **Jawaban keliru yang lazim:** "Tambah `@Valid` di depan list" (`String` tidak punya constraint
+  untuk dibuka); "`@NotNull` saja sudah menutup delapan spasi".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Body yang sama buruknya dikirim ke endpoint tanpa dan dengan

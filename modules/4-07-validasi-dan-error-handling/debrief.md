@@ -7,14 +7,18 @@
 4. Perubahan API mana yang aman, mana yang mematahkan?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Sistem transfer dompet digital: `POST /transfers` berisi rekening tujuan, nominal,
-  dan catatan. Saldo harus cukup, ada batas harian, dan klien mobile mengulang permintaan saat
-  jaringan putus. Mitra juga mengirim transfer lewat berkas CSV. Draf rekanmu: `if` di controller,
-  semua kegagalan `200` dengan `ok:false`, dan `message` diisi `ex.getMessage()`." Rancang ulang:
-  apa divalidasi di mana, status tiap kegagalan, bentuk body error, dan apa yang dijaga database.
-- **Kriteria tuntas:** (1) Bentuk (nominal positif, format rekening) di DTO; saldo dan batas
-  harian di service dalam satu transaksi (3-07), bukan di validator. (2) Status beralasan dan
-  konsisten: `400` bentuk, `422`/`409` aturan atau keadaan, `404` tidak ada, `500` generik ber-id.
-  (3) Problem Details dengan `errors` per field, tanpa isi internal. (4) CSV memakai aturan yang
-  sama, plus constraint database sebagai jaring terakhir. (5) Menyebut pengulangan permintaan
-  (idempotency). TODO(mentor): bobot tiap poin dan batas "cukup".
+- **Skenario:** "Sistem klaim reimbursement karyawan: `POST /klaim` berisi nominal, tanggal
+  kuitansi, kategori, dan nomor kuitansi opsional. Satu kuitansi hanya boleh diklaim sekali, ada
+  plafon bulanan per karyawan, dan klaim yang sudah disetujui tidak bisa diubah. Bagian keuangan
+  juga memasukkan klaim lewat berkas. Draf rekanmu: semua dicek dengan `if` di controller, setiap
+  kegagalan dijawab `200` dengan `ok:false` plus `e.toString()`. Rilis berikutnya nomor kuitansi
+  mau diwajibkan, padahal aplikasi lama masih dipakai." Rancang ulang: apa diperiksa di mana,
+  status tiap kegagalan, bentuk body error, apa yang dijaga database, dan cara mewajibkan nomor.
+- **Kriteria tuntas:** (1) Bentuk (nominal positif dan wajib, tanggal tidak di masa depan,
+  kategori dikenal) di DTO dengan `@Valid`; plafon, klaim ganda, dan status di service dalam
+  transaksi dengan kunci atau constraint (3-07). (2) Status beralasan dan konsisten: `400` bentuk,
+  `409`/`422` aturan atau keadaan, `404` tidak ada, `500` generik ber-id. (3) Problem Details
+  dengan `errors` per field, tanpa isi internal; rincian di log. (4) Jalur berkas memakai aturan
+  yang sama; constraint unik dan `CHECK` sebagai jaring terakhir. (5) Nomor tidak langsung wajib
+  di kontrak lama: versi baru atau tunggu klien lama pindah. TODO(mentor): bobot tiap poin dan
+  batas "cukup".

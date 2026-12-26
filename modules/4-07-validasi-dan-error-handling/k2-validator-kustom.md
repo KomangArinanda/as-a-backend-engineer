@@ -15,16 +15,26 @@
   (2) "Cek transisi status di validator." Validator tidak tahu status sekarang. (3) "Satu regex
   di `@Pattern` selalu kalah dari validator sendiri." Untuk format sederhana `@Pattern` cukup;
   anotasi sendiri memberi nama pada aturan yang dipakai berulang.
+- **Fakta tambahan (ada di halaman):** `isValid` menerima nilai persis seperti yang dikirim;
+  `""` dan `null` berbeda. Constraint tingkat class (`@Target(ElementType.TYPE)`) menerima objek
+  utuh. Transaksi saja belum tentu menutup celah cek-lalu-simpan; perlu kunci atau constraint (3-07).
 - **Pendalaman:** [B] constraint tingkat class untuk membandingkan dua field; komposisi anotasi.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** "Order hanya boleh pindah dari `PENDING` ke `PAID`." Validator kustom atau
-  service? Kenapa?
-- **Pertanyaan varian:** "Tanggal selesai harus sesudah tanggal mulai" (dua field di request yang
-  sama). Validator kustom atau service?
-- **Kriteria tuntas:** Transisi: service, butuh keadaan tersimpan dan harus satu transaksi dengan
-  perubahannya. Varian: validator tingkat class sah, karena semua datanya ada di request.
-- **Jawaban keliru yang lazim:** "Validator, karena itu validasi."
+- **Pertanyaan:** Dua aturan untuk form pesan ruangan: (a) nomor HP diawali `08` dan 10 sampai 13
+  digit; (b) jumlah tamu tidak melebihi kapasitas ruangan yang dipilih, dan kapasitas itu ada di
+  tabel. Masing-masing di validator atau service? Kenapa?
+- **Pertanyaan varian:** Field opsional `kodePromo` diberi validator
+  `nilai == null || nilai.matches(...)`. Aplikasi mengirim `"kodePromo": ""` saat kolom
+  dikosongkan, lalu pengguna ditolak. Kenapa, dan sebutkan satu cara memperbaikinya beserta
+  akibatnya.
+- **Kriteria tuntas:** (a) validator atau `@Pattern`, semua datanya ada di request. (b) service:
+  butuh data tersimpan yang bisa berubah; dibaca dan dipakai dalam satu transaksi, dengan kunci
+  bila perlu. Varian: `""` bukan `null`, jadi pola diperiksa dan gagal. Perbaikan yang diterima:
+  klien tidak mengirim field atau mengirim `null` (klien lama tetap ditolak sampai diperbarui);
+  server mengubah `""` menjadi `null` sebelum validasi; validator menerima teks kosong (kode di
+  dalam harus siap menerima `""`).
+- **Jawaban keliru yang lazim:** "Semua di validator, karena itu validasi"; "hapus validatornya".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Body `{}` ke endpoint ber-`@KodeVoucher`: lolos atau

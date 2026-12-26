@@ -18,17 +18,24 @@
 - **Salah kaprah umum:** (1) "`try-catch` di tiap controller sama saja." Bentuknya akan berbeda-beda.
   (2) "`ProblemDetail` otomatis menyebut field yang salah." Harus kamu isi. (3) "Klien boleh
   membaca `detail` dengan `if`." `detail` untuk manusia; kode program memakai `status` dan `type`.
+- **Fakta tambahan (ada di halaman):** `getFieldErrors()` berisi satu entri per pelanggaran, jadi
+  satu field bisa muncul dua kali; menampungnya di `Map` per field menghilangkan pesan. Validasi
+  body dan parameter punya method `override` yang berbeda.
 - **Pendalaman:** [S] `type` berupa URI milikmu untuk tiap jenis masalah.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kenapa exception domain tidak membawa status HTTP sendiri, dan siapa yang
-  memetakannya?
-- **Pertanyaan varian:** Aturan yang sama dipanggil dari consumer pesan (tanpa HTTP). Apa yang
-  dipakai ulang, apa yang tidak?
-- **Kriteria tuntas:** Service tidak tahu pemanggilnya (4-06 K2); advice di lapisan web yang
-  memetakan. Varian: exception dan aturan dipakai ulang; advice tidak, consumer punya penanganan
-  sendiri.
-- **Jawaban keliru yang lazim:** "Biar `ResponseStatusException` saja di service."
+- **Pertanyaan:** Advice punya handler `RuntimeException` (menjawab `500`) dan handler
+  `StokHabisException`, turunan `IllegalStateException` (menjawab `409`). Rekanmu menambah
+  `KuponHangusException extends RuntimeException` dan melemparnya dari service. Status apa yang
+  keluar untuk stok habis dan kupon hangus, kenapa, dan apa yang kamu tambahkan?
+- **Pertanyaan varian:** Aturan "stok tidak boleh minus" juga dipanggil job impor malam. Rekanmu
+  mengubah service supaya **mengembalikan** `ProblemDetail` saat stok kurang, bukan melempar.
+  Apa akibatnya untuk job itu?
+- **Kriteria tuntas:** `409` dan `500`: handler paling spesifik menang, kupon hanya cocok dengan
+  `RuntimeException`; tambah handler sendiri dengan status yang beralasan (`409`/`422`). Varian:
+  job menerima objek web yang tidak ia pahami; penolakan bisa terabaikan karena tidak ada
+  exception, dan perubahan sebelumnya dalam transaksi tidak di-rollback otomatis.
+- **Jawaban keliru yang lazim:** "Keduanya `409` karena sama-sama aturan bisnis."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Tanpa advice apa pun, apakah respons `400` memberi tahu

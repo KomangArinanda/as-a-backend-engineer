@@ -2,86 +2,303 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Bean Validation di batas sistem · Modul 4-07 · Validasi dan error</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-25T18:17:05Z">
+<meta name="generated-at" content="2026-12-26T07:28:07Z">
 <meta name="source-file" content="modules/4-07-validasi-dan-error-handling/k1-bean-validation.md">
-<meta name="source-sha" content="8d5775f117">
-<meta name="base-commit" content="5509225+uncommitted">
+<meta name="source-sha" content="c4e606d170">
+<meta name="base-commit" content="808a659+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 4-07 · Validasi dan error</div>
 <h1>Bean Validation di batas sistem</h1>
-<div class="meta">Konsep 1 dari 5 · sekitar 5 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul><li>kenapa input diperiksa di pintu masuk</li><li>apa yang menyalakan anotasi validasi</li><li>jebakan nilai kosong dan objek bersarang</li></ul></div>
-<h2>Cerita</h2>
-<div class="story"><p>Toko menerima order dari aplikasi. Suatu hari laporan keuangan memuat order berharga negatif. Tidak ada yang memeriksa angkanya.</p><ol class="pain"><li>Data buruk sudah tersimpan.</li><li>Tiap bagian kode saling berharap bagian lain yang memeriksa.</li></ol><p>Java punya alat untuk menulis aturan bentuk langsung di data: Bean Validation.</p></div>
-<h2>Istilah baru</h2>
-<div class="terms"><div class="term"><b>DTO</b><span>objek yang menampung isi request</span></div><div class="term"><b>Constraint</b><span>anotasi aturan, mis. <code>@NotBlank</code></span></div><div class="term"><b>@Valid</b><span>perintah: periksa objek ini</span></div><div class="term"><b>Batas sistem</b><span>tempat data luar pertama kali masuk</span></div></div>
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Request</b>JSON datang</div><div class="ar">→</div><div><b>2. Objek</b>JSON jadi DTO</div><div class="ar">→</div><div><b>3. Periksa</b>karena ada <code>@Valid</code></div><div class="ar">→</div><div><b>4. Method</b>jalan bila lolos, selain itu <code>400</code></div></div>
-<pre><code>record Form(@NotBlank String nama,
-            @NotNull @Positive Integer jumlah,
-            List&lt;<span class="h">@Valid</span> Baris&gt; baris) {}
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>kenapa data dari luar diperiksa di pintu masuk</li>
+<li>apa yang menyalakan anotasi validasi, dan sampai sedalam mana ia memeriksa</li>
+<li>kenapa nilai yang tidak dikirim bisa lolos walau field-nya penuh anotasi</li>
+</ul></div>
 
-Form dengan(<span class="h">@Valid</span> @RequestBody Form form)</code></pre>
-<table><tr><th>Anotasi</th><th>Menolak</th><th><code>null</code></th></tr><tr><td><code>@NotNull</code></td><td>nilai tidak dikirim</td><td>ditolak</td></tr><tr><td><code>@NotBlank</code></td><td>teks kosong atau spasi saja</td><td>ditolak</td></tr><tr><td><code>@Positive</code></td><td>nol dan negatif</td><td>lolos</td></tr><tr><td><code>@Size</code>, <code>@Email</code></td><td>panjang atau format salah</td><td>lolos</td></tr></table>
-<p>Constraint juga bisa ditaruh di parameter, misalnya <code>@Positive int size</code>. Spring memeriksanya sendiri. Kamu tidak perlu <code>@Validated</code> di controller.</p>
-<p>Analogi: petugas tiket di pintu bioskop. Bedanya, petugas ini hanya berdiri di pintu yang kamu beri tanda.</p>
-<div class="box bad"><b>Salah kaprah:</b> "Anotasi di DTO sudah cukup." Tanpa <code>@Valid</code>, tidak ada yang membacanya.</div>
-<div class="box bad"><b>Salah kaprah:</b> "<code>@Email</code> menjamin alamatnya benar." Ia hanya memeriksa bentuk secara longgar.</div>
-<div class="box good"><b>Rangkuman:</b><ol><li>Periksa di pintu masuk.</li><li><code>@Valid</code> yang menyalakan pemeriksaan, juga untuk isi list.</li><li>Kalau nilai wajib ada, tulis <code>@NotNull</code>.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Formulir apa yang pernah menerima isian ngawur darimu?</p></details>
+<h2 data-pip="Pernah menemukan data aneh di database? Kita cari pintu masuknya.">Cerita</h2>
+<div class="story">
+<p>Toko kamu menerima order dari aplikasi mobile. Suatu pagi tim keuangan menelepon.</p>
+<ol class="pain">
+<li>Laporan memuat order dengan harga negatif.</li>
+<li>Ada order dengan nama produk yang isinya cuma spasi.</li>
+<li>Tiap bagian kode ternyata berharap bagian lain yang memeriksa.</li>
+</ol>
+<p>Data buruk paling murah ditolak <b>saat baru datang</b>. Sesudah tersimpan, ia ikut ke laporan, invoice, dan stok. Java punya alat untuk menulis aturan bentuk langsung di data: Bean Validation.</p>
+</div>
+
+<h2 data-pip="Enam istilah dulu. Sesudah itu kodenya gampang dibaca.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Batas sistem</b><span>tempat data dari luar pertama kali masuk, di sini controller</span></div>
+<div class="term"><b>DTO</b><span>objek yang menampung isi request</span></div>
+<div class="term"><b>Constraint</b><span>anotasi berisi satu aturan, misalnya <code>@NotBlank</code></span></div>
+<div class="term"><b>Validator</b><span>mesin yang membaca constraint dan memeriksa nilainya</span></div>
+<div class="term"><b>@Valid</b><span>tanda "periksa juga isi objek ini"</span></div>
+<div class="term"><b>400</b><span>status HTTP "request kamu bentuknya salah"</span></div>
+</div>
+
+<h2 data-pip="Anotasi itu cuma label. Cari tahu siapa yang membacanya.">Wujud aturannya</h2>
+<p>Aturan ditulis menempel di data. Contohnya formulir reservasi meja:</p>
+<pre><code>record Reservasi(@NotBlank @Size(max = 30) String nama,
+                 @Positive Integer tamu) {}
+
+@PostMapping("/reservasi")
+Reservasi pesan(<span class="h">@Valid</span> @RequestBody Reservasi r) { ... }</code></pre>
+<p>Anotasi sendiri tidak melakukan apa-apa. Ia hanya keterangan yang menempel di class. Harus ada yang membacanya, dan di Spring MVC yang menyuruhnya adalah <code>@Valid</code> di parameter.</p>
+<table>
+<tr><th>Anotasi</th><th>Menolak</th><th>Kalau nilainya <code>null</code></th></tr>
+<tr><td><code>@NotNull</code></td><td>hanya <code>null</code></td><td>ditolak</td></tr>
+<tr><td><code>@NotEmpty</code></td><td>teks atau list kosong</td><td>ditolak</td></tr>
+<tr><td><code>@NotBlank</code></td><td>teks kosong atau spasi saja</td><td>ditolak</td></tr>
+<tr><td><code>@Positive</code>, <code>@Max</code></td><td>angka di luar batas</td><td>lolos</td></tr>
+<tr><td><code>@Size</code>, <code>@Email</code></td><td>panjang atau bentuk salah</td><td>lolos</td></tr>
+</table>
+<p>Kenapa banyak constraint meloloskan <code>null</code>? Supaya satu anotasi punya satu tugas. <code>@Positive</code> menjawab "kalau ada angkanya, apakah positif?". Soal "harus ada atau tidak" kamu jawab sendiri dengan <code>@NotNull</code>. Dengan begitu field opsional juga bisa punya aturan bentuk.</p>
+<aside class="bot"><p><b>Bit:</b> Dua pertanyaan terpisah: wajib ada? Dan kalau ada, bentuknya benar? Pasang anotasi untuk masing-masing.</p></aside>
+
+<h2 data-pip="Empat langkah. Perhatikan method-mu ada di urutan terakhir.">Urutan kejadian</h2>
+<div class="flow">
+<div><b>1. Baca</b>JSON diubah jadi objek</div><div class="ar">→</div>
+<div><b>2. Periksa</b>Ada <code>@Valid</code>? Validator jalan</div><div class="ar">→</div>
+<div><b>3. Gagal</b>Spring melempar exception, balas 400</div><div class="ar">→</div>
+<div><b>4. Lolos</b>Baru method kamu dipanggil</div>
+</div>
+<p>Langkah 1 terjadi lebih dulu. JSON yang rusak atau tipe yang tidak cocok sudah gagal di sana, sebelum ada constraint yang dibaca. Langkah 3 terjadi <b>sebelum</b> method dipanggil, jadi service tidak pernah melihat data itu. Exception untuk body yang gagal bernama <code>MethodArgumentNotValidException</code>.</p>
+<p>Sesudah lewat pintu, kode di dalam boleh percaya <b>bentuk</b> datanya. Ia belum tentu boleh percaya maknanya: apakah mejanya masih kosong tetap urusan service.</p>
+
+<h2 data-pip="Tiga kiriman, satu formulir. Tebak dulu tiap baris di kepalamu.">Ditelusuri: satu formulir, tiga kiriman</h2>
+<p>Formulir <code>Reservasi</code> di atas, dikirim sungguhan ke endpoint ber-<code>@Valid</code>:</p>
+<table>
+<tr><th>Body</th><th>Hasil</th><th>Kenapa</th></tr>
+<tr><td><code>{"nama":"Ani","tamu":2}</code></td><td><code>200</code></td><td>semua aturan terpenuhi</td></tr>
+<tr><td><code>{"nama":"   ","tamu":0}</code></td><td><code>400</code></td><td>dua aturan dilanggar sekaligus</td></tr>
+<tr><td><code>{"nama":"Ani"}</code></td><td><code>200</code>, <code>"tamu":null</code></td><td><code>@Positive</code> tidak mengurus <code>null</code></td></tr>
+</table>
+<p>Baris ketiga yang paling sering menipu. Bandingkan dengan <code>nama</code>: kalau ia yang tidak dikirim, <code>@NotBlank</code> menolaknya.</p>
+<p>Body jawaban <code>400</code> bawaannya seperti ini:</p>
+<pre><code>{"timestamp":"...","status":400,"error":"Bad Request","path":"/k1/reservasi"}</code></pre>
+<p>Klien belum tahu field mana yang salah. Itu kita urus di konsep 3.</p>
+
+<h2 data-pip="Bagian dalam objek sering terlupa. Lihat tanda kurung sudutnya.">Sampai sedalam mana diperiksa</h2>
+<p>Validator tidak otomatis masuk ke objek di dalam objek. Untuk masuk, tulis <code>@Valid</code> lagi:</p>
+<pre><code>record Pesanan(
+    <span class="h">@NotNull @Valid</span> Alamat alamat,          <span class="c">// periksa isi Alamat</span>
+    @NotEmpty List&lt;<span class="h">@Valid</span> Baris&gt; baris) {}   <span class="c">// periksa tiap elemen</span></code></pre>
+<p>Posisi anotasi punya arti. Yang di depan <code>List</code> mengatur <b>list-nya</b>. Yang di dalam <code>&lt; &gt;</code> mengatur <b>tiap elemennya</b>. <code>@NotEmpty</code> di contoh itu hanya memastikan list berisi sesuatu.</p>
+<h3>Constraint di parameter</h3>
+<p>Constraint juga bisa ditulis langsung di parameter, misalnya <code>@RequestParam @Positive int halaman</code>. Spring MVC memeriksanya sendiri. Ini disebut <i>method validation</i>, dan exception-nya <code>HandlerMethodValidationException</code>. Begitu satu method punya constraint di parameternya, semua parameter method itu lewat jalur ini, termasuk body.</p>
+<p>Kamu tidak perlu menambah <code>@Validated</code> di class controller. Itu jalur lama berbasis proxy, dengan exception lain (<code>ConstraintViolationException</code>) yang tidak otomatis jadi <code>400</code>.</p>
+<aside class="bot"><p><b>Bit:</b> <code>@Valid</code> tidak merembet sendiri. Ikuti objeknya sampai ke dalam, lalu cek tiap tingkat.</p></aside>
+<p>Analogi: petugas tiket di pintu bioskop. Analoginya berhenti di satu titik: petugas ini hanya berdiri di pintu yang kamu beri tanda, dan hanya membuka tas yang kamu suruh buka.</p>
+
+<h2 data-pip="Cocokkan dengan kebiasaanmu. Tidak apa-apa kalau pernah begini.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Anotasi di DTO sudah cukup." Tanpa <code>@Valid</code> di parameter, tidak ada yang membacanya.</div>
+<div class="box bad"><b>Salah:</b> "<code>@Email</code> menjamin alamatnya benar." <code>a@b</code> lolos. Alamat hanya terbukti benar kalau emailnya sampai.</div>
+<div class="box bad"><b>Salah:</b> "<code>@Positive</code> menolak field yang kosong." Ia tidak mengurus <code>null</code>.</div>
+<div class="box good"><b>Benar:</b> untuk tiap field, putuskan dulu wajib atau tidak, baru aturan bentuknya. Lalu nyalakan dengan <code>@Valid</code> di parameter yang menerimanya.</div>
+
+<h2 data-pip="Giliranmu jadi detektif. Baca kodenya pelan-pelan.">Studi kasus: kontak darurat yang tidak bisa dihubungi</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Minggu, 06.10, lomba lari.</b> Panitia: <i>"Ada peserta cedera. Kontak daruratnya kosong di data kami. Padahal kolomnya wajib."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>record Kontak(@NotBlank String nama, @NotBlank String telepon) {}
+record Peserta(@NotBlank String nama, Kontak kontakDarurat) {}
+
+@PostMapping("/peserta")
+Peserta daftar(@Valid @RequestBody Peserta p) { ... }</code></pre>
+<h3>Gejala</h3>
+<ul><li>Pendaftaran tanpa nama peserta ditolak <code>400</code>, jadi validasi "kelihatan jalan".</li><li>Ada baris dengan kontak berisi teks kosong, ada yang tanpa kontak sama sekali.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa <code>@NotBlank</code> di <code>Kontak</code> tidak berlaku?<div class="opts">
+<button type="button" data-ok="0">@NotBlank tidak bekerja di record</button>
+<button type="button" data-ok="1">Tidak ada yang menyuruh validator masuk ke Kontak</button>
+<button type="button" data-ok="0">Aplikasi mobile mengubah datanya sesudah validasi</button>
+</div><p class="why">Validator memeriksa Peserta. Field kontakDarurat tidak punya @Valid, jadi isinya tidak dibuka.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Dua kiriman ke endpoint itu:</p>
+<pre><code>{"nama":"Budi","kontakDarurat":{"nama":"","telepon":""}}   <span class="c">→ 200</span>
+{"nama":"Budi"}                                            <span class="c">→ 200, "kontakDarurat":null</span></code></pre>
+<h3>Akar masalah</h3>
+<p>Ada dua celah berbeda. Isi <code>Kontak</code> tidak diperiksa karena tidak ada <code>@Valid</code>. Objek <code>Kontak</code> boleh hilang karena tidak ada <code>@NotNull</code>.</p>
+<h3>Perbaikan</h3>
+<pre><code>record Peserta(@NotBlank String nama,
+               <span class="h">@NotNull @Valid</span> Kontak kontakDarurat) {}</code></pre>
+<h3>Bukti</h3>
+<table><tr><th>Kiriman</th><th>Sebelum</th><th>Sesudah</th></tr>
+<tr><td>kontak berisi teks kosong</td><td><code>200</code></td><td><code>400</code></td></tr>
+<tr><td>tanpa kontak</td><td><code>200</code></td><td><code>400</code></td></tr></table>
+<h3>Pelajaran</h3>
+<p>Satu penolakan yang berhasil tidak membuktikan semua aturan jalan. Uji tiap aturan, termasuk yang ada di dalam objek lain, dan kiriman yang field-nya tidak ada.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Tes validasi bukan cuma isi yang salah. Coba juga kiriman yang field-nya hilang.</p></aside>
+
+<h2 data-pip="Sampai juga! Pintu masukmu sekarang punya penjaga.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Periksa bentuk data di pintu masuk. <code>@Valid</code> yang menyalakannya.</li>
+<li>Banyak constraint meloloskan <code>null</code>, jadi "wajib ada" harus ditulis sendiri.</li>
+<li>Objek dan elemen di dalamnya hanya diperiksa kalau kamu tandai.</li>
+</ol></div>
+<details><summary>Pemanasan kecil</summary><p>Pilih satu formulir di aplikasi yang sering kamu pakai. Mana isian yang wajib, dan mana yang boleh kosong?</p></details>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 02.17 CST · sumber <code>modules/4-07-validasi-dan-error-handling/k1-bean-validation.md</code> (sha 8d5775f117) · commit dasar 5509225 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.28 CST · sumber <code>modules/4-07-validasi-dan-error-handling/k1-bean-validation.md</code> (sha c4e606d170) · commit dasar 808a659 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

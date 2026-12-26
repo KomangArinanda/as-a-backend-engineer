@@ -17,15 +17,22 @@
 - **Salah kaprah umum:** (1) "Ganti nama field itu cuma refactor." Bagi klien itu kontrak.
   (2) "Semua perubahan perlu versi baru." Versi itu mahal: dua kontrak dirawat. (3) "Pengetatan
   validasi aman." Request yang dulu diterima sekarang ditolak: itu juga mematahkan.
+- **Fakta tambahan (ada di halaman):** menambah field opsional di request aman; membuatnya wajib
+  di `v1` menolak klien lama. Server tetap `200` saat klien patah membaca respons.
 - **Pendalaman:** [B] versi lewat header atau media type, dan dukungan versioning bawaan Spring.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Dari ini, mana yang mematahkan: menambah field respons; mengubah `totalAmount`
-  jadi string; mewajibkan field request baru?
-- **Pertanyaan varian:** Modul ini memperketat validasi `quantity`. Klien lama terdampak?
-- **Kriteria tuntas:** Dua terakhir mematahkan; yang pertama aman asal klien mengabaikan field tak
-  dikenal. Varian: ya, yang mengirim data yang dulu lolos kini `400`; beri tahu dulu, atau cek log.
-- **Jawaban keliru yang lazim:** "Aman, karena datanya memang salah."
+- **Pertanyaan:** Mana yang mematahkan klien lama, dan kenapa: (a) field respons `status` mendapat
+  nilai baru `REFUNDED`; (b) endpoint daftar menerima query parameter opsional baru; (c) field
+  respons `diskon` yang selama ini selalu angka kini bisa `null`.
+- **Pertanyaan varian:** Server baru menambah field request opsional `catatan` dan klien baru mulai
+  mengirimnya. Tim juga menyalakan penolakan field tak dikenal. Besok server harus di-rollback ke
+  versi lama yang punya setelan penolakan itu. Apa yang terjadi?
+- **Kriteria tuntas:** (c) mematahkan: klien mengandaikan angka. (a) berisiko: klien yang hanya
+  mengenal nilai lama bisa gagal; jawaban "tergantung klien" diterima kalau alasannya itu.
+  (b) aman. Varian: request klien baru yang memuat `catatan` ditolak `400` oleh server lama;
+  longgarkan penolakannya atau tahan pengiriman field itu sebelum rollback.
+- **Jawaban keliru yang lazim:** "Semua aman karena tidak ada yang dihapus."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Request memuat field `voucher` yang tidak dikenal server:
