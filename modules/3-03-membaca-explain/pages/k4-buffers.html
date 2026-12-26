@@ -2,104 +2,315 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>BUFFERS: shared hit vs read, cache dingin vs hangat · Modul 3-03 · Membaca EXPLAIN</title>
+<title>BUFFERS: hit vs read, cache dingin vs hangat · Modul 3-03 · Membaca EXPLAIN</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T10:14:51Z">
+<meta name="generated-at" content="2026-12-26T05:25:46Z">
 <meta name="source-file" content="modules/3-03-membaca-explain/k4-buffers.md">
-<meta name="source-sha" content="9fd398c3b8">
-<meta name="base-commit" content="6cb0827+uncommitted">
+<meta name="source-sha" content="c11998c4f7">
+<meta name="base-commit" content="6534cc4+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 3-03 · Membaca EXPLAIN</div>
-<h1>BUFFERS: shared hit vs read, cache dingin vs hangat</h1>
-<div class="meta">Konsep 4 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>BUFFERS: hit vs read, cache dingin vs hangat</h1>
+<div class="meta">Konsep 4 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>arti <code>shared hit</code> dan <code>read</code> di baris <code>Buffers</code>,</li>
-<li>kenapa query yang sama bisa cepat di jalan kedua,</li>
-<li>kenapa membandingkan blok lebih jujur daripada membandingkan milidetik.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa arti <code>shared hit</code> dan <code>read</code></li>
+<li>kenapa query yang sama bisa punya waktu berbeda</li>
+<li>kenapa jumlah blok adalah ukuran kerja yang lebih jujur</li>
 </ul></div>
-<h2>Cerita</h2>
+
+<h2 data-pip="Waktu berubah-ubah padahal query-nya sama? Ada alat ukur yang lebih tenang.">Cerita</h2>
 <div class="story">
-<p>Rekanmu mengubah satu baris query dan bangga: "turun dari 6 ms ke 0,8 ms!" Besoknya kamu jalankan query lama berulang kali, dan ia juga 0,8 ms. Query-nya tidak jadi lebih baik. Datanya saja yang sudah ada di memori.</p>
+<p>Kamu menjalankan satu query: 5 ms. Kamu jalankan lagi: 3 ms. Besok pagi: lebih lama lagi.</p>
+<ol class="pain">
+<li>Kamu belum mengubah apa pun.</li>
+<li>Kalau kamu sempat mengubah sesuatu di antaranya, kamu akan mengira itu berkat kamu.</li>
+<li>Milidetik saja tidak bisa membedakan "lebih sedikit kerja" dari "data sudah dekat".</li>
+</ol>
+<p>Opsi <code>BUFFERS</code> menghitung kerjanya langsung.</p>
 </div>
-<h2>Istilah baru</h2>
+
+<h2 data-pip="Hit dan read. Dua kata ini inti seluruh halaman.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Blok</b><span>satuan baca 8 kB.</span></div>
-<div class="term"><b>Shared buffers</b><span>area memori PostgreSQL tempat blok yang baru dipakai disimpan.</span></div>
-<div class="term"><b>hit</b><span>blok sudah ada di shared buffers.</span></div>
-<div class="term"><b>read</b><span>blok tidak ada di sana, diminta dari luar (cache OS atau disk).</span></div>
+<div class="term"><b>Blok</b><span>potongan data 8 kB, satuan yang dibaca database</span></div>
+<div class="term"><b>Shared buffers</b><span>ruang memori milik PostgreSQL untuk menyimpan blok</span></div>
+<div class="term"><b>shared hit</b><span>blok sudah ada di shared buffers</span></div>
+<div class="term"><b>read</b><span>blok tidak ada di sana dan diminta dari sistem operasi</span></div>
+<div class="term"><b>Cache OS</b><span>memori sistem operasi yang menyimpan isi berkas yang baru dipakai</span></div>
+<div class="term"><b>Cache dingin</b><span>blok yang dibutuhkan belum ada di memori</span></div>
+<div class="term"><b>Cache hangat</b><span>blok yang dibutuhkan sudah ada di memori</span></div>
+<div class="term"><b>Baris mati</b><span>versi lama baris yang tertinggal sesudah UPDATE atau DELETE</span></div>
 </div>
-<h2>Dari mana data datang</h2>
-<div class="flow">
-<div><b>Query meminta blok</b></div>
-<div class="ar">→</div>
-<div><b>Ada di shared buffers?</b>ya: hit. Tidak: read, lalu disimpan.</div>
-<div class="ar">→</div>
-<div><b>Diulang</b>blok yang sama sekarang hit.</div>
+
+<h2 data-pip="Ikuti perjalanan satu blok, dari disk sampai ke query.">Perjalanan satu blok</h2>
+<p>Database tidak membaca baris satu per satu dari disk. Ia mengambil satu blok utuh, lalu mencari barisnya di dalam blok itu.</p>
+<div class="stepper"><div class="lanes"><span class="nk">PostgreSQL</span><span class="arrow"></span><span class="ns">OS dan disk</span></div><ol>
+<li data-a="k" data-s="?">Query butuh sebuah blok. PostgreSQL mencarinya di shared buffers.</li>
+<li data-a="k" data-s="✓">Kalau ada: tercatat sebagai shared hit. Selesai.</li>
+<li data-a="s" data-s="→">Kalau tidak ada: PostgreSQL memintanya ke sistem operasi. Tercatat sebagai read.</li>
+<li data-a="s" data-s="?">Sistem operasi mungkin punya di cache-nya (cepat), mungkin harus mengambil dari disk (lambat). PostgreSQL tidak tahu yang mana.</li>
+<li data-a="k" data-s="←">Blok disimpan di shared buffers, supaya permintaan berikutnya bisa jadi hit.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Dari sini dua hal penting. <code>read</code> bukan berarti pasti dari disk. Dan database yang baru di-restart memang kehilangan isi shared buffers, tetapi cache OS bisa masih hangat.</p>
+
+<aside class="bot"><p><b>Bit:</b> read artinya "tidak ada di shared buffers", bukan "pasti dari disk".</p></aside>
+
+<h2 data-pip="Angka blok gampang dihitung jadi MB. Coba sendiri.">Membaca angkanya</h2>
+<pre><code>Buffers: shared hit=12 read=315</code></pre>
+<p>Node itu menyentuh 12 + 315 = 327 blok, atau 327 x 8 kB, sekitar 2,6 MB. Dari jumlah itu 315 blok harus diminta dari luar shared buffers.</p>
+<p>Tiga aturan bacanya:</p>
+<ul>
+<li>Angka node induk <b>sudah memuat</b> anaknya, sama seperti waktu.</li>
+<li><code>Planning: Buffers:</code> milik tahap menyusun plan. Jangan dicampur dengan milik node.</li>
+<li>Kata lain seperti <code>dirtied</code> (blok yang jadi diubah di memori) dan <code>temp</code> (berkas sementara) bisa muncul di baris yang sama.</li>
+</ul>
+
+<h2 data-pip="Angka blok juga berbentuk pohon. Kurangkan seperti waktu.">Blok di pohon plan</h2>
+<p>Tiap node bisa punya baris <code>Buffers</code> sendiri. Contoh pencarian dua rentang <code>id</code>:</p>
+<pre><code>Bitmap Heap Scan on transactions
+  Heap Blocks: exact=16
+  Buffers: shared hit=2 read=24
+  -&gt; BitmapOr
+       Buffers: shared hit=2 read=8</code></pre>
+<p>Node atas menunjukkan 26 blok, sudah termasuk 10 blok milik anaknya. Jadi Bitmap Heap Scan sendiri menyentuh 16 blok, cocok dengan <code>Heap Blocks: exact=16</code>. Sepuluh sisanya adalah blok index.</p>
+<p>Dari sini terlihat ke mana kerja pergi: ke index atau ke heap. Blok index ikut dihitung, karena index juga berkas yang harus dibaca.</p>
+<h3>Kenapa blok, bukan baris</h3>
+<p>Database membayar per blok. Seribu baris yang berdesakan di 16 blok jauh lebih murah daripada seribu baris yang tersebar di seribu blok. Jumlah baris hasilnya sama, ongkosnya tidak. <code>rows</code> saja tidak memperlihatkan perbedaan itu.</p>
+<p>Blok yang sama juga bisa dihitung lebih dari sekali kalau dikunjungi berulang. Jadi angka <code>hit</code> yang lebih besar daripada ukuran tabel bukan hal aneh di node yang punya <code>loops</code> besar.</p>
+
+<h2 data-pip="Restart, lalu jalankan tiga kali. Perhatikan jumlahnya.">Ditelusuri: dingin lalu hangat</h2>
+<p>Database di-restart, lalu query ini dijalankan tiga kali:</p>
+<pre><code>EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM transactions
+WHERE id BETWEEN 300000 AND 320000;</code></pre>
+<table>
+<tr><th>Jalan</th><th>Buffers</th><th>Total blok</th><th>Waktu</th></tr>
+<tr><td>1 (dingin)</td><td><code>hit=12 read=315</code></td><td>327</td><td>5,08 ms</td></tr>
+<tr><td>2</td><td><code>hit=327</code></td><td>327</td><td>3,73 ms</td></tr>
+<tr><td>3</td><td><code>hit=327</code></td><td>327</td><td>3,28 ms</td></tr>
+</table>
+<p>Waktunya turun. Total bloknya tidak bergerak. Query mengerjakan hal yang sama persis, hanya sumber bloknya yang berubah. Waktu jalan 2 dan 3 pun masih beda, walau bloknya identik: milidetik ikut dipengaruhi kesibukan mesin.</p>
+
+<aside class="bot"><p><b>Bit:</b> Jalankan beberapa kali, lalu bandingkan total blok, bukan cuma milidetik.</p></aside>
+
+<h2 data-pip="Tabel besar punya kebiasaan sendiri soal cache.">Tabel besar tidak ikut menghangat</h2>
+<p>Shared buffers terbatas. Di lab ini 128 MB, sedangkan <code>transactions</code> sekitar 200 MB. Seluruh tabel tidak mungkin muat.</p>
+<p>Untuk <code>Seq Scan</code> pada tabel yang besar dibanding shared buffers, PostgreSQL juga sengaja memakai jatah buffer kecil yang dipakai berputar. Tujuannya supaya satu scan besar tidak mengusir semua blok yang sering dipakai query lain. Akibatnya, mengulang scan itu tidak langsung membuat semuanya jadi <code>hit</code>.</p>
+
+<h2 data-pip="Menebak dari milidetik itu godaan. Ini gantinya.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Tadi 5 ms, sekarang 3 ms. Perubahan saya berhasil."</div>
+<div class="box good"><b>Benar:</b> ambil <code>EXPLAIN (ANALYZE, BUFFERS)</code> sebelum dan sesudah, beberapa kali, lalu bandingkan blok dan plan.</div>
+<div class="box bad"><b>Salah:</b> "<code>read</code> tinggi berarti disk server rusak."</div>
+<div class="box bad"><b>Salah:</b> "Sekali ukur sudah cukup."</div>
+
+<h2 data-pip="Barisnya tidak bertambah, kerjanya dua kali lipat. Kok bisa?">Studi kasus: hitung pesanan yang makin berat</h2>
+<h3>Laporan</h3>
+<div class="story"><p>Tim operasional: <i>"Angka jumlah pesanan di dashboard jadi berat sejak semua pesanan ditandai DIKIRIM. Datanya tidak bertambah."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Tabel contoh berisi 500.000 baris. Autovacuum dimatikan untuk tabel ini dan scan paralel dimatikan, supaya hasilnya stabil.</p>
+<pre><code>UPDATE pesanan SET status = 'DIKIRIM';
+
+SELECT count(*) FROM pesanan;   <span class="c">-- query dashboard</span></code></pre>
+<h3>Gejala</h3>
+<pre><code><span class="c">-- sebelum UPDATE</span>
+Seq Scan on pesanan  (actual rows=500000.00 loops=1)
+  Buffers: shared hit=6667
+
+<span class="c">-- sesudah UPDATE, jalan kedua</span>
+Seq Scan on pesanan  (actual rows=500000.00 loops=1)
+  Buffers: shared hit=13810</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> kenapa bloknya jadi dua kali lipat?<div class="opts">
+<button type="button" data-ok="0">Cache-nya dingin</button>
+<button type="button" data-ok="1">Versi lama tiap baris masih menempati tempat di berkas tabel</button>
+<button type="button" data-ok="0">count(*) menghitung tiap baris dua kali</button>
+</div><p class="why">Semuanya hit, jadi bukan soal cache. Baris hasilnya tetap 500.000, jadi yang membengkak adalah berkasnya.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>SELECT pg_size_pretty(pg_relation_size('pesanan'));
+ 108 MB   <span class="c">-- 13810 blok</span></code></pre>
+<h3>Akar masalah</h3>
+<p><code>UPDATE</code> di PostgreSQL menulis versi baru baris dan meninggalkan versi lama sebagai baris mati. <code>Seq Scan</code> tetap harus melewati semua blok, termasuk yang isinya baris mati. <code>VACUUM</code> biasa membuat ruang itu bisa dipakai lagi, tetapi umumnya tidak mengecilkan berkas.</p>
+<h3>Perbaikan</h3>
+<p>Di tabel latihan, tulis ulang berkasnya:</p>
+<pre><code>VACUUM FULL pesanan;</code></pre>
+<div class="box bad"><b>Hati-hati:</b> <code>VACUUM FULL</code> mengunci tabel penuh, pembaca pun menunggu. Di produksi ini butuh jadwal dan persetujuan, bukan refleks.</div>
+<h3>Bukti</h3>
+<pre><code>Seq Scan on pesanan  (actual rows=500000.00 loops=1)
+  Buffers: shared read=7143
+ 56 MB    <span class="c">-- 7143 blok</span></code></pre>
+<p>Bloknya kembali sekitar separuh. Semuanya <code>read</code> karena berkasnya baru ditulis. Sedikit lebih besar dari 6667 karena teks <code>DIKIRIM</code> lebih panjang daripada <code>BARU</code>.</p>
+<h3>Pelajaran</h3>
+<p>Jumlah baris sama belum tentu kerja sama. <code>Buffers</code> memperlihatkan pembengkakan yang tidak terlihat dari <code>count(*)</code>.</p>
 </div>
-<pre><code>Buffers: shared hit=11 read=159   <span class="c"># jalan pertama, setelah restart</span>
-Buffers: shared hit=170           <span class="c"># jalan kedua: total blok sama, sumber berpindah</span></code></pre>
-<p>Cache dingin berarti isinya belum ada di memori, cache hangat sudah. Kuncinya: hitung <code>hit + read</code>. Itu ukuran kerja yang stabil. Milidetik naik turun mengikuti cache.</p>
-<div class="box bad"><b>Salah kaprah:</b> "<code>read</code> pasti baca dari disk." Bisa dari cache sistem operasi.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Ukur sekali sudah cukup." Ukur beberapa kali dan lihat jumlah blok.</div>
-<div class="box good"><b>Rangkuman:</b>
-<ol>
-<li><code>hit</code> dari memori database, <code>read</code> dari luar.</li>
-<li>Jalan pertama dingin, pengulangan hangat. Waktu ikut turun.</li>
-<li>Bandingkan blok total, bukan hanya waktu.</li>
+
+<aside class="bot"><p><b>Bit:</b> Kalau kerja naik tapi baris tidak, hitung bloknya dan cek ukuran tabel.</p></aside>
+
+<h2 data-pip="Sekarang kamu punya penggaris yang tidak ikut goyang.">Rangkuman</h2>
+<div class="box good"><ol>
+<li><code>hit</code> dari shared buffers, <code>read</code> dari luar shared buffers.</li>
+<li><code>hit + read</code> adalah blok yang dikerjakan.</li>
+<li>Bandingkan blok, ukur beberapa kali, baru simpulkan.</li>
 </ol></div>
-<details><summary>Pemanasan kecil</summary><p>Kalau satu query menyentuh 25 ribu blok dan satu lagi 170 blok, query mana yang menurutmu kerjanya lebih besar, walau waktunya mirip?</p></details>
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Kita restart database lalu jalankan query yang sama tiga kali dan lihat angka <code>Buffers</code> berubah. Ada bagian yang kabur? Bilang saja.</div>
+
+<details><summary>Pemanasan kecil</summary><p>Aplikasi apa di ponselmu yang lambat saat pertama dibuka, lalu cepat saat dibuka lagi? Menurutmu apa yang masih tersimpan?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Kita restart database lab dan lihat angkanya berpindah. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 17.14 WIB · sumber <code>modules/3-03-membaca-explain/k4-buffers.md</code> (sha 9fd398c3b8) · commit dasar 6cb0827 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.25 CST · sumber <code>modules/3-03-membaca-explain/k4-buffers.md</code> (sha c11998c4f7) · commit dasar 6534cc4 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

@@ -40,21 +40,26 @@
 - **Pendalaman:** [S] Biaya baca acak vs berurutan (`random_page_cost`) yang
   menjelaskan titik pindah scan. [B] Skip scan, 3-04.
 
+## Fakta tambahan (dipakai halaman)
+- Studi kasus halaman: `WHERE id::text = '777777'` menjadi `Parallel Seq Scan`
+  (sekitar 25.500 blok); `WHERE id = 777777` menjadi `Index Scan` (4 blok).
+- `Heap Fetches` naik kalau blok belum ditandai "semua terlihat" oleh `VACUUM`.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `SELECT * FROM transactions WHERE status = 'COMPLETED'` memakai
-  `Seq Scan`, dan `WHERE id = 1234567` memakai `Index Scan`. Jelaskan kenapa
-  keduanya benar, dan apa yang membuat tebakan "tambah index di `status`
-  pasti membantu" belum tentu benar.
-- **Pertanyaan varian:** `WHERE id < 1500000` memakai `Seq Scan` padahal `id`
-  punya index. Apakah itu tanda ada yang rusak?
-- **Kriteria tuntas:** `status` tidak punya index (dan 85 persen baris
-  `COMPLETED`, hampir seluruh tabel). Membaca berurutan memang murah. `id`
-  punya index dan hanya satu baris yang dicari. Index di `status` tidak
-  membantu kalau yang dicari hampir semua baris, karena planner tetap
-  memilih `Seq Scan`. Varian: tidak. Kalau yang diminta sebagian besar tabel,
-  melompat lewat index lebih mahal daripada membaca berurutan.
-- **Jawaban keliru yang lazim:** "Index-nya belum terpakai karena statistik
-  kosong." "Pasti `ANALYZE` belum dijalankan."
+- **Pertanyaan:** Query yang sama memberi `Index Only Scan` minggu lalu dan hari
+  ini. Dulu `Heap Fetches: 0`, sekarang `Heap Fetches: 48000` untuk 50.000 baris,
+  dan lebih lambat. Apa yang kemungkinan berubah, apa yang kamu cek, dan apa
+  langkahnya?
+- **Pertanyaan varian:** Tebak scan untuk `WHERE id < 100 OR status = 'FAILED'`.
+  Kenapa primary key di `id` tidak menyelamatkannya?
+- **Kriteria tuntas:** Banyak baris diubah atau ditambah sejak `VACUUM` terakhir,
+  jadi bloknya belum ditandai "semua terlihat" dan heap harus dibuka. Cek
+  `last_vacuum` dan `last_autovacuum` di `pg_stat_user_tables`, lalu `VACUUM`
+  tabel itu. Index baru tidak membantu. Varian: `Seq Scan` (bisa paralel). Sisi
+  `status` tidak punya index, jadi semua baris tetap harus dibaca untuk mencari
+  yang `FAILED`; sekali dibaca semua, index `id` tidak menghemat apa pun.
+- **Jawaban keliru yang lazim:** "Index-nya rusak, buat ulang." "Pasti `Bitmap
+  Heap Scan`, karena ada `OR`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Untuk lima query ini, tebak jenis

@@ -39,21 +39,27 @@
 - **Pendalaman:** [S] `default_statistics_target` dan statistik multi-kolom
   (`CREATE STATISTICS`). [B] Cara kerja sampel dan histogram.
 
+## Fakta tambahan (dipakai halaman)
+- Perkiraan untuk nilai yang umum kira-kira `reltuples` kali porsinya di
+  `most_common_freqs`.
+- Studi kasus halaman: dua kolom berkorelasi (kota, provinsi) ditebak 971, nyata
+  10.000, walau `ANALYZE` baru; `CREATE STATISTICS ... (dependencies)` lalu
+  `ANALYZE` menjadi 9983.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Setelah job malam memasukkan jutaan baris dengan nilai
-  `status` baru, query siang hari yang memfilter `status` itu menjadi 100 kali
-  lebih lambat. Plan-nya menunjukkan `rows=1` untuk scan, padahal `actual`
-  jutaan. Apa diagnosisnya dan apa langkah pertamamu?
-- **Pertanyaan varian:** Rekan langsung menulis `CREATE INDEX` di kolom itu.
-  Kenapa itu tindakan yang prematur, dan bukti apa yang kamu minta lebih dulu?
-- **Kriteria tuntas:** Statistik kolom `status` dibuat sebelum nilai baru
-  masuk, jadi planner menebak hampir nol baris. Diagnosis dari selisih
-  estimasi dan kenyataan di `EXPLAIN (ANALYZE)`. Langkah pertama: `ANALYZE
-  nama_tabel`, lalu `EXPLAIN` lagi. Varian: index adalah perubahan skema
-  dengan biaya tulis, dan tidak memperbaiki tebakan yang salah. Minta
-  `pg_stat_user_tables.last_autoanalyze` dan perbandingan `rows=` dengan `actual rows`.
-- **Jawaban keliru yang lazim:** "Naikkan `work_mem`." "Restart database
-  supaya plan dihitung ulang."
+- **Pertanyaan:** Tabel 8 juta baris, `most_common_vals` `{A,B,C}` dengan porsi
+  `{0.60,0.30,0.10}`. Berapa kira-kira `rows=` untuk `kolom = 'B'`? Lalu sebuah
+  job menghapus semua baris `B`, dan belum ada `VACUUM` atau `ANALYZE`. Berapa
+  estimasi dan kenyataan untuk `B` sekarang?
+- **Pertanyaan varian:** Tabel 10 juta baris. Job hari ini mengubah 300.000
+  baris. Ambang bawaan 50 + 0.1 x jumlah baris. Akankah autovacuum menjalankan
+  `ANALYZE` karena job itu saja, dan apa yang kamu lakukan?
+- **Kriteria tuntas:** 8.000.000 x 0,30 = 2,4 juta. Sesudah dihapus, estimasi
+  tetap sekitar 2,4 juta (statistik lama, ukuran berkas belum berubah), nyata 0.
+  Varian: tidak, ambangnya sekitar 1.000.050. Jalankan `ANALYZE` di akhir job
+  (atau turunkan `autovacuum_analyze_scale_factor` untuk tabel itu).
+- **Jawaban keliru yang lazim:** "Estimasi langsung jadi 0." "Autovacuum pasti
+  langsung menganalisis sesudah job besar."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Tabel salinan 2 juta baris, sudah

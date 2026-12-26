@@ -13,26 +13,24 @@
    plan fatal, dan bukti apa yang kamu cari sebelum menambah index?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Layanan pembayaran di produksi melambat sejak kemarin. Kamu
-  dimintai tolong. Rekan mengusulkan: "jalankan `EXPLAIN ANALYZE` pada `UPDATE`
-  yang lambat itu di produksi untuk melihat plan-nya". Dari log kamu tahu
-  tabelnya berisi ratusan juta baris, dan job bulk load berjalan semalam. Apa
-  yang kamu lakukan, dalam urutan apa, dan bagian plan mana yang kamu baca?
-  Apa yang kamu putuskan untuk **tidak** dilakukan?
-- **Kriteria tuntas:** (1) Tidak langsung `EXPLAIN ANALYZE` pada `UPDATE` di
-  produksi: perintah itu benar-benar mengubah data, dan pada tabel
-  besar bisa lambat dan menambah beban. Mulai dari `EXPLAIN` biasa
-  (tidak menjalankan), atau jalankan di replika atau staging dengan data
-  serupa, atau `BEGIN; EXPLAIN ANALYZE ...; ROLLBACK;` dengan sadar bahwa
-  kunci dan beban tetap terjadi selama berjalan. Perubahan di luar database
-  (trigger yang memanggil sistem lain) tidak ikut rollback. (2) Yang dibaca:
-  jenis scan di node terdalam, `rows=` estimasi vs `actual rows` (dikali
-  `loops`), `Rows Removed by Filter`, `shared hit` dan `read`, bukan hanya
-  waktu. (3) Curiga statistik karena bulk load: cek
-  `pg_stat_user_tables.last_analyze` dan `last_autoanalyze`, dan bila estimasi
-  jauh meleset, `ANALYZE` tabel itu, lalu bandingkan plan lagi. (4) Tidak
-  menambah index secara reflek, tidak mengubah pengaturan planner secara
-  permanen, dan tidak mengukur sekali lalu menyimpulkan (cache dingin vs
-  hangat). Bonus: menyebut bahwa plan hanya membuktikan apa yang dikerjakan
-  database, bukan seberapa sering query jalan, jadi keputusan index butuh data
-  beban (3-04 dan 3-05).
+- **Skenario:** Laporan klaim harian biasanya beberapa detik, pagi ini sekitar 40
+  detik. Rekan mengirim potongan `EXPLAIN (ANALYZE)` dari staging:
+  ```
+  Nested Loop (rows=120) (actual time=0.5..39000 rows=90000 loops=1)
+    -> Seq Scan on klaim (rows=120) (actual time=0.1..900 rows=90000 loops=1)
+    -> Index Scan on polis (rows=1) (actual time=0.3..0.4 rows=1 loops=90000)
+  ```
+  Ia lalu mau menjalankan `EXPLAIN ANALYZE INSERT INTO ringkasan_harian SELECT
+  ...` di produksi "untuk konfirmasi", dan menambah index di `polis`. Di mana
+  waktunya, apa dugaanmu, apa urutan langkahmu, dan apa yang kamu tolak?
+- **Kriteria tuntas:** (1) Sisi dalam 0,4 ms x 90000 = sekitar 36 detik dari 39.
+  (2) Tebakan sisi luar 120, nyata 90000 (750 kali), jadi Nested Loop dipilih
+  atas dasar yang salah. Dugaan utama statistik `klaim` basi; dibuktikan lewat
+  `last_analyze` atau `last_autoanalyze` dan apa yang berubah pada tabel itu.
+  Kalau statistiknya segar, cari penyebab lain (kondisi berkorelasi atau kondisi
+  yang tidak ada statistiknya). (3) `ANALYZE klaim`, lalu bandingkan plan dan
+  blok, beberapa kali. (4) Menolak `EXPLAIN ANALYZE INSERT` di produksi karena
+  benar-benar menulis ringkasan; cukup `EXPLAIN` biasa, atau di staging dalam
+  `BEGIN ... ROLLBACK`. (5) Index baru di `polis` tidak perlu: sisi dalam sudah
+  memakai index, yang salah jumlah ulangannya. Tidak mematikan `enable_nestloop`
+  secara permanen.

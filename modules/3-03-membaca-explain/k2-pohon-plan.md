@@ -39,23 +39,26 @@
 - **Pendalaman:** [S] `Rows Removed by Index Recheck` dan `Heap Blocks`
   (bagian Bitmap, K3). [B] Cara alat visual menggambar plan.
 
+## Fakta tambahan (dipakai halaman)
+- Waktu per loop pada worker paralel berjalan bersamaan (total kerja, bukan lama
+  menunggu). Pada node yang diulang berurutan, waktu kali `loops` mendekati lama nyata.
+- Studi kasus halaman: subquery berkorelasi untuk 20 baris menjadi `SubPlan`
+  `loops=20` (sekitar 2,5 detik), diperbaiki dengan satu agregasi (sekitar 0,3 detik).
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Sebuah node berbunyi `Parallel Seq Scan ... (actual
-  time=0.1..63 rows=44155 loops=3)` dengan `Rows Removed by Filter: 622511`.
-  Berapa kira-kira baris yang lolos filter dan berapa yang dibuang, secara
-  total? Apa yang kamu simpulkan tentang efisiensinya?
-- **Pertanyaan varian:** Node `Sort` di atasnya menunjukkan `actual
-  time=68.9..68.9`. Apakah itu berarti sort memakan 68 ms? Bagaimana
-  kamu mengetahui kontribusinya sendiri?
-- **Kriteria tuntas:** Lolos: sekitar 44155 x 3, yaitu 132 ribu. Dibuang:
-  sekitar 622511 x 3, yaitu 1,87 juta. Dari kira-kira 2 juta yang dibaca,
-  hanya sekitar 6,6 persen berguna. Itu tanda pekerjaan banyak sia-sia,
-  bahan untuk 3-04. Varian: bukan, waktu node mencakup anak-anaknya (dan
-  waktu sampai baris pertama). Kontribusi sendiri kira-kira waktu node
-  dikurangi waktu anaknya. Di plan itu, hampir semua waktu ada di
-  scan.
-- **Jawaban keliru yang lazim:** "Baca dari atas, node pertama yang kelihatan
-  adalah penyebabnya." "Total baris = angka `rows`, tanpa dikali `loops`."
+- **Pertanyaan:** Plan tanpa paralel: `Nested Loop (actual time=0.05..182.00
+  rows=20000.00 loops=1)`, dan anak dalamnya `Index Scan (actual
+  time=0.004..0.030 rows=4.00 loops=5000)`. Berapa total baris dari Index Scan,
+  kira-kira berapa ms habis di situ seluruhnya, dan apa kesimpulanmu?
+- **Pertanyaan varian:** `Aggregate (actual time=95.0..95.1)`, anaknya `Sort
+  (actual time=80.0..90.0)`, cucunya `Seq Scan (actual time=0.05..30.0)`,
+  semuanya `loops=1`. Node mana yang kerja sendirinya paling besar?
+- **Kriteria tuntas:** 4 x 5000 = 20.000 baris. 0,030 x 5000 = sekitar 150 ms
+  dari 182 ms, jadi sebagian besar waktu ada di Index Scan walau angka per
+  loop-nya kecil. Varian: `Sort`, sekitar 90 - 30 = 60 ms; `Seq Scan` sekitar 30
+  ms; `Aggregate` sekitar 95 - 90 = 5 ms.
+- **Jawaban keliru yang lazim:** "0,03 ms itu cepat, bukan masalah."
+  "`Aggregate` paling lambat karena angkanya paling besar."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Untuk laporan 7 hari terakhir,
