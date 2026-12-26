@@ -75,7 +75,7 @@
   saya partisi 0) memegang lag kurang lebih 200 sampai 300. Dua partisi lain bisa `-` (belum commit) atau
   kecil. Setelah consumer mati: `--describe` mencetak `Consumer group 'hot' has no active members.` dan
   hanya baris partisi yang sudah pernah commit (satu sampai tiga baris, tergantung waktu: partisi yang
-  belum commit tidak tampil). Lag yang tampil diam, di partisi timpang kurang lebih 250 sampai 290. `--state` menampilkan
+  belum commit tidak tampil). Lag yang tampil diam, di partisi timpang kurang lebih 240 sampai 290. `--state` menampilkan
   `Empty` dan 0 member. `kafka-get-offsets` menampilkan `LOG-END-OFFSET` ketiga partisi, total 460. Kalau ada
   partisi yang tidak tampil, totalnya lebih besar dari lag yang tampil. Setelah consumer hidup lagi (jeda bawaan 0): semua `LAG` `0`.
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menghitung lag sebenarnya group `Empty` dari

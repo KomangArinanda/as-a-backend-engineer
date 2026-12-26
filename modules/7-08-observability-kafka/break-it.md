@@ -39,6 +39,7 @@ menjelaskan efeknya.
   kc kafka-topics.sh --delete --topic lab-bi --bootstrap-server kafka:9092
   kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --delete --group bi
   ```
+  Baris terakhir mencetak `GroupIdNotFoundException` karena group sudah dihapus di sabotase. Itu wajar.
 - **Pertanyaan pencegahan:** "Alert apa yang akan membuat kamu tahu skrip ini sendiri berhenti bekerja?
   (Skrip yang mati dan alert yang diam itu sama dari luar.)"
 

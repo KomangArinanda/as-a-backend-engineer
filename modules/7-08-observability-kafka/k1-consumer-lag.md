@@ -70,9 +70,9 @@
   Lalu buka `http://localhost:58085`, menu Consumer Groups, group `pemroses`. `TODO(verify)`: nama menu.
 - **Hasil diharapkan:** `lag` pertama (sebelum ada event): `CURRENT-OFFSET` dan `LAG` berisi `-`,
   `LOG-END-OFFSET` 0. Sesudah 5 detik: `LOG-END-OFFSET` kurang lebih 200 per partisi (total 600), dan
-  lag per partisi kurang lebih 150 sampai 200 (partisi yang belum di-commit bisa masih `-`, consumer
+  lag per partisi kurang lebih 125 sampai 210 (partisi yang belum di-commit bisa masih `-`, consumer
   membaca partisi bergantian, K2). Sesudah 15 detik lag total kurang lebih 300 dan turun, dengan satu
-  partisi sudah `0`. Sesudah dipercepat dan 20 detik: semua `LAG` `0`.
+  partisi sudah kecil (kurang lebih 25). Sesudah dipercepat dan 20 detik: semua `LAG` `0`.
   `--state` menampilkan `Stable` dan 1 member. Kafka UI menampilkan group, jumlah member, dan lag per
   partisi yang sama dengan CLI (angka bisa berbeda satu atau dua batch karena waktu baca berbeda).
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menunjukkan kenapa `LAG` bukan `0` di tempat yang

@@ -70,7 +70,8 @@
 - **Hasil diharapkan:** Respons membawa `X-Correlation-Id: req-abc-123`. `baca` menampilkan hanya
   `__TypeId__:lab.idp.checkout.EventEnvelope` di kolom header. Log producer
   `INFO [cid=req-abc-123 trace=]`, log consumer dua baris `INFO [cid= trace=]`. Setelah kamu mengisi `Jejak`
-  (lab langkah 6) dan mengulang perintah yang sama: header menjadi `correlation-id:req-abc-123,traceparent:00-...-01,__TypeId__:...`
+  (lab langkah 5) dan mengulang perintah yang sama (`baca` membaca dari awal topik, jadi dua record lama tanpa
+  header tampil lebih dulu: pakai `baca lab-jejak 4 | cut -f3 | tail -2`): header menjadi `correlation-id:req-abc-123,traceparent:00-...-01,__TypeId__:...`
   dan log consumer `cid=req-abc-123` dengan `trace=` berisi 32 karakter hex yang berbeda tiap record.
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menunjukkan di `baca` bahwa header tidak ada, lalu
   menjelaskan kenapa log producer sudah punya id sedangkan consumer belum.
