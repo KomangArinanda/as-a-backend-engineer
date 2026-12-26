@@ -8,6 +8,9 @@
 - **Analogi:** "Telepon saya jam 2" belum lengkap kalau penelepon ada di negara lain. Bedanya: mesin
   tidak akan bertanya balik.
 - **Contoh konkret:** Hands-on: satu cron, tiga zona.
+- **Field dan terlewat:** `*` = setiap nilai; `* 0 2 * * *` berarti 60 kali antara 02.00.00 dan 02.00.59. Cron yang
+  jatuh saat aplikasi mati tidak disusul. Kalau pekerjaannya wajib terjadi, buat job yang lebih sering mencari
+  periode yang belum selesai.
 - **Salah kaprah umum:** (1) "Cron lima field seperti `crontab` bisa langsung dipakai." Spring menolaknya.
   (2) "Server pasti memakai waktu lokal kita." Image container umumnya UTC. TODO(verify): image
   yang kamu pakai. (3) "`*/7` berarti tiap tujuh menit persis." Hitungannya mulai lagi tiap jam.
@@ -15,13 +18,12 @@
   di sekitar jam itu perlu diuji. [B] `cron = "-"` mematikan job lewat konfigurasi.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Job `0 0 0 * * *` tanpa `zone` di container ber-zona UTC membuat laporan "kemarin" untuk
-  toko di Jakarta. Jam berapa jalannya, dan apa yang salah?
-- **Pertanyaan varian:** `zone` sudah `Asia/Jakarta`, tetapi query memakai `CURRENT_DATE` di database yang
-  zonanya UTC. Sudah benar?
-- **Kriteria tuntas:** Jalan 07.00 WIB, bukan tengah malam, dan batas "hari" ikut UTC. Varian: belum;
-  jadwal dan batas data harus memakai zona yang sama, hitung rentangnya secara eksplisit.
-- **Jawaban keliru yang lazim:** "`zone` juga mengubah zona waktu data."
+- **Pertanyaan:** `0 */45 * * * *` dimaksudkan "tiap 45 menit". Jam berapa saja ia mulai antara 09.00 dan 11.00?
+- **Pertanyaan varian:** Job `0 0 6 * * MON-FRI` dengan `zone = "Asia/Jayapura"` (UTC+9). Putaran "Senin" terjadi hari apa dan jam
+  berapa di UTC?
+- **Kriteria tuntas:** 09.00, 09.45, 10.00, 10.45, 11.00: hitungan menit mulai lagi tiap jam, jadi jaraknya berselang 45 dan 15.
+  Varian: Minggu 21.00 UTC; hari `MON` dinilai di zona job.
+- **Jawaban keliru yang lazim:** "09.00, 09.45, 10.30" atau "Senin 15.00 UTC".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Jam 02.00 Jakarta itu jam berapa UTC? Apa yang terjadi pada

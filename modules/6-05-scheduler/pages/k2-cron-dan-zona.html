@@ -2,78 +2,311 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Cron dan zona waktu · Modul 6-05 · Scheduler yang aman</title>
+<title>Cron dan zona waktu eksplisit · Modul 6-05 · Scheduler yang aman</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T01:42:25Z">
+<meta name="generated-at" content="2026-12-26T14:25:02Z">
 <meta name="source-file" content="modules/6-05-scheduler/k2-cron-dan-zona.md">
-<meta name="source-sha" content="d7e95bddaf">
-<meta name="base-commit" content="473adc1+uncommitted">
+<meta name="source-sha" content="06497bd039">
+<meta name="base-commit" content="5789646+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 6-05 · Scheduler yang aman</div>
-<h1>Cron dan zona waktu</h1>
-<div class="meta">Konsep 2 dari 6 · sekitar 6 menit baca · belum perlu mengetik apa-apa</div>
+<h1>Cron dan zona waktu eksplisit</h1>
+<div class="meta">Konsep 2 dari 6 · sekitar 9 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul><li>enam field cron Spring</li><li>kenapa zona waktu harus ditulis</li><li>apa itu jam yang hilang</li></ul></div>
-<h2>Ceritanya</h2><div class="story"><p>Laporan harian diminta jalan tengah malam. Di server, ia jalan jam tujuh pagi. Jadwalnya benar menurut jam server, bukan jam toko. Alatnya: cron dengan <code>zone</code>.</p><ol class="pain"><li>Angka laporan tercampur dua hari.</li><li>Di laptop developer tidak pernah salah.</li></ol></div>
-<h2>Istilah baru</h2><div class="terms"><div class="term"><b>cron</b><span>cara menulis jadwal menurut jam dan tanggal</span></div><div class="term"><b>zona waktu</b><span>aturan jam suatu wilayah</span></div><div class="term"><b>UTC</b><span>jam acuan dunia; Jakarta tujuh jam di depannya</span></div><div class="term"><b>daylight saving</b><span>di sebagian negara, jam digeser dua kali setahun</span></div></div>
-<h2>Cara kerjanya</h2><div class="flow"><div><b>Langkah 1</b>tulis enam field</div><div class="ar">→</div><div><b>Langkah 2</b>tulis zonanya</div><div class="ar">→</div><div><b>Langkah 3</b>Spring menghitung waktu berikutnya</div></div>
-<h2>Contoh nyata</h2><pre><code>#        detik menit jam tanggal bulan hari
-@Scheduled(cron = "0 0 2 * * *", zone = "Asia/Jakarta")
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>cara membaca enam field cron Spring</li>
+<li>jam milik siapa yang dipakai, dan kenapa zona harus ditulis</li>
+<li>apa yang terjadi pada jadwal di hari yang aneh: jam hilang, atau aplikasi mati</li>
+</ul></div>
 
-02:00 Jakarta = 19:00 UTC hari sebelumnya</code></pre><p>Seperti janji "telepon saya jam dua" ke orang di negara lain: tanpa menyebut zona, masing-masing menebak. Mesin tidak akan bertanya balik.</p>
-<h2>Yang sering salah</h2><div class="box bad"><b>Salah kaprah:</b> "Cron lima field bisa langsung dipakai." Spring menolaknya.</div><div class="box bad"><b>Salah kaprah:</b> "Server pasti memakai waktu lokal kita."</div>
-<h2>Rangkuman</h2><div class="box good"><ol><li>Cron Spring enam field, mulai dari detik.</li><li>Selalu tulis <code>zone</code>.</li><li>Jadwal dan batas data harus sepakat soal zona.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Jam berapa sekarang menurut UTC di tempatmu?</p></details>
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian yang kabur? Bilang saja.</div>
+<h2 data-pip="Jam 2 menurut siapa? Pertanyaan kecil yang sering terlupa.">Cerita</h2>
+<div class="story">
+<p>Bos minta laporan penjualan dikirim jam 2 pagi. <code>fixedRate</code> tiap 24 jam tidak cocok: jamnya ikut bergeser tiap aplikasi di-restart.</p>
+<p>Kamu butuh cara bilang "jam segini", bukan "tiap sekian lama". Lalu muncul pertanyaan baru:</p>
+<ol class="pain">
+<li>Laptop kamu memakai waktu Jakarta.</li>
+<li>Server di produksi sering memakai UTC.</li>
+<li>Jam 2 di keduanya berselisih tujuh jam.</li>
+</ol>
+<p>Alatnya: ekspresi <b>cron</b> ditambah <b>zona waktu</b>.</p>
+</div>
+
+<h2 data-pip="Istilahnya sedikit. Yang perlu diingat: urutan field.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>cron</b><span>teks yang menyatakan "jam berapa dan hari apa" sebuah job jalan</span></div>
+<div class="term"><b>field</b><span>satu kolom di dalam cron, dipisah spasi</span></div>
+<div class="term"><b>zona waktu</b><span>aturan jam suatu wilayah, misalnya <code>Asia/Jakarta</code></span></div>
+<div class="term"><b>UTC</b><span>waktu acuan dunia; Jakarta selalu 7 jam di depannya</span></div>
+<div class="term"><b>daylight saving</b><span>aturan di sebagian negara yang memajukan atau memundurkan jam dua kali setahun</span></div>
+</div>
+
+<h2 data-pip="Enam kolom. Baca dari kiri: detik dulu.">Membaca cron Spring</h2>
+<pre><code><span class="c">#          detik menit jam tanggal bulan hari</span>
+cron = "0     30    6   *       *     MON-SAT"</code></pre>
+<p>Bacanya: di detik 0, menit 30, jam 6, tanggal berapa saja, bulan apa saja, Senin sampai Sabtu. Jadi pukul 06.30 tiap hari kecuali Minggu.</p>
+<table>
+<tr><th>Tanda</th><th>Arti</th><th>Contoh di field menit</th></tr>
+<tr><td><code>*</code></td><td>setiap nilai</td><td>tiap menit</td></tr>
+<tr><td>angka</td><td>tepat nilai itu</td><td><code>30</code>: hanya menit ke-30</td></tr>
+<tr><td><code>a-b</code></td><td>rentang</td><td><code>10-12</code>: menit 10, 11, 12</td></tr>
+<tr><td><code>a,b</code></td><td>daftar</td><td><code>0,30</code></td></tr>
+<tr><td><code>*/n</code></td><td>loncat n dari awal field</td><td><code>*/7</code>: 0, 7, 14, ... 56</td></tr>
+</table>
+<p><code>crontab</code> di Linux punya lima field, tanpa detik. Spring menolaknya saat aplikasi membaca jadwal, jadi salah jumlah field ketahuan cepat.</p>
+<p><code>*/n</code> bukan "tiap n menit". Ia memilih nilai di dalam satu jam, lalu mulai lagi dari nol:</p>
+<pre><code>0 */7 * * * * @ Asia/Jakarta
+  08:42
+  08:49
+  08:56
+  09:00   <span class="h">← jaraknya cuma 4 menit</span>
+  09:07</code></pre>
+
+<aside class="bot"><p><b>Bit:</b> Hitung dulu kolomnya: harus enam. Lalu cek apa yang terjadi saat jam berganti.</p></aside>
+
+<h2 data-pip="Cron tanpa zona itu setengah kalimat. Kita lengkapi.">Jam milik siapa</h2>
+<p>Cron hanya menyebut angka jam. Angka itu baru punya arti kalau dipasangkan dengan zona. Tanpa <code>zone</code>, Spring memakai zona bawaan JVM, yang mengikuti mesin atau container tempat ia jalan.</p>
+<pre><code>@Scheduled(cron = "0 0 2 * * *", <span class="h">zone = "Asia/Jakarta"</span>)
+void laporan() { ... }</code></pre>
+<p>Menulis zona membuat jadwal sama di laptop, CI, dan produksi. Pakai nama wilayah seperti <code>Asia/Jakarta</code>, bukan singkatan yang bisa berarti dua hal.</p>
+<p>Analoginya janji telepon "jam 2" dengan teman di luar negeri. Tanpa menyebut zona, salah satu akan menunggu. Bedanya: mesin tidak pernah bertanya balik.</p>
+<p>Zona di anotasi hanya mengatur <b>kapan job dipanggil</b>. Data yang dibaca job tidak ikut berubah. Kalau query kamu memotong "satu hari", tentukan batas awal dan akhirnya sendiri dengan zona yang sama, lalu kirim sebagai parameter.</p>
+<pre><code>ZoneId wib = ZoneId.of("Asia/Jakarta");
+LocalDate kemarin = LocalDate.now(wib).minusDays(1);
+Instant dari   = kemarin.atStartOfDay(wib).toInstant();
+Instant sampai = kemarin.plusDays(1).atStartOfDay(wib).toInstant();
+<span class="c">// WHERE dibuat_pada &gt;= dari AND dibuat_pada &lt; sampai</span></code></pre>
+
+<h2 data-pip="Satu cron, tiga zona. Perhatikan tanggalnya juga.">Ditelusuri: kapan sebenarnya jalan</h2>
+<p><code>CronExpression.next()</code> menghitung waktu berikutnya tanpa perlu menunggu. Kolom kiri waktu lokal zona, kanan waktu UTC (akhiran <code>Z</code>).</p>
+<h3>1. Zona UTC</h3>
+<pre><code>0 0 2 * * * @ UTC
+  2026-03-06T02:00  = 2026-03-06T02:00:00Z</code></pre>
+<h3>2. Zona Jakarta</h3>
+<pre><code>0 0 2 * * * @ Asia/Jakarta
+  2026-03-07T02:00  = 2026-03-06T19:00:00Z</code></pre>
+<p>Cron sama, tetapi di UTC ia jatuh pukul 19.00, dan <b>tanggalnya masih kemarin</b>. Selisih tanggal ini sumber banyak laporan yang meleset sehari.</p>
+<h3>3. Zona dengan daylight saving</h3>
+<pre><code>0 30 2 * * * @ America/New_York
+  2026-03-07T02:30  = 2026-03-07T07:30:00Z
+  2026-03-09T02:30  = 2026-03-09T06:30:00Z
+  2026-03-10T02:30  = 2026-03-10T06:30:00Z</code></pre>
+<p>Tanggal 8 hilang. Hari itu jam dimajukan dari 02.00 ke 03.00, jadi pukul 02.30 tidak pernah ada. Kalau job harian kamu ada di zona seperti ini, hindari jam pergantian atau uji hari itu.</p>
+
+<h2 data-pip="Server mati jam 2? Ini yang perlu kamu tahu.">Jadwal yang terlewat</h2>
+<p>Cron tidak menyimpan riwayat. Saat aplikasi nyala, ia hanya menghitung waktu <b>berikutnya</b>. Kalau pukul 02.00 aplikasi sedang mati atau di-deploy, putaran hari itu tidak disusul.</p>
+<div class="flow">
+<div><b>01.58</b>aplikasi dimatikan untuk deploy</div><div class="ar">→</div>
+<div><b>02.00</b>jadwal lewat, tidak ada yang mencatat</div><div class="ar">→</div>
+<div><b>02.03</b>aplikasi nyala, menunggu 02.00 besok</div>
+</div>
+<p>Kalau pekerjaannya wajib terjadi, jangan bergantung pada satu ketukan. Buat job yang lebih sering, lalu biarkan ia bertanya ke database: "periode mana yang belum selesai?" Putaran yang tidak menemukan apa-apa langsung selesai.</p>
+<p>Jadwal juga bisa dibaca dari properti, misalnya <code>cron = "${app.laporan.cron}"</code>. Nilai <code>-</code> mematikan job itu tanpa mengubah kode.</p>
+
+<aside class="bot"><p><b>Bit:</b> Cron itu alarm, bukan buku catatan. Yang wajib dikerjakan, catat di database.</p></aside>
+
+<h2 data-pip="Dua salah paham paling sering. Cek punyamu.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Server pasti memakai waktu lokal kita." Image container umumnya UTC.</div>
+<div class="box bad"><b>Salah:</b> "<code>zone</code> juga mengubah zona data di database." Ia hanya mengatur kapan method dipanggil.</div>
+<div class="box good"><b>Benar:</b> tulis enam field, tulis <code>zone</code>, hitung batas data dengan zona yang sama, lalu buktikan jadwalnya dengan <code>CronExpression</code>.</div>
+
+<h2 data-pip="Kotak masuk penuh email kembar. Baca cron-nya pelan-pelan.">Studi kasus: enam puluh laporan dalam semenit</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 02.01.</b> Kepala toko: <i>"Email laporan harian saya masuk puluhan kali. Isinya sama semua."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code><span class="c">// kirim laporan jam 2 pagi</span>
+@Scheduled(cron = "* 0 2 * * *", zone = "Asia/Jakarta")
+void kirimLaporan() { ... }</code></pre>
+<h3>Gejala</h3>
+<ul><li>Email datang berderet, berjarak sekitar satu detik.</li><li>Berhenti sendiri pukul 02.01.</li><li>Besoknya terulang.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> apa penyebabnya?<div class="opts"><button type="button" data-ok="0">Zona waktunya salah</button><button type="button" data-ok="1">Cron-nya cocok di banyak detik, bukan satu</button><button type="button" data-ok="0">Layanan email mengulang kiriman</button></div><p class="why">Field pertama adalah detik. Tanda <code>*</code> berarti setiap detik selama menit 0 jam 2.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Tidak perlu menunggu jam 2. Minta <code>CronExpression</code> menghitung beberapa waktu berikutnya:</p>
+<pre><code>* 0 2 * * * @ Asia/Jakarta
+  2026-03-07T02:00     = 2026-03-06T19:00:00Z
+  2026-03-07T02:00:01  = 2026-03-06T19:00:01Z
+  2026-03-07T02:00:02  = 2026-03-06T19:00:02Z
+  2026-03-07T02:00:03  = 2026-03-06T19:00:03Z
+* 0 2 * * * -&gt; 60 kali sehari</code></pre>
+<h3>Akar masalah</h3>
+<p>Penulisnya mengira field pertama adalah menit, seperti di <code>crontab</code>. Di Spring field pertama detik.</p>
+<h3>Perbaikan</h3>
+<pre><code>@Scheduled(cron = "0 0 2 * * *", zone = "Asia/Jakarta")</code></pre>
+<h3>Bukti</h3>
+<pre><code>0 0 2 * * * @ Asia/Jakarta
+  2026-03-07T02:00  = 2026-03-06T19:00:00Z
+  2026-03-08T02:00  = 2026-03-07T19:00:00Z
+0 0 2 * * * -&gt; 1 kali sehari</code></pre>
+<h3>Pelajaran</h3>
+<p>Uji cron dengan mencetak beberapa waktu berikutnya, bukan hanya yang pertama. Waktu pertama kedua cron di atas sama persis.</p>
+</div>
+
+<h2 data-pip="Sekarang jam 2 punya arti yang jelas. Mantap.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Cron Spring punya enam field, mulai dari detik; <code>*/n</code> mulai lagi tiap field berputar.</li>
+<li>Tulis <code>zone</code>; hitung batas data dengan zona yang sama.</li>
+<li>Jadwal yang terlewat tidak disusul. Pekerjaan wajib dicatat dan dicari di database.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Sekarang jam berapa di komputermu, dan jam berapa itu di UTC?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 09.42 CST · sumber <code>modules/6-05-scheduler/k2-cron-dan-zona.md</code> (sha d7e95bddaf) · commit dasar 473adc1 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 22.25 CST · sumber <code>modules/6-05-scheduler/k2-cron-dan-zona.md</code> (sha 06497bd039) · commit dasar 5789646 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

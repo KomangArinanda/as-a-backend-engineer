@@ -10,19 +10,23 @@
 - **Analogi:** Satu tukang pos: kalau satu surat bikin ia pulang, surat sisanya menunggu besok. `@Async`
   seperti menyuruh orang baru tiap jam tanpa mengecek yang lama sudah pulang.
 - **Contoh konkret:** Hands-on: job yang gagal di putaran kedua, dan job lambat dengan `@Async`.
+- **Gagal yang senyap:** `catch` yang hanya menulis `log.debug` membuat job tampak sukses. Catat di `WARN` beserta id,
+  hitung berhasil dan gagal tiap putaran. Item yang gagal tetap "belum selesai" di data sampai tandanya diubah.
 - **Salah kaprah umum:** (1) "Sekali gagal, job berhenti selamanya." Tidak di `@Scheduled`. (2) "Error di
   log sudah cukup." Kalau tidak ada yang membaca, job bisa gagal berminggu-minggu; pasang metrik atau
   alert (6-04). (3) "`fixedRate` membuat putaran bertumpuk." Tidak tanpa `@Async`.
 - **Pendalaman:** [S] Tangkap error **per item** supaya satu data rusak tidak menahan sisanya. [B] Cron
-  yang terlewat selama job berjalan tidak dikejar. TODO(verify): perilaku persisnya.
+  yang jatuh selama job masih berjalan dilewati, tidak dikejar.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Job memproses 1.000 order urut id dalam satu loop. Order ke-10 datanya rusak. Apa yang
-  terjadi tiap putaran?
-- **Pertanyaan varian:** Kamu bungkus seluruh loop dengan `try/catch` dan log. Lebih baik?
-- **Kriteria tuntas:** Sembilan terproses, sisanya tidak pernah, karena tiap putaran mentok di order yang
-  sama. Varian: tidak; tangkap di dalam loop per order, catat id-nya, dan pastikan yang gagal terlihat.
-- **Jawaban keliru yang lazim:** "Putaran berikutnya melanjutkan dari order ke-11."
+- **Pertanyaan:** Tiap menit job mengambil 100 order **terlama** yang belum terkirim, dengan `try/catch` per order. Lama-lama
+  ada 100 order lama yang datanya rusak permanen. Apa yang terjadi pada order baru?
+- **Pertanyaan varian:** Method `@Async` diberi `@Scheduled(fixedDelay = 10000)` dan kerjanya 60 detik. Dalam keadaan stabil, kurang
+  lebih berapa yang berjalan bersamaan (thread cukup)?
+- **Kriteria tuntas:** Order baru tidak pernah diproses: tiap putaran batch terisi 100 order rusak yang sama. Perlu menandai atau
+  menghitung percobaan, mengeluarkannya dari antrean, dan memberi tahu orang. Varian: kurang lebih 6; `fixedDelay`
+  dihitung dari method yang langsung kembali.
+- **Jawaban keliru yang lazim:** "try/catch sudah cukup" atau "fixedDelay menjamin satu saja".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Sesudah putaran 2 gagal, apakah putaran 3 ada? Berapa `bersamaan`

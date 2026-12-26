@@ -8,6 +8,10 @@
 - **Analogi:** Satu kasir untuk semua antrean. Satu pelanggan dengan troli penuh menahan yang cuma beli
   air. Bedanya: di sini pelanggan yang menunggu tidak protes, mereka hanya tidak terlayani.
 - **Contoh konkret:** Hands-on: job `Detak` (sudah ada di proyek) berhenti saat job lain tidur.
+- **Antrean dan bukti:** job yang jatuh tempo saat semua thread sibuk tidak dibuang, hanya terlambat. Thread dump
+  (`jcmd <pid> Thread.print`) menunjukkan thread `scheduling-` sedang di baris apa.
+- **Scheduler sendiri:** begitu kamu membuat bean `TaskScheduler`, Boot tidak membuat bawaannya. Buat juga bean
+  bernama `taskScheduler`, kalau tidak job lain ikut memakai scheduler khusus itu.
 - **Salah kaprah umum:** (1) "Tiap `@Scheduled` punya thread sendiri." Tidak. (2) "Naikkan pool setinggi
   mungkin." Pool hanya menunda masalah kalau job macet tanpa timeout. (3) "Pool besar membuat satu job
   jalan paralel dengan dirinya." Tidak (K4).
@@ -16,13 +20,13 @@
   TODO(verify): perilaku rinci mode itu.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Ada lima job, satu memanggil API tanpa timeout dan suatu hari macet. Apa yang terjadi
-  pada empat lainnya, dan bagaimana kamu tahu?
-- **Pertanyaan varian:** Pool sudah 5. Macetnya masih bisa merugikan apa?
-- **Kriteria tuntas:** Keempatnya berhenti tanpa error; hanya ketahuan dari tidak adanya log atau metrik
-  "terakhir sukses". Varian: job yang macet itu sendiri tidak pernah jalan lagi dan menahan satu thread,
-  jadi tetap perlu timeout di panggilan keluar.
-- **Jawaban keliru yang lazim:** "Aplikasinya akan error atau restart."
+- **Pertanyaan:** Pool scheduler 2. Pukul 10.00.00 job A (40 detik) dan B (10 detik) sudah mengambil thread, lalu job C
+  (1 detik) jatuh tempo. Kapan C paling cepat mulai, dan di thread siapa?
+- **Pertanyaan varian:** Job laporan (10 menit) dipindah ke scheduler sendiri dengan benar. Scheduler utama tetap 1 thread berisi job
+  rekap (30 detik) dan job detak (tiap 2 detik). Apakah detak sekarang selalu tepat waktu?
+- **Kriteria tuntas:** 10.00.10, di thread yang baru ditinggalkan B; C tidak hilang, hanya terlambat. Varian: tidak; pemisahan hanya
+  melindungi dari laporan, detak masih menunggu di belakang rekap.
+- **Jawaban keliru yang lazim:** "C dibuang", "Spring menambah thread sendiri", atau "sudah dipisah, jadi aman semua".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa baris `detak` muncul selagi job lambat tidur 12 detik?
@@ -48,7 +52,7 @@
   }
   EOF
   for p in 1 2; do
-    jalan 12 --spring.task.scheduling.pool.size=$p
+    jalan 10 --spring.task.scheduling.pool.size=$p
     echo "pool=$p"; grep -E '^>>|detak *$' app.log | sed 's/.*\[ *\([^]]*\)\].*: detak/detak di \1/'
   done
   rm $L/K3.java && rmdir $L

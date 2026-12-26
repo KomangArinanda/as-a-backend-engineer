@@ -17,14 +17,13 @@
   menghapus baris `shedlock` dengan tangan; README ShedLock memperingatkan baris itu di-cache.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `lockAtMostFor` 30 detik, job biasanya 10 detik, hari ini 45 detik. Apa yang bisa
-  terjadi?
-- **Pertanyaan varian:** `lockAtMostFor` dinaikkan ke 6 jam, lalu instance pemegang di-`kill -9`. Apa
+- **Pertanyaan:** Dua instance, cron tiap menit, job selesai 2 detik, `lockAtLeastFor` 90 detik. Seberapa sering job itu
+  benar-benar jalan?
+- **Pertanyaan varian:** Dua job berbeda, `kirimInvoice` dan `hapusSesi`, sama-sama diberi `@SchedulerLock(name = "job")`. Apa
   akibatnya?
-- **Kriteria tuntas:** Sesudah 30 detik instance lain boleh mulai selagi yang pertama masih jalan.
-  Varian: job tidak jalan di mana pun sampai 6 jam habis. Pilih jauh di atas durasi normal tetapi masih
-  bisa ditoleransi sebagai jeda, dan tetap buat job aman diulang.
-- **Jawaban keliru yang lazim:** "Kunci otomatis lepas saat proses mati."
+- **Kriteria tuntas:** Kurang lebih tiap 2 menit: putaran yang jatuh selagi kunci masih ditahan dilewati. Varian: keduanya berbagi satu
+  baris kunci, jadi yang satu dilewati selama kunci dipegang yang lain, tanpa error.
+- **Jawaban keliru yang lazim:** "Tetap tiap menit karena job sudah selesai" atau "masing-masing punya kunci sendiri".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Tiap 2 detik, berapa instance yang mencetak, tanpa dan dengan

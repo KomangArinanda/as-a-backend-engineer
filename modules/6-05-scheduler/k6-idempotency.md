@@ -9,6 +9,9 @@
 - **Analogi:** Mencoret daftar belanja **saat** barang masuk troli, bukan sesudah sampai rumah. Bedanya:
   di database, coret dan ambil bisa dibuat terjadi bersamaan atau tidak sama sekali.
 - **Contoh konkret:** Hands-on: kembalikan stok, dijalankan dua kali.
+- **Pagar tambahan:** constraint unik (misalnya satu catatan per order per jenis) menolak efek kedua di database.
+  Kunci idempotency harus sama di tiap percobaan untuk pekerjaan yang sama. Timeout ke layanan luar berarti hasilnya
+  belum diketahui: tanyakan statusnya, jangan langsung anggap gagal.
 - **Salah kaprah umum:** (1) "Sudah pakai ShedLock, tidak perlu idempotent." Kunci bisa habis dan proses
   bisa mati. (2) "Cek dulu dengan `SELECT`, baru `UPDATE`." Di antara keduanya data bisa berubah; taruh
   syaratnya di `UPDATE`. (3) "Transaksi membatalkan email yang sudah terkirim." Tidak.
@@ -16,12 +19,13 @@
   `FOR UPDATE SKIP LOCKED` membagi pekerjaan ke beberapa worker (3-07).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Job: kembalikan stok semua order kedaluwarsa, commit, lalu ubah status semuanya. Proses
-  mati di antara keduanya. Apa yang terjadi saat jalan lagi?
-- **Pertanyaan varian:** Urutannya dibalik: status dulu, commit, lalu stok. Sudah aman?
-- **Kriteria tuntas:** Stok dikembalikan dua kali. Varian: tidak; kalau mati di tengah, order sudah batal
-  tetapi stok tidak pernah kembali. Keduanya harus satu transaksi.
-- **Jawaban keliru yang lazim:** "Tinggal jalankan ulang."
+- **Pertanyaan:** Job refund membuat kunci idempotency dengan `UUID.randomUUID()` tepat sebelum memanggil gateway, lalu
+  menandai order. Proses mati sesudah gateway sukses, sebelum commit. Aman saat diulang?
+- **Pertanyaan varian:** Rekan mengusulkan: simpan id order yang sudah diproses di `Set` dalam memori, lewati kalau sudah ada. Cukup?
+- **Kriteria tuntas:** Tidak; percobaan ulang membawa kunci baru, gateway menganggapnya refund baru. Kunci harus tetap untuk pekerjaan
+  yang sama (diturunkan dari data, atau disimpan dulu sebelum memanggil). Varian: tidak; `Set` hilang saat proses
+  mati dan tidak dibagi antar instance. Tandanya harus di database, satu transaksi dengan efeknya.
+- **Jawaban keliru yang lazim:** "Sudah pakai kunci idempotency, pasti aman".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Stok mulai 1000 dan ada 200 order kedaluwarsa. Berapa stoknya

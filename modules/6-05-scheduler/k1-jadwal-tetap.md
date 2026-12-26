@@ -9,6 +9,8 @@
   baru jalan lagi". Bedanya dengan bus: di satu job, "bus" berikutnya tidak berangkat selama yang ini
   belum pulang.
 - **Contoh konkret:** Hands-on: job 2 detik dengan jarak 1 detik, pada kedua mode.
+- **Satuan dan memori:** angka polos = milidetik (`fixedDelay = 5` berarti 5 ms). Satuan lain lewat `timeUnit`, atau
+  `fixedDelayString` dengan `PT5M`. Jadwal disimpan di memori aplikasi; hitungannya mulai lagi tiap aplikasi nyala.
 - **Salah kaprah umum:** (1) "`fixedRate` 1 detik berarti jalan tiap detik walau tugasnya 2 detik."
   Tidak. Jalan berikutnya menunggu, lalu langsung menyusul. (2) "Tanpa `@EnableScheduling` juga
   jalan." Tidak, anotasinya diam saja. (3) "`initialDelay` berlaku tiap putaran." Hanya yang pertama.
@@ -16,13 +18,14 @@
   yang berubah saat aplikasi jalan butuh `SchedulingConfigurer`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Job butuh 40 detik, jadwalnya `fixedDelay` 60 detik. Berapa kali ia mulai dalam
-  5 menit sejak aplikasi nyala?
-- **Pertanyaan varian:** Sama, tetapi `fixedRate` 60 detik dan sekali-sekali tugasnya 150 detik. Apa
-  yang terjadi sesudah putaran lambat itu?
-- **Kriteria tuntas:** Siklusnya 100 detik: mulai di 0, 100, 200 (dan 300 di tepi). Varian: tidak
-  tumpang tindih; putaran yang tertinggal dikejar beruntun begitu yang lambat selesai.
-- **Jawaban keliru yang lazim:** "Yang tertinggal dibuang" atau "jalan bersamaan".
+- **Pertanyaan:** `@Scheduled(initialDelay = 10_000, fixedRate = 20_000)`. Putaran pertama butuh 50 detik, sisanya 1 detik.
+  Di detik berapa saja (sejak aplikasi nyala) job mulai, sampai detik 90?
+- **Pertanyaan varian:** Job `initialDelay` 10 menit, `fixedRate` 1 jam. Sepanjang sore aplikasi di-deploy ulang tiap 8 menit.
+  Berapa kali job itu jalan?
+- **Kriteria tuntas:** Kurang lebih 10, 60, 61, 70, 90: jadwal 30 dan 50 terlewat saat putaran pertama masih jalan, lalu disusul
+  beruntun tanpa menimpa. Varian: tidak pernah; hitungan mulai dari nol tiap aplikasi nyala, dan 10 menit tidak
+  pernah tercapai.
+- **Jawaban keliru yang lazim:** "Jalan di 10, 30, 50 secara bersamaan", "yang terlewat dibuang", atau "jadwalnya melanjutkan sesudah deploy".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Di detik berapa saja `rate`, `delay`, dan `awal` mulai?
@@ -55,11 +58,11 @@
       void awal() { catat("awal"); }
   }
   EOF
-  jalan 10 --spring.task.scheduling.pool.size=4
+  jalan 7 --spring.task.scheduling.pool.size=4
   grep '^>>' app.log | sort -k2,2 -s
   rm $L/K1.java && rmdir $L
   ```
   Ukuran pool dinaikkan supaya ketiga job tidak saling menahan. Itu bahan K3.
-- **Hasil diharapkan:** `awal` di detik 5. `delay` di 0, 3, 6. `rate` di 0, 2, 4, 6. Detik terakhir bisa
-  bertambah satu baris, tergantung lama startup.
-- **Gerbang 2:** Minta mentee menghitung ulang untuk tugas 500 ms: kedua mode jadi berapa detik sekali?
+- **Hasil diharapkan:** `awal` di detik 5. `delay` di 0, 3, 6. `rate` di 0, 2, 4, 6. Di detik terakhir bisa
+  bertambah atau berkurang satu baris.
+- **Gerbang 2:** Minta mentee menebak: kalau `initialDelay` di job `awal` dihapus, di detik berapa ia mulai?

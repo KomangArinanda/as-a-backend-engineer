@@ -63,9 +63,11 @@ mulai() { # mulai <nama> [argumen...]  -> log di <nama>.log
   AKHIR=$!; PIDS="$PIDS $AKHIR"
 }
 mati() { [ -n "$PIDS" ] && kill $PIDS 2>/dev/null; wait $PIDS 2>/dev/null; PIDS=; }
-jalan() { # jalan <detik> [argumen...]  -> nyala sebentar lalu mati, log di app.log
+jalan() { # jalan <detik> [argumen...]  -> nyala <detik> sesudah siap, lalu mati. Log di app.log
   local d=$1; shift
-  mati; susun || return 1; mulai app "$@"; sleep $d; mati
+  mati; susun || return 1; : > app.log; mulai app "$@"
+  for i in $(seq 120); do grep -qE 'Started |FAILED TO START' app.log && break; sleep 0.5; done
+  sleep $d; mati
 }
 ```
 `mati` hanya menghentikan proses yang dinyalakan `mulai` di terminal ini.
@@ -85,8 +87,8 @@ Cek cepat: `sql -Atc 'SELECT count(*) FROM orders'` mencetak `300`.
 ## Masalah
 
 Order yang tidak dibayar harus batal otomatis dan stoknya kembali. Di laptop, satu job terjadwal
-cukup. Di produksi aplikasinya jalan dua instance: stok kembali dua kali. Lalu satu job lain yang
-lambat membuat job pembatalan diam berjam-jam tanpa error.
+kelihatan cukup. Di produksi muncul keluhan: angka stok tidak cocok dengan gudang, dan suatu pagi
+order lama menumpuk belum batal padahal tidak ada error di log.
 
 **Pertanyaan pemantik:** kalau tidak ada request dan tidak ada yang menunggu hasilnya, siapa yang
 tahu job ini tidak jalan, jalan dua kali, atau mati di tengah?
