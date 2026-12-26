@@ -13,6 +13,13 @@
 - **Salah kaprah umum:** (1) "`deploy` sama dengan `install` tapi online." Ia juga butuh
   tujuan dan kredensial. (2) "Release bisa dikirim ulang bila salah." Repository biasanya
   menolak menimpa release. (3) "`id` bebas." `id` di pom dan `settings.xml` harus identik.
+- **Yang sampai di repository:** pom, jar, checksum (`.sha1`, `.md5`), dan `maven-metadata.xml`
+  (daftar versi). Urutannya pom dan jar dulu, metadata paling akhir. `deploy` juga melewati `install`.
+- **Terbukti di percobaan** (server tiruan lokal, bukan GitHub): tanpa `distributionManagement`
+  gagal di goal deploy (`repository element was not specified`); tanpa kredensial `HTTP Status: 401`;
+  kirim ulang release `HTTP Status: 409`. Tujuan `file://` menerima kiriman ulang dan menimpa.
+- **Catatan GitHub:** `artifactId` hanya huruf kecil, angka, dan tanda hubung. TODO(verify):
+  GitHub Packages menolak kirim ulang release (diduga 409 seperti server tiruan).
 - **Pendalaman:** [S] repository snapshot vs release. [B] mirror dan proxy ke Maven Central.
 
 ## Cek pemahaman (gerbang 1)
@@ -26,8 +33,8 @@
 
 ## Hands-on
 - **Prasyarat:** buat repository GitHub **privat** bernama `greeting-lib` di akunmu (lewat web).
-- **Prediksi (pertanyaan ke mentee):** Kalau `deploy` dijalankan tanpa `distributionManagement`
-  dan tanpa kredensial, di tahap mana build akan berhenti dan seperti apa pesannya?
+- **Prediksi (pertanyaan ke mentee):** Sebelum menjalankan: baris mana di keluaran yang akan
+  memberi tahu alamat yang dicoba Maven, dan adakah berkas yang sempat tersimpan di GitHub?
 - **Perintah:** tambahkan di `~/labs/greeting-lib/pom.xml`, di dalam `<project>`
   (ganti `<owner>` dengan username GitHub huruf kecil):
   ```
@@ -42,6 +49,6 @@
   ```
   cd ~/labs/greeting-lib && ./mvnw -q deploy
   ```
-- **Hasil diharapkan:** TODO(verify): belum dijalankan. Build berhasil sampai `package`, lalu gagal
-  di goal `deploy` dengan pesan berkaitan autentikasi (mis. 401 atau 403).
+- **Hasil diharapkan:** Build berhasil sampai `install`, lalu gagal di goal `deploy` dengan
+  `HTTP Status: 401`. Diuji dengan server tiruan; TODO(verify): pesan GitHub Packages sungguhan.
 - **Gerbang 2:** Jelaskan kenapa gagalnya di tahap `deploy` dan bukan lebih awal.

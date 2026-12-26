@@ -6,8 +6,8 @@
   dirujuk dari environment variable.
 - **Mekanisme:** `settings.xml` punya `<server>` dengan `id` yang sama dengan repository.
   Nilai password diisi `${env.GITHUB_TOKEN}` sehingga token hanya ada di environment.
-  Token dibuat di GitHub (personal access token) dengan izin menulis paket untuk publish dan
-  membaca paket untuk memakai. TODO(verify): nama scope dan jenis token (classic atau fine-grained).
+  Token dibuat di GitHub: personal access token **classic** (satu-satunya yang diterima GitHub
+  Packages), scope `write:packages` untuk publish dan `read:packages` untuk memakai.
   Untuk **memakai** paket, project pemakai menambahkan `<repositories>` ke URL yang sama
   (atau `https://maven.pkg.github.com/<owner>/*`), dan juga butuh `<server>` yang sama
   bila paketnya privat. Selanjutnya resolusi Maven sama seperti sebelumnya.
@@ -17,14 +17,22 @@
 - **Salah kaprah umum:** (1) "Taruh token di pom supaya CI jalan." Itu membocorkannya ke
   seluruh riwayat Git. (2) "Token yang terlanjur ter-commit cukup dihapus dari file."
   Ia sudah ada di riwayat: harus dicabut (revoke) dan dibuat ulang. (3) "Token boleh dibagikan di chat."
+- **Terbukti di percobaan** (server tiruan lokal): pemakai meminta pom dulu, mendapat 401, lalu
+  mengulang dengan kredensial. Build kedua tidak mengunduh apa pun. Versi yang pernah dicari
+  sebelum terbit meninggalkan `*.lastUpdated`; build berikutnya gagal tanpa bertanya ke server
+  (`This failure was cached`) sampai dipaksa dengan `-U`.
 - **Pendalaman:** [S] `chmod 600 ~/.m2/settings.xml`. [B] enkripsi password Maven.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Token GitHub-mu tidak sengaja ter-commit di `pom.xml` dan sudah di-push.
-  Cukup menghapusnya di commit berikutnya? Apa yang harus dilakukan?
-- **Pertanyaan varian:** Bagaimana `settings.xml` bisa memakai token tanpa menuliskan nilainya?
-- **Kriteria tuntas:** Tidak cukup, karena token tetap ada di riwayat. Cabut token di GitHub
-  dan buat baru, lalu simpan lewat environment variable. Varian: rujuk `${env.NAMA}`.
+- **Pertanyaan:** Rekanmu meng-commit `contoh-settings.xml` berisi `${env.GITHUB_TOKEN}`, lalu
+  panik dan ingin mencabut tokennya. Perlukah? Perubahan apa pada cerita ini yang membuat
+  jawabanmu berbalik, dan apa yang harus dilakukan saat itu?
+- **Pertanyaan varian:** Kenapa `<repositories>` boleh ikut di-commit, tetapi `settings.xml`
+  yang memuat nilai token tidak?
+- **Kriteria tuntas:** Tidak perlu: berkas itu hanya memuat nama variabel. Berbalik kalau nilai
+  token asli pernah ikut ter-commit (atau tampil di tempat yang dibaca orang lain): cabut di
+  GitHub dan buat baru, menghapus di commit berikutnya tidak cukup karena riwayat menyimpannya.
+  Varian: `<repositories>` hanya alamat dan `id`; nilai token adalah secret.
 - **Jawaban keliru yang lazim:** "Hapus file lalu commit lagi."
 
 ## Hands-on
