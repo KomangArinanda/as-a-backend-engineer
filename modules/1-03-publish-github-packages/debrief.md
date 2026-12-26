@@ -9,7 +9,7 @@
 - **Skenario:** Tim memindahkan library internal ke repository manager perusahaan (misalnya Nexus
   atau Artifactory). Build di laptopmu gagal dengan "401 Unauthorized" saat mengunduh dependency
   internal, sementara kolegamu baik-baik saja. Apa yang kamu periksa, urut dari yang paling mungkin?
-- **Kriteria tuntas:** Cek `id` repository di pom dan `<server>` di `settings.xml` sama; token atau
-  password kadaluarsa atau variabel environment kosong; izin akun ke repository. Nilai tambah:
-  menyebut bahwa konsepnya sama dengan GitHub Packages, hanya URL dan produknya berbeda, dan
-  bahwa token yang bocor harus dicabut.
+- **Kriteria tuntas:** `401` berarti identitas tidak diterima: cek `id` repository di pom sama
+  dengan `<server>` di `settings.xml`, token atau password kedaluwarsa, atau variabel
+  environment kosong. Izin akun yang kurang biasanya muncul sebagai `403`, bukan `401`.
+  Nilai tambah: konsepnya sama dengan GitHub Packages, dan token yang bocor harus dicabut.

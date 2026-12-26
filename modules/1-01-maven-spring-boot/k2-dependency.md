@@ -42,12 +42,13 @@
   versi lama lewat dua tingkat di bawahnya. B membawa C versi baru tepat satu tingkat di bawahnya.
   Tim ingin versi lama. Versi mana yang terpilih sekarang, dan apa satu perubahan di `pom.xml`
   yang mengubah hasilnya? Bagaimana kamu membuktikannya?
-- **Pertanyaan varian:** Sebuah library hanya dibutuhkan saat aplikasi jalan (mis. driver
-  database) dan tidak pernah kamu import. Scope apa yang pas, apa akibatnya saat kompilasi,
-  dan apakah ia masuk jar?
-- **Kriteria tuntas:** Versi baru (milik B) terpilih karena jalurnya lebih pendek. Menulis C
-  versi lama sebagai dependency langsung mengubahnya (jarak terdekat). Bukti: `dependency:tree`.
-  Varian: scope `runtime`, tidak ada di classpath kompilasi kode utama, tetap masuk jar.
+- **Pertanyaan varian:** Kodemu meng-import class dari library yang tidak tertulis di `pom.xml`; ia ikut
+  terbawa oleh sebuah starter. Build sukses. Apa risikonya saat starter dinaikkan versinya, dan
+  apa yang kamu lakukan?
+- **Kriteria tuntas:** Versi baru (milik B) terpilih karena jalurnya lebih pendek. Sah diubah dengan menulis C
+  versi lama sebagai dependency langsung, lewat `dependencyManagement`, atau `exclusions` pada
+  jalur B. Bukti: `dependency:tree`. Varian: versi baru starter boleh membawa versi lain atau
+  membuang library itu, sehingga compile gagal; tulis sebagai dependency langsung.
 - **Jawaban keliru yang lazim:** "Maven selalu memilih versi tertinggi."
 
 ## Hands-on

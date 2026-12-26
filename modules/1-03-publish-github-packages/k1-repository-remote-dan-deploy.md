@@ -23,12 +23,15 @@
 - **Pendalaman:** [S] repository snapshot vs release. [B] mirror dan proxy ke Maven Central.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Apa yang berbeda antara `install` dan `deploy`, dan apa yang harus ada di
-  `pom.xml` agar `deploy` tahu ke mana mengirim?
-- **Pertanyaan varian:** Kenapa `id` di `distributionManagement` harus sama dengan `id` di `settings.xml`?
-- **Kriteria tuntas:** `deploy` mengirim ke repository remote, `install` ke repository lokal.
-  Perlu `distributionManagement` dengan `id` dan `url`. Varian: `id` adalah penghubung ke
-  kredensial, supaya kredensial tidak ditulis di pom.
+- **Pertanyaan:** `./mvnw install` selalu sukses, tetapi `./mvnw deploy` berhenti dengan pesan bahwa
+  `distributionManagement` tidak ada, padahal `settings.xml` sudah berisi token. Apa yang
+  kurang, dan kenapa `install` tidak mengeluh?
+- **Pertanyaan varian:** Sesudah mengirim library, kamu menghapus `~/.m2` dan `target/` di laptopmu. Apakah
+  rekanmu masih bisa memakainya kalau tadi kamu `deploy`? Bagaimana kalau hanya `install`?
+- **Kriteria tuntas:** `settings.xml` hanya menyimpan kredensial; tujuan kirim (`id` dan `url`) harus ada di
+  `distributionManagement` pada pom. `install` hanya menyalin ke repository lokal, jadi tidak
+  butuh tujuan remote. Varian: `deploy`: bisa, salinannya ada di repository remote.
+  `install`: tidak, satu-satunya salinan ada di laptopmu.
 - **Jawaban keliru yang lazim:** "`deploy` hanya perlu internet."
 
 ## Hands-on

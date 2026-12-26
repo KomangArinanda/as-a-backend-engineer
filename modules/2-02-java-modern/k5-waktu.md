@@ -39,14 +39,12 @@
   sebagai `Instant` `2026-12-31T00:00:00Z` dan pelanggan di Jakarta mengeluh
   vouchernya mati pukul 07.00 tanggal 31. Jelaskan, lalu tentukan batas yang
   benar.
-- **Pertanyaan varian:** Tanggal lahir pelanggan: kamu simpan sebagai `Instant`
-  atau `LocalDate`? Kenapa?
-- **Kriteria tuntas:** `00:00Z` adalah pukul 07.00 di Jakarta, dan itu awal
-  hari, bukan akhir. Batas yang benar: awal 1 Januari 2027 di `Asia/Jakarta`
-  (`LocalDate.of(2027, 1, 1).atStartOfDay(zona).toInstant()`, yaitu
-  `2026-12-31T17:00:00Z`), berlaku selama sekarang sebelum batas itu. Varian:
-  `LocalDate`; itu tanggal kalender, bukan satu saat, dan konversi zona bisa
-  menggesernya sehari.
+- **Pertanyaan varian:** Toko mengadakan rapat stok "tiap Senin pukul 09.00 waktu Jakarta". Kamu simpan
+  sebagai satu `Instant`, atau apa? Kenapa?
+- **Kriteria tuntas:** `00:00Z` adalah pukul 07.00 di Jakarta, dan itu awal hari, bukan akhir. Batas yang benar:
+  awal 1 Januari 2027 di `Asia/Jakarta` (`2026-12-31T17:00:00Z`), berlaku selama sekarang
+  sebelum batas itu. Varian: simpan hari, jam, dan zona (`DayOfWeek`, `LocalTime`, `ZoneId`);
+  `Instant` hanya satu saat, bukan jadwal yang berulang.
 - **Jawaban keliru yang lazim:** "Tambah tujuh jam." (tetap awal hari)
   "Semua tanggal harus `Instant`."
 

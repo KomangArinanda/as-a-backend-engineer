@@ -14,7 +14,8 @@
   classpath (folder atau jar). Kalau kelas ada saat compile tetapi tidak ada di
   runtime: `NoClassDefFoundError`. Kalau kelasnya ada tetapi versinya berbeda
   dan method yang dicari tidak ada: `NoSuchMethodError`. Dua error ini hampir
-  selalu masalah classpath atau konflik versi, bukan bug logika.
+  selalu masalah classpath atau konflik versi, bukan bug logika. Kecuali
+  `Could not initialize class`: inisialisasi statis kelas itu pernah gagal.
 - **Analogi:** koki baru membaca resep pelan-pelan di hari pertama. Setelah
   hafal, ia memasak cepat tanpa membuka resep. Analogi ini berhenti di satu
   hal: JVM menghafal dari data nyata yang sedang berjalan, jadi hasil

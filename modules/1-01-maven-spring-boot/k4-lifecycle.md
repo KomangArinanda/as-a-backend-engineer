@@ -33,13 +33,12 @@
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Rekanmu menjalankan `./mvnw clean surefire:test` (memanggil goal langsung,
   bukan phase) lalu melihat `BUILD SUCCESS`. Apakah test-nya lulus? Jelaskan.
-- **Pertanyaan varian:** Build gagal di test. Rekanmu bilang "kirim saja jar yang ada di
-  `target/`". Apa isi `target/` sesudah `clean package` yang gagal, dan apa bedanya kalau
-  perintahnya `package` tanpa `clean`?
-- **Kriteria tuntas:** Goal yang dipanggil langsung tidak menjalankan phase sebelumnya. Sesudah
-  `clean` tidak ada kelas, jadi tidak ada test yang jalan (`No tests to run`): sukses tanpa
-  menguji apa pun. Varian: dengan `clean` tidak ada jar, tanpa `clean` jar lama dari build
-  sebelumnya bisa masih ada dan tidak memuat perubahan terbaru.
+- **Pertanyaan varian:** `./mvnw install` gagal di tahap test. Di laptop yang sama, project lain memakai
+  library ini. Versi mana yang ia pakai sekarang, dan kenapa?
+- **Kriteria tuntas:** Goal yang dipanggil langsung tidak menjalankan phase sebelumnya. Sesudah `clean` tidak
+  ada class, jadi tidak ada test yang jalan (`No tests to run`): sukses tanpa menguji apa pun.
+  Varian: yang lama (hasil `install` sebelumnya), karena build berhenti di `test` sehingga
+  `package` dan `install` tidak pernah dijalankan.
 - **Jawaban keliru yang lazim:** "BUILD SUCCESS berarti semua test lulus."
 
 ## Hands-on

@@ -9,11 +9,10 @@
    dan kenapa menaikkan `-Xmx` tidak menolong yang kedua?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Setelah deploy, selama dua menit pertama service lambat dan
-  p99 tinggi, lalu pulih sendiri. Tiga hari kemudian memori naik pelan dan
-  service restart sendiri. Rekanmu bilang dua-duanya "masalah memori".
-  Apakah itu benar? Jelaskan dua gejala itu, bagaimana kamu membedakan
-  dan membuktikannya, dan tindakan masing-masing.
+- **Skenario:** Instance yang baru ditambahkan saat trafik tinggi selalu paling
+  lambat beberapa menit pertama, sedangkan instance yang hidup paling lama paling sering
+  restart sendiri. Rekanmu bilang dua-duanya "masalah memori". Benarkah? Bagaimana kamu
+  membedakan dan membuktikannya, dan apa tindakan masing-masing?
 - **Kriteria tuntas:** Dua penyebab berbeda. (1) Lambat di awal lalu pulih
   sendiri: warm-up JIT dan class loading, bukan memori. Pembuktian: membaik
   tanpa restart, memori stabil. Tindakan: request pemanasan atau ramp-up

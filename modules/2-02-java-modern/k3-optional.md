@@ -32,16 +32,14 @@
   untuk kasus "tidak ditemukan" (Track 1). [B] `OptionalInt` untuk primitive.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `cariProfil(id)` mengembalikan `Optional<Profil>`, dan
-  `Profil::telepon` bisa mengembalikan `null`. Tulis satu rantai yang memberi
-  `"-"` kalau profil tidak ada **atau** teleponnya kosong. Kenapa rantai itu
-  tidak meledak?
+- **Pertanyaan:** `cariProfil(id)` mengembalikan `Optional<Profil>`, dan `Profil::telepon` bisa
+  mengembalikan `null`. Tulis satu rantai yang memberi `"-"` kalau profil tidak ada **atau**
+  teleponnya `null`. Bagaimana kalau teleponnya `""`?
 - **Pertanyaan varian:** Ubah `if (o.isPresent()) return o.get().email(); else
   return "-";` tanpa `isPresent` dan `get`. Apa untungnya?
-- **Kriteria tuntas:** `cariProfil(id).map(Profil::telepon).orElse("-")`. Kalau
-  fungsi di `map` mengembalikan `null`, hasilnya Optional kosong, jadi kedua
-  keadaan jatuh ke `orElse`. Varian: `o.map(P::email).orElse("-")`; satu
-  ekspresi, tidak ada jalan untuk memanggil `get` tanpa cek.
+- **Kriteria tuntas:** `cariProfil(id).map(Profil::telepon).orElse("-")`. Hasil `null` dari `map` menjadi Optional
+  kosong. Teks `""` bukan `null`, jadi lolos; tambahkan `.filter(t -> !t.isBlank())`.
+  Varian: `o.map(P::email).orElse("-")`; tidak ada jalan memanggil `get` tanpa cek.
 - **Jawaban keliru yang lazim:** "Perlu `if (telepon != null)` di dalam
   `ifPresent`." "`map` melempar `NullPointerException` kalau hasilnya `null`."
 

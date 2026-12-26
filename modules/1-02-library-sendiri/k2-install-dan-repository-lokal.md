@@ -24,12 +24,12 @@
 - **Pertanyaan:** Kamu mengganti `groupId` `greeting-lib` menjadi `id.lab.tools`, mengubah
   isi `Greeter`, lalu `install`. `pom.xml` milik `catalog-service` tidak kamu sentuh, dan
   build-nya tetap sukses. Isi mana yang ia pakai, dan kenapa?
-- **Pertanyaan varian:** Kamu menjalankan `./mvnw clean` di `greeting-lib`, lalu membangun
-  `catalog-service`. Masih berhasil atau tidak? Kenapa?
-- **Kriteria tuntas:** Isi lama. GAV baru berarti folder baru di repository lokal; folder
-  GAV lama masih ada, dan konsumen masih menunjuk ke sana. Konsumen harus mengganti
-  `groupId` di pom. Varian: berhasil, karena `clean` hanya menghapus `target/` milik
-  library, sedangkan konsumen membaca salinan di repository lokal.
+- **Pertanyaan varian:** Kamu menghapus folder `~/.m2/repository/id/lab`, lalu membangun `catalog-service`.
+  Source `greeting-lib` masih utuh di disk. Apa yang terjadi, dan apa langkahmu?
+- **Kriteria tuntas:** Isi lama. GAV baru berarti folder baru di repository lokal; folder GAV lama masih ada
+  dan konsumen masih menunjuk ke sana, jadi `groupId` di pom konsumen harus diganti. Varian:
+  build gagal karena artifact tidak ditemukan (source di disk tidak dicari); jalankan
+  `install` lagi di `greeting-lib`.
 - **Jawaban keliru yang lazim:** "Konsumen membaca langsung dari folder project library."
 
 ## Hands-on

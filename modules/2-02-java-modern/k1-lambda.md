@@ -35,17 +35,15 @@
   bahasa lain dan bedanya.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `List<String> log = new ArrayList<>();` lalu
-  `Consumer<String> c = s -> log.add(s);`. Sesudahnya kamu menjalankan
-  `log.add("a")` dan `c.accept("b")`. Apakah ini lolos kompilasi, apa isi `log`,
-  dan perubahan satu baris apa yang membuat compiler menolak?
+- **Pertanyaan:** `StringBuilder sb = new StringBuilder(); Runnable r = () -> sb.append("x");` lalu
+  `sb.append("a"); r.run();`. Apakah lolos kompilasi, apa isi `sb`, dan satu baris apa yang
+  membuat compiler menolak?
 - **Pertanyaan varian:** Kamu punya `s -> Integer.parseInt(s.strip())`. Bisakah
   ditulis sebagai `Integer::parseInt`? Apa bedanya untuk input `" 7 "`?
-- **Kriteria tuntas:** Lolos, karena variabel `log` tidak pernah diisi ulang.
-  Isinya `[a, b]`: lambda dan kode luar menunjuk list yang sama. Compiler
-  menolak kalau variabelnya diisi ulang (`log = new ArrayList<>();`). Varian:
-  tidak setara, karena ada langkah `strip()`. `Integer::parseInt` melempar
-  `NumberFormatException` untuk `" 7 "`.
+- **Kriteria tuntas:** Lolos, karena variabel `sb` tidak pernah diisi ulang. Isinya `ax`: lambda dan kode luar
+  menunjuk object yang sama. Compiler menolak kalau variabelnya diisi ulang
+  (`sb = new StringBuilder();`). Varian: tidak setara, karena ada langkah `strip()`;
+  `Integer::parseInt` melempar `NumberFormatException` untuk `" 7 "`.
 - **Jawaban keliru yang lazim:** "Ditolak, karena list-nya berubah." "Isinya
   hanya `[b]`, lambda punya salinan list sendiri." "Sama saja, lebih ringkas."
 

@@ -33,17 +33,16 @@
   [B] Step Builder yang memaksa urutan lewat tipe.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `Jadwal` punya `mulai` dan `selesai`, dan `selesai` harus
-  sesudah `mulai`. Rekanmu menaruh pemeriksaan itu di method `selesai(...)`
-  milik builder. Apa masalahnya, dan ke mana kamu memindahkannya?
+- **Pertanyaan:** Builder `Diskon` punya `persen` dan `potonganMaksimum`; potongan maksimum wajib
+  diisi kalau persen di atas 50. Rekanmu menaruh pemeriksaannya di method `persen(...)`. Apa
+  yang salah, dan ke mana kamu memindahkannya?
 - **Pertanyaan varian:** Kamu menambah `toBuilder()` pada record yang punya
   list supaya alamat pesanan bisa diganti. Apakah objek lama ikut berubah? Apa
   yang harus dijaga untuk list-nya?
-- **Kriteria tuntas:** Urutan panggilan bebas. Kalau `selesai` diisi lebih
-  dulu, `mulai` masih kosong dan pemeriksaan terlewati, jadi jadwal terbalik
-  lolos. Aturan antar-field ditaruh di `build()`, saat semua nilai sudah ada.
-  Varian: `toBuilder()` menghasilkan objek baru, yang lama tidak berubah.
-  List harus disalin ke builder, lalu `List.copyOf` lagi di `build()`.
+- **Kriteria tuntas:** Urutan panggilan bebas. Di `persen(...)`, `potonganMaksimum` mungkin belum diisi, jadi
+  pemanggil yang benar pun ditolak. Aturan antar-field ditaruh di `build()`, saat semua nilai
+  sudah ada. Varian: `toBuilder()` menghasilkan object baru, yang lama tidak berubah; list
+  disalin ke builder lalu `List.copyOf` lagi di `build()`.
 - **Jawaban keliru yang lazim:** "Aman selama pemanggil memanggil `mulai`
   dulu." "`toBuilder()` mengubah objek lama."
 

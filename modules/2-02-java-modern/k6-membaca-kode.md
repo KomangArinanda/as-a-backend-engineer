@@ -38,18 +38,15 @@
   [B] type erasure dan akibatnya.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Class `Kasir` punya field biasa `total`. Kamu menambah method
-  `static int totalSemua()` yang mengembalikan `total`, dan compiler menolak.
-  Kenapa? Sebutkan dua perbaikan yang **artinya** berbeda.
+- **Pertanyaan:** `Kasir` punya `static int total;`. `kasirA` menambah 10, lalu `kasirB` menambah 5.
+  Berapa nilai `kasirA.total`, dan apa yang kamu ubah kalau yang diinginkan total per kasir?
 - **Pertanyaan varian:** Struk butuh `nomorBerikutnya` (urut untuk seluruh toko)
   dan `namaKasir`. Untuk tiap field, pilih `static` atau tidak, `final` atau
   tidak, beserta alasannya.
-- **Kriteria tuntas:** Method `static` milik class, tidak punya objek, jadi
-  tidak tahu `total` milik siapa. Perbaikan: jadikan method biasa (total satu
-  kasir), atau simpan jumlah gabungan di field `static` (total seluruh kasir),
-  atau terima daftar kasir sebagai argumen lalu jumlahkan. Varian:
-  `nomorBerikutnya` `static` dan bukan `final` karena terus naik;
-  `namaKasir` per objek dan `final` kalau tidak pernah diganti.
+- **Kriteria tuntas:** 15, karena field `static` milik class dan dipakai bersama semua object. Untuk total per
+  kasir, hapus `static`; total seluruh toko bisa dihitung dengan menjumlahkan daftar kasir.
+  Varian: `nomorBerikutnya` `static` dan bukan `final` karena terus naik; `namaKasir` per
+  object dan `final` kalau tidak pernah diganti.
 - **Jawaban keliru yang lazim:** "Jadikan semuanya `static`, beres."
   "`final` supaya angkanya aman."
 

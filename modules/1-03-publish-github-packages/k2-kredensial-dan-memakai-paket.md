@@ -24,15 +24,14 @@
 - **Pendalaman:** [S] `chmod 600 ~/.m2/settings.xml`. [B] enkripsi password Maven.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekanmu meng-commit `contoh-settings.xml` berisi `${env.GITHUB_TOKEN}`, lalu
-  panik dan ingin mencabut tokennya. Perlukah? Perubahan apa pada cerita ini yang membuat
-  jawabanmu berbalik, dan apa yang harus dilakukan saat itu?
-- **Pertanyaan varian:** Kenapa `<repositories>` boleh ikut di-commit, tetapi `settings.xml`
-  yang memuat nilai token tidak?
-- **Kriteria tuntas:** Tidak perlu: berkas itu hanya memuat nama variabel. Berbalik kalau nilai
-  token asli pernah ikut ter-commit (atau tampil di tempat yang dibaca orang lain): cabut di
-  GitHub dan buat baru, menghapus di commit berikutnya tidak cukup karena riwayat menyimpannya.
-  Varian: `<repositories>` hanya alamat dan `id`; nilai token adalah secret.
+- **Pertanyaan:** Sebuah langkah di pipeline mencetak `settings.xml` yang nilainya sudah diisi, dan log
+  itu bisa dibaca seluruh perusahaan. Apa yang kamu lakukan, berurutan?
+- **Pertanyaan varian:** Rekanmu gagal mengunduh library padahal `settings.xml`-nya sama persis denganmu dan
+  memakai `${env.GITHUB_TOKEN}`. Sebutkan dua kemungkinan penyebab di mesinnya.
+- **Kriteria tuntas:** Cabut token di GitHub dulu (anggap sudah bocor), buat token baru, simpan sebagai secret
+  pipeline, lalu hentikan langkah yang mencetaknya. Menghapus log saja tidak cukup. Varian:
+  `GITHUB_TOKEN` tidak diset di shell-nya (Maven mengirim teks `${env.GITHUB_TOKEN}` apa
+  adanya), atau tokennya tidak punya izin `read:packages` atau sudah kedaluwarsa.
 - **Jawaban keliru yang lazim:** "Hapus file lalu commit lagi."
 
 ## Hands-on

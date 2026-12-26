@@ -36,14 +36,14 @@
   (`<nama-library.version>`). [B] memakai BOM tanpa parent (`import`).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Perusahaanmu mewajibkan `<parent>` milik perusahaan, jadi
-  `spring-boot-starter-parent` tidak bisa dipakai. Apa saja yang hilang dari build-mu, dan
-  apa yang harus kamu sediakan sendiri sebagai gantinya?
+- **Pertanyaan:** Kamu menyalin dependency dari project lama ke project berparent Spring Boot yang
+  lebih baru, lengkap dengan `<version>`-nya. Build sukses. Apa yang kamu khawatirkan, dan apa
+  yang kamu ubah?
 - **Pertanyaan varian:** Kamu menambah satu starter. Prediksikan perubahan pada `pom.xml`,
   pohon dependency, isi `BOOT-INF/lib`, dan ukuran jar. Kenapa besarnya perubahan berbeda?
-- **Kriteria tuntas:** Yang hilang: pengelolaan versi (ganti dengan import BOM Boot di
-  `dependencyManagement` atau tulis versi) dan konfigurasi plugin default, termasuk goal
-  `repackage` dan penerusan `java.version` (atur sendiri). Varian: `pom.xml` bertambah satu
+- **Kriteria tuntas:** Versi yang ditulis sendiri mengalahkan versi yang dikelola parent, jadi library itu
+  tertinggal dan bisa tidak cocok dengan library lain yang ikut naik. Hapus `<version>` supaya
+  mengikuti parent, lalu periksa dengan `dependency:tree`. Varian: `pom.xml` bertambah satu
   blok, pohon dan `lib` bertambah beberapa library transitive, jar membesar sebanding isinya.
 - **Jawaban keliru yang lazim:** "Maven mengambil versi terbaru otomatis."
 

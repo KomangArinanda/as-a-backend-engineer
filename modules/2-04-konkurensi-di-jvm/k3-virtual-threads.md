@@ -37,19 +37,17 @@
   referensi di `README.MD`, karena berubah antar versi JDK.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim menulis `Executors.newFixedThreadPool(200,
-  Thread.ofVirtual().factory())` supaya "memakai virtual thread". Sepuluh ribu
-  tugas yang masing-masing menunggu 200 ms tetap selesai sekitar 10 detik.
-  Kenapa? Apa yang kamu ubah, dan bagaimana kalau database hanya punya 20 koneksi?
+- **Pertanyaan:** Layanan mengirim 5.000 notifikasi ke API luar yang hanya menerima 50 panggilan
+  bersamaan, masing-masing 200 ms. Sesudah pindah ke `newVirtualThreadPerTaskExecutor()`, API
+  membalas banyak `429`. Kenapa, apa yang kamu ubah, dan berapa lama paling cepat semuanya
+  selesai?
 - **Pertanyaan varian:** Tiap request butuh 50 ms CPU murni dan 200 ms menunggu,
   di mesin 2 core. Kira-kira berapa request per detik paling banyak, dan apakah
   virtual thread bisa menaikkannya?
-- **Kriteria tuntas:** Ukuran pool tetap membatasi 200 tugas sekaligus, apa pun
-  jenis threadnya: 10.000 / 200 x 200 ms = 10 detik. Perbaikan:
-  `newVirtualThreadPerTaskExecutor()`, lalu batasi akses database dengan
-  semaphore atau pool koneksi (20), bukan dengan ukuran pool thread. Varian:
-  2 core / 0,05 detik = sekitar 40 request per detik. Virtual thread tidak
-  menaikkannya, karena batasnya CPU.
+- **Kriteria tuntas:** Executor itu tidak membatasi jumlah tugas, jadi ribuan panggilan jalan bersamaan.
+  Batasi panggilan ke API (mis. semaphore 50), tanpa kembali membatasi lewat ukuran pool
+  thread. Paling cepat 5.000 / 50 x 0,2 detik = 20 detik. Varian: 2 core / 0,05 detik = sekitar
+  40 request per detik; virtual thread tidak menaikkannya, karena batasnya CPU.
 - **Jawaban keliru yang lazim:** "Naikkan pool jadi 10.000." "Virtual thread
   selalu lebih cepat."
 

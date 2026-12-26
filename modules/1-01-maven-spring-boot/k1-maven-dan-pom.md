@@ -29,16 +29,14 @@
   [B] `settings.xml` dan mirror repository.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu harus membangun `catalog-service` di server baru yang tidak boleh
-  mengakses internet. Di sana hanya ada JDK. Apa yang harus kamu siapkan dari mesin lain
-  selain source code, dan kenapa `pom.xml` serta `src/` saja tidak cukup?
-- **Pertanyaan varian:** Project teman memakai wrapper, tetapi di laptopmu ia tetap gagal
-  dibangun karena versi JDK. Apakah wrapper seharusnya mencegahnya? Apa yang dikunci wrapper
-  dan apa yang tidak?
-- **Kriteria tuntas:** Menyebut dua hal: Maven yang diminta wrapper (`~/.m2/wrapper`) dan cache
-  dependency serta plugin yang sudah terisi (`~/.m2/repository`), lalu build offline. Alasannya:
-  `pom.xml` hanya mendeskripsikan kebutuhan, tidak membawa berkasnya. Varian: wrapper mengunci
-  versi Maven saja, JDK dipasang sendiri dan harus cocok dengan `java.version`.
+- **Pertanyaan:** Server CI menghapus seluruh home directory sehabis tiap build. Build jadi lama dan
+  kadang gagal saat jaringan lambat. Folder apa yang kamu minta dipertahankan, dan apa yang
+  masih diunduh ulang kalau hanya `~/.m2/repository` yang disimpan?
+- **Pertanyaan varian:** Dua laptop menjalankan `./mvnw -v` pada project yang sama: versi Maven sama, versi
+  Java berbeda. Apa yang menentukan versi Java, dan apakah wrapper ikut berperan?
+- **Kriteria tuntas:** `~/.m2/repository` (dependency dan plugin) dan `~/.m2/wrapper` (Maven yang diminta
+  wrapper). Kalau hanya `repository` yang disimpan, Maven-nya diunduh lagi. Varian: versi Java
+  datang dari JDK di mesin itu (`JAVA_HOME` atau `PATH`); wrapper hanya mengunci versi Maven.
 - **Jawaban keliru yang lazim:** "Cukup salin `pom.xml`, Maven sudah tahu library-nya."
 
 ## Hands-on

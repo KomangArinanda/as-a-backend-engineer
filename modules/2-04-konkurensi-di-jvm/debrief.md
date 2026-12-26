@@ -8,11 +8,10 @@
 3. Apa yang berubah dengan virtual thread, dan apa yang tidak berubah?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Service pembayaran kamu punya cache saldo di `ConcurrentHashMap`.
-  Kodenya: `if (!cache.containsKey(id)) cache.put(id, hitungSaldo(id));`.
-  Setelah traffic naik, kadang dua request untuk user yang sama saling
-  menimpa saldo yang berbeda, dan memori heap pelan-pelan naik karena cache
-  tidak pernah dikosongkan. Apa dua masalah itu, bagaimana kamu
+- **Skenario:** Service pembayaran menyimpan cache saldo di `ConcurrentHashMap`:
+  `Saldo s = cache.get(id); if (s == null) { s = hitung(id); cache.put(id, s); }`. Saat
+  trafik naik, dua request untuk user yang sama kadang memegang object saldo berbeda, dan
+  heap naik pelan karena cache tidak pernah dikosongkan. Apa dua masalahnya, bagaimana kamu
   membuktikannya, dan bagaimana kamu memperbaikinya?
 - **Kriteria tuntas:** Mengenali dua masalah terpisah. (1) Cek-lalu-ubah di
   atas map yang thread-safe tetap tidak atomik: dua thread bisa lolos cek

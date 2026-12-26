@@ -25,13 +25,11 @@
 - **Pertanyaan:** Library kamu versi `1.4.2`. Dalam satu kali terbit kamu memperbaiki satu
   bug dan mengganti nama method `greet` menjadi `welcome`. Nomor apa yang kamu pakai, dan
   apa yang dialami pemakai yang naik ke versi itu?
-- **Pertanyaan varian:** Di laptopmu release `1.1.0` terlanjur kamu timpa dan belum
-  dibagikan ke siapa pun. Apa risikonya, dan kapan keadaan ini menjadi berbahaya?
-- **Kriteria tuntas:** `2.0.0`: perubahan paling berat yang menentukan, dan mengganti nama
-  method merusak kode lama (konsumen gagal compile, `cannot find symbol`, sampai kodenya
-  disesuaikan). Varian: di satu komputer risikonya kecil selama konsumen dibangun ulang,
-  tetapi menjadi berbahaya begitu ada komputer lain yang sudah menyimpan isi lama, karena
-  nomornya sama dan release tidak diambil ulang. Kebiasaan yang benar tetap nomor baru.
+- **Pertanyaan varian:** Tim lain sudah memakai `1.1.0`. Kamu hanya membetulkan salah ketik di Javadoc.
+  Timpa `1.1.0` atau terbitkan nomor baru? Nomor berapa?
+- **Kriteria tuntas:** `2.0.0`: perubahan paling berat yang menentukan, dan mengganti nama method merusak kode
+  lama (`cannot find symbol` sampai disesuaikan). Varian: `1.1.1`. Release yang sudah dibagikan
+  tidak diubah, sekecil apa pun, karena mesin yang sudah menyimpannya tidak mengunduh ulang.
 - **Jawaban keliru yang lazim:** "`1.4.3`, karena ada perbaikan bug."
 
 ## Hands-on

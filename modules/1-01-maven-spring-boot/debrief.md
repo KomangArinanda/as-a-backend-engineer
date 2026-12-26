@@ -7,10 +7,9 @@
 3. Kenapa tim lebih baik memakai `./mvnw` daripada Maven dari `apt`?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Kamu menambahkan satu library ke project. Build sukses dan
-  semua test lulus. Tetapi saat aplikasi dijalankan di server, muncul
-  `NoSuchMethodError` atau `ClassNotFoundException`. Apa dugaanmu, dan
-  bagaimana kamu menyelidikinya dengan alat Maven yang sudah kamu pelajari?
+- **Skenario:** Sebuah SDK pihak ketiga ditambahkan ke project. CI hijau. Dua hari
+  kemudian satu endpoint yang jarang dipakai membalas 500, dan log menyebut sebuah method
+  tidak ditemukan. Apa dugaanmu, dan bagaimana kamu menyelidikinya dengan alat Maven?
 - **Kriteria tuntas:** Menduga **konflik versi transitive** (ada dua versi
   library yang sama di jalur dependency, hanya satu yang menang) atau
   **scope yang salah** (library ada saat compile, tidak ikut saat runtime).

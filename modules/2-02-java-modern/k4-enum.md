@@ -36,13 +36,12 @@
 - **Pertanyaan:** Sistem pembayaran luar mengirim status sebagai teks huruf
   kecil (`"dibayar"`), dan suatu hari menambah status `"refund"` yang belum ada
   di enum-mu. Rancang cara membacanya. Apa yang tidak boleh terjadi?
-- **Pertanyaan varian:** Rekanmu ingin mengganti nama konstanta `KILAT` menjadi
-  `EKSPRES`, padahal nama itu sudah tersimpan di database. Apa akibatnya?
-- **Kriteria tuntas:** Ada satu tempat penerjemah di perbatasan: normalkan
-  huruf lalu `valueOf` (atau pemetaan eksplisit), dan tangani teks tak dikenal
-  dengan error atau status khusus yang tercatat. Tidak boleh diam-diam
-  dianggap `BARU` atau dilewati. Varian: data lama gagal dibaca (`valueOf`
-  melempar exception), jadi perlu migrasi data atau pemetaan nama lama.
+- **Pertanyaan varian:** Dua versi aplikasi jalan bersamaan saat deploy bertahap. Versi baru mulai menyimpan
+  status `DIKEMAS` ke database. Apa yang dialami versi lama, dan urutan rilis apa yang aman?
+- **Kriteria tuntas:** Ada satu tempat penerjemah di perbatasan: normalkan huruf lalu `valueOf` (atau pemetaan
+  eksplisit), dan teks tak dikenal menjadi error atau status khusus yang tercatat, bukan
+  diam-diam `BARU`. Varian: versi lama gagal membaca (`valueOf` melempar exception). Rilis dulu
+  versi yang mengenal `DIKEMAS` ke semua instance, baru mulai menuliskannya.
 - **Jawaban keliru yang lazim:** "`catch` lalu pakai status bawaan." "Ganti
   nama aman, yang disimpan objeknya."
 
