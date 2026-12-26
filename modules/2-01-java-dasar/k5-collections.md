@@ -32,19 +32,25 @@
   `Optional` untuk memproses collection (dibahas lagi bila perlu). [B] `Deque`
   dan `PriorityQueue`.
 
+## Fakta tambahan (dipakai halaman materi)
+- `HashMap` tidak menjanjikan urutan walau contoh kecil bisa kebetulan sama
+  dengan urutan masuk.
+- Menghapus dari list di dalam for-each: bisa berhasil, melempar
+  `ConcurrentModificationException`, atau diam-diam melewatkan elemen
+  (hapus elemen kedua dari belakang). Pakai `removeIf` (studi kasus).
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu perlu mengecek apakah sebuah id produk sudah pernah
-  diimpor, dari 500.000 id. Pilihanmu: `List<Integer>` atau `Set<Integer>`.
-  Mana yang kamu pakai, dan kenapa?
-- **Pertanyaan varian:** Kamu memakai `HashMap` untuk laporan dan hasilnya
-  muncul dalam urutan yang tampak acak, padahal pengguna mau urutan input. Apa
-  perbaikannya?
-- **Kriteria tuntas:** `Set` (atau `Map` kalau perlu data): pencarian
-  hampir langsung, sedangkan `List` memeriksa satu per satu. Varian: pakai
-  `LinkedHashMap` untuk urutan masuk, atau `TreeMap` untuk urutan kunci.
-  `HashMap` memang tidak menjamin urutan.
-- **Jawaban keliru yang lazim:** "`List` saja, sama-sama menyimpan banyak data."
-  "Urutkan hasilnya setelah selesai" (tanpa menyebut struktur data).
+- **Pertanyaan:** Riwayat pesanan disimpan di `Map<String, String>` (kunci id
+  pelanggan) dengan `put`. Tiap pelanggan hanya punya satu pesanan tersisa.
+  Kenapa, dan struktur apa yang kamu pakai?
+- **Pertanyaan varian:** Kamu butuh daftar email tanpa duplikat, dengan urutan
+  pendaftaran tetap terjaga. Collection apa yang kamu pilih, dan kenapa?
+- **Kriteria tuntas:** Kunci Map unik, jadi `put` berikutnya menimpa nilai lama.
+  Perbaikan: `Map<String, List<String>>`, tambahkan ke list milik kunci itu
+  (mis. `computeIfAbsent`). Varian: `LinkedHashSet` (unik sekaligus ingat urutan
+  masuk); `HashSet` tidak menjamin urutan, `List` tidak menolak duplikat.
+- **Jawaban keliru yang lazim:** "Pakai `HashMap` lain per pesanan."
+  "`TreeSet`, urutannya sama saja."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Daftar kata berisi `kaus`, `topi`,

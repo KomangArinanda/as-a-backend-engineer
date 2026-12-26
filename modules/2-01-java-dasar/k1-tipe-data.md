@@ -32,19 +32,29 @@
   overflow. [S] `Optional` untuk nilai yang boleh tidak ada. [B] autoboxing
   (`Integer` vs `int`) dan jebakan `==` pada `Integer`.
 
+## Fakta tambahan (dipakai halaman materi)
+- Menyalin variabel menyalin isinya: angka untuk primitive, alamat untuk reference.
+- `int` 32 bit, `long` 64 bit. `views + 200_000_000L` dihitung sebagai `long`.
+  Pembagian bilangan bulat membuang pecahan (`7 / 2` = `3`).
+- `new BigDecimal(0.1)` (dari `double`) membawa selisihnya; buat dari teks.
+  `BigDecimal` immutable dan dihitung lewat method.
+- Teks tertulis (literal) dipakai bersama; teks yang dirakit saat jalan objek baru.
+- `Integer.valueOf` memakai ulang objek untuk -128..127; di atas itu `==`
+  bisa `false` walau angkanya sama (studi kasus). Pakai `Objects.equals`.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Total pesanan dihitung `int total = harga * jumlah`. Untuk
-  pesanan besar, total yang tersimpan negatif dan tidak ada error. Apa yang
-  terjadi, dan bagaimana kamu memperbaikinya?
-- **Pertanyaan varian:** Kode `if (status == "PAID")` kadang benar, kadang
-  salah, tergantung dari mana `status` berasal. Kenapa?
-- **Kriteria tuntas:** Hasil kali melewati batas `int` lalu berputar jadi
-  negatif (overflow). Perbaikan: pakai `long` atau `BigDecimal`, atau
-  `Math.multiplyExact` supaya error. Varian: `==` membandingkan alamat objek,
-  bukan isi. Dua String yang sama bisa berada di dua objek. Perbaikan:
-  `"PAID".equals(status)` (juga aman dari `null`).
-- **Jawaban keliru yang lazim:** "Pakai `double`, lebih lebar." "Pakai `==`
-  karena lebih cepat."
+- **Pertanyaan:** `long ms = 30 * 24 * 60 * 60 * 1000;` (30 hari dalam
+  milidetik) menghasilkan angka negatif, padahal variabelnya `long`. Kenapa,
+  dan bagaimana memperbaikinya?
+- **Pertanyaan varian:** `Integer diskon = null; int d = diskon;` melempar
+  `NullPointerException`, padahal tidak ada method yang kamu panggil. Kenapa?
+- **Kriteria tuntas:** Sisi kanan dihitung dulu dengan `int` (semua angkanya
+  `int`), overflow, baru hasilnya disimpan ke `long`. Perbaikan: salah satu
+  angka paling awal dibuat `long` (`30L * ...`). Varian: mengubah `Integer`
+  (objek) ke `int` (primitive) memanggil method pembaca nilai di balik layar
+  pada objek yang `null`. Perbaikan: cek `null` atau beri nilai bawaan.
+- **Jawaban keliru yang lazim:** "Variabelnya sudah `long`, jadi aman."
+  "`null` otomatis jadi `0`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa hasil `Integer.MAX_VALUE + 1`?

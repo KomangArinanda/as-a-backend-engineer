@@ -29,20 +29,27 @@
   di record). [S] objek *immutable* dan kenapa lebih aman di banyak thread
   (dipakai lagi di `2-04`). [B] `sealed` dan pattern matching.
 
+## Fakta tambahan (dipakai halaman materi)
+- Field `private` plus method yang memeriksa nilai: aturan dijaga di satu tempat.
+- Record bisa memvalidasi lewat compact constructor, sehingga objek yang salah
+  tidak pernah ada.
+- `final` pada field hanya berarti field itu tidak bisa diisi ulang; objek yang
+  ditunjuknya bisa saja diubah. Menyimpan alamat objek yang bisa berubah membuat
+  catatan lama ikut berubah (studi kasus: simpan salinan nilai saat kejadian).
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Aturan bisnis: satu kode kupon hanya boleh dipakai sekali.
-  Kamu menyimpan kupon yang sudah dipakai di `Set<Kupon>` lalu mengecek
-  `contains(new Kupon("HEMAT10"))`. Kupon yang sama lolos dua kali. Kenapa?
-- **Pertanyaan varian:** Kamu menulis `equals` tetapi tidak menulis `hashCode`.
-  `HashSet.contains` kadang `true`, kadang `false` untuk objek yang sama
-  isinya. Kenapa?
-- **Kriteria tuntas:** Class tanpa `equals` memakai perbandingan alamat, jadi
-  objek baru dengan isi sama dianggap berbeda. Perbaikan: jadikan `Kupon` sebuah
-  record, atau tulis `equals` dan `hashCode`. Varian: `HashSet` memilih
-  "rak" lewat `hashCode` dulu, baru `equals`. Kalau `hashCode` berbeda untuk
-  dua objek yang `equals`, mereka berada di rak berbeda dan tidak pernah dibandingkan.
-- **Jawaban keliru yang lazim:** "`HashSet` seharusnya membandingkan isi
-  otomatis." "Ganti ke `List` saja."
+- **Pertanyaan:** `record Keranjang(String pemilik, List<String> barang)` dibuat
+  dari sebuah list, lalu kode lain menambah barang ke list itu. Isi keranjang
+  ikut berubah, padahal field record itu `final`. Kenapa, dan apa perbaikanmu?
+- **Pertanyaan varian:** `record Token(byte[] isi)`: dua token dengan byte yang
+  sama persis, tetapi `equals` menghasilkan `false`. Kenapa?
+- **Kriteria tuntas:** `final` hanya mengunci alamat list; list-nya tetap bisa
+  diubah dan masih dipegang pihak lain. Perbaikan: salin di compact constructor
+  (`barang = List.copyOf(barang)`). Varian: record membandingkan komponennya
+  dengan `equals` komponen itu, dan array hanya membandingkan alamat. Perbaikan:
+  tulis `equals`/`hashCode` memakai `Arrays`, atau simpan bentuk lain (`String`, `List`).
+- **Jawaban keliru yang lazim:** "Record itu immutable, jadi tidak mungkin."
+  "Array dibandingkan isinya otomatis."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dua objek dengan `id` dan `nama` sama

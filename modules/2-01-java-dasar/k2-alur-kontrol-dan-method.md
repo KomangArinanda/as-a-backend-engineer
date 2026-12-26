@@ -28,20 +28,29 @@
 - **Pendalaman:** [S] `break`/`continue`, dan loop berlabel. [S] *early return*
   untuk mengurangi `if` bersarang. [B] rekursi.
 
+## Fakta tambahan (dipakai halaman materi)
+- Rantai `if / else if` hanya menjalankan cabang pertama yang cocok; syarat
+  longgar di atas membuat cabang di bawahnya tidak tercapai tanpa protes compiler.
+- `switch` ekspresi atas `String` tanpa `default` gagal dikompilasi:
+  `the switch expression does not cover all possible input values`.
+- Argumen primitive disalin; perubahan di method hilang kecuali dikembalikan
+  dengan `return` dan ditampung (studi kasus). Untuk objek, alamatnya yang disalin.
+- Early return mengurangi `if` bersarang.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Sebuah loop `for (int i = 0; i <= daftar.size(); i++)` selalu
-  gagal di iterasi terakhir. Apa yang salah, dan bagaimana kamu
-  menulisnya supaya masalah itu tidak mungkin terjadi?
-- **Pertanyaan varian:** Method `kategori(int stok)` punya tiga cabang `if/else`
-  di dalam satu method yang panjang 80 baris. Apa yang kamu ubah supaya
-  mudah dibaca dan dites?
-- **Kriteria tuntas:** Indeks valid hanya `0` sampai `size() - 1`. `<=` mencoba
-  elemen ke-`size()` yang tidak ada (`IndexOutOfBoundsException`). Perbaikan:
-  `<`, atau `for-each` yang tidak memakai indeks. Varian: pecah jadi method
-  kecil dengan satu tugas dan nama yang menjelaskan, pakai *early return*,
-  tes tiap method sendiri.
-- **Jawaban keliru yang lazim:** "Tambah `try/catch` untuk menangkap error
-  itu." (Itu menutupi, bukan memperbaiki.)
+- **Pertanyaan:** Jumlah harga dihitung dengan
+  `for (int i = 1; i < harga.size(); i++)`. Tidak ada error, tetapi totalnya
+  selalu kurang. Kenapa, dan tes apa yang langsung menangkapnya?
+- **Pertanyaan varian:** Method `void isi(List<String> k)` berisi
+  `k = new ArrayList<>(); k.add("x");`. Sesudah dipanggil, list milik pemanggil
+  tetap kosong. Kenapa?
+- **Kriteria tuntas:** Indeks mulai dari 0, jadi elemen pertama terlewat.
+  Perbaikan: mulai dari 0 atau pakai for-each; tes dengan list berisi satu
+  elemen (hasilnya harus sama dengan elemen itu). Varian: parameter berisi
+  salinan alamat; mengisinya dengan objek baru hanya mengubah salinan itu.
+  Perbaikan: tambahkan ke list yang diterima, atau kembalikan list baru.
+- **Jawaban keliru yang lazim:** "Ganti `<` jadi `<=`." "Objek dikirim
+  by reference, jadi harusnya ikut berubah."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Method `kategori` dipanggil dengan stok

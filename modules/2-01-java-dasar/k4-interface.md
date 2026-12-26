@@ -30,18 +30,27 @@
 - **Pendalaman:** [S] method `default` di interface. [S] lambda sebagai
   implementasi interface dengan satu method. [B] class abstrak vs interface.
 
+## Fakta tambahan (dipakai halaman materi)
+- Class yang `implements` tanpa mengisi method ditolak compiler.
+- Compiler memeriksa tipe variabel; JVM memilih method dari objek aslinya.
+- Method `default` memberi isi bawaan; interface satu method bisa diisi lambda.
+- Jangan beri nilai bawaan yang terlihat sah untuk jenis yang tidak dikenal
+  (studi kasus: ongkir 0 untuk kurir baru).
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kode impor kamu punya tiga `if` untuk tiga aturan validasi,
-  dan tiap kali ada aturan baru kamu harus mengubah method impor. Bagaimana
-  interface membantu, dan apa yang berubah kalau aturan keempat datang?
-- **Pertanyaan varian:** Kapan membuat interface justru berlebihan?
-- **Kriteria tuntas:** Jadikan tiap aturan class yang mengimplementasikan satu
-  interface, simpan di `List`, lalu loop. Aturan baru = class baru, kode impor
-  tidak diubah (terbuka untuk penambahan, tertutup untuk perubahan). Varian:
-  hanya ada satu implementasi dan tidak ada kebutuhan tes atau penggantian,
-  jadi interface menambah berkas tanpa manfaat.
-- **Jawaban keliru yang lazim:** "Tambah `if` lagi, lebih cepat." "Buat
-  interface untuk semua class."
+- **Pertanyaan:** Method `checkout` membuat `new Email()` di dalamnya lalu
+  mengirim struk. Kamu mau mengetes `checkout` tanpa mengirim email sungguhan.
+  Apa yang kamu ubah, dan bagaimana interface membantu?
+- **Pertanyaan varian:** `class Antrean extends ArrayList<String>` menimpa `add`
+  supaya teks kosong ditolak. Teks kosong tetap bisa masuk. Kenapa, dan bentuk
+  apa yang lebih aman?
+- **Kriteria tuntas:** `checkout` menerima `Notifikasi` dari luar (parameter atau
+  constructor), tidak membuatnya sendiri; tes memberi implementasi palsu yang
+  mencatat pesannya. Varian: pewarisan membawa semua method induk (`addAll`,
+  `add(index, x)`, dll.) yang melewati pemeriksaan. Perbaikan: komposisi, simpan
+  list `private` dan buka hanya method yang perlu.
+- **Jawaban keliru yang lazim:** "Tambah `if (sedangTes)`." "Timpa saja semua
+  method satu per satu tanpa sadar ada yang terlewat."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dua class `Ppn` dan `BebasPajak`

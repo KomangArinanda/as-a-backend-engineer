@@ -33,18 +33,27 @@
   supaya jejak asli tidak hilang. [S] pemetaan exception ke HTTP status di
   Track 1. [B] *suppressed exception*.
 
+## Fakta tambahan (dipakai halaman materi)
+- Tanpa `catch` di method, exception naik ke pemanggil; kalau tidak ada yang
+  menangkap, thread berhenti dan stack trace dicetak.
+- try-with-resources menutup resource sebelum `catch` jalan.
+- Membungkus exception tanpa cause membuang pesan dan jejak asli; kirim `e`
+  supaya muncul `Caused by:` (studi kasus).
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Impor 5 baris berakhir dengan "selesai, 3 diimpor" tanpa
-  pesan error. Kodenya membungkus parsing dengan `catch (Exception e) {}`.
-  Kenapa ini berbahaya dan apa yang kamu ubah?
-- **Pertanyaan varian:** `try-with-resources` membuka resource A lalu B.
-  Terjadi exception di dalam blok. Dalam urutan apa keduanya ditutup?
-- **Kriteria tuntas:** Dua baris hilang tanpa jejak, jadi data tidak lengkap
-  dan tidak ada yang tahu. Perbaikan: tangkap tipe spesifik, catat baris
-  dan alasan, hitung yang gagal, dan laporkan di ringkasan. Varian: B ditutup
-  dulu, lalu A (terbalik dari urutan buka), sebelum `catch` jalan.
-- **Jawaban keliru yang lazim:** "Tambah `printStackTrace()` di `catch` kosong."
-  (Masih lanjut dengan hasil salah.) "Tangkap `Throwable`."
+- **Pertanyaan:** Method `bayar()` melempar exception di dalam `try`, dan blok
+  `finally`-nya berisi `return true;`. Pemanggil menerima `true` dan tidak ada
+  error sama sekali. Kenapa?
+- **Pertanyaan varian:** Satu `try/catch` membungkus seluruh loop yang memproses
+  100 pesanan. Pesanan ke-2 gagal. Apa yang terjadi pada pesanan 3 sampai 100,
+  dan apa yang kamu ubah?
+- **Kriteria tuntas:** `return` di `finally` menggantikan exception yang sedang
+  naik, jadi kegagalannya hilang. Perbaikan: jangan `return` (atau melempar) dari
+  `finally`; pakai untuk bersih-bersih saja. Varian: loop berhenti di pesanan
+  ke-2, sisanya tidak diproses. Perbaikan: `try/catch` di dalam loop, catat yang
+  gagal, lanjut (kalau aman untuk dilanjutkan).
+- **Jawaban keliru yang lazim:** "`finally` tidak berpengaruh ke hasil."
+  "Yang lain tetap jalan karena sudah ada `catch`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Urutan cetakan apa yang muncul dari
