@@ -8,11 +8,15 @@
 - **Mekanisme:** Tanpa `--execute` perintah hanya mencetak rencana (dry run) dan menulis `WARN: No action will be
   performed as the --execute option is missing`. Pilihan target: `--to-earliest`, `--to-latest`, `--to-offset N`,
   `--shift-by N` (relatif dari offset ter-commit, bisa negatif), `--to-datetime`, `--by-duration` (mundur sekian
-  lama). `TODO(verify)`: dua yang terakhir belum dijalankan di lab. Kalau group masih punya anggota, Kafka menolak:
+  lama). Dua yang terakhir dijalankan sebagai dry run: `--by-duration PT1H` dan `--to-datetime 2020-01-01T00:00:00.000` memberi `NEW-OFFSET 0` di lab (semua record lebih baru dari batas itu). Eksekusinya belum dijalankan. Kalau group masih punya anggota, Kafka menolak:
   `Assignments can only be reset if the group ... is inactive, but the current state is Stable`. Jadi hentikan semua
   instance dulu. Sesudah reset, consumer yang menyala melanjutkan dari offset baru. Untuk satu partisi saja pakai
   `--topic nama:0`. Catatan bahaya: dedup 7-05 hanya mengingat sampai retensinya. Replay lebih lama dari retensi dedup
   memproses ulang efek (7-05 K5). Alternatif di dalam kode: `ConsumerSeekAware` melakukan `seek` dari listener. [B]
+- **Fakta tambahan (studi kasus halaman):** Target `--shift-by` itu **relatif**: terukur, group di offset 10, `--shift-by -3
+  --execute` dua kali memberi offset 7 lalu 4, consumer membaca enam record (enam `DEDUP duplikat`), `fulfillment` tetap 10.
+  `--to-offset 7 --execute` dua kali memberi 7 dan 7. Peringatan dry run di Kafka 4.x: `In version 5.0, this command will
+  require either --dry-run or --execute`. Dry run eksplisit `--dry-run` tidak mencetak peringatan itu.
 - **Analogi:** Memundurkan penanda halaman di buku. Kamu membaca ulang bab yang sama dengan penanda yang baru.
   Analogi ini berhenti di satu titik: membaca ulang tidak mengubah apa pun, sedangkan memproses ulang record bisa
   mengubah database.

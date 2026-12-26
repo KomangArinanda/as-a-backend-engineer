@@ -16,6 +16,10 @@
   berikutnya, dan broker menahannya sampai data ada atau 500 ms lewat. Log DEBUG menunjukkan `Seeking to offset` lalu
   500 ms diam sebelum fetch baru. Dengan `fetch-max-wait=100ms` jedanya turun jadi kurang lebih 100 ms. Itu kesimpulan
   dari log dan uji, bukan dari dokumentasi. Biaya head-of-line = jumlah jeda ditambah waktu proses tiap percobaan.
+- **Fakta tambahan (studi kasus halaman):** Sesudah `exhausted` record **masih ada di topic** (offset 2 terbaca dengan
+  consumer lain). Pemulihan: hentikan consumer, perbaiki penyebab, `--reset-offsets --to-offset 2 --execute`, nyalakan
+  lagi. Terukur: `fulfillment` jadi 8, lima `DEDUP duplikat` (order 4 sampai 8), nol `ERROR`. Tujuh order sehat masuk
+  satu kali dan event poison sepuluh kali (17 baris `MASUK`). Dengan `fetch-max-wait=100ms`, `telat` kurang lebih 1000 ms.
 - **Analogi:** Kasir yang tidak bisa membaca satu kupon dan mencobanya berulang sebelum memanggil pelanggan berikutnya.
   Analogi ini berhenti di satu titik: kasir bisa menyingkirkan kupon itu sambil melayani, consumer dengan blocking retry
   tidak bisa, karena antreannya satu garis per partisi.

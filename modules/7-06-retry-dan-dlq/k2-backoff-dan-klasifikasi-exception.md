@@ -17,6 +17,10 @@
   Exception dari listener dibungkus `ListenerExecutionFailedException`, dan handler memeriksa `cause`-nya. Satu jeda
   harus lebih kecil dari `max.poll.interval.ms`: saat tidur di backoff consumer tidak memanggil `poll()`. Di lab,
   jeda 8 detik dengan `max.poll.interval.ms=6000` memunculkan `consumer poll timeout has expired` dan rebalance.
+- **Fakta tambahan (studi kasus halaman):** Terukur: `max.poll.interval.ms=6000`, backoff awal 8000 dan total 20000: empat
+  `poll timeout has expired` dalam 40 detik, `partitions lost` lalu `revoked`, `MASUK` untuk event gagal tiga kali (0, 8, 24
+  detik), lalu `exhausted`, `fulfillment=7`. Dengan 1000 dan 7000 pada batas poll yang sama: nol timeout, `MASUK` pada 0, 1,
+  3, 7 detik, `telat` kurang lebih 7800 ms. `DataTidakValidException` not-retryable: satu `MASUK`, `telat` 266 ms.
 - **Analogi:** Menelepon pelanggan yang tidak mengangkat: jeda antar telepon makin panjang supaya tidak mengganggu,
   tetapi nomor yang salah tidak perlu ditelepon ulang. Analogi ini berhenti di satu titik: pelanggan tidak ikut
   menunggu di loket, sedangkan record lain menunggu selama jeda.

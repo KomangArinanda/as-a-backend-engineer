@@ -2,97 +2,283 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Reset offset dan replay · Modul 7-06 · Retry dan DLQ</title>
+<title>Reset offset dan replay · Modul 7-06 · Retry dan DLQ · Modul 7-06 · Retry dan DLQ</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T05:08:43Z">
+<meta name="generated-at" content="2026-12-26T08:21:30Z">
 <meta name="source-file" content="modules/7-06-retry-dan-dlq/k6-reset-offset-dan-replay.md">
-<meta name="source-sha" content="b850ed0ee6">
-<meta name="base-commit" content="4aaf335+uncommitted">
+<meta name="source-sha" content="a7e6e7a6ab">
+<meta name="base-commit" content="04e077e+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-06 · Retry dan DLQ</div>
-<h1>Reset offset dan replay</h1>
-<div class="meta">Konsep 6 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>Reset offset dan replay · Modul 7-06 · Retry dan DLQ</h1>
+<div class="meta">Konsep 6 dari 6 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>cara memindahkan posisi baca sebuah group dengan <code>--reset-offsets</code></li>
-<li>kenapa group harus tidak aktif, dan kenapa dry run dulu</li>
-<li>kapan replay aman dan kapan efeknya ganda</li></ul></div>
+<li>cara memindahkan posisi baca sebuah group mundur (replay) atau maju (melewati record), dan pilihan targetnya</li>
+<li>kenapa group harus tidak aktif dan kenapa dry run selalu dijalankan dulu</li>
+<li>kenapa memutar ulang record aman hanya kalau consumer idempotent, dan apa beda target relatif dengan absolut</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Bug perhitungan diskon diperbaiki hari ini. Tim ingin memproses ulang event tiga hari terakhir. Seseorang me-reset offset ke awal topik sementara dua pod masih jalan.</p>
-<ol class="pain"><li>Offset tersimpan per group, bukan per record.</li><li>Group yang aktif menolak perubahan.</li><li>Memproses ulang bisa mengubah database.</li></ol>
-<p>Alatnya: <code>kafka-consumer-groups.sh --reset-offsets</code>.</p></div>
+<h2 data-pip="Dari mengirim ulang lewat DLQ, sekarang kita geser posisi baca langsung.">Cerita</h2>
+<div class="story">
+<p>Sebuah bug di consumer sudah diperbaiki. Tiga order terakhir salah dihitung dan harus diproses ulang. Record-nya masih ada di topik.</p>
+<p>Ada dua cara yang mudah tetapi keliru:</p>
+<ol class="pain">
+<li>Mengirim ulang ketiga order dari producer. Itu membuat record baru, dan order terbit dua kali di topik.</li>
+<li>Menghapus group dan memulai dari awal. Semua order lama diproses ulang, bukan hanya tiga.</li>
+</ol>
+<p>Cara yang tepat adalah memindahkan <b>offset group</b> mundur tiga record. Alatnya <code>kafka-consumer-groups.sh --reset-offsets</code>.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Enam istilah, dan tiga di antaranya sudah kamu kenal dari 7-01.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>reset offset</b><span>memindahkan offset ter-commit sebuah group</span></div>
-<div class="term"><b>dry run</b><span>mencetak rencana tanpa mengubah apa pun (bawaan tanpa <code>--execute</code>)</span></div>
-<div class="term"><b>replay</b><span>memproses ulang record yang sudah pernah diproses</span></div>
-<div class="term"><b>inactive</b><span>group tanpa anggota yang hidup; syarat reset</span></div></div>
+<div class="term"><b>reset offset</b><span>memindahkan offset ter-commit milik sebuah group ke posisi lain</span></div>
+<div class="term"><b>replay</b><span>memproses ulang record lama dengan menggeser offset mundur</span></div>
+<div class="term"><b>dry run</b><span>menjalankan perintah tanpa mengubah apa pun, hanya mencetak rencana</span></div>
+<div class="term"><b>target absolut</b><span>nilai tetap, seperti <code>--to-offset 7</code>. Hasilnya sama berapa kali pun dijalankan</span></div>
+<div class="term"><b>target relatif</b><span>geser dari posisi sekarang, seperti <code>--shift-by -3</code>. Hasilnya berubah tiap dijalankan</span></div>
+<div class="term"><b>retensi dedup</b><span>berapa lama tabel <code>processed_event</code> menyimpan catatan (7-05)</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Hentikan</b>semua instance group</div><div class="ar">→</div><div><b>2. Dry run</b>lihat NEW-OFFSET</div><div class="ar">→</div><div><b>3. Execute</b>offset berpindah</div><div class="ar">→</div><div><b>4. Nyalakan</b>consumer membaca dari offset baru</div></div>
-<pre><code>reset g-k6 lab-k6 --shift-by -3             <span class="c"># dry run: NEW-OFFSET 7</span>
-reset g-k6 lab-k6 --shift-by -3 --execute</code></pre>
-<p>Replay hanya aman kalau consumer idempotent dan dedup masih mengingat event itu. Kalau dedup sudah dibersihkan (7-05), efek bisa ganda.</p>
+<h2 data-pip="Offset itu milik group, bukan record. Dari sini semuanya masuk akal.">Offset milik group</h2>
+<p>Offset ter-commit adalah catatan <b>group</b>, disimpan di <code>__consumer_offsets</code>. Record sendiri tidak punya status "sudah diproses". Mengubah catatan group tidak mengubah record. Itu sebabnya replay mungkin, dan itu juga sebabnya replay bisa memproses ulang efek yang sudah terjadi.</p>
+<table>
+<tr><th>Target</th><th>Arti</th><th>Sifat</th></tr>
+<tr><td><code>--to-earliest</code> / <code>--to-latest</code></td><td>ke awal atau ujung log</td><td>absolut</td></tr>
+<tr><td><code>--to-offset N</code></td><td>ke offset N</td><td>absolut</td></tr>
+<tr><td><code>--shift-by N</code></td><td>geser N dari offset sekarang (boleh negatif)</td><td>relatif</td></tr>
+<tr><td><code>--to-datetime</code> / <code>--by-duration</code></td><td>ke offset pada waktu tertentu atau sekian lama ke belakang</td><td>absolut terhadap waktu</td></tr>
+</table>
+<p>Tanpa <code>--execute</code> perintah hanya mencetak rencana. Kafka juga menulis peringatan bahwa di versi 5.0 nanti harus memilih <code>--dry-run</code> atau <code>--execute</code>, jadi di skrip tulis <code>--dry-run</code> eksplisit.</p>
+<p>Group harus <b>tidak aktif</b>. Kalau masih ada anggota, Kafka menolak:</p>
+<pre><code>$ reset g-k6 lab-k6 --to-earliest --execute
+Error: Assignments can only be reset if the group 'g-k6' is inactive, but the current state is Stable.</code></pre>
 
+<aside class="bot"><p><b>Bit:</b> Hentikan semua instance consumer dulu, lalu dry run, baru <code>--execute</code>. Tiga langkah, selalu urut.</p></aside>
+<h2 data-pip="Urutan operasinya sering tertukar di insiden. Tekan Lanjut pelan-pelan.">Urutan: menjalankan replay</h2>
+<div class="stepper"><div class="lanes"><span class="nk">Operator</span><span class="arrow"></span><span class="ns">Group dan broker</span></div><ol>
+<li data-a="k" data-s="!">Hentikan semua instance consumer. Status group harus <code>Empty</code> atau tanpa anggota.</li>
+<li data-a="k" data-s="→">Jalankan reset tanpa <code>--execute</code>. Baca <code>NEW-OFFSET</code> yang tercetak.</li>
+<li data-a="s" data-s="←">Broker belum mengubah apa pun. Offset ter-commit masih sama.</li>
+<li data-a="k" data-s="→">Kalau rencananya benar, ulangi perintah yang sama dengan <code>--execute</code>. Satu kali.</li>
+<li data-a="s" data-s="✓">Offset group berubah. Nyalakan consumer: ia membaca dari offset baru, dan dedup melewati record yang efeknya sudah ada.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+
+<h2 data-pip="Satu percobaan, dua hasil. Perhatikan CURRENT-OFFSET di tiap langkah.">Ditelusuri: sepuluh record, mundur tiga</h2>
+<p>Group <code>g-k6</code> sudah membaca sepuluh record. Rencana mundur tiga, ke offset 7:</p>
+<pre><code>$ reset g-k6 lab-k6 --shift-by -3
+WARN: No action will be performed as the --execute option is missing. ...
+GROUP   TOPIC    PARTITION  NEW-OFFSET
+g-k6    lab-k6   0          7
+$ reset g-k6 lab-k6 --shift-by -3 --execute
+g-k6    lab-k6   0          7</code></pre>
+<p>Consumer dinyalakan lagi: <code>fulfillment</code> tetap 10, dan tiga kali <code>DEDUP duplikat dilewati</code>. Tiga record dibaca ulang, tidak ada baris baru.</p>
+<p>Target waktu juga jalan. <code>--by-duration PT1H</code> dan <code>--to-datetime 2020-01-01T00:00:00.000</code> sama-sama menghasilkan <code>NEW-OFFSET 0</code> di lab ini, karena semua record lebih baru dari batas itu (hanya dry run yang saya jalankan).</p>
 <div class="box bad"><b>Salah kaprah:</b> "Reset offset aman karena hanya angka." Ia memicu pemrosesan ulang sungguhan.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Bisa reset sementara aplikasi jalan." Kafka menolaknya.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Bisa reset sementara aplikasi jalan." Ditolak, dan menghentikan sebagian instance saja tidak cukup.</div>
+<div class="box good"><b>Benar:</b> replay aman kalau group tidak aktif, rencana sudah dilihat lewat dry run, dan consumer idempotent. Replay lebih lama dari retensi dedup memproses ulang efeknya.</div>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Offset milik group, dan hanya group yang tidak aktif yang bisa di-reset.</li><li>Selalu dry run dulu, baru <code>--execute</code>.</li><li>Replay mengandalkan consumer idempotent dan retensi dedup yang cukup.</li></ol></div>
+<h2 data-pip="Giliranmu jadi detektif. Baca gejalanya, lalu tebak sebelum membuka.">Studi kasus: replay tiga, terbaca enam</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 16.10.</b> Operator: <i>"Saya sudah menggeser group mundur tiga record, tapi log consumer menunjukkan enam record dibaca ulang. Katanya cuma tiga order yang salah. Apa ada yang rusak?"</i></p></div>
+<p>Topik <code>lab-k6</code> berisi sepuluh record dan group <code>g-k6</code> sudah di offset 10. Hanya tiga order terakhir yang perlu diproses ulang.</p>
+<h3>Kode yang berjalan</h3>
+<p>Consumer idempotent (7-05). Operator menghentikan consumer, lalu menjalankan <code>reset g-k6 lab-k6 --shift-by -3 --execute</code>. Layar penuh output, ia tidak yakin perintahnya berhasil, jadi ia menjalankannya sekali lagi.</p>
+<h3>Gejala</h3>
+<ul><li><code>fulfillment</code> tetap sepuluh baris. Tidak ada efek ganda di database.</li><li>Log berisi enam <code>DEDUP duplikat dilewati</code>, bukan tiga.</li><li>Efek ke luar (misalnya email) bisa terkirim enam kali kalau consumer tidak melindunginya sendiri.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa enam, bukan tiga?<div class="opts"><button type="button" data-ok="0">Dedup menghitung tiap record dua kali karena dua instance</button><button type="button" data-ok="1">Perintah dijalankan dua kali, dan <code>--shift-by</code> menggeser dari posisi terbaru, bukan dari posisi awal</button><button type="button" data-ok="0">Broker menyimpan salinan record setelah reset</button></div><p class="why">Lihat <code>CURRENT-OFFSET</code> sesudah tiap perintah. Pilihan pertama dan ketiga tidak punya bukti di log.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>$ reset g-k6 lab-k6 --shift-by -3 --execute      <span class="c"># pertama</span>
+g-k6  lab-k6  0  7
+CURRENT-OFFSET 7   LOG-END 10   LAG 3
 
-<details><summary>Pemanasan kecil</summary><p>Kalau kamu hanya ingin melewati satu record yang rusak, apa bedanya reset offset dengan memindahkannya ke DLQ?</p></details>
+$ reset g-k6 lab-k6 --shift-by -3 --execute      <span class="c"># diulang</span>
+g-k6  lab-k6  0  4
+CURRENT-OFFSET 4   LOG-END 10   LAG 6</code></pre>
+<p>Perintah pertama memindahkan 10 ke 7. Perintah kedua menggeser lagi tiga dari 7, jadi 4. Consumer pun membaca offset 4 sampai 9: enam record.</p>
+<h3>Akar masalah</h3>
+<p><code>--shift-by</code> adalah target <b>relatif</b>: hasilnya bergantung pada posisi saat perintah dijalankan, jadi mengulang perintah yang sama menggeser lagi. Tidak ada yang rusak di database karena dedup <code>UNIQUE</code> melewati order yang efeknya sudah ada. Tetapi tiga record tambahan dibaca tanpa perlu, dan efek yang tidak dilindungi dedup (email, panggilan ke sistem lain) bisa ganda.</p>
+<h3>Perbaikan</h3>
+<p>Pakai target absolut untuk operasi yang mungkin diulang, dan selalu dry run lebih dulu:</p>
+<pre><code>$ reset g-k6 lab-k6 --to-offset 7 --execute
+g-k6  lab-k6  0  7</code></pre>
+<h3>Bukti</h3>
+<pre><code>$ reset g-k6 lab-k6 --to-offset 7 --execute      <span class="c"># diulang</span>
+g-k6  lab-k6  0  7
+CURRENT-OFFSET 7   LOG-END 10   LAG 3</code></pre>
+<p>Dijalankan berapa kali pun, hasilnya tetap offset 7 dan lag 3. Mengulang jadi aman.</p>
+<h3>Pelajaran</h3>
+<p>Pilih target absolut (<code>--to-offset</code>, <code>--to-datetime</code>) untuk operasi yang bisa terulang, dan periksa <code>CURRENT-OFFSET</code> sebelum dan sesudah. Kalau tidak yakin perintah berhasil, jangan jalankan ulang: lihat <code>--describe</code> dulu. Dedup menyelamatkan database, bukan efek ke luar.</p>
+</div>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kamu me-reset group lab dan melihat dedup bekerja. Ada bagian yang kabur? Bilang saja.</div>
+<aside class="bot"><p><b>Bit:</b> Target relatif seperti <code>--shift-by</code> berubah tiap dijalankan. Untuk operasi yang bisa terulang, pakai target absolut.</p></aside>
+<h2 data-pip="Sampai juga di akhir! Coba sebutkan poinnya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Offset milik group. <code>--reset-offsets</code> memindahkannya mundur (replay) atau maju (melewati record), dan group harus tidak aktif.</li>
+<li>Selalu dry run dulu, baru <code>--execute</code> satu kali. Target absolut aman diulang, target relatif tidak.</li>
+<li>Replay hanya aman kalau consumer idempotent dan dedup masih mengingat event itu. Efek ke sistem luar tetap perlu perlindungan sendiri.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Untuk consumer yang kamu kenal, berapa lama retensi topik dan berapa lama retensi dedup? Replay terjauh yang masih bermakna dibatasi yang mana?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 12.08 WIB · sumber <code>modules/7-06-retry-dan-dlq/k6-reset-offset-dan-replay.md</code> (sha b850ed0ee6) · commit dasar 4aaf335 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.21 WIB · sumber <code>modules/7-06-retry-dan-dlq/k6-reset-offset-dan-replay.md</code> (sha a7e6e7a6ab) · commit dasar 04e077e (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

@@ -19,6 +19,12 @@
   gagal membatalkan catatan dedup, jadi percobaan ulang tidak dianggap duplikat. Temuan lab: nilai poison pill
   deserialisasi di DLT berupa string base64 (template JSON bawaan). `TODO(verify)`: perbaikan lewat atribut
   `kafkaTemplate` pada `@RetryableTopic` dengan template yang memetakan `byte[]`, belum diuji.
+- **Fakta tambahan (studi kasus halaman):** Terukur: 30 order, database (`docker compose stop db`) mati kurang lebih 14 detik,
+  `@RetryableTopic` bawaan lab (4 percobaan, total jeda kurang lebih 7 detik). Hasil bergantung waktu: tiga percobaan memberi
+  3, 4, dan 12 record di DLQ, semuanya `CannotCreateTransactionException`, satu blok berurutan (order yang gagal paling awal).
+  Sisanya pulih sendiri dari topik retry. Redrive empat record ke topik asal: `fulfillment` 26 jadi 30, nol `DEDUP duplikat`.
+  Butuh `--spring.datasource.hikari.connection-timeout=250` supaya gagalnya cepat. Selisih `o-00002` ke `o-00004` kurang lebih
+  350 ms, `o-00003` selesai kurang lebih 3,1 detik sesudah `o-00001`, DLT menerima kurang lebih 7,6 detik sesudah percobaan pertama.
 - **Analogi:** Kasir yang menaruh kupon bermasalah di keranjang "dicek nanti" dan melayani pelanggan berikutnya. Kupon
   itu kembali diproses beberapa menit kemudian. Analogi ini berhenti di satu titik: urutan pelanggan sudah berubah, dan
   kalau kupon kedua bergantung pada kupon pertama, hasilnya salah.

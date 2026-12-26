@@ -8,20 +8,24 @@
 - **Mekanisme:** `new DeadLetterPublishingRecoverer(template, (record, ex) -> new TopicPartition(record.topic() +
   ".DLQ", record.partition()))`. Tanpa resolver, nama bawaannya `<topik>-dlt` (kita memakai `.DLQ`). Header dari
   `DefaultErrorHandler`: `kafka_dlt-exception-fqcn`, `kafka_dlt-exception-cause-fqcn`, `kafka_dlt-exception-message`,
-  `kafka_dlt-exception-stacktrace`, `kafka_dlt-original-topic`, `-partition`, `-offset`, `-timestamp`, `-timestamp-type`, dan
-  `-consumer-group`. Partisi dan offset asal berupa `int` dan `long` biner: console consumer mencetaknya sebagai
+  `kafka_dlt-exception-stacktrace`, `kafka_dlt-original-topic`, `-partition`, `-offset`, dan `-timestamp` (delapan header terukur; `-timestamp-type` dan
+  `-consumer-group` tidak muncul di lab ini). Partisi dan offset asal berupa `int` dan `long` biner: console consumer mencetaknya sebagai
   karakter aneh, jadi `DlqController` di lab mendekodenya (`GET /dlq?topik=`). Header `cause-fqcn` memuat kelas
   asli, sedangkan `exception-fqcn` hanya `ListenerExecutionFailedException`. Resolver di atas meminta **partisi yang
   sama** dengan asal, jadi DLQ harus punya partisi minimal sebanyak topik asal. Terukur di lab: kalau kurang,
   Spring hanya mencatat `WARN Destination resolver returned non-existent partition` dan Kafka memilih partisi dari
   hash key, sehingga pemetaan partisi asal ke DLQ hilang diam-diam. Kalau publish ke DLQ **gagal** (broker mati, record
   terlalu besar), recoverer melempar, handler mencatat `Dead-letter publication ... failed`, dan record **tidak
-  dilewati**: partisi itu berhenti maju dan diulang, partisi lain jalan. Aman dari kehilangan, tetapi macet. Record yang
+  dilewati**: partisi itu berhenti maju dan diulang, partisi lain jalan. Aman dari kehilangan, tetapi macet.
   Dengan ack manual (7-04) handler **tidak** meng-commit offset record yang dipindahkan atau dilewati, kecuali
   `handler.setCommitRecovered(true)`. Tanpa itu, kalau record tersebut record terakhir di partisi, offset ter-commit
   tertinggal satu (`LAG 1`), dan tiap restart consumer membacanya lagi lalu mengirimnya ke DLQ lagi (terukur di lab:
   DLQ bertambah satu per restart, juga pada handler bawaan). Record gagal deserialisasi (7-03) tiba sebagai `byte[]`. Template JSON bawaan mengubahnya menjadi string base64 dan merusak
   nilai asli. Beri recoverer peta `byte[].class -> template ByteArraySerializer` dan `Object.class -> template JSON`.
+- **Fakta tambahan (studi kasus halaman):** Terukur tanpa `setCommitRecovered`, record gagal terakhir di partisi: DLQ 1, 2, 3
+  record dengan `original-offset` sama pada start ke-1, 2, 3, dan `LAG 1` (offset 5 dari end 6). Dengan `setCommitRecovered(true)`:
+  DLQ tetap 1 dan `LAG 0` pada tiga start. Satu template JSON: nilai poison `"e2J1a2FuIGpzb24="`. Topik 3 partisi dengan DLQ
+  1 partisi: 6 WARN `non-existent partition lab-c3p.DLQ-1`.
 - **Analogi:** Kotak "barang bermasalah" di gudang. Barang yang rusak dipindah ke kotak itu dengan label alasan,
   lintasan utama jalan lagi. Analogi ini berhenti di satu titik: kotak itu tidak dibaca sendiri, kalau tidak ada yang
   memeriksanya isinya hanya menumpuk (K5).
@@ -68,7 +72,7 @@
   ```
 - **Hasil diharapkan:** `buat lab-k3.DLQ` mencetak `WARNING ... a period ('.') or underscore`: abaikan, itu hanya soal nama metrik.
   Tahap satu template: baris `DeserializationException` bernilai `"e2J1a2FuIGpzb24="`. Sesudah perbaikan:
-  `nilai={bukan json`, `fulfillment=5 order_unik=5`, `lag: 0` (tanpa `setCommitRecovered(true)`: `lag: 1`), dan daftar header sepuluh nama. Topik tiga partisi dengan DLQ satu partisi: `grep -c`
+  `nilai={bukan json`, `fulfillment=5 order_unik=5`, `lag: 0` (tanpa `setCommitRecovered(true)`: `lag: 1`), dan daftar header delapan nama (`exception-fqcn`, `-cause-fqcn`, `-message`, `-stacktrace`, `original-topic`, `-partition`, `-offset`, `-timestamp`). Topik tiga partisi dengan DLQ satu partisi: `grep -c`
   `6` (satu WARN per record) dan semua baris `/dlq` di `dlq=0@...`. Publish gagal: `grep -c` satu atau lebih, dan di `grup`
   partisi tempat `o-00003` berada menampilkan `-` di kolom offset ter-commit.
 - **Gerbang 2:** Kalau DLQ kosong dan `app.log` bersih: mode bukan `dlq` (`lab.retry`), atau topik `.DLQ` baru dibuat

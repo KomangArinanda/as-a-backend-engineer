@@ -2,98 +2,273 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>DeadLetterPublishingRecoverer dan topik DLQ · Modul 7-06 · Retry dan DLQ</title>
+<title>DeadLetterPublishingRecoverer dan topik DLQ · Modul 7-06 · Retry dan DLQ · Modul 7-06 · Retry dan DLQ</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T05:08:43Z">
+<meta name="generated-at" content="2026-12-26T08:22:00Z">
 <meta name="source-file" content="modules/7-06-retry-dan-dlq/k3-dead-letter-publishing-recoverer.md">
-<meta name="source-sha" content="65bf3c7620">
-<meta name="base-commit" content="4aaf335+uncommitted">
+<meta name="source-sha" content="0021561a62">
+<meta name="base-commit" content="04e077e+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-06 · Retry dan DLQ</div>
-<h1>DeadLetterPublishingRecoverer dan topik DLQ</h1>
-<div class="meta">Konsep 3 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>DeadLetterPublishingRecoverer dan topik DLQ · Modul 7-06 · Retry dan DLQ</h1>
+<div class="meta">Konsep 3 dari 6 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>ke mana record yang menyerah pergi dan header apa yang menyertainya</li>
-<li>kenapa topik DLQ harus punya partisi cukup</li>
-<li>apa yang terjadi kalau publish ke DLQ sendiri gagal</li></ul></div>
+<li>apa yang dilakukan <code>DeadLetterPublishingRecoverer</code> dan header apa yang ia tambahkan</li>
+<li>kenapa topik <code>.DLQ</code> harus dibuat sendiri dengan partisi yang cukup, dan kenapa nilai poison pill bisa rusak</li>
+<li>kapan offset record yang dipindahkan benar-benar maju, dan apa akibatnya kalau tidak</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Setelah percobaan habis, record bermasalah hanya dicatat satu baris log lalu dilewati. Dua minggu kemudian finance bertanya kenapa satu order tidak pernah dikirim, dan tidak ada yang bisa menunjukkan record-nya.</p>
-<ol class="pain"><li>Record dilewati tanpa disimpan.</li><li>Alasan gagalnya hanya ada di log yang sudah berputar.</li><li>Tidak ada tempat untuk memeriksa dan mengirim ulang.</li></ol>
-<p>Alatnya: <code>DeadLetterPublishingRecoverer</code> dan topik <code>.DLQ</code>.</p></div>
+<h2 data-pip="Dari record yang hilang diam-diam di K1, sekarang kita beri tempat.">Cerita</h2>
+<div class="story">
+<p>Di K1 record yang menyerah hilang dengan satu baris log. Tim ingin menyimpannya, supaya orang bisa melihat kenapa ia gagal dan memprosesnya lagi sesudah penyebabnya diperbaiki.</p>
+<p>Tanpa tempat khusus:</p>
+<ol class="pain">
+<li>Record yang gagal bercampur dengan yang sehat, atau lenyap bersama retensi topik utama.</li>
+<li>Alasannya hanya ada di log aplikasi yang berputar tiap hari.</li>
+<li>Tidak ada cara mudah mengambil semua record gagal untuk diperiksa.</li>
+</ol>
+<p>Polanya disebut <b>dead letter queue (DLQ)</b>: topik kedua yang menampung record yang menyerah, lengkap dengan alasannya. Di Spring pekerjaan itu dikerjakan <code>DeadLetterPublishingRecoverer</code>.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Enam istilah. DLQ dan header yang paling sering kamu temui di pekerjaan.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>DLQ</b><span>dead letter queue: topik tempat record yang menyerah dipindahkan</span></div>
-<div class="term"><b>DeadLetterPublishingRecoverer</b><span>recoverer yang mengirim record gagal ke topik lain beserta header galat</span></div>
-<div class="term"><b>header kafka_dlt-*</b><span>keterangan di record DLQ: exception, topik, partisi, dan offset asal</span></div>
-<div class="term"><b>commitRecovered</b><span>meng-commit offset record yang sudah dipindahkan (perlu pada ack manual)</span></div></div>
+<div class="term"><b>dead letter queue (DLQ)</b><span>topik berisi record yang menyerah. Di lab bernama <code>&lt;topik&gt;.DLQ</code>. Spring menyebutnya juga DLT</span></div>
+<div class="term"><b>DeadLetterPublishingRecoverer</b><span>recoverer yang mengirim record gagal ke topik lain, bukan hanya menulis log</span></div>
+<div class="term"><b>resolver tujuan</b><span>fungsi <code>(record, exception) -> TopicPartition</code> yang memilih topik dan partisi DLQ</span></div>
+<div class="term"><b>header galat</b><span>metadata di record DLQ: kelas exception, pesan, topik, partisi, dan offset asal</span></div>
+<div class="term"><b>commitRecovered</b><span>pengaturan handler: ikut meng-commit offset record yang dipindahkan atau dilewati</span></div>
+<div class="term"><b>byte[]</b><span>wujud record yang gagal dideserialisasi: byte mentah, belum jadi objek</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Menyerah</b>backoff habis atau not-retryable</div><div class="ar">→</div><div><b>2. Publish</b>ke <code>&lt;topik&gt;.DLQ</code>, partisi sama</div><div class="ar">→</div><div><b>3. Header</b>exception, asal topik, partisi, offset</div><div class="ar">→</div><div><b>4. Commit</b>offset asal maju</div></div>
-<pre><code>new DeadLetterPublishingRecoverer(templates,
-    (r, e) -&gt; new TopicPartition(r.topic() + ".DLQ", r.partition()))
-handler.setCommitRecovered(true);   <span class="c">// ack manual</span></code></pre>
-<p>Tiga jebakan yang kamu ukur di lab: DLQ dengan partisi kurang (Spring hanya memberi <code>WARN</code>), publish ke DLQ yang gagal (partisi asal berhenti, tetapi tidak ada yang hilang), dan record gagal-deserialisasi yang rusak kalau dikirim lewat serializer JSON.</p>
+<h2 data-pip="Satu recoverer, satu aturan: pindahkan dulu, baru maju.">Cara kerja</h2>
+<div class="flow"><div><b>1. Percobaan habis</b>atau exception not-retryable</div><div class="ar">→</div><div><b>2. Recoverer publish</b>kirim record asli ke <code>&lt;topik&gt;.DLQ</code> dengan header</div><div class="ar">→</div><div><b>3. Offset maju</b>hanya kalau publish berhasil</div><div class="ar">→</div><div><b>4. Partisi jalan</b>record berikutnya diproses</div></div>
+<pre><code>new DeadLetterPublishingRecoverer(template,
+    (record, ex) -&gt; new TopicPartition(record.topic() + ".DLQ", record.partition()));</code></pre>
+<p>Resolver ini meminta <b>partisi yang sama</b> dengan asal. Tanpa resolver nama bawaannya <code>&lt;topik&gt;-dlt</code>, kita memakai <code>.DLQ</code>. Header yang tertulis (awalan <code>kafka_dlt-</code>), terukur di lab: <code>exception-fqcn</code>, <code>exception-cause-fqcn</code>, <code>exception-message</code>, <code>exception-stacktrace</code>, <code>original-topic</code>, <code>original-partition</code>, <code>original-offset</code>, <code>original-timestamp</code>. Partisi dan offset asal berupa <code>int</code> dan <code>long</code> biner, jadi console consumer mencetak karakter aneh. <code>DlqController</code> di lab mendekodenya.</p>
+<p><code>exception-fqcn</code> hanya <code>ListenerExecutionFailedException</code> untuk semua kegagalan listener. Kelas aslinya ada di <code>exception-cause-fqcn</code>, dan itu yang berguna untuk triage.</p>
 
-<div class="box bad"><b>Salah kaprah:</b> "DLQ otomatis ada dan cukup." Buat sendiri dengan partisi minimal sama dengan topik asal.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Record di DLQ berarti urusan selesai." Kalau tidak ada yang membacanya, isinya hanya menumpuk.</div>
+<aside class="bot"><p><b>Bit:</b> Kelas exception sebenarnya ada di <code>exception-cause-fqcn</code>. Header <code>exception-fqcn</code> hanya pembungkus.</p></aside>
+<h2 data-pip="Tiga keadaan nyata dari lab. Bandingkan hasilnya satu per satu.">Ditelusuri: satu poison bisnis, satu JSON rusak</h2>
+<p>Topik <code>lab-c3</code> berisi enam order dan satu record <code>{bukan json</code>. Order <code>o-00003</code> selalu gagal. DLQ dibuat sendiri, satu partisi:</p>
+<pre><code>$ dlq lab-c3.DLQ
+dlq=0@0 key=o-00003 asal=lab-c3-0@2 exception=java.lang.IllegalStateException pesan=Listener method ...
+dlq=0@1 key=k1 asal=lab-c3-0@6 exception=...DeserializationException pesan=failed to deserialize nilai={bukan json
+$ hasil
+fulfillment=5 order_unik=5 dedup=5
+$ grup g-c3     <span class="c"># LAG</span>
+0</code></pre>
+<p>Dua record masuk DLQ, lima order sehat diproses, lag nol. Tiga hal bisa salah, dan ketiganya terukur:</p>
+<table>
+<tr><th>Keadaan</th><th>Yang terjadi</th></tr>
+<tr><td>satu template JSON untuk semua</td><td>nilai poison JSON di DLQ menjadi <code>"e2J1a2FuIGpzb24="</code> (base64), bukan <code>{bukan json</code>. Peta <code>byte[] -> ByteArraySerializer</code>, <code>Object -> JSON</code> memperbaikinya</td></tr>
+<tr><td>topik asal 3 partisi, DLQ 1 partisi</td><td>6 baris WARN <code>Destination resolver returned non-existent partition lab-c3p.DLQ-1</code>. Kafka memilih partisi sendiri: pemetaan partisi asal ke DLQ hilang diam-diam</td></tr>
+<tr><td>publish DLQ gagal</td><td>recoverer melempar, record tidak dilewati, partisi asal berhenti dan diulang (aman dari kehilangan, tetapi macet)</td></tr>
+</table>
+<p>Poison JSON tiba sebagai <code>byte[]</code> karena deserialisasinya gagal (7-03). Serializer JSON memperlakukan byte itu sebagai string.</p>
+<div class="box bad"><b>Salah kaprah:</b> "DLQ otomatis ada dan berpartisi benar." Topiknya harus dibuat sendiri dengan partisi minimal sama dengan topik asal. Jangan mengandalkan auto create (satu partisi).</div>
+<div class="box bad"><b>Salah kaprah:</b> "Record sudah di DLQ berarti urusan selesai." Tidak ada yang membacanya sampai K5, dan nilainya bisa rusak.</div>
+<div class="box good"><b>Benar:</b> DLQ dibuat dengan partisi cukup, template dipetakan per tipe, dan kamu memantau jumlah record DLQ. Offset asal hanya maju kalau record sudah aman di DLQ.</div>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Recoverer memindahkan record yang menyerah ke DLQ dengan header galat, bukan menghilangkannya.</li><li>Partisi DLQ harus minimal sama dengan asal, dan <code>byte[]</code> harus lewat serializer yang benar.</li><li>Pada ack manual, <code>setCommitRecovered(true)</code> menjaga DLQ tidak berisi salinan ganda.</li></ol></div>
+<h2 data-pip="Giliranmu jadi detektif. Baca gejalanya, lalu tebak sebelum membuka.">Studi kasus: DLQ yang bertambah tiap deploy</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Jumat, 08.40.</b> Tim operasi: <i>"Alarm jumlah DLQ checkout bunyi lagi. Kami buka: itu order o-00006 yang sama seperti kemarin, tapi jumlahnya satu, dua, tiga, tiap kali kamu deploy. Tidak ada producer yang mengirim order itu lagi. Apa DLQ kita menggandakan?"</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Consumer memakai <code>DefaultErrorHandler</code> dengan <code>DeadLetterPublishingRecoverer</code> ke <code>&lt;topik&gt;.DLQ</code>, ack manual (7-04). Handler dibuat tanpa <code>setCommitRecovered</code>. Topik <code>lab-c3r</code> berisi enam order, dan order terakhir (<code>o-00006</code>) selalu gagal.</p>
+<h3>Gejala</h3>
+<ul><li>Tiap consumer dinyalakan, DLQ bertambah satu record, selalu order yang sama.</li><li>Tidak ada record baru di topik utama.</li><li>Lima order lain tidak berubah.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> dari mana record DLQ tambahan itu berasal?<div class="opts"><button type="button" data-ok="0">Producer mengirim ulang order itu tiap deploy</button><button type="button" data-ok="1">Offset record itu tidak pernah ter-commit, jadi tiap start consumer membacanya lagi</button><button type="button" data-ok="0">Topik DLQ menyalin dirinya sendiri karena replikasi</button></div><p class="why">Gejala kedua membantah pilihan pertama: tidak ada record baru di topik utama. Cek posisi group dengan <code>--describe</code>.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>$ dlq lab-c3r.DLQ        <span class="c"># sesudah start ke-2</span>
+dlq=0@0 key=o-00006 asal=lab-c3r-0@5 exception=java.lang.IllegalStateException pesan=Listener method ...
+dlq=0@1 key=o-00006 asal=lab-c3r-0@5 exception=java.lang.IllegalStateException pesan=Listener method ...
 
-<details><summary>Pemanasan kecil</summary><p>Kalau broker DLQ tidak bisa dijangkau saat recoverer berjalan, apakah record lebih baik dilewati atau ditahan? Apa harganya masing-masing?</p></details>
+$ grup g-c3r
+CURRENT-OFFSET  LOG-END-OFFSET  LAG
+5               6               1</code></pre>
+<p>Dua baris DLQ punya asal yang sama (<code>lab-c3r-0@5</code>), dan group tertahan di offset 5 dengan lag satu, sebelum maupun sesudah start. Order 6 ada di offset 5.</p>
+<h3>Akar masalah</h3>
+<p>Dengan ack manual, handler memindahkan record ke DLQ tetapi <b>tidak meng-commit</b> offset-nya, kecuali <code>setCommitRecovered(true)</code>. Record sehat di depannya sudah di-ack satu per satu, tetapi order 6 tidak punya consumer lain yang meng-ack-nya. Jadi offset ter-commit tertinggal satu. Tiap start, consumer membaca offset 5 lagi, gagal, dan mengirimnya ke DLQ lagi.</p>
+<h3>Perbaikan</h3>
+<pre><code>handler.setCommitRecovered(true);   <span class="c">// ack manual: ikut commit offset record yang dipindahkan</span></code></pre>
+<h3>Bukti</h3>
+<p>Topik baru yang sama (enam order, order terakhir gagal), tiga kali start berturut-turut:</p>
+<pre><code>start ke-1   DLQ=1   CURRENT-OFFSET 6  LOG-END-OFFSET 6  LAG 0
+start ke-2   DLQ=1   CURRENT-OFFSET 6  LOG-END-OFFSET 6  LAG 0
+start ke-3   DLQ=1   CURRENT-OFFSET 6  LOG-END-OFFSET 6  LAG 0</code></pre>
+<p>Lag nol dan DLQ tetap satu, sedangkan tanpa perbaikan ia bertambah tiap start (1, 2, 3) dengan lag tertahan di satu. Record lama di DLQ yang sudah terlanjur ganda tidak hilang sendiri: perlu dibersihkan lewat keputusan tercatat (K5).</p>
+<h3>Pelajaran</h3>
+<p>Jumlah DLQ yang naik tanpa record baru di topik utama berarti offset asal tidak maju. Periksa <code>LAG</code> group. Dan sebelum mengira DLQ rusak, lihat header <code>original-offset</code>: kalau sama dengan baris lain, itu salinan, bukan kegagalan baru.</p>
+</div>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kamu menulis recoverer dan membaca isi DLQ-nya. Ada bagian yang kabur? Bilang saja.</div>
+<aside class="bot"><p><b>Bit:</b> Dengan ack manual, tanpa <code>setCommitRecovered(true)</code> record terakhir yang dipindahkan ke DLQ akan dikirim ulang tiap consumer start.</p></aside>
+<h2 data-pip="Sampai juga di akhir! Coba sebutkan poinnya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol>
+<li><code>DeadLetterPublishingRecoverer</code> memindahkan record yang menyerah ke <code>&lt;topik&gt;.DLQ</code> dengan header galat. Record tidak hilang, offset asal maju sesudah publish berhasil.</li>
+<li>DLQ dibuat sendiri dengan partisi minimal sama, dan template dipetakan per tipe supaya nilai <code>byte[]</code> tidak rusak jadi base64.</li>
+<li>Dengan ack manual, <code>setCommitRecovered(true)</code> wajib supaya offset record yang dipindahkan ikut ter-commit.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Kalau publish ke DLQ gagal karena broker tidak terjangkau, apa kerugian dan keuntungan dari desain "record tidak dilewati, partisi diulang" dibanding "tetap dilewati dan dicatat di log"?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 12.08 WIB · sumber <code>modules/7-06-retry-dan-dlq/k3-dead-letter-publishing-recoverer.md</code> (sha 65bf3c7620) · commit dasar 4aaf335 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.22 WIB · sumber <code>modules/7-06-retry-dan-dlq/k3-dead-letter-publishing-recoverer.md</code> (sha 0021561a62) · commit dasar 04e077e (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

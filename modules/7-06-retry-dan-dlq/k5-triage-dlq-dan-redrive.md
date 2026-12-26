@@ -17,6 +17,11 @@
   retensi lebih panjang dari topik asal, jangan hapus record DLQ sebelum redrive terkonfirmasi, kirim dalam jumlah
   kecil dulu, dan pantau lag serta DLQ baru sesudahnya. Record yang gagal lagi kembali ke DLQ: tanpa batas
   jumlah redrive, satu poison berputar selamanya.
+- **Fakta tambahan (studi kasus halaman):** Terukur: DLQ berisi o-00003, o-00005 (bug, `IllegalStateException`) dan satu
+  poison JSON. Redrive semuanya sebelum bug diperbaiki, lalu satu order sehat (`o-00099`) tiba: order sehat itu baru
+  `MASUK` kurang lebih 17 detik sesudah consumer mulai (dua order gagal masing-masing kurang lebih 7 detik, blocking), DLQ
+  jadi 6 baris (tiap record menjadi dua salinan), `fulfillment` hanya naik 1. Perbaiki dulu lalu redrive hanya dua key
+  bisnis: `fulfillment=7`, DLQ tetap 3 baris, `LAG 0`.
 - **Analogi:** Tumpukan surat salah alamat di kantor pos. Petugas memilah menurut alasan, memperbaiki alamat yang
   bisa, lalu mengirim ulang. Analogi ini berhenti di satu titik: surat bisa dikirim ulang tanpa risiko tagihan ganda,
   record Kafka tidak, kecuali penerimanya idempotent.
@@ -33,14 +38,18 @@
 
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Senin pagi DLQ `order-events.DLQ` berisi 1.200 record. 900 berkelas `SocketTimeoutException` (layanan
-  stok mati Sabtu malam), 250 `DeserializationException` (producer mengirim versi 3 yang rusak), 50 `NullPointerException`.
-  Apa yang kamu lakukan pada tiap kelompok, dan kenapa tidak redrive semuanya?
+  stok mati Sabtu malam dan sudah pulih), 250 `DeserializationException` (producer mengirim versi 3 yang rusak), 50
+  `NullPointerException` (bug consumer yang sudah diperbaiki dan di-deploy hari Minggu). Topik asal menerima 50 order baru
+  per detik. Apa keputusanmu untuk tiap kelompok, dan bagaimana kamu menjalankan redrive kelompok yang boleh supaya order baru
+  tidak terganggu?
 - **Pertanyaan varian:** Redrive dijalankan dua kali karena operator tidak yakin yang pertama berhasil. Apa yang menjamin
   tidak ada efek ganda, dan apa yang tidak dijamin?
-- **Kriteria tuntas:** 900 timeout: pastikan layanan pulih lalu redrive bertahap. 250 rusak: perbaiki producer, jangan
-  redrive (gagal lagi dan kembali), simpan sebagai bukti atau buang dengan persetujuan. 50 NPE: cari bug, perbaiki, deploy,
-  redrive. Redrive semuanya mengembalikan 300 record ke DLQ dan menahan partisi dengan retry lagi. Varian: dedup
-  `UNIQUE` dengan transaksi yang sama menjamin efek database sekali. Tidak dijamin: efek ke sistem luar.
+- **Kriteria tuntas:** 250 rusak: jangan redrive (gagal lagi dan kembali ke DLQ), perbaiki producer, simpan sebagai bukti
+  atau buang dengan persetujuan tercatat. 900 timeout dan 50 NPE: boleh redrive karena penyebabnya sudah pulih atau
+  diperbaiki, tetapi bertahap: batch kecil, pantau lag, DLQ baru, dan `DEDUP`, hentikan kalau record mulai kembali ke DLQ.
+  Alasan: record redrive mengantre di ujung partisi bersama order baru dan memakai kapasitas consumer yang sama, dan satu
+  record yang masih gagal menahan partisi (K1). Varian: dedup `UNIQUE` dengan transaksi yang sama menjamin efek database
+  sekali. Tidak dijamin: efek ke sistem luar.
 - **Jawaban keliru yang lazim:** "Hapus topik DLQ dan mulai bersih."
 
 ## Hands-on
