@@ -16,7 +16,8 @@ Tujuan: mentee belajar mendiagnosis. Bukan menguji siapa yang lebih pintar.
 ## Jalannya
 1. **Sabotase.** Beri tahu: "Aku akan merusak satu hal. Jalankan perintah ini
    tanpa bertanya efeknya." Mode A: mentee mengetik perintah *Sabotase*. Mode B:
-   mentor menjalankan setelah persetujuan.
+   mentor menjalankan setelah persetujuan. Bila sabotase memakai skrip, jangan buka
+   atau tampilkan isinya.
 2. **Gejala.** Tampilkan hanya gejala. Jangan bocorkan sabotase atau akar masalah.
 3. **Diagnosis.** Mentee menyelidiki. Tiap kali macet, naik satu petunjuk:
    Petunjuk 1 (penuntun), Petunjuk 2 (arah), lalu tangga di `protocol/messaging.md`.
@@ -30,4 +31,6 @@ Tujuan: mentee belajar mendiagnosis. Bukan menguji siapa yang lebih pintar.
 
 ## Catat di progress.md
 Skenario, berapa petunjuk yang dibutuhkan, dan hipotesis awal mentee (sering
-mengungkap salah kaprah). Jika memakai petunjuk level 4, masuk ke *Titik macet*.
+mengungkap salah kaprah). Bila penyebabnya sudah terbaca oleh mentee (dari perintah
+sabotase, isi skrip, atau pesan sebelumnya), jangan memuji "tanpa petunjuk" dan jangan
+catat "0 petunjuk": catat "penyebab terlihat", lalu uji dengan pertanyaan varian. Jika memakai petunjuk level 4, masuk ke *Titik macet*.
