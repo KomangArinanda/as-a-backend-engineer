@@ -35,20 +35,19 @@
   `SET LOCAL`. [B] Durability bergantung pengaturan seperti `synchronous_commit`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Aplikasi mentransfer 300 dari Ayu ke Budi dengan dua `UPDATE`,
-  tanpa `BEGIN`. `UPDATE` pertama berhasil, lalu proses mati sebelum yang kedua. Apa
-  keadaan data, dan apa perbaikannya? Apa yang terjadi kalau `UPDATE` kedua yang error
-  di dalam `BEGIN ... COMMIT`?
-- **Pertanyaan varian:** Dalam satu transaksi ada 50 `INSERT` dan satu bagian opsional
-  yang kadang gagal. Bagaimana kamu menjaga 50 `INSERT` tetap tersimpan kalau bagian
-  opsional itu gagal, tanpa memecah menjadi dua transaksi?
-- **Kriteria tuntas:** Autocommit membuat `UPDATE` pertama sudah permanen: uang Ayu
-  berkurang, Budi tidak bertambah. Perbaikan: bungkus keduanya dengan `BEGIN ...
-  COMMIT`. Kalau yang kedua error di dalam transaksi, seluruhnya aborted dan `COMMIT`
-  berubah jadi `ROLLBACK`: tidak ada perubahan. Varian: `SAVEPOINT` sebelum bagian
-  opsional, `ROLLBACK TO` kalau gagal, lalu `COMMIT` tetap menyimpan 50 `INSERT`.
-- **Jawaban keliru yang lazim:** "Tangkap error-nya lalu lanjutkan perintah berikut."
-  (Transaksi sudah aborted tanpa `ROLLBACK TO`.) "Cukup cek hasil `UPDATE` pertama."
+- **Pertanyaan:** Dalam satu sesi: `BEGIN`, `INSERT` baris A, `SAVEPOINT s`, `INSERT`
+  baris B, `ROLLBACK TO s`, `INSERT` baris C, lalu koneksi putus sebelum `COMMIT`.
+  Baris mana yang tersimpan, dan kenapa?
+- **Pertanyaan varian:** Di dalam `BEGIN ... COMMIT`, aplikasi mengurangi stok, mengirim
+  email konfirmasi, lalu `INSERT` catatan pengiriman yang ternyata gagal. Apa yang
+  batal, apa yang tidak, dan urutan apa yang kamu usulkan?
+- **Kriteria tuntas:** Tidak ada baris yang tersimpan: savepoint hanya penanda di dalam
+  transaksi, dan tanpa `COMMIT` seluruh transaksi dibuang. Varian: perubahan stok batal
+  bersama transaksi, email sudah terkirim dan tidak bisa ditarik `ROLLBACK`. Kirim email
+  sesudah `COMMIT` berhasil (boleh menyebut: catat tugas kirim di tabel dalam transaksi
+  yang sama, lalu dikirim terpisah).
+- **Jawaban keliru yang lazim:** "A dan C tersimpan karena sudah lewat savepoint."
+  "`ROLLBACK` juga membatalkan emailnya."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Setelah transaksi yang `UPDATE` keduanya error,

@@ -45,20 +45,20 @@
   hasilnya di Repeatable Read.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Laporan memakai dua query (total saldo, lalu jumlah rekening) dalam
-  satu transaksi, dan kadang angkanya tidak cocok. Level mana yang memperbaikinya, dan
-  apa harga yang harus aplikasi bayar?
-- **Pertanyaan varian:** Dua petugas jaga mengajukan izin bersamaan, dan aturannya
-  minimal satu harus jaga. Di Repeatable Read, apakah aturan itu terjaga? Dua cara apa
-  yang menjaganya?
-- **Kriteria tuntas:** Repeatable Read (snapshot sama untuk kedua query). Harganya:
-  `40001` bila ada `UPDATE` yang bentrok, jadi transaksi harus siap diulang.
-  Varian: tidak terjaga, karena write skew lolos di Repeatable Read (baris yang diubah
-  berbeda). Dua cara: Serializable (dan retry `40001`), atau kunci baris yang
-  menjadi dasar keputusan, mis. `SELECT ... FOR UPDATE` pada semua baris jaga atau satu
-  baris "penjaga" yang selalu dikunci terlebih dulu.
-- **Jawaban keliru yang lazim:** "Phantom hanya hilang di Serializable." "Serializable
-  sama dengan memberi lock di seluruh tabel." "Retry cukup sekali tanpa batas."
+- **Pertanyaan:** Ayu punya dua dompet masing-masing 100, aturannya total tidak boleh
+  negatif. Dua transaksi Repeatable Read berjalan bersamaan: tiap transaksi menjumlah
+  kedua dompet, kalau total minimal 150 lalu mengurangi 150 dari dompet yang berbeda.
+  Berapa total akhirnya, kenapa tidak ada error, dan dua perbaikan apa yang bisa dipakai?
+- **Pertanyaan varian:** Sebuah transaksi membaca saldo, memanggil layanan pengirim SMS
+  "penarikan diproses", lalu `UPDATE`. Levelnya Serializable dengan retry otomatis.
+  Apa yang bisa dialami pengguna, dan apa yang kamu ubah?
+- **Kriteria tuntas:** Total -100: kedua potret melihat 200, dan yang ditulis baris
+  berbeda (write skew), jadi tidak ada yang ditolak. Perbaikan: Serializable dengan
+  retry `40001`, atau kunci kedua baris dompet (`SELECT ... ORDER BY id FOR UPDATE`)
+  sebelum menjumlah. Varian: saat diulang karena `40001`, SMS terkirim lagi, atau
+  terkirim untuk transaksi yang akhirnya batal. Pindahkan SMS ke sesudah `COMMIT`.
+- **Jawaban keliru yang lazim:** "Repeatable Read pasti menolak salah satunya."
+  "`ROLLBACK` menarik SMS-nya." "Retry cukup mengulang `UPDATE`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Isi sendiri tabel di `ISOLATION.md` dengan tebakanmu
