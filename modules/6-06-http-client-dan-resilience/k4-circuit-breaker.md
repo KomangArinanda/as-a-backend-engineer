@@ -16,13 +16,18 @@
   penolakan bisnis (`422`) sebagai gangguan.
 - **Pendalaman:** [S] Ambang berdasarkan panggilan lambat. [S] Breaker itu per instance. [B] Spring
   Cloud Circuit Breaker.
+- **Tambahan untuk halaman:** breaker adalah objek di aplikasimu. Catatan hasil panggilan ada di
+  objek itu, dan objek baru mulai dari closed. Saat open, request tidak dikirim sama sekali.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Sesudah timeout dan retry terpasang, apa lagi yang diberikan circuit breaker?
-- **Pertanyaan varian:** Kenapa keadaan half-open hanya meloloskan sedikit panggilan?
-- **Kriteria tuntas:** Request gagal seketika tanpa menunggu timeout, thread tidak tertahan, dan
-  gateway diberi waktu pulih. Varian: supaya layanan yang baru bangun tidak langsung diserbu.
-- **Jawaban keliru yang lazim:** "Supaya panggilan yang gagal jadi berhasil."
+- **Pertanyaan:** Gateway masih mati dan breaker sedang open. Kamu me-restart aplikasi. Apa yang dialami
+  request-request pertama sesudahnya?
+- **Pertanyaan varian:** Order baru yang belum pernah dikirim ke gateway mendapat `CallNotPermittedException`, order
+  lain mendapat `HttpTimeoutException`. Apa bedanya yang kamu tahu tentang tagihan keduanya?
+- **Kriteria tuntas:** Catatan breaker hilang dan ia closed lagi: request pertama diteruskan, menunggu atau
+  gagal sampai cukup catatan, baru open. Varian: yang pertama tidak pernah dikirim, jadi panggilan
+  itu tidak menagih; yang kedua tidak diketahui.
+- **Jawaban keliru yang lazim:** "Breaker tetap open karena gateway-nya masih mati."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Jendela 4 panggilan, ambang 50%, gateway mati. Dari 8 request,

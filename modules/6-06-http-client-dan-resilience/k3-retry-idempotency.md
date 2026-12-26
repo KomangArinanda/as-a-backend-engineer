@@ -15,14 +15,18 @@
   menambah beban. (2) "Key dibuat baru tiap percobaan." Sama saja tanpa key. (3) Retry bertumpuk di
   banyak lapisan mengalikan jumlah panggilan.
 - **Pendalaman:** [S] Hormati header `Retry-After`. [B] Retry budget.
+- **Tambahan untuk halaman:** satu key mewakili satu niat tagihan, dengan isi yang sama. Retry di
+  dua lapisan saling mengalikan: tiap lapisan 1 + 2 percobaan menghasilkan 3 × 3 = 9 panggilan.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kenapa idempotency key disimpan di database sebelum memanggil gateway?
-- **Pertanyaan varian:** Aplikasimu restart tepat sesudah gateway menagih, sebelum status disimpan.
-  Apa yang terjadi saat pelanggan menekan bayar lagi?
-- **Kriteria tuntas:** Supaya ulangan, juga sesudah restart, memakai key yang sama. Varian: baris
-  `PENDING` masih menyimpan key, gateway mengembalikan tagihan lama, tidak ada tagihan baru.
-- **Jawaban keliru yang lazim:** "Key cukup disimpan di variabel."
+- **Pertanyaan:** Key disimpan per order. Order masih `PENDING` dari percobaan senilai 100. Pelanggan lalu
+  menambah barang, jadi 150, dan menekan bayar dengan key lama. Apa risikonya, dan apa yang benar?
+- **Pertanyaan varian:** Mana yang aman diulang: `POST` "tambah stok 5" atau `PUT` "stok sekarang 40"? Kenapa?
+- **Kriteria tuntas:** Gateway bisa menolak atau mengembalikan tagihan lama 100 (tergantung gateway), jadi
+  150 tidak boleh dianggap lunas. Pastikan dulu nasib percobaan lama, baru buat tagihan baru dengan
+  key baru. Varian: "stok 40" menghasilkan keadaan sama walau dikirim dua kali; "tambah 5" menambah
+  lagi tiap kali.
+- **Jawaban keliru yang lazim:** "Aman, key-nya sama jadi otomatis tertagih 150."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Gateway menagih lalu jawabannya hilang, dan kamu retry. Berapa

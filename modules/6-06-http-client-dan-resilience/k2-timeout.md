@@ -16,14 +16,19 @@
   lebih lama.
 - **Pendalaman:** [S] Total waktu = percobaan × (timeout + jeda), harus di bawah timeout pemanggilmu.
   [B] Deadline yang diteruskan antarlayanan.
+- **Tambahan untuk halaman:** nilai tanpa satuan dibaca **milidetik**: `read-timeout=30` artinya
+  30 ms, tulis `30s` atau `500ms`. Connect timeout habis sebelum request terkirim. Read timeout habis
+  sesudah request dikirim, jadi hasilnya tidak diketahui.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Server punya 200 thread. Gateway biasanya 100 ms, sekarang tidak menjawab. Request
-  bayar masuk 20 per detik. Apa yang terjadi tanpa read timeout?
-- **Pertanyaan varian:** Dengan read timeout 2 detik, berapa thread kurang lebih terpakai menunggu?
-- **Kriteria tuntas:** Sekitar 10 detik kemudian semua thread menunggu gateway dan endpoint lain ikut
-  macet. Varian: kurang lebih 20 × 2 = 40, sisanya tetap melayani.
-- **Jawaban keliru yang lazim:** "Hanya endpoint bayar yang kena."
+- **Pertanyaan:** Satu request checkout memanggil cek stok (read timeout 2 detik), lalu cek poin (read
+  timeout 3 detik), berurutan. Aplikasi mobile yang memanggilmu menyerah sesudah 4 detik. Aman?
+- **Pertanyaan varian:** Satu log berisi connect timeout, satu lagi read timeout. Untuk yang mana kamu masih harus
+  curiga bahwa layanan seberang sudah memproses request?
+- **Kriteria tuntas:** Tidak aman: terburuk kurang lebih 5 detik (keduanya dijumlah), pemanggil sudah pergi
+  padahal server masih bekerja; perkecil atau buat anggaran total di bawah 4 detik. Varian: read
+  timeout. Connect timeout terjadi sebelum request terkirim.
+- **Jawaban keliru yang lazim:** "Aman, tidak ada satu timeout pun yang lebih dari 4 detik."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Stub ditunda 4 detik, read timeout 1 detik. Berapa tagihan

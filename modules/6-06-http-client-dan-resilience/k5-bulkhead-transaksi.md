@@ -15,14 +15,18 @@
 - **Salah kaprah umum:** (1) "Transaksi membatalkan tagihan kalau rollback." Database tidak bisa
   membatalkan HTTP. (2) "Perbesar pool saja." Hanya menunda.
 - **Pendalaman:** [B] Outbox dan job rekonsiliasi untuk baris `PENDING`.
+- **Tambahan untuk halaman:** rollback hanya membatalkan perubahan database. Yang sudah dikirim
+  lewat HTTP tetap terjadi, jadi urutan "simpan dulu atau panggil dulu" menentukan sisa kerusakannya.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kenapa menolak sering lebih baik daripada mengantre saat gateway lambat?
-- **Pertanyaan varian:** HTTP berhasil menagih di dalam `@Transactional`, lalu `insert` berikutnya
-  gagal. Apa yang tersisa?
-- **Kriteria tuntas:** Antrean menahan thread dan membuat semua pemanggil menunggu. Varian: database
-  rollback, tagihan tetap ada, aplikasi tidak punya catatannya.
-- **Jawaban keliru yang lazim:** "Rollback membatalkan semuanya."
+- **Pertanyaan:** Aplikasimu berjalan 4 instance, masing-masing `@ConcurrencyLimit(5)` pada panggilan ke
+  mitra. Mitra hanya sanggup 12 panggilan serentak. Apakah batasmu cukup?
+- **Pertanyaan varian:** Pola `PENDING` sudah dipakai. Aplikasi mati tepat sesudah gateway menagih, sebelum transaksi
+  kedua. Apa isi database dan gateway, dan apa yang tidak boleh kamu katakan ke pelanggan?
+- **Kriteria tuntas:** Tidak: tiap instance menghitung sendiri, totalnya bisa 20. Turunkan jatah per
+  instance (12 ÷ 4 = 3) atau batasi di satu tempat bersama. Varian: baris `PENDING`, tagihan ada di
+  gateway; jangan katakan gagal, selesaikan dengan key yang sama atau cek status.
+- **Jawaban keliru yang lazim:** "Batasnya 5, jadi mitra paling banyak menerima 5."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Batas 2, enam request bersamaan: berapa ditolak? Pool 1 koneksi:

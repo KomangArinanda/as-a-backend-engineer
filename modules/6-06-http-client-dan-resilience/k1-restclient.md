@@ -16,14 +16,19 @@
   lagi atau tidak. (2) "Tidak ada jawaban berarti gagal." Belum tentu (K2).
 - **Pendalaman:** [S] HTTP Service Client (interface beranotasi di atas `RestClient`). [B] `WebClient`
   untuk alur reaktif.
+- **Tambahan untuk halaman:** `4xx` berarti request dari aplikasimu yang ditolak, belum tentu
+  pelanggannya. Tanyakan: apa yang harus berubah supaya request yang sama bisa berhasil? Menangkap
+  `RestClientException` menampung 4xx, 5xx, dan tidak ada jawaban sekaligus.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Gateway menjawab `422` "saldo tidak cukup". Status apa yang kamu simpan, dan
-  apakah request itu pantas dicoba lagi?
-- **Pertanyaan varian:** Bagaimana kalau jawabannya `503`?
-- **Kriteria tuntas:** `422` berarti ditolak permanen: simpan ditolak, jangan diulang. Varian: `503`
-  gangguan sementara, boleh diulang dengan syarat K3, status belum final.
-- **Jawaban keliru yang lazim:** "Dua-duanya gagal, jadi perlakukan sama."
+- **Pertanyaan:** Gateway menjawab `401` karena API key milik aplikasimu kedaluwarsa. Apa yang kamu lakukan
+  pada status order pelanggan, dan apakah pantas diulang otomatis?
+- **Pertanyaan varian:** Bagaimana kalau jawabannya `429` "terlalu banyak request"?
+- **Kriteria tuntas:** Ini salah konfigurasi kita, bukan penolakan pelanggan: jangan simpan ditolak,
+  biarkan belum selesai, beri tahu tim; mengulang dengan API key yang sama percuma. Varian: `429`
+  memang 4xx tetapi sementara: boleh diulang sesudah jeda (ikut `Retry-After` kalau ada), dengan
+  syarat K3, dan bukan ditolak.
+- **Jawaban keliru yang lazim:** "Semua 4xx berarti order ditolak."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Exception apa yang muncul untuk `422`, `503`, dan port yang
