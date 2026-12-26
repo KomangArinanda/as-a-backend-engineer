@@ -2,122 +2,339 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Normalisasi: 1NF, 2NF, 3NF · Modul 3-02 · Data Modeling Relasional</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T10:01:50Z">
+<meta name="generated-at" content="2026-12-26T05:08:51Z">
 <meta name="source-file" content="modules/3-02-data-modeling/k1-normalisasi.md">
-<meta name="source-sha" content="8964d9db52">
-<meta name="base-commit" content="281878a+uncommitted">
+<meta name="source-sha" content="61808bffab">
+<meta name="base-commit" content="72a0f1d+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 3-02 · Data Modeling Relasional</div>
 <h1>Normalisasi: 1NF, 2NF, 3NF</h1>
-<div class="meta">Konsep 1 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 5 · sekitar 14 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>kenapa menulis fakta yang sama di banyak baris itu berbahaya,</li>
-<li>tiga anomali: update, insert, delete,</li>
-<li>arti 1NF, 2NF, dan 3NF dengan satu pertanyaan sederhana.</li></ul></div>
+<li>kenapa fakta yang ditulis di banyak baris pelan-pelan jadi bohong,</li>
+<li>wujud tiga anomali: update, insert, delete,</li>
+<li>cara memecah satu tabel lewat 1NF, 2NF, dan 3NF dengan alasan di tiap langkah.</li></ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Toko online kecil menyimpan semua pesanan di satu tabel. Setiap baris memuat nama dan email pelanggan, daftar barang, dan total.</p>
+<h2 data-pip="Bayangkan kamu yang dititipi spreadsheet perpustakaan ini.">Cerita</h2>
+<div class="story"><p>Perpustakaan kampung mencatat semua peminjaman di satu tabel. Satu baris berisi nomor pinjam, anggota, dan buku yang dibawa pulang. Awalnya enak: sekali lihat, semua kelihatan.</p>
+<p>Setahun kemudian muncul keluhan:</p>
 <ol class="pain">
-<li>Sari memesan sepuluh kali. Namanya tertulis sepuluh kali, dengan tiga ejaan berbeda.</li>
-<li>Sari ganti nama. Kamu mengubah satu baris. Sembilan baris lain tetap lama. Nama mana yang benar?</li>
-<li>Pelanggan baru mendaftar tapi belum belanja. Tidak ada tempat untuk menyimpannya.</li>
-<li>Pesanan terakhir seorang pelanggan dihapus, dan pelanggannya ikut hilang.</li></ol>
-<p>Cara merapikannya bernama <b>normalisasi</b>. Kita membongkarnya dengan data nyata.</p></div>
+<li>Anggota yang sama punya dua nama. Surat tagihan mana yang benar?</li>
+<li>Buku baru datang, belum pernah dipinjam. Petugas tidak tahu harus menulisnya di mana.</li>
+<li>Satu catatan lama dihapus, dan data anggotanya ikut lenyap.</li></ol>
+<p>Ketiganya punya satu sebab: satu fakta disimpan di tempat yang salah. Cara merapikannya bernama <b>normalisasi</b>.</p></div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Tidak perlu hafal 1NF sampai 3NF sekarang. Nanti kamu lihat satu per satu.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Anomali</b><span>kerusakan data akibat fakta yang tersimpan di banyak tempat</span></div>
+<div class="term"><b>Fakta</b><span>satu pernyataan tentang dunia, mis. "buku B01 berjudul Laut Bercerita"</span></div>
+<div class="term"><b>Kunci</b><span>kolom (atau gabungan kolom) yang mengenali tepat satu baris</span></div>
+<div class="term"><b>Kunci gabungan</b><span>kunci yang terdiri dari dua kolom atau lebih</span></div>
+<div class="term"><b>Menentukan</b><span>A menentukan B: kalau A sama, B pasti sama</span></div>
+<div class="term"><b>Anomali</b><span>kerusakan data akibat fakta yang tersimpan berulang atau menumpang</span></div>
 <div class="term"><b>1NF</b><span>tiap sel berisi satu nilai, bukan daftar</span></div>
-<div class="term"><b>2NF</b><span>tiap kolom bergantung pada seluruh kunci, bukan sebagian</span></div>
-<div class="term"><b>3NF</b><span>kolom tidak bergantung pada kolom lain yang bukan kunci</span></div>
-<div class="term"><b>Dependensi transitif</b><span>A menentukan B, B menentukan C, jadi A menentukan C lewat B</span></div>
-<div class="term"><b>Kunci</b><span>kolom yang mengenali satu baris, mis. <code>order_id</code></span></div>
+<div class="term"><b>2NF</b><span>kolom bukan kunci bergantung pada seluruh kunci, bukan sebagian</span></div>
+<div class="term"><b>3NF</b><span>kolom bukan kunci tidak bergantung pada kolom bukan kunci lain</span></div>
+<div class="term"><b>Dependensi transitif</b><span>A menentukan B, B menentukan C, jadi C ikut A lewat B</span></div>
 </div>
 
-<h2>Satu pertanyaan untuk semuanya</h2>
-<p>Tanya dirimu: <b>kalau nilai ini berubah, berapa baris yang harus ikut diubah?</b> Jawaban "satu" berarti aman. Lebih dari satu berarti ada fakta yang tersimpan berulang.</p>
-<div class="flow">
-<div><b>1NF</b>pecah daftar di satu sel menjadi baris</div><div class="ar">→</div>
-<div><b>2NF</b>pindahkan yang hanya bergantung pada sebagian kunci</div><div class="ar">→</div>
-<div><b>3NF</b>pindahkan yang bergantung pada kolom non-kunci</div></div>
+<h2 data-pip="Lihat tabelnya dulu. Hitung berapa kali nama yang sama muncul.">Wujud datanya</h2>
+<p>Ini tabel <code>pinjam_lama</code>. Kuncinya gabungan: <code>(no_pinjam, kode_buku)</code>, karena satu nomor pinjam bisa membawa beberapa buku.</p>
+<pre><code>no_pinjam | kode_buku | judul           | email          | nama
+P1        | B01       | Laut Bercerita  | rani@mail.test | Rani
+P1        | B02       | Bumi Manusia    | rani@mail.test | Rani
+P2        | B01       | Laut Bercerita  | doni@mail.test | Doni
+P3        | B03       | Cantik Itu Luka | rani@mail.test | Rani</code></pre>
+<p>Fakta "email ini milik Rani" tertulis tiga kali. Fakta "B01 berjudul Laut Bercerita" tertulis dua kali. Database tidak tahu bahwa tulisan-tulisan itu seharusnya selalu sama. Baginya, itu cuma teks di baris yang berbeda.</p>
+<p>Cara mencari masalahnya cukup satu pertanyaan: <b>kalau nilai ini berubah, berapa baris yang harus ikut diubah?</b> Jawaban "satu" berarti aman. Lebih dari satu berarti ada fakta berulang.</p>
 
-<h2>Contoh nyata di tabel legacy</h2>
-<p>Di <code>orders_legacy</code>, <code>order_id</code> menentukan <code>customer_email</code>, dan email menentukan nama. Nama tidak ditentukan order. Ia hanya ikut lewat email. Itu dependensi transitif, jadi nama milik tabel <code>customers</code>.</p>
-<pre><code>SELECT customer_name, count(*) FROM orders_legacy
-WHERE lower(btrim(customer_email)) = 'user1@mail.test'
-GROUP BY 1 ORDER BY 1;
-<span class="c"># tiga ejaan untuk satu orang: sari santoso, Sari  Santoso, Sari Santoso</span></code></pre>
-<p>Tiga anomali dari tabel ini:</p>
-<table><tr><th>Anomali</th><th>Yang terjadi</th></tr>
-<tr><td>Update</td><td>ubah nama di satu baris, sembilan baris lain tetap lama</td></tr>
-<tr><td>Insert</td><td>pelanggan tanpa order butuh baris order palsu dengan kolom kosong</td></tr>
-<tr><td>Delete</td><td>hapus satu-satunya order pelanggan, pelanggan ikut lenyap</td></tr></table>
-<p>Daftar barang dipisah koma di <code>item_names</code> melanggar 1NF. Kamu tidak bisa memberi FK ke sana, dan dua ejaan ekstra muncul karena spasi setelah koma.</p>
+<aside class="bot"><p><b>Bit:</b> Tanyakan ke tiap kolom: kalau nilainya berubah, berapa baris yang harus ikut diubah?</p></aside>
 
-<div class="box bad"><b>Salah kaprah:</b> "Normalisasi bikin query lambat karena banyak JOIN." JOIN di kolom ber-index murah. Data yang tidak sepakat jauh lebih mahal.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Anomali hanya muncul kalau ada bug." Dua orang sah yang mengetik ejaan berbeda sudah cukup.</div>
+<h2 data-pip="Tiga kerusakan, semuanya dari SQL yang sah. Perhatikan tidak ada bug di sini.">Tiga anomali</h2>
+<h3>Update: dua kebenaran sekaligus</h3>
+<pre><code>UPDATE pinjam_lama SET nama = 'Rani Putri' WHERE no_pinjam = 'P3';
 
-<h2>Rangkuman</h2>
+     email      |    nama    | count
+----------------+------------+-------
+ rani@mail.test | Rani       |     2
+ rani@mail.test | Rani Putri |     1</code></pre>
+<p>Perintahnya benar menurut database. Hasilnya satu orang dengan dua nama, karena petugas hanya menyentuh sebagian salinan.</p>
+<h3>Insert: fakta yang tidak punya tempat</h3>
+<pre><code>INSERT INTO pinjam_lama (judul, kode_buku) VALUES ('Pulang', 'B04');
+ERROR:  null value in column "no_pinjam" of relation "pinjam_lama"
+        violates not-null constraint</code></pre>
+<p>Buku baru tidak bisa dicatat tanpa peminjaman. Fakta tentang buku menumpang di tabel peminjaman.</p>
+<h3>Delete: fakta yang ikut terbuang</h3>
+<pre><code>DELETE FROM pinjam_lama WHERE no_pinjam = 'P2';
+SELECT count(*) AS doni FROM pinjam_lama WHERE email = 'doni@mail.test';
+ doni
+------
+    0</code></pre>
+<p>Niatnya menghapus satu peminjaman. Yang hilang juga satu-satunya catatan bahwa Doni anggota.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Petugas</span><span class="arrow"></span><span class="ns">Tabel</span></div><ol><li data-a="s" data-s="!">Awal: nama Rani tertulis di tiga baris dan semuanya sama. Belum ada yang terlihat salah.</li><li data-a="k" data-s="→">Rani ganti nama. Petugas membuka peminjaman terbarunya, P3, lalu mengubah nama di sana.</li><li data-a="s" data-s="←">Database menjawab sukses: satu baris berubah. Ia tidak tahu dua baris lain membicarakan orang yang sama.</li><li data-a="k" data-s="→">Bagian tagihan mengambil nama dari P1 dan mendapat nama lama.</li><li data-a="s" data-s="✕">Dua jawaban untuk satu pertanyaan, dan tidak ada kolom yang bilang mana yang terbaru.</li></ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+
+<aside class="bot"><p><b>Bit:</b> Anomali tidak butuh bug. Perintah yang sah pada tabel yang keliru bentuknya sudah cukup.</p></aside>
+
+<h2 data-pip="Satu tabel, tiga potongan. Ikuti alasan tiap potongan.">Ditelusuri: satu tabel lewat tiga bentuk normal</h2>
+<h3>1NF: satu sel, satu nilai</h3>
+<p>Versi paling awal petugas malah begini:</p>
+<pre><code>no_pinjam | buku
+P1        | B01, B02</code></pre>
+<p><b>Kenapa masalah?</b> Database melihat satu teks, bukan dua buku. Kamu tidak bisa menghitung peminjaman per buku tanpa membedah teks. Kamu juga tidak bisa memberi aturan "kode ini harus ada di daftar buku". Perbaikannya: satu buku satu baris. Itulah tabel <code>pinjam_lama</code> di atas.</p>
+<h3>2NF: bergantung pada seluruh kunci</h3>
+<p>Kunci tabel adalah <code>(no_pinjam, kode_buku)</code>. Periksa kolom lain satu per satu:</p>
+<table><tr><th>Kolom</th><th>Cukup ditentukan oleh</th></tr>
+<tr><td><code>judul</code></td><td><code>kode_buku</code> saja</td></tr>
+<tr><td><code>email</code>, <code>nama</code>, tanggal</td><td><code>no_pinjam</code> saja</td></tr></table>
+<p><b>Kenapa masalah?</b> Kolom yang cuma butuh sebagian kunci akan terulang untuk tiap pasangan bagian lainnya. Judul terulang tiap kali buku dipinjam. Data peminjam terulang tiap buku yang dibawanya. Pisahkan:</p>
+<pre><code>buku(<span class="h">kode_buku</span>, judul)
+pinjam(<span class="h">no_pinjam</span>, email, nama, tgl)
+pinjam_buku(<span class="h">no_pinjam</span>, <span class="h">kode_buku</span>)   <span class="c"># sorotan = kunci</span></code></pre>
+<p>Tabel yang kuncinya satu kolom tidak mungkin melanggar 2NF. Tidak ada "sebagian kunci" di sana.</p>
+<h3>3NF: tidak menumpang lewat kolom lain</h3>
+<p>Di <code>pinjam</code> masih ada rantai: <code>no_pinjam</code> menentukan <code>email</code>, dan <code>email</code> menentukan <code>nama</code>. Nama sampai ke peminjaman hanya lewat email. Itu dependensi transitif. <b>Kenapa masalah?</b> Nama tetap terulang untuk tiap peminjaman orang yang sama. Pindahkan:</p>
+<pre><code>anggota(<span class="h">email</span>, nama)
+pinjam(<span class="h">no_pinjam</span>, email → anggota, tgl)</code></pre>
+<p>Panah itu foreign key: nilai <code>email</code> di <code>pinjam</code> harus ada di <code>anggota</code>. Detailnya di konsep 3.</p>
+<div class="flow"><div><b>1NF</b>daftar di satu sel jadi baris</div><div class="ar">→</div><div><b>2NF</b>keluarkan yang hanya butuh sebagian kunci</div><div class="ar">→</div><div><b>3NF</b>keluarkan yang menumpang lewat kolom bukan kunci</div></div>
+
+<h3>Hasilnya</h3>
+<pre><code>UPDATE anggota SET nama = 'Rani Putri' WHERE email = 'rani@mail.test';
+     email      |    nama
+----------------+------------
+ rani@mail.test | Rani Putri      <span class="c"># satu baris saja yang berubah</span></code></pre>
+<p>Semua peminjaman Rani langsung menampilkan nama baru lewat <code>JOIN</code>. Buku baru bisa masuk ke <code>buku</code> tanpa peminjam. Menghapus peminjaman tidak menghapus anggota.</p>
+<p>Satu catatan soal kunci. Di contoh ini email dan kode buku jadi kunci karena maknanya sudah unik. Ini disebut kunci alami. Di aplikasi nyata orang sering memakai nomor buatan database (kunci pengganti), lalu email diberi aturan "tidak boleh kembar". Bentuk normalnya tetap sama.</p>
+
+<h2 data-pip="Cek dugaanmu sendiri soal normalisasi di sini.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Normalisasi bikin lambat karena banyak JOIN." JOIN lewat kolom ber-index murah. Data yang saling bertentangan jauh lebih mahal.</div>
+<div class="box bad"><b>Salah:</b> "3NF berarti satu tabel untuk tiap benda." 3NF bicara soal siapa menentukan apa, bukan jumlah tabel.</div>
+<div class="box bad"><b>Salah:</b> "Kalau ada dua ejaan, tinggal <code>UPDATE</code> sekali." Besok muncul lagi, karena tempat menyimpannya masih banyak.</div>
+<div class="box good"><b>Benar:</b> cari dulu apa menentukan apa, lalu beri tiap fakta satu rumah. Tabel lain cukup menunjuk ke sana.</div>
+
+<h2 data-pip="Giliranmu memeriksa. Baca kode dan gejalanya sebelum menebak.">Studi kasus: separuh kelas salah ruangan</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Senin, 08.55.</b> Panitia pelatihan: <i>"Ruang kelas Excel sudah dipindah di sistem. Kenapa hampir semua peserta masih ke ruang lama?"</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>CREATE TABLE daftar (
+  kode_kelas  text, email text,
+  judul_kelas text NOT NULL, ruang text NOT NULL,
+  PRIMARY KEY (kode_kelas, email));
+
+<span class="c">-- tombol "ubah ruang" di halaman detail pendaftaran</span>
+UPDATE daftar SET ruang = 'R-304'
+ WHERE kode_kelas = 'XL1' AND email = 'p1@mail.test';</code></pre>
+<h3>Gejala</h3>
+<ul><li>Tidak ada error. Tombolnya melapor sukses.</li>
+<li>Satu peserta melihat R-304. Peserta lain melihat R-201.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> apa akar masalahnya?<div class="opts"><button type="button" data-ok="0">Halaman peserta menyimpan cache lama</button><button type="button" data-ok="1">Ruang kelas disimpan sekali untuk tiap peserta</button><button type="button" data-ok="0">Ada peserta yang mendaftar dua kali</button></div><p class="why">Ruang adalah milik kelas, tetapi ditulis di tiap baris pendaftaran. UPDATE hanya mengenai satu salinan.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Hitung peserta per ruang, lalu cari kelas yang punya lebih dari satu ruang:</p>
+<pre><code> kode_kelas | ruang | peserta
+------------+-------+---------
+ PY1        | R-105 |       4
+ XL1        | R-201 |       5
+ XL1        | R-304 |       1
+
+SELECT kode_kelas, count(DISTINCT ruang) AS jumlah_ruang
+FROM daftar GROUP BY 1 HAVING count(DISTINCT ruang) &gt; 1;
+ XL1        |            2</code></pre>
+<h3>Akar masalah</h3>
+<p><code>ruang</code> dan <code>judul_kelas</code> ditentukan <code>kode_kelas</code> saja, sedangkan kuncinya <code>(kode_kelas, email)</code>. Ini pelanggaran 2NF. Menambahkan <code>WHERE</code> yang lebih luas memang membereskan hari ini, tetapi bentuk tabelnya tetap mengundang kejadian berikutnya.</p>
+<h3>Perbaikan</h3>
+<p>Panitia memastikan dulu ruang yang benar: R-304. Keputusan itu datang dari orang, bukan dari query. Lalu pecah tabelnya dalam satu transaksi:</p>
+<pre><code>BEGIN;
+CREATE TABLE kelas (kode_kelas text PRIMARY KEY,
+  judul text NOT NULL, ruang text NOT NULL);
+INSERT INTO kelas
+  SELECT DISTINCT kode_kelas, judul_kelas,
+    CASE kode_kelas WHEN 'XL1' THEN 'R-304' ELSE ruang END
+  FROM daftar;
+ALTER TABLE daftar DROP COLUMN judul_kelas, DROP COLUMN ruang;
+ALTER TABLE daftar ADD FOREIGN KEY (kode_kelas) REFERENCES kelas;
+COMMIT;</code></pre>
+<h3>Bukti</h3>
+<pre><code>UPDATE kelas SET ruang = 'R-410' WHERE kode_kelas = 'XL1';
+UPDATE 1
+
+ ruang | peserta
+-------+---------
+ R-410 |       6</code></pre>
+<p>Satu baris berubah, enam peserta melihat hal yang sama.</p>
+<h3>Pelajaran</h3>
+<p>Saat dua layar menampilkan jawaban berbeda untuk satu hal, cari dulu: fakta itu disimpan di berapa tempat?</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Dua jawaban untuk satu fakta? Jangan cuma samakan nilainya. Beri fakta itu satu rumah.</p></aside>
+
+<h2 data-pip="Coba sebutkan tiga anomali sebelum membaca poinnya.">Rangkuman</h2>
 <div class="box good"><ol>
-<li>Normalisasi menjawab: satu fakta disimpan di berapa tempat?</li>
-<li>Fakta yang tersimpan di banyak tempat bisa tidak sepakat: anomali update, insert, delete.</li>
-<li>1NF: satu nilai per sel. 2NF: bergantung pada seluruh kunci. 3NF: tidak bergantung pada kolom non-kunci.</li></ol></div>
+<li>Fakta yang tersimpan di banyak tempat bisa tidak sepakat: anomali update. Fakta yang menumpang menimbulkan anomali insert dan delete.</li>
+<li>1NF: satu nilai per sel. 2NF: bergantung pada seluruh kunci. 3NF: tidak lewat kolom bukan kunci.</li>
+<li>Perbaikannya selalu sama: satu fakta satu rumah, tabel lain menunjuk.</li></ol></div>
 
-<details><summary>Pemanasan kecil</summary><p>Tabel <code>karyawan(id, nama, kode_divisi, nama_divisi)</code>. Kalau nama divisi berubah, berapa baris yang harus diubah? Tabel apa yang kamu buat?</p></details>
+<details><summary>Pemanasan kecil</summary><p>Buka daftar kontak atau spreadsheet yang pernah kamu isi. Adakah satu informasi yang kamu ketik berulang-ulang?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Jalankan tiga anomali di <code>orders_legacy</code> (di dalam transaksi yang di-ROLLBACK) dan ketik kabar ke mentor. Ada bagian kabur? Bilang saja.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 17.01 WIB · sumber <code>modules/3-02-data-modeling/k1-normalisasi.md</code> (sha 8964d9db52) · commit dasar 281878a (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.08 CST · sumber <code>modules/3-02-data-modeling/k1-normalisasi.md</code> (sha 61808bffab) · commit dasar 72a0f1d (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

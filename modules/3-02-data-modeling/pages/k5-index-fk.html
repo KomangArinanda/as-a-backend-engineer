@@ -2,107 +2,300 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Index di sisi foreign key [S] · Modul 3-02 · Data Modeling Relasional</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T10:01:51Z">
+<meta name="generated-at" content="2026-12-26T05:08:51Z">
 <meta name="source-file" content="modules/3-02-data-modeling/k5-index-fk.md">
-<meta name="source-sha" content="e987550b64">
-<meta name="base-commit" content="281878a+uncommitted">
+<meta name="source-sha" content="4d617fc440">
+<meta name="base-commit" content="72a0f1d+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 3-02 · Data Modeling Relasional</div>
 <h1>Index di sisi foreign key [S]</h1>
-<div class="meta">Konsep 5 dari 5 · sekitar 5 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 5 dari 5 · sekitar 11 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
 <li>bahwa foreign key tidak otomatis punya index,</li>
-<li>kenapa itu terasa lambat saat join dan saat menghapus induk,</li>
-<li>kapan index tambahan tidak perlu.</li></ul></div>
+<li>kenapa <code>DELETE</code> di tabel induk bisa lambat karena tabel anak,</li>
+<li>kapan index gabungan sudah cukup, dan kapan belum.</li></ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Menghapus satu pelanggan yang tidak punya order terasa lambat di tabel dengan satu juta order.</p>
+<h2 data-pip="Menghapus seratus baris bisa makan detik. Cari tahu kenapa.">Cerita</h2>
+<div class="story"><p>Setiap malam sebuah job membuang data vendor yang sudah tidak dipakai. Awalnya selesai sekejap. Setelah setahun, job yang sama makan beberapa detik untuk seratus baris kecil, lalu menit untuk ribuan.</p>
 <ol class="pain">
-<li>Tidak ada order yang ikut terhapus.</li>
-<li>Tapi database harus memeriksa: adakah order yang masih menunjuk pelanggan ini?</li>
-<li>Tanpa index di kolom FK, pemeriksaan itu membaca seluruh tabel order.</li></ol></div>
+<li>Vendor yang dihapus tidak punya tagihan sama sekali.</li>
+<li>Tabel vendor kecil.</li>
+<li>Yang membesar adalah tabel tagihan, yang tidak dihapus apa pun.</li></ol>
+<p>Hubungannya ada di foreign key, dan di satu hal yang tidak dibuatkan untukmu: <b>index</b>.</p></div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Kalau EXPLAIN masih asing, santai. Kita cuma baca dua kata.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Index</b><span>struktur tambahan agar pencarian tidak membaca semua baris</span></div>
-<div class="term"><b>Sequential scan</b><span>membaca tabel dari awal sampai akhir</span></div>
-<div class="term"><b>Sisi anak</b><span>tabel yang memegang FK, mis. <code>orders</code></span></div>
+<div class="term"><b>Index</b><span>struktur terurut tambahan supaya pencarian tidak membaca semua baris</span></div>
+<div class="term"><b>Sequential scan</b><span>membaca tabel dari awal sampai akhir (<code>Seq Scan</code>)</span></div>
+<div class="term"><b>Sisi induk</b><span>tabel yang ditunjuk, mis. <code>vendor</code></span></div>
+<div class="term"><b>Sisi anak</b><span>tabel yang memegang kolom FK, mis. <code>tagihan</code></span></div>
+<div class="term"><b>Index gabungan</b><span>satu index untuk beberapa kolom, urutannya berarti</span></div>
+<div class="term"><b>EXPLAIN ANALYZE</b><span>menjalankan query dan melaporkan cara serta waktunya</span></div>
+<div class="term"><b>CONCURRENTLY</b><span>cara membuat index tanpa menahan tulis</span></div>
 </div>
 
-<h2>Cara kerja</h2>
+<h2 data-pip="Ingat satu kalimat ini: PK dan UNIQUE ya, FK tidak.">Siapa yang membuat index</h2>
 <div class="flow">
-<div><b>PK / UNIQUE</b>otomatis ber-index</div><div class="ar">→</div>
-<div><b>FK</b>tidak otomatis</div><div class="ar">→</div>
-<div><b>Kamu</b><code>CREATE INDEX</code> di kolom FK anak</div></div>
-<pre><code>CREATE INDEX idx_lat_ord_cust_id ON lat_ord(cust_id);
-<span class="c"># EXPLAIN berganti dari "Seq Scan" ke node yang menyebut nama index</span></code></pre>
-<p>Di percobaan kita, query turun dari kurang lebih sepuluh milidetik ke satu sampai dua milidetik, dan <code>DELETE</code> pelanggan dari dua puluhan milidetik ke di bawah satu. Angkamu bisa berbeda. Cara membaca <code>EXPLAIN</code> sepenuhnya ada di modul berikutnya, dan memilih index yang tepat di dua modul sesudahnya.</p>
-<p>Satu detail: <code>UNIQUE (order_id, product_id)</code> sudah melayani pencarian <code>order_id</code>, karena <code>order_id</code> kolom paling kiri. <code>product_id</code> tetap butuh index sendiri.</p>
+<div><b>PRIMARY KEY, UNIQUE</b>index dibuat otomatis, karena dipakai untuk menjamin tidak kembar</div><div class="ar">→</div>
+<div><b>FOREIGN KEY</b>hanya aturan. Kolom di sisi anak tidak diberi index</div><div class="ar">→</div>
+<div><b>Kamu</b>membuatnya kalau ada yang perlu mencari lewat kolom itu</div></div>
+<pre><code>\d tagihan
+Indexes:
+    "tagihan_pkey" PRIMARY KEY, btree (id)
+Foreign-key constraints:
+    "tagihan_vendor_id_fkey" FOREIGN KEY (vendor_id) REFERENCES vendor(id)</code></pre>
+<p>FK-nya ada, index pada <code>vendor_id</code> tidak ada. FK bisa memeriksa "vendor ini ada?" dengan cepat karena <code>vendor.id</code> adalah PK. Arah sebaliknya, "tagihan mana milik vendor ini?", belum punya jalan pintas.</p>
+<p>Ada dua pekerjaan yang butuh arah sebaliknya itu:</p>
+<ol><li><b>Query dari induk ke anak</b>: filter atau <code>JOIN</code> seperti "semua tagihan vendor 42".</li>
+<li><b>Pemeriksaan FK</b>: saat baris induk dihapus, atau kuncinya diubah, database harus memastikan tidak ada anak yang masih menunjuk.</li></ol>
 
-<div class="box bad"><b>Salah kaprah:</b> "FK membuat index otomatis, seperti PK." Tidak.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Index di setiap kolom itu aman." Tiap index memperlambat tulis dan memakai ruang.</div>
+<h3>Yang terjadi saat induk dihapus</h3>
+<div class="stepper"><div class="lanes"><span class="nk">Klien</span><span class="arrow"></span><span class="ns">Database</span></div><ol><li data-a="k" data-s="→">Klien mengirim DELETE untuk satu vendor.</li><li data-a="s" data-s="!">Database menemukan baris vendor lewat PK. Cepat.</li><li data-a="s" data-s="!">Sebelum selesai, FK diperiksa: adakah tagihan dengan vendor_id itu?</li><li data-a="s" data-s="!">Tanpa index di vendor_id, tagihan disisir sampai ketemu. Kalau tidak ada satu pun, seluruh tabel terbaca.</li><li data-a="s" data-s="←">Tidak ada anak: baris vendor terhapus. Kalau ada anak: ditolak, atau anaknya ikut diurus menurut ON DELETE.</li></ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Pemeriksaan ini terjadi <b>per baris induk</b>. Menghapus seratus vendor berarti seratus pemeriksaan. <code>CASCADE</code> dan <code>SET NULL</code> juga harus mencari anaknya lewat kolom yang sama, jadi index itu dipakai juga di sana.</p>
+<p>Index tidak mengubah hasil query atau aturan FK. Ia hanya mengubah cara database sampai ke barisnya. Karena itu index bisa ditambah atau dibuang tanpa mengubah kode aplikasi. Yang berubah hanya waktunya.</p>
 
-<h2>Rangkuman</h2>
+<aside class="bot"><p><b>Bit:</b> FK menjaga hubungan, bukan mempercepatnya. Index di sisi anak kamu buat sendiri.</p></aside>
+
+<h2 data-pip="Query yang sama, sebelum dan sesudah. Cari nama node-nya.">Ditelusuri: satu query, dua keadaan</h2>
+<p>Ada 800.000 tagihan untuk 5.000 vendor. Kita minta tagihan vendor 42, jumlahnya 160 baris.</p>
+<h3>1. Tanpa index</h3>
+<pre><code>-&gt;  <span class="h">Seq Scan</span> on tagihan (actual time=0.011..37.475 rows=160.00)
+      Filter: (vendor_id = 42)
+      Rows Removed by Filter: 799840
+Execution Time: 37.524 ms</code></pre>
+<p>Database membaca semua baris lalu membuang hampir semuanya. <b>Kenapa?</b> Tanpa urutan apa pun, baris vendor 42 bisa ada di mana saja.</p>
+<h3>2. Sesudah <code>CREATE INDEX</code></h3>
+<pre><code>CREATE INDEX tagihan_vendor_id_idx ON tagihan(vendor_id);
+
+-&gt;  Bitmap Heap Scan on tagihan
+      -&gt;  <span class="h">Bitmap Index Scan</span> on tagihan_vendor_id_idx
+            Index Cond: (vendor_id = 42)
+Execution Time: 0.258 ms</code></pre>
+<p>Index menyimpan nilai <code>vendor_id</code> terurut beserta letak barisnya. Database lompat ke angka 42 dan hanya membaca 160 baris itu. Angkamu di mesin lain akan berbeda. Yang dicari: <code>Seq Scan</code> berganti jadi node yang menyebut nama index.</p>
+<h3>Harganya</h3>
+<p>Index ini memakan 5 MB di samping tabel 40 MB. Tiap <code>INSERT</code> dan sebagian <code>UPDATE</code> juga harus memperbaruinya. Karena itu index dibuat karena ada yang memakainya, bukan untuk jaga-jaga di setiap kolom.</p>
+<p>Di tabel kecil, planner kadang tetap memilih <code>Seq Scan</code>. Membaca beberapa baris langsung memang lebih murah. Itu juga sebabnya index yang lupa dibuat baru terasa saat data sudah besar.</p>
+
+<h2 data-pip="Urutan kolom itu penting. Bayangkan buku telepon.">Index gabungan dan kolom paling kiri</h2>
+<p><code>UNIQUE (kelas_id, siswa_id)</code> otomatis membuat index terurut menurut <code>kelas_id</code> dulu, lalu <code>siswa_id</code> di dalamnya. Mirip buku telepon: urut nama belakang, lalu nama depan.</p>
+<table><tr><th>Cari lewat</th><th>Hasil percobaan</th></tr>
+<tr><td><code>kelas_id</code> (paling kiri)</td><td>index dipakai</td></tr>
+<tr><td><code>siswa_id</code> saja</td><td><code>Seq Scan</code></td></tr></table>
+<p>Jadi FK pada kolom paling kiri sudah terlayani. Index tambahan di sana hanya biaya. FK pada kolom berikutnya belum tentu terlayani.</p>
+<p>Planner versi baru kadang bisa "melompati" kolom pertama kalau nilai berbedanya sangat sedikit. Jangan mengandalkannya. Jalankan <code>EXPLAIN</code> dengan ukuran data yang mirip aslinya.</p>
+
+<aside class="bot"><p><b>Bit:</b> Index gabungan melayani kolom paling kirinya. Untuk kolom lain, buktikan dengan EXPLAIN.</p></aside>
+
+<h2 data-pip="Tiga dugaan yang sering muncul. Mana yang pernah kamu percaya?">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "FK sudah membuat index, seperti PK." Tidak.</div>
+<div class="box bad"><b>Salah:</b> "Index di semua kolom supaya aman." Tiap index menambah biaya tulis dan ruang.</div>
+<div class="box bad"><b>Salah:</b> "Di laptop cepat, berarti skemanya aman." Data laptopmu kecil.</div>
+<div class="box good"><b>Benar:</b> untuk tiap FK, tanyakan siapa yang mencari lewat kolom itu, lalu buktikan dengan <code>EXPLAIN</code>.</div>
+<p>Di produksi, <code>CREATE INDEX</code> biasa menahan tulis ke tabel selama dibangun. <code>CREATE INDEX CONCURRENTLY</code> menghindarinya. Ia lebih lama dan tidak bisa di dalam transaksi.</p>
+
+<h2 data-pip="Baca laporan EXPLAIN-nya sampai baris paling bawah.">Studi kasus: job pembersih yang makin lambat</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 01.20.</b> Alarm: <i>"Job pembersih vendor belum selesai. Biasanya sudah beres sebelum jam satu."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code><span class="c">-- 100 vendor tanpa tagihan</span>
+DELETE FROM vendor WHERE id BETWEEN 5001 AND 5100;</code></pre>
+<h3>Gejala</h3>
+<ul><li>Vendor dicari lewat PK, jadi menemukannya cepat.</li>
+<li>Tidak ada baris tagihan yang ikut terhapus.</li>
+<li>Waktunya naik seiring tabel tagihan membesar.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> waktunya habis di mana?<div class="opts"><button type="button" data-ok="0">Mencari 100 baris vendor</button><button type="button" data-ok="1">Memeriksa tabel tagihan untuk tiap vendor yang dihapus</button><button type="button" data-ok="0">Menulis ulang seluruh tabel vendor</button></div><p class="why">FK wajib diperiksa walau tidak ada anaknya. Tanpa index, tiap pemeriksaan membaca tabel anak.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Jalankan di dalam transaksi lalu <code>ROLLBACK</code>, karena <code>EXPLAIN ANALYZE</code> benar-benar menghapus:</p>
+<pre><code>Delete on vendor  (actual time=0.088..0.088)
+  -&gt;  Index Scan using vendor_pkey on vendor
+Trigger for constraint tagihan_vendor_id_fkey:
+  <span class="h">time=4284.647 calls=100</span>
+Execution Time: 4284.848 ms</code></pre>
+<h3>Akar masalah</h3>
+<p>Penghapusannya sendiri di bawah satu milidetik. Hampir seluruh waktu habis di pemeriksaan FK, seratus kali, masing-masing menyisir 800.000 tagihan. Pemeriksaan itu tidak tampak di kodemu. <code>EXPLAIN ANALYZE</code> menampilkannya sebagai baris <code>Trigger for constraint</code>.</p>
+<h3>Perbaikan</h3>
+<pre><code>CREATE INDEX CONCURRENTLY tagihan_vendor_id_idx
+  ON tagihan(vendor_id);</code></pre>
+<p>Di lab, tanpa penulis lain, saya memakai <code>CREATE INDEX</code> biasa.</p>
+<h3>Bukti</h3>
+<pre><code>Trigger for constraint tagihan_vendor_id_fkey:
+  <span class="h">time=1.009 calls=100</span>
+Execution Time: 1.160 ms</code></pre>
+<h3>Pelajaran</h3>
+<p>Saat tulis di tabel kecil terasa lambat, lihat tabel besar yang menunjuk ke sana.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> DELETE lambat padahal tidak ada anak yang terhapus? Baca baris Trigger for constraint.</p></aside>
+
+<h2 data-pip="Sampai di konsep terakhir! Coba sebutkan dua pekerjaan yang butuh index FK.">Rangkuman</h2>
 <div class="box good"><ol>
-<li>PK dan UNIQUE ber-index otomatis. FK tidak.</li>
-<li>Tanpa index di sisi anak, join dan penghapusan induk membaca seluruh tabel anak.</li>
-<li>Index composite bisa melayani kolom paling kirinya.</li></ol></div>
+<li>PK dan UNIQUE punya index otomatis. FK tidak.</li>
+<li>Index di sisi anak dipakai query dari induk ke anak dan pemeriksaan FK saat induk dihapus atau diubah kuncinya.</li>
+<li>Index gabungan melayani kolom paling kirinya. Semua index punya biaya tulis.</li></ol></div>
 
-<details><summary>Pemanasan kecil</summary><p>Tabel kecil berisi seribu baris tanpa index FK terasa baik-baik saja. Kenapa itu tidak membuktikan skemanya aman?</p></details>
+<details><summary>Pemanasan kecil</summary><p>Pernah menunggu aplikasi menghapus sesuatu yang kelihatannya kecil? Apa kira-kira yang menunjuk ke benda itu?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal, bangun tabel besar, bandingkan sebelum dan sesudah index, lalu ketik kabar ke mentor. Ada bagian kabur? Bilang saja.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 17.01 WIB · sumber <code>modules/3-02-data-modeling/k5-index-fk.md</code> (sha e987550b64) · commit dasar 281878a (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.08 CST · sumber <code>modules/3-02-data-modeling/k5-index-fk.md</code> (sha 4d617fc440) · commit dasar 72a0f1d (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

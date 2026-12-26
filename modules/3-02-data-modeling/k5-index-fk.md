@@ -29,19 +29,26 @@
   FK tanpa index lewat katalog (`pg_constraint` dan `pg_index`).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Menghapus satu pelanggan tanpa order terasa lambat di tabel
-  `orders` berukuran jutaan, padahal tidak ada order yang ikut terhapus.
-  Kenapa, dan apa perbaikannya?
-- **Pertanyaan varian:** `order_items` punya `UNIQUE (order_id, product_id)`.
-  Apakah kamu perlu `CREATE INDEX ON order_items(order_id)`? Dan untuk
-  `product_id`?
-- **Kriteria tuntas:** Sebelum menghapus induk, database memeriksa apakah ada
-  anak yang menunjuk. Tanpa index di kolom FK anak, pemeriksaan itu
-  membaca seluruh tabel. Perbaikan: index di kolom FK anak. Varian: `order_id`
-  tidak perlu karena ia kolom paling kiri index `UNIQUE`. `product_id`
-  perlu, karena ia kolom kedua dan tidak melayani pencarian sendirian.
-- **Jawaban keliru yang lazim:** "Database sudah punya index karena ada FK."
-  "Tambahkan `ANALYZE`."
+- **Pertanyaan:** `anggota_grup(grup_id, user_id)` berkunci
+  `PRIMARY KEY (user_id, grup_id)`, dua-duanya FK. Menghapus user terasa cepat,
+  menghapus grup lambat. Jelaskan bedanya dan perbaiki.
+- **Pertanyaan varian:** Rekan mengusulkan: "Tabel `laporan_bug` punya enam FK,
+  beri index semuanya." Salah satunya `mata_uang_id` ke tabel yang barisnya
+  tidak pernah dihapus atau diubah, dan tidak pernah dipakai untuk mencari
+  laporan. Bagaimana kamu memutuskan tiap index?
+- **Kriteria tuntas:** Index PK berurut `user_id` dulu, jadi melayani pencarian
+  `user_id` (paling kiri) tetapi tidak `grup_id`. Menghapus grup memeriksa anak
+  dengan membaca seluruh tabel. Buat index pada `grup_id`, buktikan dengan
+  `EXPLAIN ANALYZE`. Varian: index dibuat bila ada yang mencari lewat kolom itu:
+  query/`JOIN` dari sisi induk, atau hapus/ubah kunci induk. Tiap index menambah
+  biaya tulis dan ruang. `mata_uang_id` tidak memenuhi keduanya, jadi lewati.
+- **Jawaban keliru yang lazim:** "`grup_id` sudah masuk PK, jadi sudah
+  ter-index." "FK wajib selalu di-index."
+- **Fakta di halaman:** `EXPLAIN ANALYZE` pada `DELETE` menampilkan biaya
+  pemeriksaan FK di baris `Trigger for constraint ...` (jalankan di dalam
+  transaksi lalu `ROLLBACK`). Planner versi baru kadang bisa memakai index
+  gabungan untuk kolom kedua (skip scan) bila nilai kolom pertama sangat
+  sedikit; dengan banyak nilai tetap `Seq Scan`. Buktikan, jangan diandaikan.
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Satu juta order untuk 2.000 pelanggan,
