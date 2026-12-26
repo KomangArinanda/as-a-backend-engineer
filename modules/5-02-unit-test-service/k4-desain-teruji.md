@@ -29,20 +29,23 @@
 - **Pendalaman:** [S] Kelas dengan banyak dependency adalah sinyal untuk dipecah. [B] Test data
   builder untuk `Pesanan`.
 
+## Studi kasus (dipakai di halaman materi)
+`Pengingat.kirim` memakai `LocalTime.now()` untuk aturan jam 08.00-21.00. Tes yang sama lulus saat
+JVM disetel ke jam 12 dan gagal pada jam 23 (`-Duser.timezone`). Sesudah `Clock` disuntik, empat
+tes batas (07.59, 08.00, 20.59, 21.00) lulus. Dijalankan di lab; cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim menulis tes `buat` yang me-mock `HitungOrder`, `OrderRepository`, dan
-  `Clock`, lalu `verify` tiap panggilan termasuk urutannya. Sebutkan tiga hal yang salah, dan
-  tulis ulang rencana tes dalam dua kalimat.
-- **Pertanyaan varian:** `OrderService` memanggil `LocalDate.now()` langsung. Apa dua akibatnya
-  di tes, dan perubahan desain apa yang kamu minta?
-- **Kriteria tuntas:** (a) `HitungOrder` milik sendiri, murni, cepat: pakai yang asli.
-  (b) `Clock` bisa dibuat `Clock.fixed`, tidak perlu mock. (c) Verify tiap panggilan dan
-  urutan mengunci implementasi: refactor aman membuat tes merah. Rencana: mock hanya
-  repository, assert status dan total pesanan yang disimpan (captor), `verify` hanya efek
-  ke batas yang tak punya hasil. Varian: tes bergantung jam sistem, jadi flaky di batas hari
-  (5-01), dan tidak bisa menguji kasus "tepat 24 jam"; ubah konstruktor menerima `Clock`.
-- **Jawaban keliru yang lazim:** "Pakai `mockStatic(LocalDate.class)`." (Menambal desain
-  yang salah, dan rapuh.)
+- **Pertanyaan:** Tes `kirimUlang(tagihan)` me-mock `PenyusunPesan` (kelas milik tim, merangkai
+  teks SMS dari data tagihan, tanpa I/O) dan `SmsClient`. Satu-satunya pemeriksaan:
+  `verify(penyusun).susun(tagihan)`. Kalau nominal di teks SMS salah, apakah tes ini merah?
+  Rencanakan ulang tesnya.
+- **Pertanyaan varian:** `Undian.pilih(peserta)` membuat `new Random()` di dalam method, lalu
+  mengirimi pemenangnya email. Tesnya kadang merah. Apa yang kamu ubah, dan apa yang tesmu tegaskan?
+- **Kriteria tuntas:** Tidak merah: tes tidak melihat teks. `PenyusunPesan` pakai yang asli,
+  `SmsClient` di-mock, `verify` teks atau tangkap dengan captor dan assert nominalnya. Varian: keacakan adalah masukan
+  tersembunyi. Terima sumber pilihan lewat konstruktor (`Random` atau interface kecil milik
+  sendiri), tes memberi pilihan yang pasti, lalu assert email terkirim ke peserta yang tepat.
+- **Jawaban keliru yang lazim:** "Tambah `verify` untuk tiap method yang dipanggil penyusun."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Ketiga tes di `K4Test` lulus? Kalau `buat` diubah

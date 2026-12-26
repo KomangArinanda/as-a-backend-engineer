@@ -12,24 +12,18 @@
 5. Kapan sebuah mock tergolong berlebihan? Beri dua contoh dari modul ini.
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Tim menulis `LayananRefund` yang menghitung nilai refund (potong 10% biaya
-  admin kalau lewat 7 hari sejak pembayaran), memanggil `PaymentClient.refund`, lalu
-  menandai pesanan `DIBATALKAN` lewat repository. Tesnya me-mock `HitungBiaya`, repository,
-  dan `PaymentClient`, dengan `verify` pada tiap panggilan, dan `LocalDate.now()` dipakai di
-  service. Tiga hal terjadi. Pertama, refund dipotong 10% pada hari ke-7 tepat padahal aturannya
-  mulai hari ke-8. Kedua, setelah refactor yang memindahkan perhitungan ke satu method, empat
-  tes merah padahal perilaku sama. Ketiga, laporan bulanan memuat pesanan `DIBATALKAN` yang
-  tidak pernah direfund, karena query laporan memakai status yang salah." Untuk tiap kasus:
-  kemungkinan penyebab, level tes yang tepat (dan kenapa level lain kurang pas), tes konkret
-  pertama yang kamu tulis, dan perubahan desain atau kebiasaan di tim.
-- **Kriteria tuntas:** (1) Hari ke-7: batas yang tidak diuji dan jam sistem. Level: unit
-  service, `Clock.fixed` di hari ke-7 dan ke-8, assert nilai refund eksplisit. Desain:
-  inject `Clock`. (2) Merah setelah refactor: tes mengunci implementasi dan me-mock tipe
-  sendiri yang murni. Perbaikan: pakai `HitungBiaya` asli, assert nilai refund dan status
-  lewat captor, `verify` hanya `refund(referensi)` dengan argumen eksplisit. (3) Query
-  laporan: bug SQL, level repository dengan database nyata (5-04), bukan tes service
-  (mock tidak menjalankan query). Tes pertama: dua pesanan beda status, query harus
-  mengembalikan yang benar. Tim: aturan "mock hanya batas", `Clock` disuntik, pilih level
-  dari jenis bug (K5), dan tes dibuktikan bisa gagal (mutasi). Bonus: menyebut bahwa
-  transaksi dan mapping JPA butuh integration test (5-05). TODO(mentor): menyebut
-  insiden nyata dari tim bila ada.
+- **Skenario:** "`LayananLangganan.perpanjang` menagih lewat `PaymentClient` lalu memperpanjang masa
+  aktif. Semua tes service hijau. Tiga keluhan datang. Pertama, dua klik yang hampir bersamaan
+  menagih anggota dua kali. Kedua, sesudah library pembayaran diganti, layanan di seberang menerima
+  jumlah seratus kali lebih kecil: ia membaca angka dalam sen, aplikasi mengirim rupiah. Ketiga,
+  masa tenggang 7 hari yang hanya berlaku untuk perpanjangan pertama ternyata diberikan di semua
+  perpanjangan." Untuk tiap keluhan: kenapa suite lama tidak melihatnya, level tes yang tepat, tes
+  pertama yang kamu tulis, dan perubahan desain atau kebiasaan tim.
+- **Kriteria tuntas:** (1) Tes dengan mock berjalan satu per satu dan tidak punya database, jadi
+  balapan tidak muncul. Level: integration test dengan database nyata dan dua permintaan paralel
+  (5-05). Desain: kunci atau constraint unik / idempotency key sebelum menagih. (2) `PaymentClient`
+  di-mock, jadi adapternya tidak pernah jalan. Level: tes adapter terhadap server HTTP tiruan yang
+  memeriksa isi permintaan. Desain: satuan uang eksplisit di interface, konversi di satu tempat.
+  (3) Aturan bisnis tidak punya tes pembeda. Level: unit service, `Clock.fixed`: pertama vs kedua,
+  hari ke-7 vs ke-8. Buktikan bisa gagal dengan merusak kodenya. TODO(mentor): menyebut insiden
+  nyata dari tim bila ada.

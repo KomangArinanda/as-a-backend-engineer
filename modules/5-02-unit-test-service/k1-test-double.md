@@ -31,21 +31,26 @@
 - **Pendalaman:** [S] `@Spy` membungkus objek nyata, dan untuknya pakai `doReturn().when()`.
   [B] Contract test supaya fake dan implementasi asli berperilaku sama.
 
+## Studi kasus (dipakai di halaman materi)
+`LayananIuran.bayar` mengirim kuitansi di dua tempat. Tes state (`lunas` true) hijau. `verify`
+satu panggilan gagal: `Wanted 1 time ... But was 2 times`. Sesudah email dikirim di satu tempat,
+state dan `verify` lulus. Dijalankan di lab; cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu menguji `bayar`. Tentukan mana yang cocok dengan tes state dan mana
-  dengan tes interaksi: (a) "status pesanan jadi DIBAYAR", (b) "payment ditarik sebesar total
-  475.000". Lalu: kenapa `verify(repo).cariById(7)` hampir selalu tes yang buruk?
-- **Pertanyaan varian:** Rekanmu mengganti repository mock dengan fake `HashMap`, dan tes
-  `buat` tetap hijau tanpa satu pun `verify`. Apa yang ia dapat, dan apa risiko fake?
-- **Kriteria tuntas:** (a) state: status adalah hasil yang bisa dibaca dari objek.
-  (b) interaksi: tidak ada hasil yang bisa dibaca, efeknya terjadi di luar (payment), jadi
-  yang diperiksa adalah panggilannya beserta argumen. `cariById` adalah pertanyaan:
-  kalau tidak dipanggil, tes sudah gagal lewat hasilnya, jadi verify-nya berlebihan dan
-  mengunci cara service mencari data. Varian: tes jadi tidak peka terhadap cara
-  service memanggil repository (lebih tahan refactor), tetapi fake bisa menyimpang dari
-  repository asli dan harus dirawat.
-- **Jawaban keliru yang lazim:** "Selalu pakai mock karena itu standar." (Tidak:
-  pilihan jenis mengikuti apa yang ingin dibuktikan.)
+- **Pertanyaan:** `LayananKartu.daftar(nama)` punya empat kolaborator: `Auditor` (wajib di
+  konstruktor, tidak dipakai jalur ini), `Kuota.sisa()` (ditanya boleh daftar atau tidak),
+  `AnggotaRepo.simpan(a)`, dan `Pencetak.cetak(nomor)` (mengirim perintah ke mesin cetak). Untuk
+  tes "daftar berhasil", pilih jenis double tiap kolaborator dan sebut apa yang kamu periksa.
+- **Pertanyaan varian:** Aturan baru: `Kurs.ambil("USD")` berbayar per panggilan, jadi satu
+  transaksi hanya boleh memanggilnya sekali. Tes sekarang men-stub kurs dan hanya memeriksa total
+  rupiah. Cukupkah? Apa yang kamu ubah, dan kenapa ini beda dari pertanyaan data biasa?
+- **Kriteria tuntas:** `Auditor`: dummy. `Kuota`: stub, tanpa `verify`. `AnggotaRepo`: fake lalu
+  baca isinya (state), atau mock dengan captor. `Pencetak`: spy atau mock, diperiksa dipanggil
+  sekali dengan nomor yang benar (interaksi). Varian: tidak cukup, total tetap benar walau kurs
+  diambil tiga kali. Tambah `verify(kurs, times(1)).ambil("USD")`: di sini jumlah panggilan adalah
+  perilaku ke luar (biaya), bukan sekadar cara mencari data.
+- **Jawaban keliru yang lazim:** "Semuanya mock lalu di-verify semua." (Mengunci hal yang tidak
+  penting dan tidak membedakan tugas tiap double.)
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dari tiga tes di `K1Test`, mana tes state dan mana

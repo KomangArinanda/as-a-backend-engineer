@@ -2,130 +2,311 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Test double: dummy, stub, spy, fake, mock · Modul 5-02 · Unit Test Service dengan Mockito</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-25T17:16:06Z">
+<meta name="generated-at" content="2026-12-26T13:14:19Z">
 <meta name="source-file" content="modules/5-02-unit-test-service/k1-test-double.md">
-<meta name="source-sha" content="31cf140c74">
-<meta name="base-commit" content="fd1e995+uncommitted">
+<meta name="source-sha" content="073368fa0a">
+<meta name="base-commit" content="40b474c+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 5-02 · Unit Test Service dengan Mockito</div>
 <h1>Test double: dummy, stub, spy, fake, mock</h1>
-<div class="meta">Konsep 1 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 5 · sekitar 9 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>kenapa tes service tidak memakai database dan layanan pembayaran sungguhan,</li>
-<li>lima jenis test double: dummy, stub, spy, fake, dan mock,</li>
-<li>beda tes state dan tes interaksi, dan kapan memilih yang mana.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>kenapa tes service mengganti database dan layanan luar dengan tiruan</li>
+<li>beda dummy, stub, spy, fake, dan mock</li>
+<li>kapan memeriksa hasil, dan kapan memeriksa panggilan</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Cerita dulu. Bayangkan tombol &quot;bayar&quot; yang kamu uji menarik uang sungguhan.">Cerita</h2>
 <div class="story">
-<p>Kamu menguji method <code>bayar</code>. Method itu memanggil layanan pembayaran lewat HTTP dan menyimpan pesanan ke database. Kalau tesnya memakai keduanya sungguhan:</p>
+<p>Kamu mau menguji aturan "bayar pesanan". Method-nya memanggil layanan pembayaran lewat HTTP dan menyimpan pesanan ke database. Kalau tesnya memakai keduanya sungguhan:</p>
 <ol class="pain">
-<li>tes lambat dan butuh jaringan serta database yang hidup,</li>
-<li>layanan pembayaran bisa menolak, lambat, atau menarik uang sungguhan,</li>
-<li>kamu sulit memancing kasus "saldo tidak cukup" sesuai keinginan.</li>
+<li>Tes jadi lambat, dan gagal kalau jaringan atau database sedang mati.</li>
+<li>Uang bisa benar-benar ditarik.</li>
+<li>Kamu susah memancing kasus "kartu ditolak" tepat saat kamu butuh.</li>
 </ol>
-<p>Jadi kita ganti keduanya dengan tiruan yang kita kendalikan. Tiruan itu bernama <b>test double</b>.</p>
+<p>Padahal pertanyaanmu cuma satu: <b>aturannya benar atau tidak?</b> Jadi keduanya kita ganti dengan tiruan yang kita kendalikan. Tiruan itu namanya <b>test double</b>.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Banyak nama di sini. Tidak usah dihafal, nanti terpakai satu per satu.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Test double</b><span>Objek pengganti yang memenuhi interface yang sama dengan aslinya.</span></div>
-<div class="term"><b>Dummy</b><span>Mengisi parameter, tidak pernah dipakai (misalnya <code>null</code>).</span></div>
-<div class="term"><b>Stub</b><span>Memberi jawaban tetap atas pertanyaan.</span></div>
-<div class="term"><b>Spy</b><span>Ikut bekerja sambil mencatat siapa memanggil apa.</span></div>
-<div class="term"><b>Fake</b><span>Implementasi sungguhan yang disederhanakan, misalnya repository di <code>HashMap</code>.</span></div>
-<div class="term"><b>Mock</b><span>Objek yang kamu program dan kamu periksa panggilannya.</span></div>
-<div class="term"><b>Tes state</b><span>Memeriksa hasil akhir: nilai balik, status, isi fake.</span></div>
-<div class="term"><b>Tes interaksi</b><span>Memeriksa apa yang dipanggil, lewat <code>verify</code>.</span></div>
+<div class="term"><b>Test double</b><span>objek pengganti yang memenuhi interface yang sama dengan aslinya</span></div>
+<div class="term"><b>Kolaborator</b><span>objek lain yang dipanggil oleh kelas yang sedang diuji</span></div>
+<div class="term"><b>Dummy</b><span>pengisi parameter yang tidak pernah dipakai, misalnya <code>null</code></span></div>
+<div class="term"><b>Stub</b><span>memberi jawaban yang sudah ditentukan atas sebuah pertanyaan</span></div>
+<div class="term"><b>Spy</b><span>ikut bekerja sambil mencatat apa yang dipanggil</span></div>
+<div class="term"><b>Fake</b><span>implementasi sungguhan yang disederhanakan, misalnya penyimpanan di <code>HashMap</code></span></div>
+<div class="term"><b>Mock</b><span>tiruan yang kamu program dan kamu periksa panggilannya</span></div>
+<div class="term"><b>Tes state</b><span>memeriksa hasil akhir: nilai balik, status, isi penyimpanan</span></div>
+<div class="term"><b>Tes interaksi</b><span>memeriksa panggilan yang terjadi: method apa, argumen apa, berapa kali</span></div>
 </div>
 
-<h2>Cara kerjanya</h2>
+<h2 data-pip="Perhatikan bentuk kelasnya: semua yang dibutuhkan masuk dari luar.">Wujudnya: apa yang bisa diganti</h2>
+<p>Contoh kita di halaman ini sengaja kecil: iuran warga. <code>LayananIuran</code> menandai tagihan lunas lalu mengirim kuitansi.</p>
+<pre><code>interface TagihanRepo { Tagihan cari(long id); void simpan(Tagihan t); }
+interface Email       { void kirim(String ke, String isi); }
+
+void bayar(long id) {
+    var t = repo.cari(id);                    <span class="c">// bertanya</span>
+    t.lunas = true;                           <span class="c">// aturan</span>
+    repo.simpan(t);                           <span class="c">// menyimpan</span>
+    email.kirim(t.email, "kuitansi " + id);   <span class="c">// efek ke luar</span>
+}</code></pre>
+<p><code>repo</code> dan <code>email</code> diterima lewat konstruktor, dan bentuknya interface. Karena itu tes bebas memberi apa saja yang bentuknya sama. Service tidak tahu, dan tidak perlu tahu, apakah di belakangnya database sungguhan atau sepotong kode di memori.</p>
+<p>Yang <b>nyata</b> di tes service adalah logika service. Yang <b>diganti</b> adalah batas ke luar: penyimpanan dan layanan lain.</p>
+
+<h2 data-pip="Lima jenis, lima tugas. Coba cocokkan tiap nama dengan pekerjaannya.">Cara kerja: lima jenis double</h2>
 <div class="flow">
-<div><b>1. Ganti batas</b>repository dan <code>PaymentClient</code> jadi double</div><div class="ar">→</div>
-<div><b>2. Jalankan service</b>logika yang nyata</div><div class="ar">→</div>
-<div><b>3. Periksa</b>hasil (state) atau panggilan (interaksi)</div>
+<div><b>1. Ganti</b>kolaborator diganti double</div><div class="ar">→</div>
+<div><b>2. Jalankan</b>logika service yang asli</div><div class="ar">→</div>
+<div><b>3. Periksa</b>hasil akhir atau panggilan</div>
 </div>
-<p>Di tes service, yang nyata adalah logika <code>OrderService</code>. Yang di-mock adalah repository dan outbound. Pertanyaan yang dijawab: aturan bisnisnya benar?</p>
+<p>Jenis double dibedakan oleh <b>tugasnya di dalam tes</b>, bukan oleh library yang membuatnya.</p>
+<p><b>Dummy</b> hanya ada supaya konstruktor atau method mau dipanggil. Ia tidak boleh tersentuh. Kalau tersentuh, tes meledak, dan itu berguna: kamu jadi tahu jalur itu ternyata memakainya.</p>
+<p><b>Stub</b> menjawab pertanyaan. "Tagihan nomor 7 itu yang mana?" Jawabannya sudah kamu siapkan. Stub ada supaya service bisa sampai ke aturan yang ingin kamu uji.</p>
+<p><b>Spy</b> mencatat. Sesudah service jalan, kamu membaca catatannya: email apa saja yang keluar.</p>
+<p><b>Fake</b> benar-benar bekerja, hanya sederhana. Yang disimpan bisa dibaca lagi. Karena ia punya perilaku sendiri, ia perlu dirawat supaya tidak menyimpang dari yang asli.</p>
+<p><b>Mock</b> diprogram lalu diperiksa. Di Mockito, satu <code>mock()</code> bisa memegang dua peran: stub lewat <code>when</code>, dan spy lewat <code>verify</code>.</p>
 
-<h2>Contoh nyata</h2>
-<pre><code>var repo = new RepoFake();                       <span class="c">// fake: HashMap di memori</span>
-var service = new OrderService(repo, <span class="h">null</span>, ...);   <span class="c">// dummy: payment tidak dipakai di buat()</span>
-service.buat("budi", items);
-assertThat(repo.stok("A")).isEqualTo(8);         <span class="c">// state: lihat hasil akhir</span>
+<aside class="bot"><p><b>Bit:</b> Lihat tugasnya, bukan nama fungsinya. <code>mock()</code> yang hanya menjawab pertanyaan sedang bekerja sebagai stub.</p></aside>
 
-var spy = new PaymentSpy();                      <span class="c">// spy: mencatat panggilan</span>
-service.bayar(id);
-assertThat(spy.panggilan).containsExactly("charge 1 475000.00");  <span class="c">// interaksi</span></code></pre>
-<p>Pegangannya: kalau hasil bisa dibaca, pakai state. Pakai interaksi untuk efek ke luar yang tidak punya hasil, seperti "uang ditarik" atau "refund dikirim". Pertanyaan ke kolaborator, seperti <code>cariById</code>, cukup di-stub.</p>
+<h2 data-pip="Ini pegangan paling berguna di halaman ini.">State atau interaksi?</h2>
+<p>Ada dua cara membuktikan service benar. <b>Tes state</b> melihat keadaan sesudah service jalan. <b>Tes interaksi</b> melihat percakapan service dengan kolaboratornya.</p>
+<table>
+<tr><th>Yang mau dibuktikan</th><th>Cara</th><th>Kenapa</th></tr>
+<tr><td>nilai balik, status, isi penyimpanan</td><td>state: <code>assertThat</code></td><td>hasilnya bisa dibaca langsung</td></tr>
+<tr><td>sesuatu keluar dari aplikasi (email, uang)</td><td>interaksi: <code>verify</code></td><td>tidak ada hasil yang bisa kamu baca, jejaknya hanya panggilan itu</td></tr>
+<tr><td>service mencari data</td><td>cukup di-stub</td><td>kalau datanya tidak diambil, hasil akhirnya sudah salah</td></tr>
+</table>
+<p>Kenapa tidak <code>verify</code> semuanya saja? Karena tiap <code>verify</code> adalah janji bahwa kode akan terus memanggil method itu dengan cara itu. Janji yang tidak penting membuat tes merah saat kamu merapikan kode, padahal perilakunya sama.</p>
 
-<div class="box bad"><b>Salah kaprah:</b> "Mock dan stub sama saja." Stub menjawab. Mock juga diperiksa panggilannya. Kalau semuanya di-<code>verify</code>, tesmu mengunci cara kode bekerja, bukan hasilnya.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Fake itu mock yang malas." Fake punya perilaku sungguhan, jadi ia perlu dirawat supaya tidak menyimpang dari yang asli.</div>
+<h2 data-pip="Method-nya sama terus. Yang berganti hanya double-nya.">Ditelusuri: satu method, tiga keadaan</h2>
+<p><code>bayar(7)</code> dijalankan dengan tagihan <code>ani@contoh.test</code>. Keluaran di bawah dicetak oleh tes percobaan.</p>
+<h3>1. Email diisi dummy (<code>null</code>)</h3>
+<pre><code>Cannot invoke "...Email.kirim(String, String)" because "this.email" is null</code></pre>
+<p><code>bayar</code> ternyata memakai email. Jadi <code>null</code> bukan pilihan di sini. Dummy hanya cocok untuk parameter yang jalurnya memang tidak disentuh.</p>
+<h3>2. Repository fake, email spy tulisan tangan</h3>
+<pre><code>lunas=true terkirim=[ani@contoh.test | kuitansi 7]</code></pre>
+<p>Dua bukti sekaligus. <code>lunas=true</code> dibaca dari fake: itu state. Daftar <code>terkirim</code> dibaca dari spy: itu interaksi.</p>
+<h3>3. Repository fake, email <code>mock()</code></h3>
+<pre><code>new LayananIuran(repo, email).bayar(7);
+assertThat(repo.cari(7).lunas).isTrue();
+verify(email).kirim("ani@contoh.test", "kuitansi 7");</code></pre>
+<p>Mock menggantikan spy tulisan tangan tadi. Kamu tidak perlu menulis kelas <code>EmailSpy</code> sendiri. Baris <code>verify</code> menuntut tepat satu panggilan dengan argumen persis itu.</p>
 
-<div class="box good"><b>Rangkuman:</b>
-<ol>
-<li>Test double menggantikan batas (database, HTTP) supaya tes cepat dan terkendali.</li>
-<li>Dummy, stub, spy, fake, mock punya tugas berbeda. Di Mockito, satu <code>mock()</code> bisa jadi stub dan spy.</li>
-<li>Pilih state kalau hasil terbaca, interaksi kalau efeknya di luar.</li>
+<h2 data-pip="Kalau pernah mengira semuanya &quot;mock&quot;, kamu tidak sendirian.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Mock dan stub sama saja." Stub menjawab. Mock juga menuntut panggilan.</div>
+<div class="box good"><b>Benar:</b> stub untuk pertanyaan, <code>verify</code> untuk perintah yang efeknya keluar.</div>
+<div class="box bad"><b>Salah:</b> "Makin banyak <code>verify</code>, makin lengkap tesnya." Yang bertambah adalah keterikatan pada isi kode.</div>
+<div class="box bad"><b>Salah:</b> "Fake itu mock yang malas." Fake punya perilaku sendiri, dan perilaku itu bisa salah juga.</div>
+
+<h2 data-pip="Tes hijau, tapi warga protes. Coba jadi detektifnya.">Studi kasus: kuitansi yang datang dua kali</h2>
+<h3>Laporan</h3>
+<div class="story"><p><i>"Setiap bayar iuran, saya dapat dua email yang sama persis."</i> Tagihannya sendiri benar: lunas, satu kali.</p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>void bayar(long id) {
+    var t = repo.cari(id);
+    tandaiLunas(t);
+    email.kirim(t.email, "kuitansi " + id);
+}
+private void tandaiLunas(Tagihan t) {
+    t.lunas = true;
+    repo.simpan(t);
+    email.kirim(t.email, "kuitansi " + t.id);
+}</code></pre>
+<h3>Gejala</h3>
+<p>Satu-satunya tes <code>bayar</code> hijau:</p>
+<pre><code>new LayananRusak(repo, mock(Email.class)).bayar(7);
+assertThat(repo.cari(7).lunas).isTrue();</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> kenapa tes itu tidak melihat email ganda?<div class="opts"><button type="button" data-ok="0">Mock membuang panggilan kedua</button><button type="button" data-ok="1">Tes hanya membaca state, tidak bertanya apa pun ke email</button><button type="button" data-ok="0">Fake menyimpan tagihan dua kali</button></div><p class="why">Mock mencatat semua panggilan. Catatan itu tidak pernah dibaca.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Tambah satu baris di tes: <code>verify(email).kirim("ani@contoh.test", "kuitansi 7")</code>. Hasilnya:</p>
+<pre><code>Wanted 1 time:
+-&gt; at ...K1KasusTest.kasus_interaksi
+But was 2 times:
+-&gt; at ...LayananRusak.tandaiLunas
+-&gt; at ...LayananRusak.bayar</code></pre>
+<h3>Akar masalah</h3>
+<p>Email dikirim di dua tempat. State tagihan tetap benar, jadi tes state tidak punya alasan untuk merah.</p>
+<h3>Perbaikan</h3>
+<p>Kirim email di satu tempat saja. <code>tandaiLunas</code> cukup menandai dan menyimpan.</p>
+<h3>Bukti</h3>
+<p>Kode yang sudah diperbaiki lulus dengan dua pemeriksaan: <code>lunas</code> bernilai <code>true</code>, dan <code>verify</code> satu panggilan email. Kode lama lulus yang pertama dan gagal di yang kedua.</p>
+<h3>Pelajaran</h3>
+<p>Kalau service punya efek ke luar, tes state saja belum cukup. Efek itu perlu ditanyakan langsung.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Efek yang keluar dari aplikasi tidak meninggalkan state untuk dibaca. Tanyakan ke double-nya.</p></aside>
+
+<h2 data-pip="Sampai juga! Sekarang &quot;mock&quot; bukan lagi satu kata untuk semua.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Test double menggantikan batas ke luar supaya yang teruji adalah aturanmu.</li>
+<li>Dummy, stub, spy, fake, mock dibedakan oleh tugasnya.</li>
+<li>Hasil terbaca: periksa state. Efek keluar: periksa interaksi.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Method <code>kirim(id)</code> mengubah status pesanan jadi <code>DIKIRIM</code> dan menyimpannya. Kamu mau menegaskan statusnya. Jenis tes apa yang kamu pakai, dan double apa untuk repository?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Pikirkan satu aplikasi yang kamu pakai. Sebut satu efeknya yang keluar ke dunia luar dan tidak bisa dibaca kembali dari aplikasi itu.</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal dan tulis <code>K1Test</code> dari modul. Ada bagian yang kabur? Bilang saja ke mentormu.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan tulis <code>K1Test</code>. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 00.16 WIB · sumber <code>modules/5-02-unit-test-service/k1-test-double.md</code> (sha 31cf140c74) · commit dasar fd1e995 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 21.14 CST · sumber <code>modules/5-02-unit-test-service/k1-test-double.md</code> (sha 073368fa0a) · commit dasar 40b474c (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

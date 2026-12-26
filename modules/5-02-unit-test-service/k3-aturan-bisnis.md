@@ -28,21 +28,26 @@
   itu urusan database." Aturan memanggilnya ada di service, dan tes service yang menjaganya.
 - **Pendalaman:** [S] Tes bersarang `@Nested` per method service. [B] Tes berbasis properti.
 
+## Studi kasus (dipakai di halaman materi)
+`tukar` memotong poin sebelum mengecek stok hadiah. Tes yang hanya memeriksa exception dan pesan
+hijau; `verify(poin, never()).kurangi(anyString(), anyInt())` merah (`Never wanted here`). Sesudah
+syarat dicek dulu, tes lulus. Aturan `tarik` saldo dicoba dengan 49999, 50000, 50001, dan 0.
+Dijalankan di lab; cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Daftar semua tes untuk `batal(id)`. Untuk tiap tes sebut satu kalimat
-  perilaku, dan sebut mana yang tes state dan mana yang tes interaksi. Kenapa tes batal
-  dari `DIBAYAR` harus memeriksa `refund` **dan** pengembalian stok, bukan salah satu?
-- **Pertanyaan varian:** Spesifikasi berubah: pesanan `DIKIRIM` boleh dibatalkan dalam
-  tiga hari. Tes mana yang harus berubah dan tes baru apa yang kamu tambah?
-- **Kriteria tuntas:** Minimal: dari BARU (stok kembali, tanpa refund), dari DIBAYAR
-  (refund dengan referensi yang benar, stok kembali), dari DIKIRIM, DIBATALKAN dan
-  GAGAL_BAYAR (ditolak, tanpa efek samping), id tidak ada. Refund menyangkut
-  uang dan stok menyangkut barang: keduanya efek terpisah, dan menghilangkan salah satunya
-  tidak membuat tes lain merah. Tes memeriksa keduanya terjadi.
-  Varian: tes "DIKIRIM ditolak" diubah menjadi dua tes (dalam tiga hari diterima, lewat
-  tiga hari ditolak) dengan `Clock` tetap di batas.
-- **Jawaban keliru yang lazim:** "Satu tes besar yang menjalankan semua transisi berurutan."
-  (Gagal di tengah tidak menunjukkan sebabnya, dan tes bergantung urutan.)
+- **Pertanyaan:** `perpanjang(pinjaman)` di perpustakaan: hanya untuk status `AKTIF`, paling lambat
+  pada hari jatuh tempo, maksimal dua kali. Kalau sah: jatuh tempo mundur, disimpan, dan anggota
+  dikirimi pemberitahuan. Daftar tes yang kamu tulis, dan untuk yang ditolak sebut apa yang
+  ditegaskan.
+- **Pertanyaan varian:** Aturan bertambah: anggota premium boleh memperpanjang tiga kali. Tes mana
+  yang tetap, dan tes baru apa yang wajib?
+- **Kriteria tuntas:** Sukses (tanggal baru, simpan, pemberitahuan); perpanjangan kedua diterima,
+  ketiga ditolak; tepat hari jatuh tempo diterima, sehari sesudahnya ditolak; status selain
+  `AKTIF` ditolak. Tiap penolakan: jenis exception, pesan, tanpa simpan dan tanpa pemberitahuan.
+  Varian: tes anggota biasa tetap (ketiga ditolak); tambah premium ketiga diterima dan keempat
+  ditolak.
+- **Jawaban keliru yang lazim:** "Satu tes yang memperpanjang tiga kali berurutan sudah mencakup
+  semuanya." (Gagal di tengah tidak menunjukkan sebabnya, dan tepi tanggal tidak teruji.)
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Ketiga tes lulus? Kalau kompensasi di `bayar` kita

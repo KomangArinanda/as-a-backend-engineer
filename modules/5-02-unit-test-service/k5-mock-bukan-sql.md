@@ -27,17 +27,28 @@
 - **Pendalaman:** [B] Spring Data derived method divalidasi saat startup, tetapi tetap tidak
   membuktikan hasilnya benar.
 
+## Studi kasus (dipakai di halaman materi)
+Repository antrean klinik memakai `ORDER BY nomor DESC`, padahal janjinya nomor terkecil. Tes
+service dengan mock hijau (bahkan menerima nomor -5). Di PostgreSQL dengan nomor 2, 3, 4 menunggu,
+query lama mengembalikan 4 dan query tanpa `DESC` mengembalikan 2. Dijalankan di lab; cerita
+laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kolom di tabel `orders` diganti nama dari `created_at` ke `dibuat_pada`
-  dan SQL belum diubah. Tes service mana yang merah, dan di level mana bug ini tertangkap?
-- **Pertanyaan varian:** Kamu ingin memastikan service meneruskan `batas` yang tepat ke
-  repository. Tulis dua baris cara menegaskannya tanpa menyentuh SQL.
-- **Kriteria tuntas:** Tidak ada tes service yang merah (mock tidak membaca skema). Ia
-  tertangkap di tes repository dengan database nyata (5-04), atau paling lambat integration
-  test. Varian: `verify(repo).cariBaruSebelum(SEKARANG.minus(Duration.ofHours(24)))` atau
-  captor pada argumen, dengan `Clock.fixed`.
-- **Jawaban keliru yang lazim:** "Tes service-nya perlu diperbaiki." (Tidak: levelnya
-  yang tidak cocok.)
+- **Pertanyaan:** Pendaftaran menolak email yang sudah terdaftar lewat `repo.cariByEmail(email)`.
+  Tes service men-stub hasilnya dan hijau. Di produksi, `Budi@contoh.test` berhasil mendaftar lagi
+  padahal `budi@contoh.test` sudah ada. Apa yang bisa dan tidak bisa dibuktikan tes service di
+  sini, dan tes apa lagi yang kamu tulis?
+- **Pertanyaan varian:** Service memanggil `repo.cariJatuhTempo(tanggal, status)` untuk mengirim
+  pengingat. Bagi pemeriksaannya: apa yang ditegaskan tes service, dan data awal serta hasil apa
+  yang ditegaskan tes repository?
+- **Kriteria tuntas:** Tes service bisa membuktikan reaksi terhadap "ketemu" dan "tidak ketemu",
+  serta email apa yang diminta (mis. sudah dikecilkan hurufnya, kalau aturan itu ada di service).
+  Ia tidak bisa membuktikan query menemukan beda huruf besar-kecil: itu tes repository dengan
+  database nyata (simpan `budi@...`, cari `Budi@...`, harus ketemu). Varian: service: tanggal dan
+  status yang diminta (argumen eksplisit, `Clock.fixed`) dan pengingat untuk hasil stub.
+  Repository: isi baris jatuh tempo dan belum, dengan status berbeda; hanya yang memenuhi dua
+  syarat yang kembali.
+- **Jawaban keliru yang lazim:** "Tambah stub untuk `Budi@...` di tes service, selesai."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kalau SQL di `JdbcOrderRepository` kita ganti

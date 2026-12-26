@@ -13,7 +13,8 @@
   argumen). Tanpa stubbing, mock mengembalikan nilai kosong (`null`, `0`, `Optional.empty()`).
   Verifikasi: `verify(x).f(a)` (tepat satu kali), `never()`, `times(n)`, `verifyNoInteractions`.
   Matcher (`any()`, `anyLong()`) harus dipakai untuk **semua** argumen sebuah panggilan atau
-  tidak sama sekali. **ArgumentCaptor** menangkap argumen yang diteruskan ke mock, supaya
+  tidak sama sekali (nilai tertentu dibungkus `eq(x)`). `never()` hanya menolak panggilan
+  yang cocok dengan argumen itu. **ArgumentCaptor** menangkap argumen yang diteruskan ke mock, supaya
   kamu bisa meng-assert isinya dengan AssertJ. Hati-hati: objek yang ditangkap adalah
   referensi yang sama, jadi kalau service mengubahnya sesudah itu, kamu melihat keadaan akhir.
   **Strict stubs** (default di extension): stubbing yang tidak terpakai membuat tes gagal
@@ -33,22 +34,26 @@
   [S] Hasil asinkron (consumer, tugas latar): tes menunggu dengan Awaitility, bukan `sleep` (7-07).
   [B] `InOrder`, `mockStatic`.
 
+## Studi kasus (dipakai di halaman materi)
+Pengecekan `DaftarBlokir` hilang dari `kirim`. Tes yang merah (`Unnecessary stubbings detected`)
+dibungkam dengan `lenient()`. Tes nomor terblokir dengan `verifyNoInteractions(sms)` menunjukkan
+SMS tetap keluar. Sesudah pengecekan dipulihkan, dua tes lulus dengan strict stubs. Dijalankan di
+lab; cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tes `bayarDitolak` hijau di laptop rekanmu. Setelah ia menambah stub
-  `when(repo.stok("A")).thenReturn(5)` di `@BeforeEach` untuk semua tes, tes lain mulai
-  merah dengan `UnnecessaryStubbing`. Kenapa itu terjadi, dan apa dua cara memperbaikinya?
-  Lalu: `verify(payment).charge(7, total)` merah dengan "Argument(s) are different". Dari
-  mana kamu tahu apa yang sebenarnya dipanggil?
-- **Pertanyaan varian:** Kapan `thenAnswer` lebih tepat daripada `thenReturn`? Beri satu
-  contoh dari `OrderRepository.simpan`.
-- **Kriteria tuntas:** Stub di `@BeforeEach` tidak dipakai tes lain, dan strict stubs
-  melaporkannya. Perbaikan: pindahkan stub ke tes yang memakainya (utama), atau `lenient()`
-  hanya untuk stub bersama yang memang opsional. Pesan "Argument(s) are different"
-  menampilkan **Wanted** dan **Actual invocations**: bandingkan keduanya. Varian:
-  `simpan` mengembalikan argumennya sendiri, jadi `thenAnswer(inv -> inv.getArgument(0))`;
-  `thenReturn` tidak bisa karena nilainya tergantung masukan.
-- **Jawaban keliru yang lazim:** "Pakai `any()` di semua argumen supaya tidak pernah
-  merah." (Tes jadi tidak membuktikan apa-apa.)
+- **Pertanyaan:** `ajukan(p)` memanggil `repo.simpan(p)` lalu baru `p.setStatus(DIAJUKAN)`, jadi
+  status itu tidak pernah tersimpan (repository ini tidak menyimpan otomatis). Tes menangkap
+  argumen `simpan` dengan captor, menegaskan statusnya `DIAJUKAN`, dan hijau. Kenapa hijau, dan
+  bagaimana kamu menulis tes yang merah untuk bug ini?
+- **Pertanyaan varian:** Sebuah tes mengirim ke beberapa nomor. Aturannya: nomor `0811` tidak boleh
+  menerima teks apa pun, nomor lain boleh. Tes menulis `verify(sms, never()).kirim("0811", "Promo")`
+  dan hijau, padahal `0811` menerima SMS berbunyi "Promo!". Kenapa, dan tulisan apa yang benar?
+- **Kriteria tuntas:** Captor memegang rujukan objek yang sama, jadi assert melihat keadaan akhir.
+  Catat status **saat dipanggil**, mis. `thenAnswer`/`doAnswer` yang menyalin
+  `((Pengajuan) inv.getArgument(0)).getStatus()` ke variabel, lalu assert variabel itu. Varian:
+  `never()` hanya menolak argumen yang persis itu. Pakai `never()).kirim(eq("0811"), any())`.
+  `verifyNoInteractions` keliru di sini karena nomor lain memang harus dikirimi.
+- **Jawaban keliru yang lazim:** "Captor menyimpan salinan, jadi statusnya pasti yang tersimpan."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dari empat tes di `K2Test`, mana yang gagal, dan
