@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T07:00:25Z">
+<meta name="generated-at" content="2026-12-26T08:28:48Z">
 <meta name="source-file" content="modules/7-99-checkpoint/k1-peta-gejala.md">
-<meta name="source-sha" content="a5ec55f5ff">
-<meta name="base-commit" content="838cb19+uncommitted">
+<meta name="source-sha" content="e33ad6e7e1">
+<meta name="base-commit" content="45abda6+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -92,67 +92,134 @@ td,th,code{overflow-wrap:anywhere}
 <main>
 <div class="kicker">Modul 7-99 · Checkpoint Track 7</div>
 <h1>Dari gejala ke bukti ke modul</h1>
-<div class="meta">Konsep 1 dari 2 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 2 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>kenapa gejala di sistem event-driven muncul jauh dari penyebabnya</li>
-<li>empat kelas kerugian dan cara mengurutkannya</li>
-<li>cara memilih satu bukti yang membedakan dua hipotesis yang mirip</li></ul></div>
+<li>kenapa gejala di sistem event-driven muncul jauh dari penyebabnya, dan kenapa satu angka tidak cukup</li>
+<li>empat kelas kerugian dan cara mengurutkan pekerjaan dari yang tidak bisa dipulihkan</li>
+<li>cara memilih satu bukti pembeda dari sistem yang berjalan, termasuk membaca keadaan group consumer</li></ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Senin pagi, tujuh tim membuka tiket. Finance melihat order tercatat dua kali. Support melihat order yang tidak pernah
-dipenuhi, tanpa satu pun error. SRE melihat satu partisi yang tidak maju. Tidak ada satu komponen yang rusak total, dan tiap
-tim hanya melihat satu sisi.</p>
-<p>Di checkpoint ini kamu tidak diberi nama bug. Kamu diberi gejala, lalu harus mengumpulkan bukti dari sistem yang berjalan:
-CLI Kafka, Kafka UI, log, dan tabel database.</p></div>
+<h2 data-pip="Tujuh tim, tujuh gejala, nol nama bug. Mulai dari yang bisa diukur.">Cerita</h2>
+<div class="story"><p>Senin pagi tiga tim membuka tiket di hari yang sama:</p>
+<ol class="pain">
+<li>Support: "pelanggan menunggu konfirmasi, tidak ada error di log".</li>
+<li>Finance: "angka di laporan lebih besar dari angka di database".</li>
+<li>SRE: "dashboard hijau, tetapi pelanggan mengeluh".</li></ol>
+<p>Tiap tim hanya melihat satu sisi. Tidak ada yang tahu komponen mana yang salah, dan perbaikan yang ditebak bisa memperparah. Restart consumer, misalnya, kadang menghapus satu-satunya jejak yang ada.</p>
+<p>Di checkpoint ini kamu juga tidak diberi nama bug. Kamu diberi gejala, lalu mengumpulkan bukti dari sistem yang berjalan: CLI Kafka, Kafka UI, log, dan tabel. Konsep ini memberi urutan kerjanya.</p></div>
 
-<h2>Istilah</h2>
+<h2 data-pip="Istilah dulu, supaya laporan insiden tidak terdengar seperti bahasa asing.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Kelas kerugian</b><span>hilang, menyumbat, ganda, atau salah urut dan buta. Menentukan urutan kerja</span></div>
-<div class="term"><b>Hipotesis</b><span>satu kalimat penyebab yang bisa salah</span></div>
-<div class="term"><b>Bukti pembeda</b><span>pengukuran yang hanya benar bila satu hipotesis benar, bukan hipotesis tetangganya</span></div>
-<div class="term"><b>Lag</b><span>selisih ujung log dan offset yang sudah di-commit group. Mengukur offset, bukan efek bisnis</span></div>
+<div class="term"><b>gejala</b><span>apa yang dilihat satu tim. Bukan penyebab, dan sering jauh dari penyebab</span></div>
+<div class="term"><b>kelas kerugian</b><span>hilang, menyumbat, ganda, atau salah urut dan buta. Menentukan urutan kerja</span></div>
+<div class="term"><b>hipotesis</b><span>satu kalimat penyebab yang bisa salah. Kalau tidak bisa salah, itu bukan hipotesis</span></div>
+<div class="term"><b>bukti pembeda</b><span>pengukuran yang hanya benar bila satu hipotesis benar, bukan hipotesis tetangganya</span></div>
+<div class="term"><b>consumer group</b><span>kumpulan consumer yang berbagi partisi sebuah topik (7-04)</span></div>
+<div class="term"><b>state group</b><span><code>Stable</code> bila anggota aktif, <code>Empty</code> bila tidak ada anggota. Dibaca dengan <code>--state</code></span></div>
+<div class="term"><b>offset ter-commit</b><span>posisi terakhir yang dicatat group di broker. Dasar perhitungan lag</span></div>
+<div class="term"><b>lag</b><span>ujung log dikurangi offset ter-commit. Mengukur offset, bukan efek bisnis (7-08)</span></div>
+<div class="term"><b>triase</b><span>mengurutkan pekerjaan menurut kerugian sebelum mengerjakan satu pun</span></div>
 </div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Klasifikasi</b>hilang, menyumbat, ganda, atau buta</div><div class="ar">→</div>
+<h2 data-pip="Empat langkah. Langkah ketiga yang paling sering dilewati.">Empat langkah dari gejala ke modul</h2>
+<div class="flow">
+<div><b>1. Klasifikasi</b>hilang, menyumbat, ganda, atau buta</div><div class="ar">→</div>
 <div><b>2. Hipotesis</b>satu kalimat yang bisa salah</div><div class="ar">→</div>
 <div><b>3. Bukti pembeda</b>ukur dari dua sisi</div><div class="ar">→</div>
 <div><b>4. Ubah satu hal</b>lalu ukur ulang</div></div>
+<p><b>Kenapa klasifikasi dulu?</b> Karena kerugian punya tenggat yang berbeda. Event yang hilang tidak bisa dipulihkan, dan tiap deploy menambah korban. Consumer yang menyumbat menyimpan datanya di topik, tetapi retensi topik jalan terus. Efek ganda bisa dikoreksi, walaupun uangnya sudah terlanjur salah.</p>
+<p><b>Kenapa hipotesis harus satu kalimat?</b> Hipotesis yang samar ("ada masalah di consumer") cocok dengan semua bukti, jadi tidak ada bukti yang bisa menolaknya.</p>
+<p><b>Kenapa dua sisi?</b> Satu angka bisa benar sambil menyesatkan. Lag 0 hanya berarti offset ter-commit menyusul ujung log. Angka itu tidak bilang apakah efeknya terjadi. Bukti yang kuat membandingkan sisi yang harus cocok: tabel database, offset topik, dan efek di hilir.</p>
+<p><b>Kenapa ubah satu hal?</b> Kalau dua hal diubah sekaligus, kamu tidak tahu mana yang menyembuhkan dan mana yang menyembunyikan gejala berikutnya.</p>
+<aside class="bot"><p><b>Bit:</b> Urutan kerja: klasifikasi, hipotesis yang bisa salah, bukti dari dua sisi, ubah satu hal lalu ukur ulang.</p></aside>
 
-<h2>Peta gejala</h2>
-<table><tr><th>Gejala</th><th>Kelas</th><th>Bukti yang membedakan</th><th>Modul</th></tr>
-<tr><td>Efek ganda di tabel hilir</td><td>ganda</td><td>baris ganda per order, isi <code>processed_event</code></td><td>7-05, 7-09</td></tr>
-<tr><td>Order tidak dipenuhi, lag 0</td><td>hilang</td><td>jumlah order, offset topik, dan efek: tiga angka dibandingkan</td><td>7-04, 7-05, 7-09</td></tr>
-<tr><td>Satu partisi lag naik, log sunyi</td><td>menyumbat</td><td><code>--describe</code> per partisi, baca record di offset macet</td><td>7-06, 7-08</td></tr>
-<tr><td>Urutan event satu order patah</td><td>salah urut</td><td>partisi dan key tiap record order itu</td><td>7-02</td></tr>
-<tr><td>Tahu dari pelanggan, bukan dari alert</td><td>buta</td><td>metrik consumer tidak ada di <code>/actuator/metrics</code></td><td>7-08</td></tr></table>
-<p>Tabel lengkap, termasuk gejala yang tidak ada di tiket, ada di <code>k1-peta-gejala.md</code>. Kamu akan menulis versimu sendiri
-di <code>PETA.md</code>.</p>
+<h2 data-pip="Satu tabel kelas. Isinya pertanyaan pembeda, bukan jawaban.">Empat kelas dan pertanyaan pertamanya</h2>
+<table>
+<tr><th>Kelas</th><th>Sifat</th><th>Pertanyaan pembeda pertama</th></tr>
+<tr><td>hilang</td><td>efek atau event tidak ada, tanpa jejak. Tidak bisa dipulihkan</td><td>angka mana yang berbeda: database, topik, atau hilir?</td></tr>
+<tr><td>menyumbat</td><td>consumer berhenti maju. Data aman, ada tenggat retensi</td><td>adakah anggota group, dan apakah offsetnya bergerak?</td></tr>
+<tr><td>ganda</td><td>efek terjadi dua kali. Bisa dikoreksi, uang bisa sudah salah</td><td>satu <code>eventId</code> muncul berapa kali, di topik dan di efeknya?</td></tr>
+<tr><td>salah urut atau buta</td><td>jumlah benar tetapi urutan patah, atau kamu tidak tahu apa yang terjadi</td><td>dari mana kamu tahu? Metrik, atau pelanggan?</td></tr></table>
+<p>Peta lengkap dengan modul rujukan ada di <code>k1-peta-gejala.md</code>. Kamu akan menulis versimu sendiri di <code>PETA.md</code>, dan versimu harus memuat gejala yang tidak ada di tiket.</p>
 
-<h2>Contoh nyata</h2>
-<p>"Order tidak dipenuhi, tanpa error, lag 0" punya dua penyebab yang mungkin: consumer men-commit offset sebelum selesai
-memproses, atau event tidak pernah terbit. Satu pemeriksaan membedakannya:</p>
-<pre><code>psql: SELECT count(*) FROM orders;        <span class="c"># misal 100</span>
-kafka-get-offsets (jumlahkan partisi)       <span class="c"># 100 berarti event terbit</span>
-SELECT count(*) FROM fulfillment;           <span class="c"># kurang dari 100 berarti hilang di consumer</span></code></pre>
+<h2 data-pip="Sistem sehat dulu. Kamu perlu tahu seperti apa angka yang cocok.">Ditelusuri: tiga angka dari sistem yang sehat</h2>
+<p>Sebelum membaca gejala, kenali dulu angka sehatnya. Aplikasi awal dinyalakan, tiga order dibuat, lalu tiga sisi diukur. Hasil nyata:</p>
+<pre><code>orders=3 outbox=0 belum_terkirim=0 fulfillment=3 order_unik=3 dedup=0   <span class="c"># /ringkas</span>
 
-<div class="box bad"><b>Salah kaprah:</b> "Tidak ada error di log berarti tidak ada masalah." Ack sebelum proses dan retry tanpa batas
-sama-sama sunyi. Salah kaprah lain: "lag 0 berarti semua order diproses." Lag hanya mengukur offset.</div>
+lab-cp-orders:0:3     <span class="c"># kafka-get-offsets: partisi:offset akhir</span>
+lab-cp-orders:1:0
+lab-cp-orders:2:0
 
-<div class="box good"><b>Rangkuman</b><ol>
-<li>Urutkan menurut kerugian yang tidak bisa dipulihkan: hilang, lalu menyumbat, lalu ganda.</li>
-<li>Satu gejala, satu hipotesis, satu bukti yang membedakannya dari tetangganya.</li>
-<li>Bandingkan dua sisi (database dan topik), jangan percaya satu angka.</li></ol></div>
+PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG
+0          3               3               0
+1          -               0               -     <span class="c"># partisi tanpa record</span>
+2          -               0               -</code></pre>
+<p>Tiga sisi cocok: 3 order, 3 offset di topik, 3 efek, dan lag 0. Sebaran per partisi bisa berbeda di mesinmu (kurang lebih, tergantung key). Yang penting jumlahnya.</p>
+<p>Perhatikan apa yang <b>tidak</b> diuji tiga order normal: proses mati di tengah, event ganda, data rusak, dan urutan. Angka yang cocok pada beban normal hanya membuktikan jalur normal.</p>
+<aside class="bot"><p><b>Bit:</b> Jumlahkan offset akhir semua partisi, jangan baca satu partisi. Bandingkan dengan tabel dan dengan efek.</p></aside>
 
-<details><summary>Pemanasan kecil</summary><p>Kamu melihat lag 0 di semua partisi, dan seorang pelanggan bilang ordernya tidak pernah
-dipenuhi. Tiga angka apa yang akan kamu ambil lebih dulu?</p></details>
+<div class="box bad"><b>Salah kaprah:</b> "Tidak ada error di log berarti tidak ada masalah." Beberapa kegagalan event-driven tidak menulis satu baris error pun.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Satu gejala, satu penyebab." Perbaikan pertama sering membuka gejala berikutnya yang tadinya tertutup.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Kerjakan yang paling mudah dulu." Urutkan menurut kerugian yang tidak bisa dipulihkan, bukan menurut kemudahan.</div>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Nyalakan aplikasi awal, buat tiga order, dan kumpulkan tiga bukti
-dari <code>ringkas</code>, <code>lag</code>, dan log. Ada bagian yang kabur? Ketik saja ke mentor.</div>
+<h2 data-pip="Studi kasus: konfirmasi tidak datang, log bersih. Cari bukti pertamamu.">Studi kasus: konfirmasi tidak datang sejak deploy</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 07.40.</b> Support: <i>"Sejak deploy semalam, pelanggan tidak menerima konfirmasi order. Aplikasi bisa dibuka, order baru tersimpan."</i> Kamu membuka log: tidak ada baris <code>ERROR</code>. SRE bilang lag di dashboard "tidak nol", tanpa angka yang jelas.</p></div>
+<h3>Kode yang berjalan</h3>
+<p>Aplikasi awal dengan consumer group <code>g-cp</code> (tiga thread, tiga partisi). Deploy semalam hanya mengubah konfigurasi. Sebelum deploy tiga order sudah diproses normal. Sesudah deploy ada empat order baru.</p>
+<h3>Gejala</h3>
+<ul><li>Order baru ada di tabel, tetapi tidak ada efek <code>fulfillment</code> untuk order itu.</li>
+<li><code>app.log</code> tidak memuat <code>ERROR</code>.</li>
+<li>Aplikasi menjawab HTTP seperti biasa.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> satu pemeriksaan apa yang paling cepat membedakan "consumer macet di satu record" dari "consumer tidak berjalan sama sekali"?<div class="opts"><button type="button" data-ok="0">Restart aplikasi, lalu lihat apakah efeknya muncul</button><button type="button" data-ok="1">Baca state group dan jumlah anggotanya dari broker</button><button type="button" data-ok="0">Hitung baris <code>ERROR</code> per jam di log</button></div><p class="why">Restart bisa menyembuhkan sekaligus menghapus petunjuk. Log hanya menunjukkan apa yang aplikasi mau katakan. State group menunjukkan apa yang broker lihat.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Hipotesis A: consumer berjalan tetapi macet. Hipotesis B: consumer tidak berjalan. Bukti pembeda: state dan anggota group.</p>
+<pre><code>$ api /ringkas
+orders=<span class="h">7</span> outbox=0 belum_terkirim=0 fulfillment=<span class="h">3</span> order_unik=3 dedup=0
+
+$ kafka-consumer-groups.sh ... --describe --group g-cp --state
+Consumer group 'g-cp' has no active members.
+GROUP   COORDINATOR (ID)  ASSIGNMENT-STRATEGY  STATE   #MEMBERS
+g-cp    kafka:9092  (1)   -                    <span class="h">Empty</span>   <span class="h">0</span>
+
+$ kafka-get-offsets.sh ... --topic lab-cp-orders
+lab-cp-orders:0:4
+lab-cp-orders:1:1
+lab-cp-orders:2:2</code></pre>
+<p>Group <code>Empty</code> dengan nol anggota: hipotesis B. Tidak ada consumer yang membaca. Offset di topik berjumlah 7, sama dengan jumlah order, jadi event terbit semua. Hanya 3 efek, jadi 4 order menunggu.</p>
+<p>Lalu lag dari <code>--describe</code>:</p>
+<pre><code>PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG  CONSUMER-ID
+0          2               4               2    -
+2          1               2               1    -</code></pre>
+<p>Jumlah lag yang terlihat: 3. Backlog sebenarnya: 4. Partisi 1 tidak muncul, karena group belum pernah men-commit offset di sana (K2 di modul 7-08). Dashboard yang menjumlahkan baris <code>--describe</code> akan kurang satu.</p>
+<h3>Akar masalah</h3>
+<p>Aplikasi hidup, tetapi listener container tidak dinyalakan. Log tidak memuat satu pun baris <code>partitions assigned</code> (pada start normal ada tiga). Penyebabnya konfigurasi <code>spring.kafka.listener.auto-startup=false</code> yang ikut terbawa dari lingkungan lain saat deploy. Tidak ada exception, jadi tidak ada <code>ERROR</code>.</p>
+<h3>Perbaikan</h3>
+<p>Hapus properti itu, deploy ulang. Satu perubahan, lalu ukur ulang angka yang sama.</p>
+<h3>Bukti</h3>
+<pre><code>$ api /ringkas
+orders=7 ... fulfillment=<span class="h">7</span> order_unik=7 dedup=0
+
+GROUP   STATE   #MEMBERS
+g-cp    Stable  3          <span class="c"># LAG 0 di tiga partisi</span></code></pre>
+<h3>Pelajaran</h3>
+<p>Log sunyi bukan bukti sehat. Satu perintah ke broker (<code>--state</code>) memisahkan "tidak berjalan" dari "macet" dalam hitungan detik, dan membandingkan tiga sisi memberi tahu berapa korbannya. Jumlah lag dari group <code>Empty</code> bisa terlalu kecil, jadi hitung backlog dari <code>kafka-get-offsets</code> juga.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Tanya broker, bukan log: <code>--state</code> memberi tahu apakah group punya anggota.</p></aside>
+
+<h2 data-pip="Sampai di akhir! Empat kelas, empat langkah. Ingat urutannya.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Klasifikasikan gejala menurut kerugian (hilang, menyumbat, ganda, buta) dan kerjakan yang tidak bisa dipulihkan lebih dulu.</li>
+<li>Satu gejala, satu hipotesis yang bisa salah, satu bukti yang membedakannya dari hipotesis tetangga. Bandingkan dua sisi, jangan percaya satu angka.</li>
+<li>Tanya broker (<code>--state</code>, <code>--describe</code>, offset) sebelum percaya log atau restart. Ubah satu hal, lalu ukur ulang.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Tiga angka dari sistem sehat tadi cocok semua. Sebutkan satu jenis kerusakan yang tetap lolos dari ketiganya, dan satu pengukuran tambahan yang bisa menangkapnya.</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Nyalakan aplikasi awal, buat tiga order, dan kumpulkan tiga bukti dari <code>ringkas</code>, <code>lag</code>, dan <code>kafka-get-offsets</code>. Ada bagian yang kabur? Ketik saja ke mentor.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 14.00 WIB · sumber <code>modules/7-99-checkpoint/k1-peta-gejala.md</code> (sha a5ec55f5ff) · commit dasar 838cb19 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.28 WIB · sumber <code>modules/7-99-checkpoint/k1-peta-gejala.md</code> (sha e33ad6e7e1) · commit dasar 45abda6 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

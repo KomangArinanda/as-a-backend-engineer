@@ -38,9 +38,10 @@
 | Event bisa hilang saat broker gagal | hilang (durabilitas) | `acks` rendah, idempotence mati | blok `ProducerConfig` di log startup | 7-03 K1, K2 |
 | Masalah diketahui dari pelanggan | buta | tanpa metrik dan alert lag | `/actuator/metrics` tidak memuat metrik consumer | 7-08 K3, K4 |
 | Consumer berhenti sesudah deploy atau beban | menyumbat | rebalance berulang, `max.poll.interval.ms` terlampaui | log `rebalance` dan `member ... left`; waktu proses lawan batas | 7-04 K4, K5 |
+| Konfirmasi tidak datang sejak deploy, log bersih, lag semua partisi naik | menyumbat (consumer tidak jalan) | `--describe --state`: `Empty` dan `#MEMBERS` 0; log tanpa `partitions assigned`; jumlah offset topik lawan efek | 7-04 K1, 7-08 K2 |
 | Test hijau, produksi rusak | buta | tes memalsukan broker atau database | apa yang nyata di tes itu; mutasi manual | 7-07 K1, K6 |
 
-Dua baris terakhir tidak ada di lab checkpoint. Peta ini sengaja tidak lengkap: tambahkan barismu sendiri di `PETA.md`.
+Tiga baris terakhir tidak ada di lab checkpoint. Catatan: pada group `Empty`, `--describe` hanya menampilkan partisi yang pernah di-commit, jadi jumlah lag bisa kurang dari backlog (percobaan: 7 order, 3 efek, lag terlihat 3, backlog sebenarnya 4). Hitung backlog dari `kafka-get-offsets` dikurangi efek. Contoh penyebab group `Empty` padahal aplikasi hidup: `spring.kafka.listener.auto-startup=false` (tanpa exception, tanpa `ERROR`). Peta ini sengaja tidak lengkap: tambahkan barismu sendiri di `PETA.md`.
 
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Tiga laporan masuk bersamaan: (a) beberapa order tidak dipenuhi sesudah deploy, tanpa error satu pun, (b)

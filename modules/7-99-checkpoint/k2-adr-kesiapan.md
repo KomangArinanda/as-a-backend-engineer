@@ -12,7 +12,8 @@
   partisi bertambah, efek non-database (HTTP, email), replay lebih tua dari retensi dedup. (4) **Batas at-least-once:**
   jendela duplikat (commit sampai ack, kegagalan menandai outbox, replay) dan kenapa jendela itu aman karena dedup
   dengan `UNIQUE` dalam satu transaksi. (5) **Rencana rollback dan replay:** langkah berurutan (hentikan group,
-  `--reset-offsets --dry-run`, `--execute`, nyalakan), batasnya (retensi topik, retensi dedup), cara menangani DLQ
+  `--reset-offsets --dry-run`, `--execute`, nyalakan; broker **menolak** reset, `--dry-run` sekalipun, selama group tidak
+  `Empty`: `Error: Assignments can only be reset if the group 'g-cp' is inactive`), batasnya (retensi topik, retensi dedup), cara menangani DLQ
   (triase, redrive). (6) **Observabilitas dan risiko yang diterima:** metrik, ambang alert lag dengan hitungannya, siapa
   dipanggil, dan daftar utang (perbaikan yang ditunda, alasan, tenggat). Tambahkan **alternatif ditolak** (mis. exactly-once
   transaksional Kafka) dan **konsekuensi**.
@@ -63,7 +64,8 @@ Mengumpulkan fakta yang akan masuk ADR dari sistem yang berjalan (bukan dari ing
 - **Hasil diharapkan:** `PartitionCount: 3 ReplicationFactor: 1`, `min.insync.replicas=1`, `retention.ms=604800000` (tujuh
   hari, nilai bawaan broker, bisa berbeda di brokermu). Group `g-cp` berstatus `Empty` dengan `0` anggota. `--dry-run`
   mencetak tabel `NEW-OFFSET` `0` untuk tiap partisi dan **tidak mengubah apa pun** (cek dengan `lag`: `CURRENT-OFFSET`
-  tetap). Satu catatan: replikasi `1` berarti tidak ada kegagalan broker yang bisa dijamin di lab ini. Tulis itu di ADR
+  tetap). Dengan aplikasi hidup, `--reset-offsets` (`--dry-run` maupun `--execute`) ditolak dan offset tidak berubah. Sesudah aplikasi
+  mati, `--execute` menaikkan lag kembali ke jumlah record (3 order: lag 1 per partisi). Satu catatan: replikasi `1` berarti tidak ada kegagalan broker yang bisa dijamin di lab ini. Tulis itu di ADR
   sebagai batas lingkungan, bukan sebagai jaminan produksi.
 - **Gerbang 2:** Kalau mentee menyimpulkan "replay aman karena `--dry-run` tidak mengubah apa pun": minta ia membedakan
   perintah itu dengan `--execute`, dan menjelaskan apa yang melindungi efek bisnis saat consumer menyala lagi.

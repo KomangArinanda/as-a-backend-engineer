@@ -5,7 +5,7 @@
 <meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>ADR kesiapan event-driven · Modul 7-99 · Checkpoint Track 7</title>
+<title>ADR kesiapan: apa yang dijamin dan apa yang tidak · Modul 7-99 · Checkpoint Track 7</title>
 <script>
 (function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
 document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T07:00:26Z">
+<meta name="generated-at" content="2026-12-26T08:28:48Z">
 <meta name="source-file" content="modules/7-99-checkpoint/k2-adr-kesiapan.md">
-<meta name="source-sha" content="7d52175035">
-<meta name="base-commit" content="838cb19+uncommitted">
+<meta name="source-sha" content="9b5d9c63fa">
+<meta name="base-commit" content="45abda6+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -91,61 +91,157 @@ td,th,code{overflow-wrap:anywhere}
 <button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-99 · Checkpoint Track 7</div>
-<h1>ADR kesiapan event-driven</h1>
-<div class="meta">Konsep 2 dari 2 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>ADR kesiapan: apa yang dijamin dan apa yang tidak</h1>
+<div class="meta">Konsep 2 dari 2 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>apa beda ADR kesiapan dengan ringkasan fitur</li>
-<li>enam bagian ADR kesiapan dan apa isi tiap bagian</li>
-<li>kenapa tiap klaim "dijamin" harus punya bukti dan batas</li></ul></div>
+<li>apa beda ADR kesiapan dengan ringkasan fitur, dan enam bagiannya</li>
+<li>kenapa tiap klaim "dijamin" butuh bukti yang bisa dijalankan ulang, dan tiap hal yang tidak dijamin ditulis terang-terangan</li>
+<li>kenapa rencana rollback dan replay harus dicoba di sistem yang berjalan sebelum ditulis</li></ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Sistemmu sudah diperbaiki dan semua pemeriksaan hijau. Seorang rekan bertanya: "Jadi boleh dipakai untuk pembayaran?"
-Kamu menjawab "aman" dan dua minggu kemudian replay tiga hari ke belakang menggandakan efek, karena dedup hanya mengingat dua hari.</p>
-<p>ADR kesiapan mencegah jawaban seperti itu. Ia menulis apa yang pasti, apa yang mungkin, dan apa yang kamu lakukan bila salah.</p></div>
+<h2 data-pip="Keputusan 'siap produksi' tanpa bukti tinggal opini. Kita ubah jadi catatan yang bisa diuji.">Cerita</h2>
+<div class="story"><p>Sistemmu sudah diperbaiki dan semua pemeriksaan hijau. Seorang rekan menulis ADR kesiapan setengah halaman:</p>
+<ol class="pain">
+<li>Isinya "sistem andal, event tidak hilang, bisa di-rollback kapan saja".</li>
+<li>Tidak satu kalimat pun punya perintah bukti. Semuanya ditulis dari ingatan.</li>
+<li>Tidak ada yang pernah mencoba langkah rollback-nya. Baru dibaca saat insiden.</li></ol>
+<p>Saat insiden, langkah pertama gagal dan semua orang baru tahu bahwa catatan itu tidak pernah diuji. ADR kesiapan mencegahnya: ia menulis apa yang pasti, apa yang mungkin, dan apa yang kamu lakukan bila salah, dengan bukti untuk tiap bagian.</p></div>
 
-<h2>Istilah</h2>
+<h2 data-pip="Banyak istilah di sini. Semuanya muncul lagi di ADR-mu.">Istilah baru</h2>
 <div class="terms">
 <div class="term"><b>ADR</b><span>catatan satu keputusan: konteks, keputusan, alternatif, konsekuensi (lihat 7-01 K5)</span></div>
-<div class="term"><b>At-least-once</b><span>event diterima minimal sekali, boleh lebih. Duplikat adalah bagian dari kontrak</span></div>
-<div class="term"><b>Retensi dedup</b><span>berapa lama <code>processed_event</code> mengingat sebuah event. Di luar itu, duplikat lolos</span></div>
-<div class="term"><b>Replay</b><span>memundurkan offset group supaya record diproses ulang</span></div>
+<div class="term"><b>ADR kesiapan</b><span>ADR yang menjawab: dalam keadaan gagal, apa yang pasti, apa yang mungkin, dan apa rencana pulih</span></div>
+<div class="term"><b>at-least-once</b><span>event sampai minimal sekali, boleh lebih. Duplikat adalah bagian dari kontrak</span></div>
+<div class="term"><b>klaim sempit</b><span>jaminan yang menyebut ruang lingkup, batas, dan bukti. Lawannya klaim luas seperti "exactly-once"</span></div>
+<div class="term"><b>retensi topik</b><span>berapa lama broker menyimpan record sebelum dihapus (<code>retention.ms</code>)</span></div>
+<div class="term"><b>retensi dedup</b><span>berapa lama <code>processed_event</code> mengingat sebuah event. Di luar itu, duplikat lolos</span></div>
+<div class="term"><b>replay</b><span>memundurkan offset group supaya record dibaca ulang</span></div>
+<div class="term"><b>dry-run</b><span>opsi yang mencetak rencana tanpa mengubah apa pun</span></div>
+<div class="term"><b>group inactive</b><span>group tanpa anggota aktif (<code>Empty</code>). Hanya group seperti ini yang offsetnya bisa direset</span></div>
+<div class="term"><b>redrive</b><span>mengirim ulang record dari DLQ ke topik asal sesudah penyebabnya diperbaiki (7-06)</span></div>
+<div class="term"><b>utang</b><span>perbaikan yang ditunda, dicatat dengan alasan dan tenggat</span></div>
 </div>
 
-<h2>Cara kerja</h2>
+<h2 data-pip="Enam bagian, satu urutan. Bagian 'tidak dijamin' sering paling jujur.">Enam bagian ADR kesiapan</h2>
 <div class="flow"><div><b>1. Dijamin</b>klaim sempit dengan bukti</div><div class="ar">→</div>
 <div><b>2. Tidak dijamin</b>tulis terang-terangan</div><div class="ar">→</div>
 <div><b>3. Batas</b>jendela duplikat, retensi</div><div class="ar">→</div>
 <div><b>4. Pulih</b>rollback, replay, DLQ</div></div>
-
-<h2>Satu baris yang baik dan satu yang buruk</h2>
+<table>
+<tr><th>Bagian</th><th>Isi</th><th>Kenapa ada</th></tr>
+<tr><td>Konteks</td><td>alur mana yang dinilai, lingkungan apa</td><td>jaminan selalu punya ruang lingkup</td></tr>
+<tr><td>Dijamin</td><td>klaim sempit, perintah bukti, batas</td><td>klaim tanpa bukti hanya opini</td></tr>
+<tr><td>Tidak dijamin</td><td>duplikat di topik, urutan lintas order, efek non-database</td><td>pembaca harus tahu apa yang tidak boleh diandalkan</td></tr>
+<tr><td>Batas at-least-once</td><td>kapan duplikat mungkin, dan kenapa aman</td><td>duplikat itu kontrak, bukan bug</td></tr>
+<tr><td>Rollback dan replay</td><td>langkah berurutan, batas retensi, penanganan DLQ</td><td>insiden bukan saat yang tepat untuk merancang</td></tr>
+<tr><td>Observabilitas dan risiko</td><td>metrik, ambang alert, utang, alternatif ditolak</td><td>yang ditunda harus tercatat</td></tr></table>
+<p>Kafka tidak memberi "sekali saja" ke efek bisnismu. Jaminan itu hasil susunan beberapa bagian (outbox, dedup dengan <code>UNIQUE</code>, ack sesudah commit), dan ADR mencatat susunannya.</p>
+<h3>Satu baris yang baik dan satu yang buruk</h3>
 <table><tr><th>Dijamin</th><th>Bukti</th><th>Batas</th></tr>
 <tr><td>Efek <code>fulfillment</code> untuk satu <code>eventId</code> paling banyak sekali</td><td>kirim dua salinan, hitung baris: 1</td><td>replay lebih tua dari retensi dedup</td></tr>
 <tr><td>"Sistem exactly-once."</td><td>tidak ada</td><td>tidak ada</td></tr></table>
+<aside class="bot"><p><b>Bit:</b> Tulis klaim yang sempit: ruang lingkup, bukti yang bisa dijalankan ulang, dan batasnya.</p></aside>
 
-<h2>Contoh nyata: rencana replay</h2>
-<pre><code><span class="c"># 1. hentikan semua instance group</span>
-kafka-consumer-groups.sh --group g-cp --topic lab-cp-orders --reset-offsets --to-earliest --dry-run
-<span class="c"># 2. baca rencananya, cek retensi dedup dan retensi topik</span>
-kafka-consumer-groups.sh --group g-cp --topic lab-cp-orders --reset-offsets --to-earliest --execute
-<span class="c"># 3. nyalakan consumer, hitung efek sebelum dan sesudah</span></code></pre>
+<h2 data-pip="Angka di ADR berasal dari sistem, bukan ingatan. Kita ambil sekarang.">Ditelusuri: fakta dari sistem yang berjalan</h2>
+<p>Aplikasi awal dinyalakan, tiga order dibuat, aplikasi dimatikan. Empat pertanyaan ke broker. Hasil nyata:</p>
+<pre><code>$ kafka-topics.sh --describe --topic lab-cp-orders
+Topic: lab-cp-orders  PartitionCount: <span class="h">3</span>  ReplicationFactor: <span class="h">1</span>  Configs: min.insync.replicas=1
 
-<div class="box bad"><b>Salah kaprah:</b> "Rollback itu deploy ulang versi lama." Event yang sudah diproses tidak ikut mundur. Salah kaprah lain:
-"exactly-once Kafka menggantikan dedup." Jaminannya berlaku di dalam transaksi Kafka, bukan ke database atau layanan luar.</div>
+$ kafka-configs.sh --describe --topic lab-cp-orders --all | grep -E 'retention.ms|min.insync'
+min.insync.replicas=1
+retention.ms=<span class="h">604800000</span>        <span class="c"># 7 hari, bawaan broker lab</span>
 
-<div class="box good"><b>Rangkuman</b><ol>
-<li>Tulis klaim yang sempit, dengan bukti yang bisa dijalankan ulang.</li>
-<li>Tulis juga yang tidak dijamin dan batas at-least-once, termasuk retensi dedup.</li>
-<li>Rencana pulih berurutan: hentikan, dry run, eksekusi, ukur. Utang yang ditunda dicatat dengan tenggat.</li></ol></div>
+$ kafka-consumer-groups.sh --describe --group g-cp --state
+GROUP   STATE   #MEMBERS
+g-cp    Empty   0
 
-<details><summary>Pemanasan kecil</summary><p>Satu klaim di ADR-mu: "urutan event per order terjaga". Apa satu kondisi yang membuat klaim ini tidak lagi
-benar, dan di bagian mana kamu menuliskannya?</p></details>
+$ kafka-consumer-groups.sh --group g-cp --topic lab-cp-orders --reset-offsets --to-earliest <span class="h">--dry-run</span>
+PARTITION  NEW-OFFSET
+0          0
+2          0
+1          0</code></pre>
+<p>Tiap angka punya tempat di ADR:</p>
+<ul>
+<li><code>ReplicationFactor: 1</code> berarti satu salinan. Tidak ada failover yang bisa dibuktikan di lab ini. Tulis sebagai <b>batas lingkungan</b>, bukan sebagai jaminan produksi.</li>
+<li><code>retention.ms</code> 604800000 adalah 7 hari. Itu batas atas replay, masuk bagian "Rencana replay".</li>
+<li><code>--dry-run</code> mencetak rencana dan tidak mengubah offset (diperiksa dengan <code>lag</code>: <code>CURRENT-OFFSET</code> tetap).</li></ul>
+<p>Retensi dedup tidak muncul di sini karena itu keputusanmu, bukan setelan broker. Ia hanya ada kalau kamu menulisnya, dan bagian "Batas at-least-once" harus menyebut angkanya.</p>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kumpulkan fakta dari sistem (retensi topik, status group, hasil dry run)
-sebelum menulis satu kalimat ADR. Ada bagian yang kabur? Ketik saja ke mentor.</div>
+<h2 data-pip="Lima langkah pulih. Urutannya bukan selera.">Alur replay, per langkah</h2>
+<div class="stepper"><div class="lanes"><span class="nk">Kamu</span><span class="arrow"></span><span class="ns">Broker</span></div>
+<ol>
+<li data-a="k" data-s="→">Hentikan semua instance consumer group. Tidak boleh ada anggota aktif.</li>
+<li data-a="s" data-s="←">Broker mencatat group <code>Empty</code>. Offset ter-commit tetap tersimpan.</li>
+<li data-a="k" data-s="→"><code>--reset-offsets ... --dry-run</code>: minta rencana, belum ada yang berubah.</li>
+<li data-a="k" data-s="→">Baca rencananya, cocokkan dengan retensi topik dan retensi dedup, lalu <code>--execute</code>.</li>
+<li data-a="s" data-s="←">Offset ter-commit pindah. Lag naik sebesar jarak yang dimundurkan. Nyalakan consumer, ukur efek sebelum dan sesudah.</li>
+</ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+
+<div class="box bad"><b>Salah kaprah:</b> "Rollback itu deploy ulang versi lama." Event yang sudah diproses tidak ikut mundur. Efek dan offset butuh rencana sendiri.</div>
+<div class="box bad"><b>Salah kaprah:</b> "ADR dinilai dari panjangnya." Yang dinilai: tiap klaim punya bukti dan batas.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Bug yang ditunda tidak perlu ditulis." Utang tanpa catatan menjadi insiden berikutnya.</div>
+
+<h2 data-pip="Studi kasus: runbook yang belum pernah dicoba. Prediksi dulu, baru lihat.">Studi kasus: runbook rollback yang tidak pernah dicoba</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 14.00.</b> Kamu meninjau draf ADR rekanmu sebelum rilis. Bagian rollback-nya satu baris. Kamu bertanya: "Sudah dicoba?" Jawabannya: "Perintahnya standar, pasti jalan."</p></div>
+<h3>Kode yang berjalan</h3>
+<p>Draf runbook di ADR:</p>
+<pre><code>## Rencana rollback dan replay
+1. Jalankan --reset-offsets --to-earliest --execute untuk group g-cp
+2. Deploy ulang versi lama
+3. Selesai</code></pre>
+<p>Kamu mencobanya di lab saat aplikasi berjalan normal dan tiga order sudah diproses.</p>
+<h3>Gejala</h3>
+<ul><li>Perintah langkah 1 dijalankan pada group yang aktif.</li>
+<li>Offset group <code>g-cp</code> sebelum percobaan: <code>CURRENT-OFFSET</code> 1 di tiap partisi, lag 0.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> apa yang terjadi pada perintah langkah 1 saat aplikasi masih hidup?<div class="opts"><button type="button" data-ok="0">Offset direset, lalu consumer membaca ulang semuanya tanpa masalah</button><button type="button" data-ok="1">Broker menolak, dan offset tetap seperti semula</button><button type="button" data-ok="0">Offset direset sebagian, hanya partisi yang sedang tidak aktif</button></div><p class="why">Broker memegang offset sebuah group yang masih punya anggota aktif. Mengubahnya diam-diam akan berebut dengan commit dari anggota itu sendiri.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>$ kafka-consumer-groups.sh ... --reset-offsets --to-earliest <span class="h">--execute</span>
+Error: Assignments can only be reset if the group 'g-cp' is inactive, but the current state is <span class="h">Stable</span>.
+
+GROUP   TOPIC          PARTITION  NEW-OFFSET
+
+PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG
+0          1               1               0      <span class="c"># tidak berubah</span>
+1          1               1               0
+2          1               1               0</code></pre>
+<p>Perintah yang sama dengan <code>--dry-run</code> juga ditolak dengan pesan yang sama. Jadi urutan langkahnya yang salah, bukan hanya opsinya.</p>
+<h3>Akar masalah</h3>
+<p>Runbook ditulis dari ingatan, tidak dari percobaan. Syarat "group harus inactive" hanya ketahuan kalau perintahnya dijalankan. Di insiden nyata, kamu akan menemukannya saat sedang dikejar waktu.</p>
+<h3>Perbaikan</h3>
+<p>Tulis langkah berurutan: hentikan semua instance, <code>--dry-run</code>, baca rencana dan cek retensi, <code>--execute</code>, nyalakan, ukur efek. Tambahkan juga bagian batas: retensi topik dan retensi dedup.</p>
+<h3>Bukti</h3>
+<pre><code>$ <span class="c"># aplikasi dimatikan; group Empty</span>
+$ kafka-consumer-groups.sh ... --reset-offsets --to-earliest --execute
+PARTITION  NEW-OFFSET
+0          0
+2          0
+1          0
+
+PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG
+0          0               1               <span class="h">1</span>
+1          0               1               1
+2          0               1               1</code></pre>
+<p>Sesudah aplikasi mati, perintah jalan dan lag kembali 1 di tiap partisi. Saat consumer dinyalakan, ia akan membaca ulang ketiga record. Apa yang terjadi pada <b>efek</b>-nya tidak ditentukan oleh perintah ini, melainkan oleh dedup (7-05), dan itu perlu diukur sebelum dan sesudah.</p>
+<h3>Pelajaran</h3>
+<p>Runbook yang belum dijalankan adalah hipotesis. Coba tiap langkah di sistem yang berjalan, tempel keluarannya di ADR sebagai bukti, dan tulis apa yang <b>tidak</b> dibuktikan (di sini: efek di hilir).</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Hentikan group dulu, baru reset offset. Group yang aktif menolak reset, dry-run sekalipun.</p></aside>
+
+<h2 data-pip="Sampai di akhir! Enam bagian ADR, dan sekarang kamu tahu cara mengujinya.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>ADR kesiapan menulis yang dijamin (sempit, dengan bukti), yang tidak dijamin, batas at-least-once, rencana pulih, dan utang.</li>
+<li>Angka di ADR (partisi, replikasi, retensi, state group) diambil dari sistem yang berjalan, bukan ingatan. Batas lingkungan ditulis sebagai batas.</li>
+<li>Rencana replay berurutan dan sudah dicoba: hentikan group, dry-run, cek retensi, eksekusi, nyalakan, ukur efek.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Satu klaim di ADR-mu: "urutan event per order terjaga". Apa satu kondisi yang membuat klaim ini tidak lagi benar, dan di bagian mana kamu menuliskannya?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kumpulkan fakta dari sistem (retensi topik, state group, hasil dry run) sebelum menulis satu kalimat ADR. Ada bagian yang kabur? Ketik saja ke mentor.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 14.00 WIB · sumber <code>modules/7-99-checkpoint/k2-adr-kesiapan.md</code> (sha 7d52175035) · commit dasar 838cb19 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.28 WIB · sumber <code>modules/7-99-checkpoint/k2-adr-kesiapan.md</code> (sha 9b5d9c63fa) · commit dasar 45abda6 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
