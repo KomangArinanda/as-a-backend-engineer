@@ -1,0 +1,6 @@
+services:
+  app:
+    environment:
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: "*"
+      MANAGEMENT_ENDPOINT_ENV_SHOWVALUES: always
+      MANAGEMENT_ENDPOINT_HEAPDUMP_ACCESS: unrestricted

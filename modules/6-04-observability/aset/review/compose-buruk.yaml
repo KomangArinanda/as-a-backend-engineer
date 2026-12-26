@@ -1,0 +1,18 @@
+# Bahan review Lab 4.18. JANGAN dijalankan. Temukan masalahnya.
+services:
+  app:
+    image: toko/pesanan:latest
+    command: sh -c "java -Xmx512m -jar /app/app.jar; echo selesai"
+    restart: always
+    mem_limit: 384m
+    stop_grace_period: 1s
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_PASSWORD: admin123
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: "*"
+      MANAGEMENT_ENDPOINT_ENV_SHOWVALUES: always
+    healthcheck:
+      test: ["CMD", "sh", "-c", "curl -fs http://localhost:8080/actuator/health || kill 1"]
+      interval: 2s
+      retries: 1
