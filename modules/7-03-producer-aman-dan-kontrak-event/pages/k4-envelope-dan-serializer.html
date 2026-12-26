@@ -2,104 +2,283 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Amplop event dan serializer JSON · Modul 7-03 · Producer Aman dan Kontrak Event</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T02:24:55Z">
+<meta name="generated-at" content="2026-12-26T07:46:33Z">
 <meta name="source-file" content="modules/7-03-producer-aman-dan-kontrak-event/k4-envelope-dan-serializer.md">
-<meta name="source-sha" content="ec046ced71">
-<meta name="base-commit" content="60a2237+uncommitted">
+<meta name="source-sha" content="8b959d9b59">
+<meta name="base-commit" content="c338f51+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-03 · Producer Aman dan Kontrak Event</div>
 <h1>Amplop event dan serializer JSON</h1>
-<div class="meta">Konsep 4 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 4 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>kenapa event perlu amplop dengan <code>eventId</code>, <code>type</code>, <code>version</code>, dan <code>occurredAt</code></li>
-<li>kenapa <code>eventId</code> harus stabil, bukan UUID acak per kirim</li>
-<li>apa yang dilakukan serializer JSON dan header <code>__TypeId__</code></li></ul></div>
+<li>apa saja isi satu record di topik (key, header, value) dan siapa yang mengisinya</li>
+<li>apa fungsi tiap field amplop, dan kenapa <code>eventId</code> harus stabil per <b>kejadian</b></li>
+<li>apa itu header <code>__TypeId__</code>, dan kenapa nama kelas Java bukan bagian dari kontrak</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Dua tim menulis ke topik yang sama. Satu mengirim <code>{"orderId":"o-1","totalAmount":10000}</code>, yang lain menambah beberapa field. Consumer tidak bisa membedakan event baru dari kiriman ulang, dan tidak tahu bentuk mana yang sedang ia baca.</p>
-<ol class="pain"><li>Tidak ada ID event untuk dedup.</li><li>Tidak ada versi untuk memilih cara membaca.</li></ol>
-<p>Solusinya amplop: bagian luar yang sama untuk semua event.</p></div>
+<h2 data-pip="Dari tim lain yang harus membaca event kamu. Alatnya menyusul.">Cerita</h2>
+<div class="story">
+<p>Checkout menulis event ke Kafka. Layanan stok, notifikasi, dan laporan membacanya, dibuat oleh tim yang berbeda dan di-deploy di waktu yang berbeda.</p>
+<p>Kafka tidak mengerti isinya. Ia hanya menyimpan byte. Lalu muncul pertanyaan yang tidak bisa dijawab broker:</p>
+<ol class="pain">
+<li>Ini event apa, dan versi yang mana?</li>
+<li>Kalau event yang sama masuk dua kali, bagaimana consumer tahu itu satu kejadian?</li>
+<li>Kapan kejadiannya terjadi, bukan kapan ia ditulis?</li>
+</ol>
+<p>Jawabannya harus disepakati producer dan consumer di depan. Kesepakatan itu disebut <b>kontrak event</b>, dan bentuk paling umumnya adalah amplop (envelope).</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Banyak istilah, tetapi hampir semuanya nama field di amplop.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Envelope (amplop)</b><span>bungkus tetap berisi identitas, jenis, versi, dan waktu, lalu <code>payload</code></span></div>
-<div class="term"><b>eventId</b><span>ID satu kejadian, dibuat sekali di sumber</span></div>
-<div class="term"><b>Serializer</b><span>mengubah objek menjadi byte di producer, kebalikannya deserializer di consumer</span></div>
-<div class="term"><b>Header <code>__TypeId__</code></b><span>nama kelas Java yang ditulis serializer JSON bawaan Spring</span></div>
-<div class="term"><b>occurredAt</b><span>waktu kejadian di sumber, bukan waktu record ditulis</span></div></div>
+<div class="term"><b>serializer</b><span>kode yang mengubah objek menjadi byte (di producer)</span></div>
+<div class="term"><b>deserializer</b><span>kebalikannya: byte menjadi objek (di consumer)</span></div>
+<div class="term"><b>envelope (amplop)</b><span>pembungkus tetap di luar data bisnis: identitas, jenis, versi, waktu</span></div>
+<div class="term"><b>payload</b><span>data bisnis di dalam amplop (<code>orderId</code>, <code>customerId</code>, <code>totalAmount</code>)</span></div>
+<div class="term"><b>eventId</b><span>identitas satu kejadian; dipakai consumer untuk mengenali duplikat</span></div>
+<div class="term"><b>type</b><span>jenis event, misalnya <code>OrderCreated</code></span></div>
+<div class="term"><b>version</b><span>bentuk payload yang dipakai (dibahas di K6)</span></div>
+<div class="term"><b>occurredAt</b><span>waktu kejadian di sumber, bukan waktu kirim</span></div>
+<div class="term"><b>header record</b><span>pasangan nama dan nilai di luar value; bisa dibaca tanpa mem-parse value</span></div>
+<div class="term"><b>kontrak</b><span>kesepakatan bentuk event yang dijaga producer dan consumer</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Objek bisnis</b>OrderCreatedEvent</div><div class="ar">→</div><div><b>2. Amplop</b>eventId, type, version, occurredAt</div><div class="ar">→</div><div><b>3. Serializer</b>JSON + header</div><div class="ar">→</div><div><b>4. Topik</b>key = orderId</div></div>
+<h2 data-pip="Satu record punya tiga bagian. Kita bedah satu per satu dari keluaran nyata.">Wujud satu record</h2>
+<p>Satu record di topik terdiri atas <b>key</b>, <b>header</b>, dan <b>value</b>. Ini tiga order yang dikirim aplikasi lab, dibaca langsung dari topik dengan <code>baca</code> (potongan, tiap baris: partisi, offset, header, key, value):</p>
+<pre><code>Partition:1  Offset:0  <span class="h">__TypeId__:lab.idp.checkout.EventEnvelope</span>  o-00001  {"eventId":"b9ad2fbf-fad6-36f7-a1a1-32353e9f0fb1","type":"OrderCreated","version":1,"occurredAt":"2026-12-26T07:40:58.721155Z","payload":{"orderId":"o-00001","customerId":"c-002","totalAmou...
+Partition:1  Offset:1  __TypeId__:lab.idp.checkout.EventEnvelope  o-00002  {"eventId":"31bd9920-...","type":"OrderCreated","version":1,...
+Partition:2  Offset:0  __TypeId__:lab.idp.checkout.EventEnvelope  o-00003  {"eventId":"924eb89c-...","type":"OrderCreated","version":1,...</code></pre>
+<table>
+<tr><th>Bagian</th><th>Isi di lab</th><th>Gunanya</th></tr>
+<tr><td>key</td><td><code>o-00001</code> (<code>orderId</code>)</td><td>menentukan partisi dan urutan (7-02). Bukan <code>eventId</code></td></tr>
+<tr><td>header</td><td><code>__TypeId__</code>: nama kelas Java</td><td>ditambahkan serializer secara bawaan, detail implementasi producer</td></tr>
+<tr><td>value, luar</td><td><code>eventId</code>, <code>type</code>, <code>version</code>, <code>occurredAt</code></td><td>identitas dan petunjuk cara membaca payload</td></tr>
+<tr><td>value, dalam</td><td><code>payload</code></td><td>data bisnis</td></tr>
+</table>
+<p><code>eventId</code> untuk <code>o-00001</code> selalu <code>b9ad2fbf-fad6-36f7-a1a1-32353e9f0fb1</code>, di mesin mana pun. Itu UUID yang diturunkan dari nama (<code>orderId</code>), bukan acak. Mengirim order yang sama dua kali menghasilkan <code>eventId</code> yang sama, dan itu yang diperlukan dedup di consumer (K2, 7-05).</p>
 
-<h2>Contoh nyata</h2>
-<pre><code>Partition:1 Offset:0 __TypeId__:lab.idp.checkout.EventEnvelope o-00001
-{"eventId":"b9ad2fbf-fad6-36f7-a1a1-32353e9f0fb1","type":"OrderCreated",
- "version":1,"occurredAt":"2026-12-26T02:15:42.000960Z",
- "payload":{"orderId":"o-00001","customerId":"c-002","totalAmount":11000}}</code></pre>
-<p>Di lab <code>eventId</code> dibuat dari <code>orderId</code>, jadi kirim ulang order yang sama menghasilkan ID yang sama dan consumer bisa mengenalinya (modul 7-05). Key record tetap <code>orderId</code> untuk urutan (7-02). Tanpa pengaturan serializer, Spring memakai serializer teks dan kirim gagal dengan <code>ClassCastException</code>.</p>
-<p>Header <code>__TypeId__</code> membuat consumer bergantung pada nama kelas milik producer. Pada konsep berikutnya kita lihat kenapa itu berbahaya.</p>
+<h2 data-pip="Serializer itu dipasang sekali, di konfigurasi. Coba lepas dan lihat akibatnya.">Serializer dan header tipe</h2>
+<p>Serializer diset sekali di konfigurasi producer, lewat properti Boot, bukan di kode:</p>
+<pre><code>spring.kafka.producer.value-serializer=org.springframework.kafka.support.serializer.JacksonJsonSerializer</code></pre>
+<p>Kalau baris itu dihapus, <code>KafkaTemplate</code> memakai <code>StringSerializer</code> dan tidak bisa mengubah <code>EventEnvelope</code> menjadi byte:</p>
+<pre><code>$ api "/kirim?topik=latihan-env&amp;jumlah=2" -X POST | head -1
+topik=latihan-env versi=1 dikirim=2 <span class="h">ok=0 gagal=2 galat={ClassCastException=2}</span></code></pre>
+<p>Serializer JSON juga menulis header <code>__TypeId__</code> berisi nama kelas lengkap. Consumer bisa memakainya untuk memilih kelas tujuan, tetapi itu membuat consumer <b>bergantung pada nama kelas milik producer</b>. Header itu bisa dimatikan di producer:</p>
+<pre><code>$ nyala --spring.kafka.producer.properties.spring.json.add.type.headers=false
+$ baca latihan-env2 1 | cut -f1-3
+Partition:0	Offset:0	<span class="h">NO_HEADERS</span></code></pre>
+<p>Apa yang dilakukan consumer dengan header itu, dan kenapa itu berbahaya, dibahas di K5. Untuk sekarang: kontraknya adalah <b>bentuk JSON dan <code>version</code></b>, bukan kelas Java.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Cukup kirim objek bisnisnya." Tanpa <code>eventId</code> dan <code>version</code>, consumer tidak bisa dedup atau beradaptasi.</div>
+<div class="box bad"><b>Salah kaprah:</b> "<code>occurredAt</code> sama dengan timestamp record." Yang pertama waktu bisnis, yang kedua waktu produksi atau penulisan. Keduanya bisa berjauhan, misalnya saat event dikirim ulang.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Nama kelas di header itu kontrak." Itu detail implementasi producer.</div>
+<aside class="bot"><p><b>Bit:</b> Key menentukan partisi. <code>eventId</code> menentukan identitas. Dua hal itu berbeda, dan keduanya perlu dari sumber yang stabil.</p></aside>
 
-<div class="box bad"><b>Salah kaprah:</b> "Cukup kirim objek bisnisnya." Tanpa ID dan versi, dedup dan evolusi tidak mungkin.</div>
-<div class="box bad"><b>Salah kaprah:</b> "<code>eventId</code> boleh <code>UUID.randomUUID()</code> saat kirim." Kirim ulang kejadian yang sama jadi tampak sebagai kejadian baru.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Nama kelas Java di header itu kontrak." Kontraknya bentuk JSON dan <code>version</code>.</div>
+<h2 data-pip="eventId sudah stabil, tetapi ada kasus yang masih lolos. Tebak dulu sebelum membuka.">Studi kasus: OrderPaid tidak pernah diproses</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 11.00.</b> Tim keuangan: <i>"Status 'sudah dibayar' tidak pernah muncul di layanan stok. Order dibuat sampai, pembayaran tidak. Producer sudah mengirim <code>OrderPaid</code>, kami lihat di topik."</i></p></div>
+<p>Checkout baru menambahkan event <code>OrderPaid</code>. Layanan stok sudah punya dedup: ia membuang record yang <code>eventId</code>-nya pernah dilihat.</p>
+<h3>Kode yang berjalan</h3>
+<p>Kode kirim untuk <code>OrderPaid</code> memakai ulang amplop yang sama, dengan <code>type</code> diganti. Ini (kode uji) mengirim dua event untuk tiap order ke topik 1 partisi:</p>
+<pre><code>EventEnvelope dibuat = EventEnvelope.orderCreated(e, 1);   // eventId = UUID dari orderId
+kafka.send(topik, e.orderId(), dibuat);
+kafka.send(topik, e.orderId(), new EventEnvelope(dibuat.eventId(), "OrderPaid", 1, Instant.now(), dibuat.payload()));</code></pre>
+<h3>Gejala</h3>
+<ul><li>Tiga order, enam record di topik: tiga <code>OrderCreated</code> dan tiga <code>OrderPaid</code>.</li><li>Layanan stok hanya memproses tiga.</li><li>Tidak ada error di log mana pun.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa tiga record <code>OrderPaid</code> tidak diproses?<div class="opts"><button type="button" data-ok="0">Kafka menghapus record yang <code>type</code>-nya berbeda dalam satu topik</button><button type="button" data-ok="1">Dedup di layanan stok mengira <code>OrderPaid</code> adalah duplikat dari <code>OrderCreated</code></button><button type="button" data-ok="0">Consumer tidak mengenal <code>type</code> baru dan menolaknya dengan error</button></div><p class="why">Gejala ketiga (tanpa error) membantah pilihan terakhir. Untuk dua lainnya, lihat kolom <code>eventId</code> di topik.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Baca keenam record, hanya <code>eventId</code>, <code>type</code>, dan <code>orderId</code>:</p>
+<pre><code>{"eventId":"b9ad2fbf-fad6-...","type":"OrderCreated","version":1,"payload":{"orderId":"o-00001"
+{"eventId":"b9ad2fbf-fad6-...","type":"OrderPaid","version":1,"payload":{"orderId":"o-00001"
+{"eventId":"31bd9920-3d2c-...","type":"OrderCreated","version":1,"payload":{"orderId":"o-00002"
+{"eventId":"31bd9920-3d2c-...","type":"OrderPaid","version":1,"payload":{"orderId":"o-00002"
+{"eventId":"924eb89c-beb8-...","type":"OrderCreated","version":1,"payload":{"orderId":"o-00003"
+{"eventId":"924eb89c-beb8-...","type":"OrderPaid","version":1,"payload":{"orderId":"o-00003"}</code></pre>
+<p>Dua event berbeda memakai <code>eventId</code> yang sama. Dedup per <code>eventId</code> (disimulasikan dengan <code>awk '!s[$0]++'</code>) menyisakan:</p>
+<pre><code>latihan-bayar:  3 eventId unik dari 6 record</code></pre>
+<h3>Akar masalah</h3>
+<p><code>eventId</code> diturunkan dari <code>orderId</code> saja. Itu identitas <b>order</b>, bukan identitas <b>kejadian</b>. Satu order punya banyak kejadian (dibuat, dibayar, dikirim), dan semuanya bertabrakan. Dedup bekerja benar, dan itulah masalahnya: ia membuang <code>OrderPaid</code> sebagai "duplikat".</p>
+<h3>Perbaikan</h3>
+<p>Turunkan <code>eventId</code> dari jenis event dan order:</p>
+<pre><code>UUID.nameUUIDFromBytes((type + ":" + orderId).getBytes(StandardCharsets.UTF_8))</code></pre>
+<p>Ia tetap stabil: kirim ulang <code>OrderPaid</code> untuk order yang sama menghasilkan id yang sama. Catatan praktis: rumus lama untuk <code>OrderCreated</code> sebaiknya tidak diubah, karena id event yang sudah terbit akan berbeda dari id hasil kirim ulang, dan dedup tidak mengenalinya.</p>
+<h3>Bukti</h3>
+<pre><code>latihan-bayar2:  6 eventId unik dari 6 record     <span class="c"># OrderPaid memakai rumus baru</span>
+{"eventId":"b9ad2fbf-...","type":"OrderCreated",...,"orderId":"o-00001"
+{"eventId":"74068bd5-6070-...","type":"OrderPaid",...,"orderId":"o-00001"</code></pre>
+<h3>Pelajaran</h3>
+<p><code>eventId</code> harus <b>stabil</b> (sama untuk kejadian yang sama) dan <b>unik</b> (beda untuk kejadian yang beda). Lab ini hanya punya satu jenis event, jadi <code>orderId</code> cukup. Di checkout sungguhan, identitasnya harus mencakup jenis event.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Dedup yang benar tetap bisa membuang event yang sah kalau <code>eventId</code>-nya tidak unik per kejadian. Periksa rumus id sebelum menyalahkan consumer.</p></aside>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Amplop memberi identitas dan versi pada tiap event.</li><li><code>eventId</code> dibuat sekali, stabil untuk kejadian yang sama.</li><li>Kontrak ada di bentuk JSON dan versi, bukan di kelas Java.</li></ol></div>
+<h2 data-pip="Tiga poin, mudah diingat. Coba sebut dulu sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Kafka hanya menyimpan byte. Kontrak event (amplop) memberi identitas, jenis, versi, dan waktu kejadian.</li>
+<li><code>eventId</code> dibuat sekali di sumber, stabil untuk kejadian yang sama, dan unik per kejadian. Key menentukan partisi, bukan identitas.</li>
+<li>Serializer dipasang di konfigurasi producer. Nama kelas di header <code>__TypeId__</code> bukan kontrak: kontraknya JSON dan <code>version</code>.</li>
+</ol></div>
 
-<details><summary>Pemanasan kecil</summary><p>Order <code>o-1</code> dikirim ulang karena aplikasi crash. Field mana di amplop yang membuat consumer sadar ini kiriman ulang?</p></details>
+<details><summary>Pemanasan kecil</summary><p>Nomor resi paket dan nomor tracking: kalau kurir memakai satu nomor yang sama untuk "paket dikirim" dan "paket diterima", apa yang terjadi pada sistem yang menyaring pesan ganda berdasarkan nomor itu?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita baca JSON-nya langsung dari topik, lalu lepas serializer dan lihat apa yang pecah. Ada bagian yang kabur? Bilang saja.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 09.24 WIB · sumber <code>modules/7-03-producer-aman-dan-kontrak-event/k4-envelope-dan-serializer.md</code> (sha ec046ced71) · commit dasar 60a2237 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.46 WIB · sumber <code>modules/7-03-producer-aman-dan-kontrak-event/k4-envelope-dan-serializer.md</code> (sha 8b959d9b59) · commit dasar c338f51 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

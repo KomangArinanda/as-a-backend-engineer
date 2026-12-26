@@ -28,7 +28,9 @@
   aplikasi lalu menghasilkan ID berbeda untuk kejadian yang sama. (3) "Nama kelas Java di header itu
   kontrak." Itu detail implementasi producer. (4) "`occurredAt` sama dengan timestamp record." Yang
   pertama waktu bisnis, yang kedua waktu produksi atau penulisan, dan keduanya bisa berjauhan saat
-  replay. (5) "Serializer dipilih per request." Ia diset sekali di konfigurasi producer.
+  replay. (5) "Serializer dipilih per request." Ia diset sekali di konfigurasi producer. (6) "`eventId` stabil per order
+  sudah cukup." Stabil per **kejadian**: dua jenis event untuk order yang sama (`OrderCreated`, `OrderPaid`) yang
+  memakai `eventId` dari `orderId` saja bertabrakan, dan dedup membuang yang kedua. Turunkan dari `type` dan `orderId`.
 - **Pendalaman:** [S] Menaruh `type` dan `version` di header record (bukan body) memungkinkan routing
   tanpa mem-parse. Pilih satu tempat dan konsisten. [B] Format biner dengan Schema Registry (Avro,
   Protobuf) memindahkan kontrak ke registry dan memeriksa kompatibilitas saat publish. Tidak dipakai di
@@ -74,3 +76,11 @@
   `o-00001` selalu `b9ad2fbf-fad6-36f7-a1a1-32353e9f0fb1` di mesin mana pun (UUID dari nama).
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menunjukkan dari keluaran `baca` field mana yang
   bisa dipakai consumer untuk dedup dan field mana yang tidak boleh dipercaya sebagai kontrak.
+- **Studi kasus (halaman):** `OrderPaid` ditambahkan dengan `eventId` yang sama seperti `OrderCreated` (hanya dari
+  `orderId`; kode uji di luar `aset/`). Tiga order, enam record, tiga `eventId` unik. Simulasi dedup per `eventId`
+  (`awk '!s[$0]++'`) menyisakan 3 dari 6. Dengan `UUID.nameUUIDFromBytes("OrderPaid:" + orderId)` ada 6 `eventId`
+  unik. `aset/` memakai `orderId` saja karena lab hanya punya satu jenis event: itu batas lab, bukan aturan.
+- **Header tipe (diamati):** consumer yang mempercayai header `__TypeId__` dan menerima record berheader
+  `lab.idp.checkout.event.EventEnvelope` (kelas tidak ada di consumer) gagal `ClassNotFoundException` ("failed to resolve
+  class name. Class not found"). Dengan `spring.json.use.type.headers=false` dan tipe default, record yang sama terbaca.
+  Header disuntik dengan console producer (`--reader-property parse.headers=true`, baris `__TypeId__:kelas<TAB>key:value`).

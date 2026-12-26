@@ -86,3 +86,11 @@
   ber-header), karena `lab.idp.checkout` tidak dipercaya dan tipe kini diambil dari header.
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menjelaskan kenapa `perVersi` pada run pertama
   tidak `{1=3, 2=3, ...}` dengan satu entri untuk teks rusak, dan di mana teks itu sekarang.
+- **Poison pill tanpa pembungkus (angka halaman, kurang lebih):** dua detik: `app.log` 49 MB dan kurang lebih 10 ribu
+  baris `Consumer exception`; empat detik: 335 MB. `--describe`: `CURRENT-OFFSET 3`, `LOG-END-OFFSET 7`, `LAG 4`.
+- **Studi kasus (halaman):** tim lain menulis `event.toString()` lewat `StringSerializer` ke topik yang sama. Topik
+  `latihan-ts`: tiga record sehat, satu teks `EventEnvelope[eventId=..., payload={orderId=o-00004, ...}]` di offset 3,
+  satu record sehat. Consumer dengan konfigurasi akhir: `perVersi={1=4}`, satu `ERROR ... exhausted for latihan-ts-0@3`
+  (`Caused by ... StreamReadException: Unrecognized token 'EventEnvelope'`), `CURRENT-OFFSET 5`, `LAG 0`. Record
+  asli masih di topik: `kafka-console-consumer.sh --partition 0 --offset 3 --max-messages 1`. Menerbitkan ulang JSON
+  yang benar untuk `o-00004` membuat group baru membaca `perVersi={1=5}` dan satu `ERROR`.

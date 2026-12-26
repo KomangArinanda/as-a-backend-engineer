@@ -2,104 +2,291 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Idempotent producer: retry tanpa duplikat · Modul 7-03 · Producer Aman dan Kontrak Event</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T02:24:55Z">
+<meta name="generated-at" content="2026-12-26T07:44:59Z">
 <meta name="source-file" content="modules/7-03-producer-aman-dan-kontrak-event/k2-idempotent-producer.md">
-<meta name="source-sha" content="4995bd4e2e">
-<meta name="base-commit" content="60a2237+uncommitted">
+<meta name="source-sha" content="c4978ab5b7">
+<meta name="base-commit" content="91f1fb3+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-03 · Producer Aman dan Kontrak Event</div>
 <h1>Idempotent producer: retry tanpa duplikat</h1>
-<div class="meta">Konsep 2 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 2 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>kenapa retry bisa membuat satu event masuk dua kali walau semua dilaporkan sukses</li>
-<li>apa yang dilakukan idempotent producer, dan di mana batasnya</li>
-<li>kenapa mengatur <code>acks=1</code> bisa mematikannya tanpa peringatan</li></ul></div>
+<li>kenapa retry yang aman dari kehilangan justru bisa menggandakan record</li>
+<li>bagaimana broker mengenali kiriman yang sama lewat producer id dan nomor urut</li>
+<li>apa yang <b>tidak</b> dilindungi idempotence, dan siapa yang harus menutupnya</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Pekan lalu broker restart. Setelah itu laporan memuat order dobel, padahal aplikasi mengaku semua kirim sukses.</p>
-<ol class="pain"><li>Producer mengirim, broker menulis.</li><li>Jawaban terlambat, producer mengira gagal.</li><li>Producer mengirim lagi, dan record yang sama tertulis dua kali.</li></ol>
-<p>Kafka punya jawaban untuk ini, dan ia sudah menyala secara bawaan.</p></div>
+<h2 data-pip="Duplikat tanpa error itu paling licin. Kita lacak dari mana asalnya.">Cerita</h2>
+<div class="story">
+<p>Kamu sudah memakai <code>acks=all</code>, jadi tidak ada order yang hilang. Tetapi laporan keuangan sekarang menunjukkan sebagian order <b>dua kali</b>. Log producer bersih. Semua callback sukses.</p>
+<ol class="pain">
+<li>Producer mengirim request ke broker. Broker menulisnya.</li>
+<li>Jawaban broker terlambat atau tidak sampai.</li>
+<li>Producer mengira request gagal dan mengirim lagi. Broker menulisnya sekali lagi.</li>
+</ol>
+<p>Retry yang melindungi dari kehilangan ternyata membuka celah duplikasi. Kafka punya setting untuk menutupnya: <b>idempotent producer</b>.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Istilahnya sedikit, tetapi PID dan nomor urut jadi kunci seluruh konsep.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Retry</b><span>producer mengirim ulang record yang dianggap gagal</span></div>
-<div class="term"><b>Idempotent</b><span>operasi yang hasilnya sama walau dijalankan berkali-kali</span></div>
-<div class="term"><b>Producer id (PID)</b><span>nomor yang diberi broker ke tiap sesi producer</span></div>
-<div class="term"><b>Nomor urut</b><span>penanda per batch per partisi yang membuat broker bisa mengenali kiriman ulang</span></div>
-<div class="term"><b>enable.idempotence</b><span>setting yang menyalakan PID dan nomor urut</span></div></div>
+<div class="term"><b>idempotent</b><span>operasi yang hasilnya sama walau dijalankan berkali-kali</span></div>
+<div class="term"><b>duplikat</b><span>dua record atau lebih yang mewakili satu kejadian</span></div>
+<div class="term"><b>producer id (PID)</b><span>nomor yang diberi broker ke producer saat producer mulai</span></div>
+<div class="term"><b>nomor urut (sequence)</b><span>penanda per batch ke satu partisi: 0, 1, 2, dan seterusnya</span></div>
+<div class="term"><b>sesi producer</b><span>masa hidup satu objek producer, dari dibuat sampai ditutup atau mati</span></div>
+<div class="term"><b>in-flight request</b><span>request yang sudah dikirim dan belum dijawab; batasnya <code>max.in.flight.requests.per.connection</code> (bawaan 5)</span></div>
+<div class="term"><b>eventId</b><span>identitas satu kejadian bisnis, dibuat di sumber (K4)</span></div>
+<div class="term"><b>dedup</b><span>membuang duplikat berdasarkan identitas, biasanya di consumer</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Kirim</b>batch bernomor urut 7</div><div class="ar">→</div><div><b>2. Broker</b>menulis, jawaban terlambat</div><div class="ar">→</div><div><b>3. Retry</b>producer kirim ulang nomor 7</div><div class="ar">→</div><div><b>4. Broker</b>"nomor 7 sudah ada", tidak menulis lagi</div></div>
+<h2 data-pip="Satu retry, dua record. Ikuti langkahnya satu per satu.">Kenapa retry bisa menggandakan</h2>
+<p>Producer tidak bisa membedakan "broker tidak menerima" dari "broker menerima tetapi jawabannya tidak sampai". Keduanya terlihat sebagai timeout. Karena tidak mau kehilangan record, ia mengulang:</p>
+<div class="stepper"><div class="lanes"><span class="nk">Producer</span><span class="arrow"></span><span class="ns">Broker</span></div><ol>
+<li data-a="k" data-s="→">Producer mengirim batch berisi order <code>o-1</code>.</li>
+<li data-a="s" data-s="!">Broker menulis batch itu di offset 0.</li>
+<li data-a="s" data-s="←">Ack dikirim, tetapi terlambat melewati <code>request.timeout.ms</code> atau hilang di jaringan.</li>
+<li data-a="k" data-s="!">Producer tidak menerima ack sampai waktunya habis. Ia menyimpulkan gagal.</li>
+<li data-a="k" data-s="→">Producer mengirim batch yang sama lagi (retry).</li>
+<li data-a="s" data-s="!">Tanpa idempotence: broker menulisnya lagi di offset 1. Dengan idempotence: broker melihat nomor urutnya sudah ada dan menjawab "sudah ada" tanpa menulis.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Cara kerjanya: saat producer mulai, broker memberinya <b>PID</b>. Tiap batch ke satu partisi membawa nomor urut. Broker mengingat nomor urut terakhir per pasangan (PID, partisi). Nomor yang sudah ada dijawab "sudah ada". Nomor yang melompat ditolak.</p>
+<aside class="bot"><p><b>Bit:</b> Idempotence memberi tiap batch nomor urut per PID dan partisi. Broker menolak nomor yang sudah ia tulis.</p></aside>
 
-<h2>Contoh nyata</h2>
-<pre><code>1000 event, request.timeout.ms=3 (paksa retry), acks=all
-idempotence=false  ok=1000  isi topik kurang lebih 2500  <span class="h"># duplikat</span>
-idempotence=true   ok=1000  isi topik 1000
-aplikasi restart lalu kirim ulang 3 order sama  -> 6 record <span class="h"># tetap ganda</span></code></pre>
-<p>Idempotence hanya mengenali kiriman ulang dalam satu sesi producer ke satu partisi. Setelah restart producer mendapat PID baru, jadi kiriman ulang dari logika aplikasi masuk lagi. Penjaga terakhir ada di consumer, lewat <code>eventId</code> (modul 7-05).</p>
-<p>Satu jebakan: mengisi <code>acks=1</code> (tanpa menyebut idempotence) mematikan idempotence tanpa pesan. Kamu hanya melihatnya di blok konfigurasi producer di log.</p>
+<h2 data-pip="Angkanya tidak bohong: 1000 kirim, tetapi isi topik bisa lebih dari dua kali lipat.">Ditelusuri: dipaksa timeout, dengan dan tanpa idempotence</h2>
+<p>Untuk memicu situasinya di lab, <code>request.timeout.ms</code> diset 3 ms. Producer sering menyerah menunggu jawaban padahal broker sedang menulis, lalu mengulang. Nilai ini hanya trik lab, bukan konfigurasi produksi. Sisanya sama: <code>acks=all</code>, 1000 order.</p>
+<pre><code>$ nyala ... enable.idempotence=false request.timeout.ms=3 ...
+$ api "/kirim?topik=latihan-dup-false&amp;jumlah=1000" -X POST | head -1
+topik=latihan-dup-false versi=1 dikirim=1000 <span class="h">ok=1000 gagal=0</span> galat={}
+$ isi latihan-dup-false
+<span class="h">2731</span>
 
-<div class="box bad"><b>Salah kaprah:</b> "Idempotence membuat event tidak pernah ganda." Hanya terhadap retry internal dalam satu sesi.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Perlu transaksi untuk menghindari duplikat satu topik." Tidak. Idempotence sudah cukup untuk itu.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Consumer tidak perlu dedup kalau producer idempotent." Consumer tetap perlu.</div>
+$ nyala ... enable.idempotence=true request.timeout.ms=3 ...
+$ isi latihan-dup-true
+<span class="h">1000</span></code></pre>
+<p>Kedua putaran melaporkan <code>ok=1000 gagal=0</code>. Hanya isi topik yang berbeda. Berapa salinan tiap <code>eventId</code> (kurang lebih, berubah tiap run):</p>
+<pre><code>tanpa idempotence:  23 eventId satu salinan, 223 eventId dua salinan, 754 eventId tiga salinan
+dengan idempotence: 1000 eventId satu salinan</code></pre>
+<p>Dan wujud nomor urutnya di berkas log broker, dibaca dengan <code>kafka-dump-log.sh</code> (potongan dari topik tanpa idempotence):</p>
+<pre><code>baseOffset: 0 lastOffset: 9 count: 10 baseSequence: <span class="h">-1</span> lastSequence: -1 producerId: <span class="h">-1</span> producerEpoch: -1
+baseOffset: 10 lastOffset: 19 count: 10 baseSequence: -1 lastSequence: -1 producerId: -1 producerEpoch: -1</code></pre>
+<p><code>producerId: -1</code> berarti batch tidak punya identitas, jadi broker tidak punya dasar untuk menolak ulangan. Dengan idempotence, kolom itu berisi PID dan nomor urut nyata. Kamu akan melihatnya sebentar lagi.</p>
+<p>Idempotence juga menjaga <b>urutan</b>. Tanpanya, kalau batch 1 diulang sesudah batch 2 berhasil, urutan di partisi terbalik. Dengan nomor urut, broker bisa menolak batch 2 yang datang lebih dulu dari batch 1, sehingga beberapa request boleh terbang bersamaan tanpa merusak urutan.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Idempotence harus dinyalakan." Pada klien referensi ia sudah aktif. Tetapi hanya mengisi <code>acks=1</code> atau <code>acks=0</code> (tanpa menyebut idempotence) mematikannya tanpa peringatan: <code>app.log</code> menampilkan <code>enable.idempotence = false</code>.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Idempotence memperlambat sangat." Biayanya kecil: satu nomor di tiap batch.</div>
+<div class="box good"><b>Benar:</b> idempotence menutup duplikat akibat retry internal producer. Jaminan itu punya batas, dan batasnya muncul di studi kasus berikut.</div>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Retry yang aman dari kehilangan bisa menggandakan record.</li><li>Idempotence menutup duplikasi retry dalam satu sesi, per partisi.</li><li>Duplikat lintas sesi harus ditangani consumer dengan ID event yang stabil.</li></ol></div>
+<h2 data-pip="Idempotence menyala, tetapi order tetap ganda. Giliranmu jadi detektif.">Studi kasus: idempotence aktif, order tetap dobel</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Selasa, 08.40.</b> Keuangan: <i>"Tiga order terakhir di laporan muncul dua kali. Kata tim, producer kita sudah idempotent. Berarti Kafka-nya bermasalah?"</i></p></div>
+<p>Kemarin malam checkout restart di tengah kirim. Setelah naik lagi, job pemulihan mengirim ulang tiga order terakhir "untuk jaga-jaga", karena tidak tahu mana yang sudah sampai.</p>
+<h3>Kode yang berjalan</h3>
+<p>Producer memakai konfigurasi bawaan (<code>acks=all</code>, idempotence aktif). Setelah restart, job memanggil kirim yang sama untuk tiga order itu:</p>
+<pre><code>$ nyala; api "/kirim?topik=latihan-pid&amp;jumlah=3&amp;jeda=30" -X POST | head -1
+$ nyala; api "/kirim?topik=latihan-pid&amp;jumlah=3&amp;jeda=30" -X POST | head -1   <span class="c"># restart, kirim ulang</span></code></pre>
+<h3>Gejala</h3>
+<ul><li>Kedua kiriman melaporkan <code>ok=3 gagal=0</code>.</li><li>Topik <code>latihan-pid</code> (1 partisi): <code>isi</code> bernilai 6.</li><li><code>enable.idempotence = true</code> di <code>ProducerConfig values</code>.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa broker tidak menolak tiga record kedua?<div class="opts"><button type="button" data-ok="0">Idempotence tidak benar-benar aktif walau tertulis <code>true</code></button><button type="button" data-ok="1">Setelah restart producer mendapat PID baru, jadi broker melihat tiga batch baru</button><button type="button" data-ok="0">Broker hanya menolak duplikat kalau <code>acks=1</code></button></div><p class="why">Pilihan pertama dibantah gejala ketiga. Untuk dua lainnya, lihat kolom <code>producerId</code> di berkas log.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Baca batch di berkas log partisi:</p>
+<pre><code>$ kc kafka-dump-log.sh --files /var/lib/kafka/data/latihan-pid-0/00000000000000000000.log | grep -E '^baseOffset' | sed -E 's/ partitionLeaderEpoch.*//'
+baseOffset: 0 lastOffset: 0 count: 1 baseSequence: 0 lastSequence: 0 producerId: <span class="h">2003</span> producerEpoch: 0
+baseOffset: 1 lastOffset: 1 count: 1 baseSequence: 1 lastSequence: 1 producerId: <span class="h">2003</span> producerEpoch: 0
+baseOffset: 2 lastOffset: 2 count: 1 baseSequence: 2 lastSequence: 2 producerId: <span class="h">2003</span> producerEpoch: 0
+baseOffset: 3 lastOffset: 3 count: 1 baseSequence: 0 lastSequence: 0 producerId: <span class="h">2004</span> producerEpoch: 0
+baseOffset: 4 lastOffset: 4 count: 1 baseSequence: 1 lastSequence: 1 producerId: <span class="h">2004</span> producerEpoch: 0
+baseOffset: 5 lastOffset: 5 count: 1 baseSequence: 2 lastSequence: 2 producerId: <span class="h">2004</span> producerEpoch: 0</code></pre>
+<p>Ada dua PID (angka persisnya berbeda di mesinmu). Tiap sesi menulis nomor urut 0, 1, 2. Dari sisi broker, PID 2004 dengan nomor 0 adalah batch pertama dari producer baru, bukan ulangan. Lalu isinya:</p>
+<pre><code>$ baca latihan-pid 6 | cut -f1-2,4
+Partition:0	Offset:0	o-00001
+Partition:0	Offset:1	o-00002
+Partition:0	Offset:2	o-00003
+Partition:0	Offset:3	o-00001
+Partition:0	Offset:4	o-00002
+Partition:0	Offset:5	o-00003</code></pre>
+<p>Hitung salinan tiap <code>eventId</code> (hasilnya: 3 <code>eventId</code>, masing-masing 2 salinan). <code>eventId</code> dibuat dari <code>orderId</code>, jadi kiriman ulang membawa identitas yang sama.</p>
+<h3>Akar masalah</h3>
+<p>Bukan retry internal. Job pemulihan <b>mengirim ulang dari logika aplikasi</b>, lewat producer baru dengan PID baru. Idempotence hanya mengenali ulangan <b>dalam satu sesi producer</b>, ke satu partisi. Tidak ada yang rusak: Kafka melakukan persis yang dijanjikan.</p>
+<h3>Perbaikan</h3>
+<p>Pengaman terakhir ada di consumer: buang record yang <code>eventId</code>-nya sudah pernah diproses. Dedup yang sungguhan memakai tabel dengan <code>UNIQUE</code> (7-05). Di sini kita simulasikan dengan membuang <code>eventId</code> yang sudah terlihat:</p>
+<pre><code>$ kc kafka-console-consumer.sh ... --from-beginning --max-messages 6 | sed -n 's/.*"eventId":"\([^"]*\)".*/\1/p' | awk '!s[$0]++' | wc -l
+3</code></pre>
+<h3>Bukti</h3>
+<p>Enam record di topik tetap enam (Kafka tidak menghapus apa pun), tetapi consumer yang membuang <code>eventId</code> ganda memproses tiga order. Itulah alasan <code>eventId</code> harus stabil: dengan UUID baru tiap kirim, tiga salinan ini tampak seperti enam order berbeda.</p>
+<h3>Pelajaran</h3>
+<p>Idempotence menutup duplikat akibat retry internal. Ia tidak melihat aplikasi yang mengirim ulang, dua instance yang mengirim order sama, atau job yang dijalankan dua kali. Karena itu ada dua lapis: producer idempotent, dan consumer yang kebal duplikat lewat <code>eventId</code>.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Duplikat dengan idempotence aktif? Bandingkan <code>producerId</code> di berkas log. PID berbeda berarti sesi berbeda, dan itu tugas dedup di consumer.</p></aside>
 
-<details><summary>Pemanasan kecil</summary><p>Producer restart di tengah mengirim 100 order. Aplikasi mengirim ulang semuanya dari tabel. Siapa yang tahu mana yang sudah masuk?</p></details>
+<h2 data-pip="Hampir selesai. Coba ucapkan dua lapis pengamannya dulu.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Retry bisa menggandakan record karena producer tidak bisa membedakan "tidak diterima" dari "jawaban hilang".</li>
+<li>Idempotence memberi batch nomor urut per PID dan partisi. Broker menolak yang sudah ada, dan urutan tetap terjaga.</li>
+<li>PID hidup selama satu sesi producer. Kiriman ulang dari aplikasi tetap masuk, jadi consumer perlu dedup lewat <code>eventId</code>.</li>
+</ol></div>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita paksa retry dengan timeout sangat kecil dan hitung isi topik tanpa dan dengan idempotence. Ada bagian yang kabur? Bilang saja.</div>
+<details><summary>Pemanasan kecil</summary><p>Kamu pernah menekan tombol "bayar" dua kali karena halaman tidak merespons? Layanan apa yang berhasil mencegah tagihan ganda, dan kira-kira bagaimana ia mengenali bahwa dua klik itu satu pembayaran?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 09.24 WIB · sumber <code>modules/7-03-producer-aman-dan-kontrak-event/k2-idempotent-producer.md</code> (sha 4995bd4e2e) · commit dasar 60a2237 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.44 WIB · sumber <code>modules/7-03-producer-aman-dan-kontrak-event/k2-idempotent-producer.md</code> (sha c4978ab5b7) · commit dasar 91f1fb3 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

@@ -2,104 +2,291 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Poison pill dan ErrorHandlingDeserializer · Modul 7-03 · Producer Aman dan Kontrak Event</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T02:24:55Z">
+<meta name="generated-at" content="2026-12-26T07:48:02Z">
 <meta name="source-file" content="modules/7-03-producer-aman-dan-kontrak-event/k5-error-handling-deserializer.md">
-<meta name="source-sha" content="f7b5a1ddf1">
-<meta name="base-commit" content="60a2237+uncommitted">
+<meta name="source-sha" content="7396baeafa">
+<meta name="base-commit" content="c338f51+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-03 · Producer Aman dan Kontrak Event</div>
 <h1>Poison pill dan ErrorHandlingDeserializer</h1>
-<div class="meta">Konsep 5 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 5 dari 6 · sekitar 11 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>kenapa satu pesan rusak bisa menghentikan consumer selamanya</li>
-<li>apa yang diubah <code>ErrorHandlingDeserializer</code></li>
-<li>kenapa trusted packages ada, dan kenapa tidak boleh <code>*</code></li></ul></div>
+<li>di mana deserializer berjalan, dan kenapa satu record rusak bisa menghentikan consumer</li>
+<li>apa yang dilakukan <code>ErrorHandlingDeserializer</code>, dan apa yang tetap harus kamu putuskan sesudahnya</li>
+<li>kenapa consumer sebaiknya menetapkan tipe sendiri, dan apa gunanya <code>trusted.packages</code></li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Pagi hari consumer <code>pembayaran</code> berhenti memproses. Lag naik. Disk server hampir penuh karena log yang berulang. Semalam ada deploy kecil di layanan lain, dan consumer kamu tidak berubah.</p>
-<ol class="pain"><li>Satu pesan di topik bukan JSON.</li><li>Consumer mencoba membacanya, gagal, mencoba lagi, gagal lagi.</li><li>Pesan sehat sesudahnya tidak pernah dibaca.</li></ol>
-<p>Pesan seperti itu namanya poison pill.</p></div>
+<h2 data-pip="Satu pesan rusak, satu consumer macet. Alatnya menyusul.">Cerita</h2>
+<div class="story">
+<p>Pagi hari layanan pembayaran berhenti memproses. Lag naik. Lalu alert disk berbunyi: log aplikasi membengkak ratusan MB dalam hitungan detik. Kemarin tidak ada perubahan di consumer. Yang berubah: tim lain ikut menulis ke topik yang sama.</p>
+<ol class="pain">
+<li>Satu record di topik tidak bisa dibaca sebagai event.</li>
+<li>Consumer mencoba membacanya, gagal, dan mencobanya lagi, terus-menerus.</li>
+<li>Record sehat di belakangnya tidak pernah tersentuh.</li>
+</ol>
+<p>Itu <b>poison pill</b>. Kita lihat kenapa ia bisa terjadi, lalu cara membuat consumer tahan terhadapnya.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Satu istilah kunci: poison pill. Sisanya nama komponen Spring.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Poison pill</b><span>record yang selalu gagal diproses atau dideserialisasi</span></div>
-<div class="term"><b>Deserializer</b><span>mengubah byte di topik menjadi objek, berjalan di dalam <code>poll()</code></span></div>
-<div class="term"><b>ErrorHandlingDeserializer</b><span>pembungkus yang menangkap error deserialisasi dan menaruhnya di header, bukan melempar</span></div>
-<div class="term"><b>Trusted packages</b><span>daftar paket Java yang boleh dibuat objeknya oleh deserializer JSON</span></div>
-<div class="term"><b>DefaultErrorHandler</b><span>penangan error milik listener container Spring</span></div></div>
+<div class="term"><b>deserializer</b><span>kode yang mengubah byte record menjadi objek di consumer</span></div>
+<div class="term"><b>poll()</b><span>panggilan consumer ke broker untuk mengambil record berikutnya</span></div>
+<div class="term"><b>poison pill</b><span>record yang tidak bisa dideserialisasi dan menahan consumer di offset yang sama</span></div>
+<div class="term"><b>ErrorHandlingDeserializer</b><span>pembungkus deserializer: menangkap error, menaruhnya di header, dan menyerahkan record <code>null</code></span></div>
+<div class="term"><b>delegate</b><span>deserializer asli yang dibungkus (di sini deserializer JSON)</span></div>
+<div class="term"><b>DefaultErrorHandler</b><span>penangan error di listener container; mencatat satu baris <code>ERROR</code> lalu melewati record</span></div>
+<div class="term"><b>default type</b><span>kelas tujuan yang ditetapkan consumer sendiri (<code>spring.json.value.default.type</code>)</span></div>
+<div class="term"><b>trusted packages</b><span>daftar paket yang boleh dibuat objeknya oleh deserializer JSON</span></div>
+<div class="term"><b>header <code>__TypeId__</code></b><span>nama kelas dari producer (K4); bisa dipakai atau diabaikan consumer</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. poll()</b>mengambil record dari broker</div><div class="ar">→</div><div><b>2. Deserialisasi</b>byte menjadi objek</div><div class="ar">→</div><div><b>3a. Gagal tanpa pembungkus</b>poll() melempar, offset diam</div><div class="ar">→</div><div><b>3b. Dengan pembungkus</b>record dilewati, offset maju</div></div>
+<h2 data-pip="Ini bagian yang sering luput: deserializer jalan sebelum listener kamu. Tekan Lanjut pelan-pelan.">Kenapa satu record bisa menahan consumer</h2>
+<p>Deserializer berjalan di dalam <code>poll()</code>, <b>sebelum</b> record sampai ke listener. Karena itu <code>try/catch</code> di listener tidak melihatnya. Ikuti urutannya:</p>
+<div class="stepper"><div class="lanes"><span class="nk">Consumer</span><span class="arrow"></span><span class="ns">Broker</span></div><ol>
+<li data-a="k" data-s="→">Consumer memanggil <code>poll()</code> dari offset 0 (topik berisi record 0 sampai 6, record 3 adalah teks <code>bukan-json{</code>).</li>
+<li data-a="s" data-s="←">Broker mengirim byte record 0 sampai 6. Broker tidak memeriksa isinya.</li>
+<li data-a="k" data-s="!">Di dalam <code>poll()</code>, deserializer mengubah record 0, 1, 2 menjadi objek, lalu gagal pada record 3.</li>
+<li data-a="k" data-s="!">Tanpa pembungkus, <code>poll()</code> melempar <code>SerializationException</code> dan tidak mengembalikan satu record pun. Offset tidak maju.</li>
+<li data-a="k" data-s="→">Container memanggil <code>poll()</code> lagi dari posisi yang sama, dan mendapat error yang sama. Berulang tanpa henti, tiap kali menulis stack trace.</li>
+<li data-a="k" data-s="!">Dengan <code>ErrorHandlingDeserializer</code>: error ditangkap, record 3 diserahkan sebagai <code>null</code> dengan exception di header. <code>DefaultErrorHandler</code> mencatat satu baris <code>ERROR</code>, melewati record 3, dan offset maju ke 4.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<aside class="bot"><p><b>Bit:</b> Deserializer jalan di dalam <code>poll()</code>, sebelum listener. Error di sana menahan offset, dan restart kembali ke record yang sama.</p></aside>
 
-<h2>Contoh nyata</h2>
-<pre><code>topik: 3 event, "bukan-json{", 3 event
-tanpa pembungkus  perVersi={1=3}   offset diam di 3, lag 4,
-                  ratusan ribu baris "Consumer exception" dalam 2 detik
-dengan pembungkus perVersi={1=3, 2=3}   1 baris ERROR "... exhausted for topik-0@3"</code></pre>
-<p>Kita mengatur tiga properti: <code>value-deserializer</code> diisi <code>ErrorHandlingDeserializer</code>, lalu <code>spring.deserializer.value.delegate.class</code> diisi deserializer JSON yang sebenarnya. Cara paling aman memilih tipe: <code>default.type</code> tetap, <code>use.type.headers=false</code>, dan trusted packages hanya paket sendiri. Header tipe dari producer mengizinkan pihak luar memilih kelas yang dibuat consumer, jadi paketnya dibatasi.</p>
-<p>Record yang dilewati belum disimpan di mana pun. Penyimpanannya (DLQ) kita buat di modul 7-06.</p>
-
+<h2 data-pip="Konfigurasinya tiga baris. Lihat bedanya di log dan di offset.">Ditelusuri: tanpa dan dengan pembungkus</h2>
+<p>Topik <code>latihan-pp</code> berisi tiga event sehat, satu teks <code>bukan-json{</code> di offset 3, lalu tiga event sehat lagi. Tanpa pembungkus, dua detik sesudah consumer dinyalakan:</p>
+<pre><code>$ ls -lh app.log | awk '{print $5}'
+<span class="h">49M</span>
+$ grep -c 'Consumer exception' app.log
+<span class="h">10415</span>
+$ grep -m1 'Error deserializing' app.log | cut -c60-330
+...Error deserializing VALUE for partition latihan-pp-0 at offset 3. If needed, please seek past the record to continue consumption.</code></pre>
+<p>Dalam empat detik log mencapai kurang lebih 335 MB. Angkanya berbeda tiap run, tetapi arahnya sama: puluhan MB per detik. Hentikan aplikasi segera dan hapus <code>app.log</code>.</p>
+<p>Lalu konfigurasi dengan pembungkus (blok ini ada di <code>application.properties</code> akhir lab):</p>
+<pre><code>spring.kafka.consumer.value-deserializer=org.springframework.kafka.support.serializer.<span class="h">ErrorHandlingDeserializer</span>
+spring.kafka.consumer.properties.spring.deserializer.value.delegate.class=org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+spring.kafka.consumer.properties.spring.json.value.default.type=lab.idp.checkout.EventEnvelope
+spring.kafka.consumer.properties.spring.json.use.type.headers=false
+spring.kafka.consumer.properties.spring.json.trusted.packages=lab.idp.checkout</code></pre>
+<pre><code>$ api /terima | head -1
+perVersi={1=3, 2=3}
+$ grep -c ' ERROR ' app.log
+1
+$ kc kafka-consumer-groups.sh ... --describe --group g-pp
+g-pp  latihan-pp  0  <span class="h">7  7  0</span></code></pre>
+<p>Keenam event sehat terbaca, satu baris <code>ERROR ... exhausted for latihan-pp-0@3</code> mencatat record yang dilewati, dan offset sampai ujung log. Record 3 tidak masuk ke listener.</p>
+<h3>Header tipe dan trusted packages</h3>
+<p>Dua baris terakhir di konfigurasi adalah soal keamanan. Secara bawaan deserializer JSON memakai nama kelas dari header <code>__TypeId__</code>. Berarti <b>producer menentukan kelas apa yang dibuat consumer</b>. Karena itu ada daftar paket yang dipercaya. Kalau consumer percaya header tetapi daftarnya tidak cocok:</p>
+<pre><code>perVersi={}
+The class 'lab.idp.checkout.EventEnvelope' is not in the trusted packages: [java.util, java.lang, java.util.*]. ...</code></pre>
+<p>Pesan itu muncul 6 kali, sekali per record. Kalau kelas dari header tidak ada di consumer sama sekali, hasilnya <code>ClassNotFoundException</code> ("failed to resolve class name"). Cara yang lebih aman: consumer menetapkan tipenya sendiri (<code>default.type</code>), mengabaikan header (<code>use.type.headers=false</code>), dan <code>trusted.packages</code> hanya paket sendiri. Jangan <code>*</code>. Pemeriksaan trusted hanya berlaku untuk tipe yang berasal dari header, tipe default tidak diperiksa.</p>
 <div class="box bad"><b>Salah kaprah:</b> "<code>try/catch</code> di listener menangkapnya." Error terjadi sebelum listener dipanggil.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Isi <code>trusted.packages=*</code> supaya error hilang." Itu membuka deserialisasi kelas apa pun di classpath.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Restart consumer menyelesaikan." Ia kembali ke offset yang sama.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Isi <code>trusted.packages=*</code> supaya berhenti error." Itu membuka deserialisasi kelas apa pun.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Error ini kasus langka." Satu producer yang salah atau tim lain yang menulis ke topik yang sama sudah cukup.</div>
+<aside class="bot"><p><b>Bit:</b> Pembungkus mengubah "macet selamanya" menjadi "satu baris <code>ERROR</code> lalu lanjut". Record yang dilewati hanya tercatat di log.</p></aside>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Deserialisasi gagal terjadi di <code>poll()</code>, sebelum kode kamu.</li><li><code>ErrorHandlingDeserializer</code> mengubah macet selamanya menjadi satu baris error.</li><li>Pilih tipe di sisi consumer dan batasi trusted packages.</li></ol></div>
+<h2 data-pip="Consumernya sudah dibungkus dan lag-nya nol. Lalu kenapa satu order tetap hilang?">Studi kasus: consumer sehat, satu order hilang</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 16.30.</b> Tim stok: <i>"Order <code>o-00004</code> tidak ada di stok kami. Padahal consumer jalan terus, tidak ada alert lag, dan kami sudah memasang <code>ErrorHandlingDeserializer</code> sejak insiden kemarin."</i></p></div>
+<p>Hari itu tim lain, yang ikut menulis ke topik <code>latihan-ts</code>, mengirim satu event lewat producer lain.</p>
+<h3>Kode yang berjalan</h3>
+<p>Consumer memakai konfigurasi akhir lab (blok di atas). Ia menerima topik berisi lima record: tiga dari checkout, satu dari tim lain, satu lagi dari checkout.</p>
+<h3>Gejala</h3>
+<ul><li><code>perVersi={1=4}</code>: empat event diproses, padahal topik berisi lima record.</li><li><code>--describe</code>: <code>CURRENT-OFFSET 5</code>, <code>LOG-END-OFFSET 5</code>, <code>LAG 0</code>.</li><li>Satu baris <code>ERROR</code> di log.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> di mana order <code>o-00004</code> sekarang?<div class="opts"><button type="button" data-ok="0">Hilang dari topik karena consumer melewatinya</button><button type="button" data-ok="1">Masih di topik, di offset yang dilewati, dan isinya bukan JSON</button><button type="button" data-ok="0">Disimpan otomatis oleh <code>ErrorHandlingDeserializer</code> di topik DLQ</button></div><p class="why">Consumer tidak pernah menghapus record. Dan pembungkus tidak membuat topik baru. Cek langsung offset yang disebut di log.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>$ grep ' ERROR ' app.log | cut -c60-250
+...DefaultErrorHandler : Backoff FixedBackOffExecution[interval=0, currentAttempts=1, maxAttempts=0] exhausted for <span class="h">latihan-ts-0@3</span>
+$ grep -E 'Caused by' app.log | tail -1 | cut -c1-200
+Caused by: tools.jackson.core.exc.StreamReadException: Unrecognized token 'EventEnvelope': was expecting (JSON String, Number, ...
 
-<details><summary>Pemanasan kecil</summary><p>Setelah pesan rusak dilewati, siapa yang bisa memeriksa isinya besok pagi?</p></details>
+$ kc kafka-console-consumer.sh ... --topic latihan-ts --partition 0 --offset 3 --max-messages 1 --formatter-property print.offset=true --formatter-property print.key=true
+Offset:3	o-00004	<span class="h">EventEnvelope[eventId=2e0e6dfe-..., type=OrderCreated, version=1, occurredAt=2026-12-26T07:40:00Z, payload={orderId=o-00004, customerId=c-005, totalAmount=13000}]</span></code></pre>
+<h3>Akar masalah</h3>
+<p>Producer tim lain menulis hasil <code>toString()</code> dari objek event, bukan JSON. Deserializer gagal pada offset 3, pembungkus melewatinya, dan offset maju. Consumer bekerja sesuai desain. Yang kurang: record itu hanya tercatat satu baris di log, dan lag 0 tidak menandakan semuanya terproses.</p>
+<h3>Perbaikan</h3>
+<p>Tiga hal. (1) Record asli masih di topik, jadi datanya tidak hilang. (2) Tim lain memperbaiki serializer-nya. (3) Order itu diterbitkan ulang sebagai JSON yang benar, dan consumer harus kebal duplikat (K2). Penyimpanan otomatis record rusak ke topik terpisah (DLQ) dibahas di 7-06.</p>
+<h3>Bukti</h3>
+<pre><code>$ <span class="c"># JSON o-00004 dari sumber diterbitkan ulang ke latihan-ts, group baru membaca semuanya</span>
+$ api /terima | head -1
+perVersi={1=5}
+$ grep -c ' ERROR ' app.log
+1</code></pre>
+<p>Lima event sehat terbaca. Satu <code>ERROR</code> tetap ada karena record toString lama masih di offset 3.</p>
+<h3>Pelajaran</h3>
+<p>Lag 0 tidak sama dengan sehat. Pantau juga jumlah baris <code>ERROR</code> deserialisasi (alarm kalau naik), dan sepakati siapa pemilik format topik yang ditulis banyak tim.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Record yang dilewati tidak hilang dari topik. Yang hilang hanyalah pengetahuanmu tentangnya, kecuali kamu mencatat dan memantaunya.</p></aside>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita suntik satu pesan rusak ke tengah event sehat dan lihat consumer lewat. Ada bagian yang kabur? Bilang saja.</div>
+<h2 data-pip="Poin terakhir. Coba ucapkan dari ingatan.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Deserializer jalan di dalam <code>poll()</code>. Satu record rusak tanpa pembungkus membuat consumer mengulang record yang sama selamanya.</li>
+<li><code>ErrorHandlingDeserializer</code> menangkap error, melewati record, dan offset maju. Record itu hanya tercatat di log sampai kamu membuat DLQ (7-06).</li>
+<li>Consumer menetapkan tipenya sendiri, mengabaikan header tipe, dan mempercayai hanya paket sendiri. Jangan <code>trusted.packages=*</code>.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Di pabrik, satu botol cacat di ban berjalan menghentikan seluruh lini, sampai ada yang mengambilnya. Dua cara apa yang bisa kamu pikirkan agar lini tetap jalan, dan apa risikonya masing-masing?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 09.24 WIB · sumber <code>modules/7-03-producer-aman-dan-kontrak-event/k5-error-handling-deserializer.md</code> (sha f7b5a1ddf1) · commit dasar 60a2237 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.48 WIB · sumber <code>modules/7-03-producer-aman-dan-kontrak-event/k5-error-handling-deserializer.md</code> (sha 7396baeafa) · commit dasar c338f51 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

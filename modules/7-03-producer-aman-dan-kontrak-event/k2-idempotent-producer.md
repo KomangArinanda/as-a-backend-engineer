@@ -35,12 +35,14 @@
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Producer `acks=all` tanpa idempotence mengirim 1000 event. Semua dilaporkan sukses,
   tetapi topik berisi 2500 record. Apa yang terjadi, dan apa satu setting yang menutupnya?
-- **Pertanyaan varian:** Dengan idempotence aktif, aplikasi crash di tengah kirim, restart, lalu
-  mengirim ulang order yang sama dari tabel. Apakah duplikat tercegah? Siapa yang harus menanganinya?
+- **Pertanyaan varian:** Producer idempotent mengirim batch ke satu partisi, dan retry membuat batch 1 datang
+  ke broker sesudah batch 2. Kenapa urutan di partisi tetap benar dengan `max.in.flight.requests.per.connection=5`,
+  dan kenapa tanpa idempotence urutannya bisa terbalik?
 - **Kriteria tuntas:** Request ke broker kena timeout padahal sudah ditulis, producer mengirim ulang,
   jadi event masuk dua kali. `enable.idempotence=true` memberi nomor urut sehingga broker menolak yang
-  sudah ada. Varian: tidak tercegah. PID baru setelah restart, jadi broker tidak mengenali kiriman
-  itu. Yang menanganinya consumer dengan `eventId` yang stabil (envelope, K4) dan tabel dedup (7-05).
+  sudah ada. Varian: broker mencatat nomor urut terakhir per PID dan partisi. Batch 2 yang datang
+  lebih dulu dengan nomor urut melompat ditolak (`OutOfOrderSequenceException`, lalu dikirim ulang berurutan), jadi
+  urutan terjaga. Tanpa nomor urut broker menulis apa pun yang datang lebih dulu, sehingga urutan bisa terbalik.
 - **Jawaban keliru yang lazim:** "Idempotence membuat Kafka exactly-once end-to-end."
 
 ## Hands-on
@@ -69,3 +71,11 @@
   tidak mewakili kondisi produksi.
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menunjukkan dari `baca` dua record dengan
   `eventId` sama, dan menjelaskan kenapa broker tidak menolaknya.
+- **Studi kasus (halaman):** setelah deploy, tiga order yang sama masuk dua kali padahal idempotence aktif
+  (bawaan). Topik 1 partisi `latihan-pid`, app dinyalakan, kirim 3 order (jeda 30 ms), app dinyalakan ulang, kirim 3
+  order yang sama. `kafka-dump-log.sh --files .../latihan-pid-0/00000000000000000000.log | grep ^baseOffset` memuat
+  `baseSequence: 0,1,2 producerId: P1` lalu `baseSequence: 0,1,2 producerId: P2` (P1 dan P2 berbeda, di lab
+  kurang lebih 2003 dan 2004). `isi` = 6, dan enam record hanya tiga `eventId` (masing-masing dua salinan).
+  Tanpa idempotence dump menunjukkan `producerId: -1 baseSequence: -1`. Dengan `request.timeout.ms=3`: tanpa idempotence
+  tiap `eventId` punya 1 sampai 3 salinan (contoh run: 23 satu salinan, 223 dua, 754 tiga; total 2731), dengan
+  idempotence 1000 `eventId` satu salinan. Penolakan `OutOfOrderSequenceException` belum diamati di lab: `TODO(verify)`.

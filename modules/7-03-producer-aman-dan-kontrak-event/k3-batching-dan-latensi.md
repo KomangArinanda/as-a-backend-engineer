@@ -70,3 +70,12 @@
   kurang lebih 9 ms), sedangkan `16384` dan `65536` sama saja karena batch tidak pernah penuh.
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menghitung dari `records_per_request_avg`
   berapa request per detik yang dikirim pada tiap `linger.ms`, dan menyebut kapan `linger=50` layak dipakai.
+- **Studi kasus (halaman):** tim menaikkan `batch.size` dari 16384 ke 1048576 "supaya lebih cepat". Pada kurang lebih
+  1000 event per detik (`jumlah=3000&jeda=1`, `linger.ms=5` bawaan): `records_per_request_avg` kurang lebih 3,9 dan 3,7,
+  p50 kurang lebih 5 dan 6 ms: tidak ada beda. Pada burst 20.000 event tanpa jeda: kurang lebih 154 dan 278 record per
+  request (batch memang bisa lebih besar), tetapi p50 dan `total_ms` tidak lebih baik (angka burst naik-turun, ukur
+  ulang). Bagian "kurang lebih 20 event per detik" (`jumlah=100&jeda=50`): `linger.ms=5` memberi p50 kurang
+  lebih 10 ms dan `records_per_request_avg` kurang lebih 1, `linger.ms=100` memberi p50 kurang lebih 85 ms dan
+  kurang lebih 2. Metrik producer berupa rata-rata berjendela: ukur satu run per aplikasi yang baru dinyalakan,
+  jangan mencampur dengan run pemanasan lain. Kompresi (`padding=500`, satu run kecil dulu): `none` rasio 1,00,
+  `lz4` kurang lebih 0,11, `zstd` kurang lebih 0,06.

@@ -31,7 +31,9 @@
   pasti aman." Ia aman terhadap kehilangan setelah ack, bukan terhadap duplikasi (K2), dan `ok` di
   callback tidak sama dengan "event sudah diproses". (4) "`retries=0` berarti tidak ada retry." Sejak
   `delivery.timeout.ms` ada, ia menjadi batas waktu. (5) "Aplikasi yang mati tidak kehilangan apa pun."
-  Record di buffer yang belum dikirim hilang kalau `flush()` tidak dipanggil.
+  Record di buffer yang belum dikirim hilang kalau `flush()` tidak dipanggil. (6) "`try/catch` di sekitar `send()`
+  menangkap kegagalan broker." Ia hanya menangkap kegagalan lokal (serializer, metadata). Penolakan broker
+  datang lewat `Future`: `KafkaTemplate` hanya mencatat satu baris `ERROR ... LoggingProducerListener`.
 - **Pendalaman:** [S] `unclean.leader.election.enable` dan alasan `acks=all` perlu
   `min.insync.replicas` di atas 1 untuk benar-benar tahan kehilangan satu broker. [B] Producer
   transaksional (`transactional.id`) untuk atomik lintas topik: tidak dibahas di Track ini.
@@ -78,3 +80,14 @@
   lebih 30000 (retry menunggu broker kembali).
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menjelaskan kenapa `ok` pada `acks=0`
   sama dengan jumlah kirim padahal topik kosong, dan siapa yang tahu record itu ditolak.
+- **Studi kasus (halaman):** kode `checkout` memanggil `send()` di `try/catch`, mencatat "terkirim", dan tidak
+  membaca `Future`, dengan `acks=all` bawaan. Topik `max.message.bytes=200`: `terkirim=5`, lima baris log
+  "terkirim ke Kafka", topik berisi 0, dan lima baris `ERROR LoggingProducerListener` (`RecordTooLargeException`)
+  yang muncul kurang lebih 130 ms sesudah baris "terkirim". Perbaikan: `whenComplete` per record (log "tersimpan di
+  partisi P offset N" atau "GAGAL disimpan"). Kode ini kode uji di luar `aset/`.
+- **Broker mati (angka halaman, kurang lebih):** 3000 kirim dengan jeda 3 ms, broker mati 15 detik. Bawaan
+  (`acks=all`): `ok=3000`, `di_broker=3000`, `total_ms` kurang lebih 30000, `latensi_maks_ms` kurang lebih 18000.
+  `acks=0` dengan `max.block.ms=5000`, `delivery.timeout.ms=8000`, `request.timeout.ms=3000`: `ok` kurang lebih
+  2960 dan `gagal` kurang lebih 36 (`TimeoutException`), tetapi `di_broker` kurang lebih 2958: beberapa record
+  dilaporkan sukses padahal tidak ada di topik (selisih kurang lebih 6, bervariasi tiap run). `acks=all` dengan
+  timeout yang sama: `ok` sama dengan `di_broker`.

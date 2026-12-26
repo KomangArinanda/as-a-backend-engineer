@@ -2,103 +2,317 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Producer dan acks: apa yang dijanjikan send() · Modul 7-03 · Producer Aman dan Kontrak Event</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T02:24:55Z">
+<meta name="generated-at" content="2026-12-26T07:43:35Z">
 <meta name="source-file" content="modules/7-03-producer-aman-dan-kontrak-event/k1-acks-dan-delivery.md">
-<meta name="source-sha" content="8080175732">
-<meta name="base-commit" content="60a2237+uncommitted">
+<meta name="source-sha" content="7aca5ff7ca">
+<meta name="base-commit" content="91f1fb3+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-03 · Producer Aman dan Kontrak Event</div>
 <h1>Producer dan acks: apa yang dijanjikan send()</h1>
-<div class="meta">Konsep 1 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>apa yang sebenarnya dijanjikan <code>send()</code> yang berhasil, untuk <code>acks=0</code>, <code>1</code>, dan <code>all</code></li>
-<li>bagaimana retry dan <code>delivery.timeout.ms</code> menentukan kapan sebuah record dilaporkan gagal</li>
-<li>kenapa <code>min.insync.replicas</code> tidak bisa diuji di satu broker</li></ul></div>
+<li>apa yang sebenarnya dijanjikan <code>send()</code>, dan kapan jawabannya baru bisa dipercaya</li>
+<li>apa beda <code>acks=0</code>, <code>1</code>, dan <code>all</code>, serta apa yang dilakukan producer saat broker tidak menjawab</li>
+<li>kenapa log "terkirim" dan dashboard 100% sukses bisa berdampingan dengan topik yang kosong</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Dashboard checkout bilang 100% event terkirim. Tetapi laporan keuangan kurang beberapa order, dan tidak ada error di log mana pun.</p>
-<ol class="pain"><li>Aplikasi memanggil <code>send()</code> lalu lanjut.</li><li>Sebagian record ternyata tidak pernah sampai ke disk broker.</li><li>Tidak ada yang tahu, karena tidak ada yang bertanya ke broker.</li></ol>
-<p>Kita lihat apa yang dikatakan <code>send()</code> dan siapa yang berhak mengatakannya.</p></div>
+<h2 data-pip="Mulai dari dashboard yang hijau. Alatnya menyusul.">Cerita</h2>
+<div class="story">
+<p>Dashboard checkout bilang semua event <code>OrderCreated</code> terkirim. Laporan keuangan di sisi lain kurang beberapa order. Pekan lalu broker restart sebentar saat deploy, dan angka dashboard tidak berubah sama sekali.</p>
+<p>Kamu membuka kode dan menemukan satu baris: <code>kafka.send(...)</code>, lalu log "terkirim". Dua pertanyaan muncul:</p>
+<ol class="pain">
+<li>Kalau <code>send()</code> kembali tanpa error, apa persisnya yang sudah terjadi pada event itu?</li>
+<li>Siapa yang tahu kalau broker menolaknya, atau tidak pernah menjawab?</li>
+</ol>
+<p>Jawabannya ada di cara producer Kafka bekerja: ia tidak mengirim saat kamu memanggil <code>send()</code>, dan janjinya bergantung pada satu setting bernama <code>acks</code>.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Semua istilah ini muncul lagi di contoh. Tidak perlu dihafal sekarang.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>acks</b><span>berapa konfirmasi broker yang ditunggu producer sebelum menganggap kirim sukses</span></div>
-<div class="term"><b>Callback / Future</b><span>hasil akhir sebuah <code>send()</code>, tahu sukses atau gagal setelah broker menjawab atau waktu habis</span></div>
-<div class="term"><b>delivery.timeout.ms</b><span>batas total waktu producer mencoba (termasuk retry) sebelum record dilaporkan gagal</span></div>
-<div class="term"><b>ISR / min.insync.replicas</b><span>replika yang sinkron dengan leader, dan jumlah minimum yang harus ada agar <code>acks=all</code> diterima</span></div>
-<div class="term"><b>At-most / at-least once</b><span>paling banyak sekali (bisa hilang) / paling sedikit sekali (bisa ganda)</span></div></div>
+<div class="term"><b>buffer</b><span>antrean di memori producer, tempat record menunggu sebelum dikirim</span></div>
+<div class="term"><b>Future / callback</b><span>objek hasil <code>send()</code>: ia selesai (sukses atau gagal) saat jawaban datang</span></div>
+<div class="term"><b>ack</b><span>jawaban broker "record sudah saya tulis"</span></div>
+<div class="term"><b>acks</b><span>setting producer: ack dari siapa yang ditunggu (<code>0</code>, <code>1</code>, atau <code>all</code>)</span></div>
+<div class="term"><b>leader dan replika</b><span>tiap partisi punya satu leader yang melayani tulis, dan nol atau lebih salinan (replika) di broker lain</span></div>
+<div class="term"><b>in-sync replica (ISR)</b><span>replika yang mengikuti leader dengan baik; <code>acks=all</code> menunggu semuanya</span></div>
+<div class="term"><b>retry</b><span>producer mengirim ulang record kalau error-nya sementara</span></div>
+<div class="term"><b>delivery.timeout.ms</b><span>batas total producer berusaha (kirim dan retry) sebelum menyerah</span></div>
+<div class="term"><b>at-most-once</b><span>paling banyak satu kali: bisa hilang, tidak pernah ganda</span></div>
+<div class="term"><b>at-least-once</b><span>paling sedikit satu kali: tidak hilang, bisa ganda</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. send()</b>record masuk buffer producer</div><div class="ar">→</div><div><b>2. Kirim</b>batch dikirim ke leader partisi</div><div class="ar">→</div><div><b>3. Jawaban</b>sesuai <code>acks</code>: tidak ada, leader, atau semua replika sinkron</div><div class="ar">→</div><div><b>4. Callback</b>sukses, atau gagal setelah retry habis waktu</div></div>
+<h2 data-pip="Ikuti satu record dari send() sampai callback. Tekan Lanjut pelan-pelan.">Perjalanan satu record</h2>
+<p><code>send()</code> bukan "kirim sekarang". Ia menaruh record di buffer dan langsung kembali dengan sebuah <code>Future</code>. Kiriman sebenarnya dikerjakan thread lain di dalam producer. Ikuti urutannya:</p>
+<div class="stepper"><div class="lanes"><span class="nk">Aplikasi</span><span class="arrow"></span><span class="ns">Broker</span></div><ol>
+<li data-a="k" data-s="!">Aplikasi memanggil <code>send(topik, key, nilai)</code>. Producer mengubah nilai menjadi byte dan menaruh record di buffer. Hanya kegagalan lokal (serializer salah, metadata topik tidak ada) yang dilempar di sini.</li>
+<li data-a="k" data-s="!"><code>send()</code> kembali dengan <code>Future</code>. Untuk aplikasi, baris berikutnya sudah jalan. Record belum tentu meninggalkan memori.</li>
+<li data-a="k" data-s="→">Thread pengirim mengumpulkan record per partisi menjadi batch (K3), lalu mengirim satu request ke leader.</li>
+<li data-a="s" data-s="!">Leader menulis batch ke log-nya. Pada <code>acks=all</code>, ia menunggu semua ISR menyalinnya dulu.</li>
+<li data-a="s" data-s="←">Broker menjawab dengan ack, atau dengan error (misalnya record terlalu besar). Pada <code>acks=0</code> tidak ada jawaban sama sekali.</li>
+<li data-a="k" data-s="!">Producer menyelesaikan <code>Future</code> dan memanggil callback. Baru di sini aplikasi tahu hasilnya. Kalau tidak ada yang membaca <code>Future</code>, hasilnya tidak dilihat siapa pun.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<aside class="bot"><p><b>Bit:</b> <code>send()</code> kembali berarti record ada di buffer. Hasil sebenarnya baru ada saat <code>Future</code> selesai.</p></aside>
 
-<h2>Contoh nyata</h2>
-<pre><code>topik menolak semua record (max.message.bytes=200)
-acks=0    ok=1000 gagal=0     isi topik 0    <span class="h"># sukses palsu</span>
-acks=all  ok=0 gagal=1000     isi topik 0    <span class="h"># RecordTooLargeException</span></code></pre>
-<p>Dengan <code>acks=0</code> producer tidak menunggu jawaban, jadi penolakan broker tidak pernah sampai ke aplikasi. Dengan <code>acks=all</code> penolakan itu jadi galat yang bisa kamu tangani. Klien referensi sudah memakai <code>acks=all</code> secara bawaan, dan retry berjalan sampai <code>delivery.timeout.ms</code> habis (di lab: kurang lebih 30 detik tanpa broker, semua tetap terkirim begitu broker kembali).</p>
-<p>Di satu broker, <code>acks=1</code> dan <code>acks=all</code> memberi jaminan yang sama. Topik dengan <code>min.insync.replicas=2</code> pada replication factor 1 tetap menerima <code>acks=all</code>. Jadi pengaturan itu baru terlihat di cluster sungguhan.</p>
+<h2 data-pip="Tiga nilai acks, tiga janji berbeda. Coba tebak hasil topik kecil sebelum membaca angkanya.">Tiga nilai acks</h2>
+<table>
+<tr><th><code>acks</code></th><th>Producer menunggu</th><th>Kalau record hilang atau ditolak</th></tr>
+<tr><td><code>0</code></td><td>tidak ada</td><td>dilaporkan sukses, tidak ada yang tahu</td></tr>
+<tr><td><code>1</code></td><td>leader sudah menulis</td><td>gagal dilaporkan; bisa hilang kalau leader mati sebelum replika menyalin</td></tr>
+<tr><td><code>all</code></td><td>semua ISR sudah menulis</td><td>gagal dilaporkan; tidak hilang selama masih ada satu ISR</td></tr>
+</table>
+<p>Cara paling cepat melihat bedanya: buat topik yang <b>menolak semua record</b> (<code>max.message.bytes=200</code>, lebih kecil dari satu amplop), lalu kirim 1000 event dengan tiap <code>acks</code>. Hasil dari aplikasi lab:</p>
+<pre><code>$ nyala --spring.kafka.producer.acks=0
+$ api "/kirim?topik=latihan-kecil-0&amp;jumlah=1000" -X POST
+topik=latihan-kecil-0 versi=1 dikirim=1000 <span class="h">ok=1000 gagal=0</span> galat={}
+$ isi latihan-kecil-0
+<span class="h">0</span>
 
-<div class="box bad"><b>Salah kaprah:</b> "<code>send()</code> kembali berarti terkirim." Ia hanya menaruh di buffer. Hasilnya baru jelas di callback.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Tidak ada error berarti tidak ada yang hilang." Dengan <code>acks=0</code> tidak ada yang bisa melaporkan error.</div>
-<div class="box bad"><b>Salah kaprah:</b> "<code>acks=all</code> pasti aman." Aman dari kehilangan, bukan dari duplikasi. Itu topik konsep berikutnya.</div>
+$ nyala --spring.kafka.producer.acks=all
+$ api "/kirim?topik=latihan-kecil-all&amp;jumlah=1000" -X POST
+topik=latihan-kecil-all versi=1 dikirim=1000 <span class="h">ok=0 gagal=1000</span> galat={RecordTooLargeException=1000}
+$ isi latihan-kecil-all
+0</code></pre>
+<p>Topik kedua kosong, sama seperti yang pertama. Bedanya hanya satu: pada <code>acks=1</code> dan <code>all</code> broker menjawab penolakan, jadi aplikasi tahu. Pada <code>acks=0</code> tidak ada yang menjawab, jadi laporan "sukses" tidak berarti apa-apa. Klien referensi sudah memakai <code>acks=all</code> secara bawaan: blok <code>ProducerConfig values</code> di <code>app.log</code> memuat <code>acks = -1</code>.</p>
+<p>Satu catatan jujur: lab ini satu broker. <code>acks=1</code> dan <code>all</code> memberi jaminan yang sama di sini, karena tidak ada replika lain yang bisa tertinggal. Pembedanya baru terlihat di cluster dengan beberapa broker.</p>
+<aside class="bot"><p><b>Bit:</b> Sukses pada <code>acks=0</code> hanya berarti "sudah ditulis ke socket". Itu bukan "disimpan".</p></aside>
 
-<div class="box good"><b>Rangkuman:</b><ol><li><code>send()</code> adalah janji yang baru ditepati saat callback selesai.</li><li><code>acks</code> menentukan siapa yang harus menjawab sebelum producer percaya.</li><li>Retry aman dari kehilangan, tetapi bisa menggandakan record.</li></ol></div>
+<h2 data-pip="Broker mati 15 detik: lihat siapa yang jujur dan siapa yang tidak.">Saat broker tidak menjawab: retry dan batas waktu</h2>
+<p>Kalau error-nya sementara (broker mati, leader pindah), producer mengulang kirim. Ia tidak menghitung jumlah retry (bawaannya sangat besar), tetapi memakai <b>batas waktu</b>: <code>delivery.timeout.ms</code>, bawaan 120000 ms. Selama belum habis, record diulang. Sesudah itu callback menerima <code>TimeoutException</code>.</p>
+<p>Percobaan: kirim 3000 event dengan jeda 3 ms, matikan broker 15 detik di tengah, lalu hidupkan lagi. <code>di_broker</code> adalah jumlah record yang benar-benar ada di topik sesudahnya (angka kurang lebih, berubah tiap run):</p>
+<table>
+<tr><th>Konfigurasi</th><th>ok</th><th>gagal</th><th>di_broker</th></tr>
+<tr><td><code>acks=all</code> bawaan (retry menunggu broker kembali)</td><td>3000</td><td>0</td><td>3000</td></tr>
+<tr><td><code>acks=0</code>, batas waktu diperpendek</td><td>2964</td><td>36</td><td><span class="h">2958</span></td></tr>
+<tr><td><code>acks=all</code>, batas waktu sama diperpendek</td><td>2969</td><td>31</td><td>2969</td></tr>
+</table>
+<p>Baris tengah yang berbahaya: 2964 record dilaporkan sukses, tetapi hanya 2958 yang ada. Enam record hilang tanpa error. Pada <code>acks=all</code>, <code>ok</code> sama persis dengan <code>di_broker</code>, dan 31 yang gagal dilaporkan sebagai kegagalan, jadi aplikasi bisa mengirim ulang. Itulah beda janjinya: <code>acks=all</code> tidak menjamin semua berhasil, tetapi menjamin <b>kamu diberi tahu</b> kalau gagal.</p>
+<p>Dari sini lahir istilah semantics. <b>At-most-once</b>: record bisa hilang, tidak ganda (<code>acks=0</code>, atau tanpa retry). <b>At-least-once</b>: <code>acks=all</code> dengan retry, tidak hilang selama broker menjawab, tetapi retry bisa menulis dua kali (K2 menutup celah ini).</p>
+<aside class="bot"><p><b>Bit:</b> <code>acks=all</code> tidak menjanjikan sukses. Ia menjanjikan bahwa kegagalan dilaporkan, asal ada yang membaca laporannya.</p></aside>
+<div class="box bad"><b>Salah kaprah:</b> "<code>send()</code> kembali berarti terkirim." Ia hanya menaruh record di buffer. Aplikasi yang mati sebelum buffer dikirim kehilangan record itu.</div>
+<div class="box bad"><b>Salah kaprah:</b> "<code>try/catch</code> di sekitar <code>send()</code> menangkap kegagalan broker." Ia hanya menangkap kegagalan lokal. Penolakan broker datang lewat <code>Future</code>.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Tanpa error di log berarti tidak ada yang hilang." Pada <code>acks=0</code> tidak ada error yang bisa dilaporkan.</div>
+<div class="box good"><b>Benar:</b> pakai <code>acks=all</code>, dan <b>baca hasil</b> tiap <code>send()</code> lewat callback atau <code>Future</code>.</div>
 
-<details><summary>Pemanasan kecil</summary><p>Kalau aplikasi mengabaikan <code>Future</code> dari <code>send()</code> dan broker sedang mati 5 menit, di mana kamu bisa tahu ada record yang gagal?</p></details>
+<h2 data-pip="Kali ini acks sudah benar. Cari tahu kenapa order tetap tidak sampai.">Studi kasus: log "terkirim", topik kosong</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 10.20.</b> Tim stok: <i>"Tidak ada event untuk order baru di topik. Tapi log checkout bilang semuanya terkirim, dan konfigurasi producer sudah <code>acks=all</code>, bawaan. Producernya rusak?"</i></p></div>
+<p>Topik <code>latihan-lupa</code> sengaja dibuat menolak record besar (<code>max.message.bytes=200</code>), seperti topik yang salah diatur di produksi.</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>try {
+    kafka.send(topik, e.orderId(), EventEnvelope.orderCreated(e, 1));
+    log.info("order {} terkirim ke Kafka", e.orderId());
+    terkirim++;
+} catch (Exception ex) {
+    log.error("gagal kirim order {}", e.orderId(), ex);
+}</code></pre>
+<h3>Gejala</h3>
+<ul><li>Endpoint menjawab <code>terkirim=5</code> untuk lima order.</li><li>Log berisi lima baris "order ... terkirim ke Kafka", dan tidak ada baris "gagal kirim order".</li><li>Topik <code>latihan-lupa</code>: <code>isi</code> bernilai 0.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa topik kosong padahal tidak ada yang melempar error?<div class="opts"><button type="button" data-ok="0"><code>acks=all</code> ternyata tidak aktif</button><button type="button" data-ok="1">Broker menolak record, tetapi penolakannya datang lewat <code>Future</code> yang tidak dibaca kode ini</button><button type="button" data-ok="0">Log "terkirim" menandakan producer menyimpan record ke disk lokal</button></div><p class="why">Pilihan pertama bisa dicek di <code>ProducerConfig values</code>. Untuk dua lainnya, lihat apa yang ditulis log sesudah baris "terkirim".</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Pertama, konfigurasi producer. Lalu semua baris <code>ERROR</code> di <code>app.log</code>:</p>
+<pre><code>$ grep -E '^\s+(acks|enable.idempotence) =' app.log | sort -u
+	acks = -1
+	enable.idempotence = true
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita buat topik yang menolak semua record, lalu bandingkan laporan aplikasi dengan isi topik. Ada bagian yang kabur? Bilang saja.</div>
+$ grep ' ERROR ' app.log | head -1 | cut -c1-230
+2026-12-26T14:20:25.850+07:00 ERROR 65796 --- [checkout] [kout-producer-1] o.s.k.support.LoggingProducerListener : Exception thrown when sending a message with key='o-00001' ...
+$ grep -m1 RecordTooLarge app.log
+org.apache.kafka.common.errors.RecordTooLargeException: The request included a message larger than the max message size the server will accept.</code></pre>
+<p><code>acks=all</code> aktif. Ada lima baris <code>ERROR</code> dari <code>LoggingProducerListener</code>, dan stempel waktunya kurang lebih 130 ms <b>sesudah</b> baris "terkirim" (14.20.25.717 dan 14.20.25.850). Thread-nya juga lain: <code>kout-producer-1</code>, thread pengirim, bukan thread kode kamu.</p>
+<h3>Akar masalah</h3>
+<p><code>send()</code> sudah selesai sebelum broker sempat menjawab. Penolakan datang kemudian di thread pengirim dan menyelesaikan <code>Future</code> dengan error. Kode di atas membuang <code>Future</code> itu, jadi <code>catch</code> tidak pernah terpanggil. Satu-satunya jejak adalah baris <code>ERROR</code> bawaan Spring, tersembunyi di antara log lain.</p>
+<h3>Perbaikan</h3>
+<p>Baca hasilnya lewat callback pada <code>Future</code>:</p>
+<pre><code>kafka.send(topik, e.orderId(), EventEnvelope.orderCreated(e, 1)).whenComplete((r, err) -&gt; {
+    if (err != null) log.error("order {} GAGAL disimpan: {}", e.orderId(), err.getCause().getClass().getSimpleName());
+    else log.info("order {} tersimpan di partisi {} offset {}", e.orderId(), r.getRecordMetadata().partition(), r.getRecordMetadata().offset());
+});</code></pre>
+<h3>Bukti</h3>
+<pre><code>$ api "/checkout?topik=latihan-lupa&amp;jumlah=3" -X POST      <span class="c"># topik yang menolak</span>
+... order o-00003 GAGAL disimpan: RecordTooLargeException
+... order o-00001 GAGAL disimpan: RecordTooLargeException
+... order o-00002 GAGAL disimpan: RecordTooLargeException
+
+$ api "/checkout?topik=latihan-lupa2&amp;jumlah=3" -X POST     <span class="c"># topik biasa</span>
+... order o-00001 tersimpan di partisi 1 offset 0
+... order o-00002 tersimpan di partisi 1 offset 1
+... order o-00003 tersimpan di partisi 2 offset 0</code></pre>
+<p>Sekarang kegagalan punya baris sendiri dan tahu order mana. Tempat yang tepat untuk menaruh penanganannya (simpan untuk dikirim ulang, hitung metrik, beri alarm).</p>
+<h3>Pelajaran</h3>
+<p>Setting yang benar tidak cukup kalau hasilnya tidak dibaca. Urutan periksa: (1) <code>ProducerConfig values</code> di log, (2) callback atau <code>Future</code> tiap <code>send()</code>, (3) jumlah record di topik dibanding yang dilaporkan. Angka dashboard harus berasal dari callback, bukan dari "baris sesudah <code>send()</code> tercapai".</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Kalau topik kosong dan tidak ada error, cari <code>Future</code> yang dibuang. Hitung sukses dari callback.</p></aside>
+
+<h2 data-pip="Sampai di akhir! Coba sebutkan tiga poinnya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol>
+<li><code>send()</code> hanya menaruh record di buffer dan mengembalikan <code>Future</code>. Hasilnya ada di callback.</li>
+<li><code>acks=0</code> tidak melaporkan apa-apa. <code>1</code> dan <code>all</code> melaporkan penolakan. <code>all</code> menunggu semua ISR, jadi tidak hilang setelah ack.</li>
+<li>Producer mengulang sampai <code>delivery.timeout.ms</code>, lalu melaporkan <code>TimeoutException</code>. Jaminan itu hanya berguna kalau aplikasi membaca laporannya.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Pikirkan pengiriman paket lewat kurir. Kapan kamu menganggap paket sudah "terkirim": saat diserahkan ke kurir, saat kurir memberi resi, atau saat penerima menandatangani? Mana yang paling mirip <code>acks=0</code>, <code>1</code>, dan <code>all</code>?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 09.24 WIB · sumber <code>modules/7-03-producer-aman-dan-kontrak-event/k1-acks-dan-delivery.md</code> (sha 8080175732) · commit dasar 60a2237 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.43 WIB · sumber <code>modules/7-03-producer-aman-dan-kontrak-event/k1-acks-dan-delivery.md</code> (sha 7aca5ff7ca) · commit dasar 91f1fb3 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

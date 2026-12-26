@@ -16,7 +16,8 @@
   opsional, naikkan `version`, jangan ubah arti field lama. (2) Consumer dideploy lebih dulu dari
   producer ("terima dulu, kirim kemudian"). (3) Perubahan yang merusak diperkenalkan sebagai `type`
   baru atau topik baru, dengan masa dual-publish. (4) Field yang dihapus lewat tahap deprecate: berhenti
-  dipakai consumer, baru dihapus producer. Satu hal lagi: record yang gagal dibaca consumer diulang
+  dipakai consumer, baru dihapus producer. Mengganti nama field (mis. `customerId` menjadi `buyerId`) **tidak gagal**: pada tipe
+  referensi (`String`) field lama menjadi `null` tanpa error (diamati: `customer=null`, 0 baris `ERROR`). Satu hal lagi: record yang gagal dibaca consumer diulang
   (bawaan sembilan kali, tanpa jeda backoff) sebelum dilewati; tiap percobaan menunggu kurang lebih 500 ms, jadi kurang lebih lima detik per record di lab (penyebab: 7-06 K1). Satu versi
   rusak yang membanjir menahan seluruh partisi (7-06 memperbaikinya).
 - **Analogi:** Formulir cetak yang ditambah kolom opsional baru: petugas lama tetap bisa
@@ -30,7 +31,8 @@
   asing. Consumer yang ketat terhadap field tidak dikenal gagal. (2) "Ubah tipe dari angka ke string
   itu kecil." Ia lolos hari ini dan merusak aritmetika besok. (3) "Versi cukup di nama kelas." Versi
   adalah bagian data. (4) "Kita deploy producer dulu karena consumer belum siap." Urutan terbalik.
-  (5) "Event lama bisa diubah di topik." Topik append-only: event lama tetap bentuk lama, selama masih
+  (5) "Rename field itu aman kalau consumer tidak error." Tidak error bukan berarti benar: nilainya `null`.
+  (6) "Event lama bisa diubah di topik." Topik append-only: event lama tetap bentuk lama, selama masih
   dalam retensi.
 - **Pendalaman:** [S] Consumer yang baik mengisi nilai bawaan untuk field baru yang tidak ada di
   event lama. [B] Schema Registry memeriksa kompatibilitas (backward, forward, full) saat producer
@@ -76,3 +78,7 @@
   long from Object value`. Yang diterima (versi 5) lolos karena konversi otomatis, bukan karena kontrak.
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menyusun urutan deploy aman untuk mengubah
   `totalAmount` menjadi objek, dan menyebut apa yang terjadi pada event versi 3 yang sudah ada di topik.
+- **Studi kasus (halaman):** `PenerimaLab` uji mencatat `customerId` (kode uji di luar `aset/`). Producer mengganti
+  `customerId` menjadi `buyerId` pada versi 2. `perVersi={1=1, 2=1}`, log `v=1 customer=c-7` dan `v=2 customer=null`,
+  nol baris `ERROR`. Perbaikan: pertahankan field lama selama transisi (tulis kedua nama), consumer membaca field baru
+  dengan cadangan ke field lama, lalu hapus field lama setelah semua consumer pindah.
