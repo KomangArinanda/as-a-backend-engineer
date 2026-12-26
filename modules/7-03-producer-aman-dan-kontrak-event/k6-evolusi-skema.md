@@ -17,7 +17,7 @@
   producer ("terima dulu, kirim kemudian"). (3) Perubahan yang merusak diperkenalkan sebagai `type`
   baru atau topik baru, dengan masa dual-publish. (4) Field yang dihapus lewat tahap deprecate: berhenti
   dipakai consumer, baru dihapus producer. Satu hal lagi: record yang gagal dibaca consumer diulang
-  (bawaan sembilan kali) sebelum dilewati, kurang lebih lima detik per record di lab. Satu versi
+  (bawaan sembilan kali, tanpa jeda backoff) sebelum dilewati; tiap percobaan menunggu kurang lebih 500 ms, jadi kurang lebih lima detik per record di lab (penyebab: 7-06 K1). Satu versi
   rusak yang membanjir menahan seluruh partisi (7-06 memperbaikinya).
 - **Analogi:** Formulir cetak yang ditambah kolom opsional baru: petugas lama tetap bisa
   memprosesnya dengan mengabaikan kolom baru. Kalau kolom "jumlah" diganti menjadi dua kolom,
@@ -74,6 +74,5 @@
   Dua baris `exhausted for latihan-skema-0@2` dan `@3` berjarak kurang lebih lima detik. Dua
   `Caused by`: `Cannot map null into type long` (field hilang) dan `Cannot deserialize value of type
   long from Object value`. Yang diterima (versi 5) lolos karena konversi otomatis, bukan karena kontrak.
-  `TODO(verify)`: asal jeda lima detik per record gagal.
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menyusun urutan deploy aman untuk mengubah
   `totalAmount` menjadi objek, dan menyebut apa yang terjadi pada event versi 3 yang sudah ada di topik.

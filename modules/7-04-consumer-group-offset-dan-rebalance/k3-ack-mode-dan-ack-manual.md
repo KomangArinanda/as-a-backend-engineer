@@ -16,10 +16,11 @@
   argumen biasa dan mode bukan manual, container melempar `IllegalStateException: No Acknowledgment available
   as an argument` di setiap record. Karena itu `PemrosesPesanan` memakai `@Header(name = KafkaHeaders.ACKNOWLEDGMENT,
   required = false)` (nilai `null` kalau bukan manual). Kalau listener melempar exception, `DefaultErrorHandler` mengulang
-  (bawaan sembilan kali tanpa jeda, kurang lebih lima detik per record di lab), lalu melewati record dan
-  meng-commit offsetnya walau kamu tidak memanggil `acknowledge()`. Satu baris `ERROR ... exhausted for
-  <topik>-<partisi>@<offset>` mencatatnya. Ini sementara: 7-06 menggantinya dengan backoff dan DLQ. `TODO(verify)`:
-  alasan persis lima detik (kemungkinan tiap percobaan ulang menunggu satu putaran `poll()`).
+  (bawaan sembilan kali tanpa jeda backoff; tiap percobaan menunggu kurang lebih 500 ms, jadi kurang lebih lima detik
+  per record di lab), lalu melewati record. Di lab ini record yang dilewati bukan yang terakhir di partisi, jadi
+  offsetnya ikut ter-commit walau kamu tidak memanggil `acknowledge()`. Kalau ia record terakhir, dengan mode manual
+  offsetnya tertinggal (lag 1) dan record diproses lagi saat restart; perbaikannya `setCommitRecovered(true)` (7-06 K3). Satu baris `ERROR ... exhausted for
+  <topik>-<partisi>@<offset>` mencatatnya. Ini sementara: 7-06 menggantinya dengan backoff dan DLQ.
 - **Analogi:** Mencentang daftar tugas. `BATCH` mencentang semua setelah satu tumpukan selesai. `RECORD`
   mencentang tiap tugas. Mencentang sebelum mengerjakan membuat tugas yang gagal tampak selesai. Analogi ini
   berhenti di satu titik: daftar tugas tidak dibaca ulang orang lain, sedangkan centang Kafka menentukan
@@ -68,6 +69,6 @@
 - **Hasil diharapkan:** `ganda=7`, `ganda=1`, `ganda=7`, `ganda=1` untuk keempat mode, dengan offset ter-commit
   `-`, `6`, `-`, `6`. Ack sebelum proses: `total=19 unik=19` (satu hilang, tanpa ganda). Exception: `diproses=4`,
   `durasi_ms` kurang lebih 5000, satu baris `Backoff ... exhausted for lab-g-0@2`, dan `CURRENT-OFFSET 5` (record
-  ketiga dilewati dan ter-commit).  Angka waktu bisa berbeda.
+  ketiga dilewati dan, karena bukan yang terakhir, ter-commit).  Angka waktu bisa berbeda.
 - **Gerbang 2:** Kalau mentee menyimpulkan "ack di awal aman karena tidak ada ganda": minta ia menghitung
   `unik` dan menjelaskan ke mana record ketujuh pergi.

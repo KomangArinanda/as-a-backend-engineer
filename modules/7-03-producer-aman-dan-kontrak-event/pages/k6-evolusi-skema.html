@@ -43,10 +43,10 @@ details{background:var(--card);border:1px solid var(--line);border-radius:8px;pa
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T02:24:55Z">
+<meta name="generated-at" content="2026-12-26T05:14:33Z">
 <meta name="source-file" content="modules/7-03-producer-aman-dan-kontrak-event/k6-evolusi-skema.md">
-<meta name="source-sha" content="fc32f78d67">
-<meta name="base-commit" content="60a2237+uncommitted">
+<meta name="source-sha" content="d1d66f639a">
+<meta name="base-commit" content="c0ee9db+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -83,7 +83,7 @@ v2  + currency                           <span class="c"># dibaca, field tambaha
 v4  totalAmount hilang                   <span class="h"># gagal: Cannot map null into type long</span>
 v3  totalAmount berupa objek             <span class="h"># gagal: Cannot deserialize ... from Object value</span>
 v5  totalAmount "30000" (string)         <span class="c"># dibaca, karena konversi otomatis</span></code></pre>
-<p>Menambah field aman, menghapus dan mengubah tipe tidak. Versi 5 lolos hanya karena kebetulan: kontraknya tidak menjamin itu. Setiap record yang gagal diulang sebelum dilewati (kurang lebih lima detik per record di lab), jadi satu versi rusak yang membanjir menahan seluruh partisi.</p>
+<p>Menambah field aman, menghapus dan mengubah tipe tidak. Versi 5 lolos hanya karena kebetulan: kontraknya tidak menjamin itu. Setiap record yang gagal diulang sebelum dilewati (tiap percobaan menunggu kurang lebih 500 ms, jadi kurang lebih lima detik per record di lab), jadi satu versi rusak yang membanjir menahan seluruh partisi.</p>
 <p>Event lama tidak bisa diubah: topiknya append-only. Rencana yang aman memperlakukan keduanya: consumer diperbarui lebih dulu, baru producer, dan field lama dihapus belakangan.</p>
 
 <div class="box bad"><b>Salah kaprah:</b> "Menambah field selalu aman." Aman bagi pembaca yang mengabaikan field asing.</div>
@@ -97,7 +97,7 @@ v5  totalAmount "30000" (string)         <span class="c"># dibaca, karena konver
 <div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita suntik lima versi event ke satu topik dan lihat mana yang lolos. Ada bagian yang kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 09.24 WIB · sumber <code>modules/7-03-producer-aman-dan-kontrak-event/k6-evolusi-skema.md</code> (sha fc32f78d67) · commit dasar 60a2237 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.14 WIB · sumber <code>modules/7-03-producer-aman-dan-kontrak-event/k6-evolusi-skema.md</code> (sha d1d66f639a) · commit dasar c0ee9db (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <script>

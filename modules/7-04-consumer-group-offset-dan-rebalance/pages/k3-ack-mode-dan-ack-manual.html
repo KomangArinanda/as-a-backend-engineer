@@ -43,10 +43,10 @@ details{background:var(--card);border:1px solid var(--line);border-radius:8px;pa
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T03:48:47Z">
+<meta name="generated-at" content="2026-12-26T05:14:33Z">
 <meta name="source-file" content="modules/7-04-consumer-group-offset-dan-rebalance/k3-ack-mode-dan-ack-manual.md">
-<meta name="source-sha" content="d9cad8847c">
-<meta name="base-commit" content="bcee282+uncommitted">
+<meta name="source-sha" content="e3487bf1de">
+<meta name="base-commit" content="c0ee9db+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -83,7 +83,7 @@ MANUAL            ganda=7
 MANUAL_IMMEDIATE  ganda=1
 ack SEBELUM proses, mati sebelum selesai:   total=19 unik=19  (satu hilang)</code></pre>
 <p>Di <code>PemrosesPesanan</code>, parameter <code>Acknowledgment</code> ditulis dengan <code>@Header(name = KafkaHeaders.ACKNOWLEDGMENT, required = false)</code>. Kalau kamu menulisnya sebagai argumen biasa dan mode bukan manual, container melempar <code>IllegalStateException</code> di tiap record.</p>
-<p>Kalau listener melempar exception, <code>DefaultErrorHandler</code> mengulang beberapa kali (kurang lebih lima detik per record di lab), lalu melewati record itu dan meng-commit offsetnya. Ini sementara: modul 7-06 menggantinya dengan backoff dan DLQ.</p>
+<p>Kalau listener melempar exception, <code>DefaultErrorHandler</code> mengulang beberapa kali (tiap percobaan menunggu kurang lebih 500 ms, jadi kurang lebih lima detik per record di lab), lalu melewati record itu. Kalau record itu bukan yang terakhir di partisi, offsetnya ikut ter-commit. Kalau yang terakhir, pada mode manual offsetnya tertinggal dan record diproses lagi saat restart (perbaikan: 7-06). Ini sementara: modul 7-06 menggantinya dengan backoff dan DLQ.</p>
 
 <div class="box bad"><b>Salah kaprah:</b> "Ack manual menghilangkan duplikat." Ia hanya mengecilkan jendelanya.</div>
 <div class="box bad"><b>Salah kaprah:</b> "Ack di awal lebih aman karena offset maju." Itu menukar ganda dengan hilang.</div>
@@ -96,7 +96,7 @@ ack SEBELUM proses, mati sebelum selesai:   total=19 unik=19  (satu hilang)</cod
 <div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita lengkapi satu baris ack dan matikan consumer paksa pada tiap mode. Ada bagian yang kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 10.48 WIB · sumber <code>modules/7-04-consumer-group-offset-dan-rebalance/k3-ack-mode-dan-ack-manual.md</code> (sha d9cad8847c) · commit dasar bcee282 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.14 WIB · sumber <code>modules/7-04-consumer-group-offset-dan-rebalance/k3-ack-mode-dan-ack-manual.md</code> (sha e3487bf1de) · commit dasar c0ee9db (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <script>
