@@ -17,13 +17,15 @@
 - **Pendalaman:** [S] SLI, SLO, dan error budget. [B] Alert multi-jendela di server monitoring.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Pekerja pengirim email berhenti mengambil antrean sejak jam dua. Tidak ada error,
-  jadi alert rasio error diam. Alert apa yang kurang?
+- **Pertanyaan:** Alert antrean email berbunyi kalau "antrean lebih dari 1000". Pekerjanya berhenti
+  jam dua pagi, dan sampai jam tujuh hanya 40 email masuk. Di siang hari, sesudah promo, antrean
+  biasa mencapai 5000 lalu habis dalam dua menit. Nilai aturan itu dan perbaiki.
 - **Pertanyaan varian:** Aturanmu: rasio error di atas 5 persen, minimal 20 request per 5 menit.
   Tengah malam hanya ada 4 request per 5 menit dan semuanya gagal sejak jam satu. Apa yang terjadi,
   dan bagaimana menutup celahnya?
-- **Kriteria tuntas:** Alert pada gejala pekerjaan tidak selesai: umur pesan tertua atau tidak ada
-  yang terkirim padahal antrean berisi, dengan ambang, jendela, pemilik, dan langkah pertama.
+- **Kriteria tuntas:** Aturan itu diam saat pekerja mati (40 tidak pernah lewat 1000) dan palsu saat
+  promo yang sehat. Ukur gejalanya: umur pesan tertua, atau tidak ada yang terkirim padahal antrean
+  berisi, dengan ambang, jendela, pemilik, dan langkah pertama.
   Varian: tidak pernah bunyi karena sampel tidak cukup; tambah aturan kedua (misalnya gagal
   berturut-turut, jendela lebih panjang, atau request uji berkala) tanpa sekadar membuang sampel
   minimum.

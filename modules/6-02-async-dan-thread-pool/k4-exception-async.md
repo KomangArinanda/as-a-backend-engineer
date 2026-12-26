@@ -19,13 +19,14 @@
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Batch 100 pengiriman. Tiap future diberi `.exceptionally(e -> null)`, lalu sesudah semua
   `join()` kode menulis "100 terkirim" dari banyaknya future yang selesai. Apa yang salah?
-- **Pertanyaan varian:** Method `@Transactional` menyimpan pesanan, lalu memanggil `@Async void potongStok()`
-  di bean lain. `potongStok` melempar exception. Apakah pesanan di-rollback? Kenapa?
+- **Pertanyaan varian:** Method `@Transactional` menyimpan pesanan, lalu memanggil `@Async void potongStok(id)`
+  di bean lain, yang membaca pesanan itu dari database. Kadang log berisi "pesanan tidak ditemukan",
+  padahal sesudahnya pesanan itu ada. Kenapa, dan apa yang kamu ubah?
 - **Kriteria tuntas:** `exceptionally` mengubah kegagalan menjadi hasil `null` yang tampak sukses; catat error
-  beserta id di situ dan hitung yang gagal terpisah. Varian: tidak. Exception terjadi di thread lain, tidak
-  pernah melewati transaksi pemanggil, dan transaksi itu tidak ikut pindah thread. Kerjakan yang wajib atomik
-  di dalam transaksi, atau simpan pekerjaan secara durable.
-- **Jawaban keliru yang lazim:** "Spring selalu mengembalikan error ke pemanggil."
+  beserta id di situ dan hitung yang gagal terpisah. Varian: `potongStok` jalan di thread lain dengan
+  transaksinya sendiri dan bisa mulai sebelum pemanggil commit, saat data itu belum terlihat baginya.
+  Panggil sesudah transaksi selesai (misalnya dari method pemanggil yang tidak transaksional).
+- **Jawaban keliru yang lazim:** "Thread async ikut transaksi pemanggil."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Baris `ERROR` muncul untuk kasus yang mana: `void`, future tidak dibaca, future dibaca?

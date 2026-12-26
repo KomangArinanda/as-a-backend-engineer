@@ -25,12 +25,13 @@
 - **Pertanyaan:** Filter JWT buatanmu benar isinya, tetapi dipasang dengan
   `addFilterAfter(filter, AuthorizationFilter.class)`. Pengguna bertoken sah memanggil URL yang
   `authenticated()`. Apa hasilnya, dan kenapa?
-- **Pertanyaan varian:** Filter API key memanggil `res.setStatus(401)` saat kunci salah, lalu tetap
-  `chain.doFilter`. Endpoint `POST` yang menyimpan data ber-`permitAll` (CSRF mati). Klien mengirim
-  tanpa kunci. Apa yang terjadi?
+- **Pertanyaan varian:** Filter API key tidak menemukan header `X-Api-Key`, lalu `return` tanpa
+  `doFilter` dan tanpa menulis apa pun. Filter itu ada di chain yang juga melayani katalog ber-
+  `permitAll`. Apa yang diterima pengunjung katalog tanpa kunci?
 - **Kriteria tuntas:** Ditolak (`403` di percobaan): keputusan diambil sebelum filter mengisi
-  `SecurityContext`; pasang sebelum `AuthorizationFilter`. Varian: controller tetap jalan dan data
-  tersimpan, walau klien bisa melihat `401`; menghentikan berarti `return` tanpa `doFilter`.
+  `SecurityContext`; pasang sebelum `AuthorizationFilter`. Varian: `200` dengan body kosong:
+  controller tidak pernah jalan dan `permitAll` tidak sempat diperiksa; status bawaan respons
+  memang `200`. Tanpa kunci, teruskan saja (biar aturan URL memutuskan) atau tulis penolakan.
 - **Jawaban keliru yang lazim:** "Status `401` sudah dipasang, berarti request berhenti."
 
 ## Hands-on

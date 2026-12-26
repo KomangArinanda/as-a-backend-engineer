@@ -90,7 +90,7 @@ yang membuatmu berani berkata salah satunya?
       ▼
   tinjau: apa yang rusak, siapa yang kena, bagaimana membuktikannya   ← K1
       ▼
-  prioritas: P0 (bocor, uang, data) ── P1 (mati saat ramai) ── P2
+  prioritas: urutkan menurut akibat (P0 paling mendesak, lalu P1, P2)
       ▼
   perbaiki yang ada di proyek, buktikan dengan uji perilaku           ← 6-01 sampai 6-06
       ▼

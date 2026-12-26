@@ -26,8 +26,8 @@
 - **Kriteria tuntas:** Hanya `health,metrics` yang dibuka; port management terpisah yang cuma bisa
   dijangkau dari jaringan internal (dipublish ke alamat internal atau dibatasi firewall), ditambah
   otentikasi; port publik tidak melayani Actuator. "Tidak dipublish sama sekali" tidak cukup karena
-  pemantaunya ada di mesin lain. Varian: jenis database, path dan sisa disk, serta komponen mana
-  yang sedang rusak. Kembalikan ke bawaan (atau `when-authorized`).
+  pemantaunya ada di mesin lain. Varian: komponen apa saja yang dipakai (misalnya database, beserta
+  detailnya) dan mana yang sedang rusak. Kembalikan ke bawaan (atau `when-authorized`).
 - **Jawaban keliru yang lazim:** "Matikan saja Actuator." Healthcheck jadi tidak punya sumber.
 
 ## Hands-on

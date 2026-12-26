@@ -17,14 +17,16 @@
 - **Pendalaman:** [S] Persentil dan histogram. [B] Ekspor ke Prometheus dan `rate()`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu curiga salah satu dari tiga penyedia SMS makin lambat. Metrik apa yang kamu
-  pasang, dengan tag apa, dan kenapa counter saja tidak cukup?
+- **Pertanyaan:** Timer `sms.kirim` bertag `penyedia`. Deret penyedia A sejak start: `COUNT` 10.000,
+  `TOTAL_TIME` 2.000 detik. Lima menit kemudian: `COUNT` 10.100, `TOTAL_TIME` 2.300 detik. Rekanmu
+  membagi 2.300 dengan 10.100 lalu bilang "masih sekitar 0,2 detik, aman". Benarkah?
 - **Pertanyaan varian:** Sebuah counter sudah punya tag `metode` (4 nilai) dan `hasil` (2 nilai).
   Tim ingin menambah `kota` (500 nilai). Berapa deret paling banyak, dan apa yang kamu tanyakan
   sebelum setuju?
-- **Kriteria tuntas:** Timer dengan tag `penyedia` (tiga nilai); counter hanya menghitung kejadian,
-  tidak menyimpan lamanya. Varian: 4 x 2 x 500 = 4000 deret; tanya keputusan apa yang butuh angka
-  per kota, apakah daftarnya benar terbatas, dan apakah cukup per wilayah atau lewat log.
+- **Kriteria tuntas:** Tidak: dalam lima menit itu 100 kiriman makan 300 detik, rata-rata 3 detik,
+  kurang lebih 15 kali lebih lambat; angka sejak start mengencerkannya, jadi hitung dari selisih dua
+  bacaan. Varian: 4 x 2 x 500 = 4000 deret; tanya keputusan apa yang butuh angka per kota, apakah
+  daftarnya benar terbatas, dan apakah cukup per wilayah atau lewat log.
 - **Jawaban keliru yang lazim:** "Satu counter per user supaya bisa di-debug." Itu tugas log.
 
 ## Hands-on

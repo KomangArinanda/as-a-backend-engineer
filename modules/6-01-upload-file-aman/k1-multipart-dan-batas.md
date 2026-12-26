@@ -30,10 +30,12 @@ Dengan `max-file-size=5MB`, `max-request-size=6MB`, dan advice: berkas itu `200`
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Hanya `max-file-size=5MB` yang diatur. Seseorang mengirim empat foto 3 MB
   sekaligus. Apa hasilnya, dan kenapa?
-- **Pertanyaan varian:** Batas di Spring sudah 20 MB, tetapi berkas 5 MB ditolak `413` dan log
-  aplikasi tidak mencatat apa pun. Di mana kamu mencari?
+- **Pertanyaan varian:** `max-file-size` dan `max-request-size` sama-sama `4MB`. Formulir mengirim
+  satu berkas tepat 4.194.304 byte beserta isian `judul`. Diterima atau ditolak, dan kenapa?
 - **Kriteria tuntas:** `413`: tiap berkas sah, tetapi totalnya lewat batas bawaan per request
-  (10 MB). Varian: batas di lapisan depan aplikasi, misalnya `client_max_body_size` pada proxy.
+  (10 MB). Varian: `413`; berkasnya pas di batas per berkas, tetapi batas per request menghitung
+  seluruh body (boundary, header tiap bagian, isian lain), jadi lewat. Beri `max-request-size`
+  kelonggaran di atas batas berkas.
 - **Jawaban keliru yang lazim:** "Diterima, karena tiap foto di bawah 5 MB."
 
 ## Hands-on

@@ -35,17 +35,22 @@ tiap tingkat prioritas, dan Hands-on tidak ada di halaman karena ini ujian. Jang
 atau membacakannya sebagai petunjuk sebelum gerbang 1 dijawab.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Peninjau menemukan: log memuat nomor kartu, cron tanpa zona, dan panggilan
-  HTTP tanpa timeout di dalam transaksi. Urutkan prioritasnya dan sebutkan satu bukti untuk
-  masing-masing.
-- **Pertanyaan varian:** Sebuah fitur lolos semua uji di laptop. Sebutkan tiga keadaan
-  produksi yang tidak diuji satu request manual, dan cara meniru tiap keadaan di lab.
-- **Kriteria tuntas:** Kebocoran kartu P0 (sudah terjadi di tiap request; bukti: `grep` log),
-  timeout di transaksi P1 (bukti: perlambat ketergantungan, panggil endpoint lain), cron P1
-  atau P2 (bukti: waktu eksekusi berikutnya menurut zona server). Boleh beda urutan bila
-  alasannya soal dampak. Varian: serentak (`xargs -P`), ketergantungan lambat (stub dengan
-  jeda), dua instance (dua port), dimatikan di tengah kerja (`SIGTERM`).
-- **Jawaban keliru yang lazim:** "Tambah log dan pantau saja." "Besarkan pool."
+- **Pertanyaan:** Aplikasi jadwal les musik. Temuanmu: (1) menghapus seorang murid ikut menghapus
+  seluruh riwayat pembayarannya, tanpa cadangan; (2) warna hari libur di kalender salah; (3) daftar
+  guru butuh 4 detik dibuka, oleh satu admin, sekali sehari. Urutkan, jelaskan yang kamu timbang,
+  dan tulis bukti untuk yang teratas.
+- **Pertanyaan varian:** Peninjau A menaruh temuan X paling atas: terjadi tiap hari, mengenai satu
+  orang, bisa dibetulkan manual. Peninjau B memilih Y: belum pernah terjadi, tetapi saat tutup buku
+  31 Desember saldo iuran semua anggota tertimpa tanpa cadangan. Rilis 28 Desember. Siapa yang kamu
+  ikuti, dan apa keputusanmu?
+- **Kriteria tuntas:** Urutan (1) di atas karena data pembayaran hilang dan tidak bisa
+  dikembalikan; (2) dan (3) boleh bertukar bila alasannya soal akibat. Buktinya memuat keadaan awal,
+  langkah, hasil menurut janji, dan hasil sebenarnya, di data contoh, dengan satu kontrol. Varian: B,
+  karena pemicunya pasti dan dekat, akibatnya luas dan tidak bisa dipulihkan; tunda, atau rilis
+  dengan syarat yang menutup Y sebelum tanggal itu, ada pemiliknya dan cara mengetahuinya. X tetap
+  dicatat.
+- **Jawaban keliru yang lazim:** "Yang paling sering terjadi selalu paling atas." "Tambah log dan
+  pantau saja."
 
 ## Hands-on
 Membedakan "tidak sampai" dari "tidak dijawab". Jalankan dari folder proyek (`. $A/bantu.sh`).
