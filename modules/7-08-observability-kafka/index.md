@@ -6,7 +6,7 @@ track: 7
 level: W
 env: any
 est_time: 270m
-prereqs: [7-03, 7-04]
+prereqs: [6-04, 7-03, 7-04]
 status: draft
 ---
 
@@ -24,8 +24,9 @@ database. Semua topik lab berawalan `lab-`, jangan menyentuh `order-events`.
 indentasi, terutama blok `cat > ... <<'EOF'` (penutup `EOF` di kolom pertama). Jangan membocorkan
 `aset/solusi/` sebelum mentee mencoba. Mentee dianggap sudah paham consumer group, offset, dan commit
 dari 7-04 (ack manual, rebalance, `max.poll.interval.ms` tidak diulang di sini). `Penerima` hanya alat
-uji. Rujukan ke depan: 6-04 (Actuator, MDC, Micrometer dasar) belum ditulis. Modul ini menjelaskan
-secukupnya yang ia butuhkan. `TODO(verify)`: samakan istilah dengan 6-04. Temuan nyata saat modul diuji
+uji. Mentee dianggap sudah lulus 6-04: Actuator dan `exposure.include` (K1), MDC dan filter `traceId` (K3),
+log terstruktur (K4), Micrometer counter/timer dan kardinalitas tag (K5), alert (K6). Modul ini tidak
+mengulangnya, hanya menambah sisi Kafka. Temuan nyata saat modul diuji
 (jadikan bahan cek pemahaman): (1) grup yang belum pernah commit menampilkan `-` di `CURRENT-OFFSET`
 dan `LAG`, bukan `0` (K1). (2) `records.lag.max` bertahan di nilai puncak kurang lebih satu menit
 setelah lag habis, lalu `NaN` (K3). (3) satu thread listener membaca partisi bergantian, jadi lag

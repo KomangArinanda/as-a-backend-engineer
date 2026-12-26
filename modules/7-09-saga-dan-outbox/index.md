@@ -6,7 +6,7 @@ track: 7
 level: S
 env: any
 est_time: 300m
-prereqs: [3-01, 4-08, 7-03, 7-04, 7-05]
+prereqs: [3-01, 4-08, 6-05, 7-03, 7-04, 7-05]
 status: draft
 ---
 
@@ -28,8 +28,9 @@ supaya saga bisa jalan. Semua percobaan memakai topik berawalan `lab-` dan grup 
 bukan pola produksi penuh. Angka referensi (kurang lebih): mode `langsung` gagal meninggalkan 1 event untuk order
 yang tidak ada; `setelah` plus mati paksa meninggalkan order tanpa event; `outbox` selamat di keduanya; satu
 kegagalan menandai menerbitkan 2 salinan dan `processed_event` menahan efeknya jadi 1 (tanpa itu 2 pembayaran);
-dua poller tanpa lock menerbitkan 350 sampai 500 untuk 300 baris, dengan `SKIP LOCKED` tepat 300. `TODO(verify)`:
-perilaku `@Scheduled` pada multi-instance dan ShedLock menunggu modul 6-05.
+dua poller tanpa lock menerbitkan 350 sampai 500 untuk 300 baris, dengan `SKIP LOCKED` tepat 300. `@Scheduled`
+pada multi-instance dan ShedLock sudah diajarkan di 6-05 (K1, K5, K6); lab ini memakai `SKIP LOCKED` sebagai
+alternatif yang dibandingkan (K4).
 
 ## Persiapan (sekali saja, sebelum K1)
 

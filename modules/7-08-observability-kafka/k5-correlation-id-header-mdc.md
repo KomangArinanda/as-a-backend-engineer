@@ -5,9 +5,8 @@
   kemudian. Kalau kedua log tidak punya kata yang sama, kamu tidak bisa menghubungkannya. Solusinya satu
   id (correlation id) yang lahir di request, dibawa di **header record** Kafka, lalu dipasang lagi ke log
   consumer lewat **MDC**. Hasilnya: `grep` satu id di dua berkas log menampilkan seluruh perjalanan.
-- **Mekanisme:** **MDC** (Mapped Diagnostic Context) adalah peta kunci-nilai milik satu thread di
-  SLF4J/Logback. Pola log `%X{correlationId}` mencetak isi peta itu di tiap baris yang ditulis thread tersebut.
-  Alur lab: (1) filter HTTP membaca `X-Correlation-Id` (atau membuat id baru) dan memasangnya di MDC. (2)
+- **Mekanisme:** MDC (peta milik satu thread, diisi lalu dihapus di `finally`) sudah dibahas di 6-04 K3.
+  Di sini sisi Kafka-nya: pola log `%X{correlationId}` mencetak isi MDC di tiap baris thread itu. Alur lab: (1) filter HTTP membaca `X-Correlation-Id` (atau membuat id baru) dan memasangnya di MDC. (2)
   Producer, di thread yang sama dengan `send()`, mengambil id dari MDC dan menaruhnya di **header** record
   bersama `traceparent` (format W3C `00-<trace-id 32 hex>-<span-id 16 hex>-<flags>`). Header adalah
   pasangan nama dan byte di luar payload, jadi kontrak event (7-03) tidak berubah. (3)
@@ -16,11 +15,13 @@
   karena thread consumer dipakai ulang untuk record berikutnya. Header `traceparent` adalah standar
   yang dipahami Micrometer Tracing dan OpenTelemetry: dengan observation menyala dan pustaka tracing
   terpasang, pasang-lepas header ini dilakukan otomatis. Lab menulisnya manual supaya mekanismenya
-  terlihat. `TODO(verify)`: jalur otomatis dan rujuk istilah 6-04 (MDC, Micrometer). MDC tidak
-  menyeberang thread: kerja yang dipindah ke thread lain (executor, `@Async`) kehilangan isinya kecuali
-  disalin. Pembeda id: `eventId` adalah identitas **event** (stabil per order, dipakai dedup di 7-05).
+  terlihat; jalur otomatis lewat Observation API ada di K3 (Pendalaman) dan Micrometer Tracing di 6-04 K3 [B].
+  MDC tidak menyeberang thread (6-02, 6-04 K3): kerja yang dipindah ke thread lain (executor, `@Async`)
+  kehilangan isinya kecuali disalin. Pembeda id: `eventId` adalah identitas **event** (stabil per order, dipakai dedup di 7-05).
   `correlationId` adalah identitas **alur** (satu request). Dua request untuk order yang sama punya
   `eventId` sama tetapi `correlationId` berbeda.
+  Di 6-04 K3 kunci MDC-nya `traceId` dengan header `X-Trace-Id`. `correlationId` di sini perannya sama,
+  hanya beda nama. Pilih satu nama di service sungguhan.
 - **Analogi:** Nomor resi paket yang ditempel di dus: gudang asal, kurir, dan gudang tujuan masing-masing
   mencatat nomor yang sama di buku mereka. Analogi ini berhenti di satu titik: resi menempel di dus
   secara fisik, sedangkan header Kafka hanya terbawa kalau setiap pihak menyalinnya (aplikasi lain, atau retry

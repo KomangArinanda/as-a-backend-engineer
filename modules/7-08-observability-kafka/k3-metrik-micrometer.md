@@ -2,14 +2,13 @@
 
 ## Penjelasan (sumber kebenaran untuk Langkah 3a)
 - **Inti:** Aplikasi Spring yang punya Actuator dan klien Kafka otomatis mengekspor metrik klien Kafka
-  lewat **Micrometer** (pustaka metrik Spring Boot: satu API untuk mencatat angka, banyak backend untuk
-  membacanya). Kamu bisa membacanya di `/actuator/metrics`, atau nanti di-scrape Prometheus. Metrik ini
+  lewat **Micrometer** (counter, timer, `MeterRegistry`, dan kardinalitas tag: 6-04 K5). Kamu bisa membacanya di `/actuator/metrics`, atau nanti di-scrape Prometheus. Metrik ini
   datang dari **dalam aplikasi**, jadi ia menjawab pertanyaan berbeda dari CLI: bukan "berapa
   committed lag group ini" tetapi "apa yang dirasakan consumer ini sekarang".
 - **Mekanisme:** Spring Boot memasang pengamat metrik pada `ConsumerFactory` dan `ProducerFactory` bila ada
   `MeterRegistry`. Metrik klien Kafka diberi nama `kafka.consumer.*` dan `kafka.producer.*`. Spring Kafka
   menambah `spring.kafka.listener` (timer lama proses satu record) dan `spring.kafka.template` (timer
-  kirim). Actuator hanya mengekspos `health` lewat HTTP kalau tidak diatur, jadi kamu menambah
+  kirim). Seperti di 6-04 K1, Actuator hanya mengekspos `health` lewat HTTP kalau tidak diatur, jadi kamu menambah
   `management.endpoints.web.exposure.include=health,metrics`. `GET /actuator/metrics` mendaftar nama,
   `GET /actuator/metrics/<nama>` memberi nilai dan tag yang tersedia, dan `?tag=partition:0` menyaring.
   Empat metrik yang dipakai di lab ini: `kafka.consumer.fetch.manager.records.lag.max` (lag terbesar),
@@ -36,7 +35,7 @@
   cukup." Tanpa `exposure.include=metrics` endpoint-nya tidak tersedia lewat HTTP.
 - **Pendalaman:** [S] `spring.kafka.listener.observation-enabled=true` dan
   `spring.kafka.template.observation-enabled=true` menyalakan Observation API (timer plus trace kalau
-  ada Micrometer Tracing). Itu jalur resmi untuk trace di K5. [B] Prometheus: Actuator mengekspos
+  ada Micrometer Tracing). Itu jalur resmi untuk trace di K5 (di 6-04 K3 baru disebut [B]). [B] Prometheus: Actuator mengekspos
   `/actuator/prometheus`, dan aturan alert ditulis sebagai ekspresi atas metrik itu (K4).
 
 ## Cek pemahaman (gerbang 1)

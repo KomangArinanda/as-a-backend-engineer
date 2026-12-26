@@ -45,7 +45,7 @@ Tiga `TODO(lab)` dari K2, K3, dan K6 sudah terisi, ditambah dua fitur baru: komp
 8. **`uji.sh`.** `sh $A/uji.sh` harus mencetak sepuluh baris `ok`.
 9. **`HASIL.md`** (kata sendiri), empat bagian tadi. Tambahkan satu paragraf: jaminan apa yang diberi outbox plus consumer
    idempoten (apa yang tidak hilang, apa yang bisa ganda, apa yang tidak dijamin: urutan global, isolasi saga, poller tunggal),
-   dan apa yang kamu serahkan ke 6-05 (penjadwal multi-instance) dan 7-06 (record yang gagal terus, baris racun).
+   dan apa yang kamu serahkan ke ShedLock (6-05 K5, satu poller aktif) dan 7-06 (record yang gagal terus, baris racun).
 10. **Bersihkan.**
     ```
     mati; mati2; rm -f app.log app2.log uji-app.log

@@ -43,10 +43,10 @@ details{background:var(--card);border:1px solid var(--line);border-radius:8px;pa
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T04:26:37Z">
+<meta name="generated-at" content="2026-12-26T07:06:38Z">
 <meta name="source-file" content="modules/7-09-saga-dan-outbox/k4-poller-ganda.md">
-<meta name="source-sha" content="6f666dae7c">
-<meta name="base-commit" content="4b22271+uncommitted">
+<meta name="source-sha" content="cbbd5729e2">
+<meta name="base-commit" content="b9476eb+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -80,7 +80,7 @@ lock=skip    300 event      (benar dan paralel)
 lock=tunggu  300 event      (benar, tetapi bergantian)
 lock=tidak   lebih dari 300 (ganda)</code></pre>
 <p>Tanpa kunci apa pun, kedua poller mengambil baris yang sama. Dengan <code>FOR UPDATE</code> saja, poller kedua menunggu poller pertama selesai, lalu melewati baris yang sudah ditandai. Hasilnya benar tetapi serial. <code>SKIP LOCKED</code> membuatnya benar dan paralel.</p>
-<p>Harganya: baris yang dilewati diambil putaran berikutnya oleh siapa pun yang bebas, jadi urutan antar batch tidak lagi terjamin. Cara lain: satu poller aktif lewat penjadwal terkoordinasi. Itu dibahas di modul penjadwal (6-05, belum ditulis).</p>
+<p>Harganya: baris yang dilewati diambil putaran berikutnya oleh siapa pun yang bebas, jadi urutan antar batch tidak lagi terjamin. Cara lain: satu poller aktif lewat ShedLock (6-05 K5). Ia membuat satu poller jalan sekaligus, tetapi kuncinya bisa habis, jadi consumer tetap harus idempotent. Lab ini memakai <code>SKIP LOCKED</code> dan tidak memasang ShedLock.</p>
 
 <div class="box bad"><b>Salah kaprah:</b> "<code>@Scheduled</code> hanya jalan di satu instance." Ia jalan di semua.</div>
 <div class="box bad"><b>Salah kaprah:</b> "<code>SKIP LOCKED</code> menjaga urutan." Ia justru melepasnya antar batch.</div>
@@ -93,7 +93,7 @@ lock=tidak   lebih dari 300 (ganda)</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita jalankan dua instance dan hitung event di topik. Ada bagian yang kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 11.26 WIB · sumber <code>modules/7-09-saga-dan-outbox/k4-poller-ganda.md</code> (sha 6f666dae7c) · commit dasar 4b22271 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.06 WIB · sumber <code>modules/7-09-saga-dan-outbox/k4-poller-ganda.md</code> (sha cbbd5729e2) · commit dasar b9476eb (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <script>

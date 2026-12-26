@@ -15,7 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Poller outbox. Aktif kalau lab.poller=true. Satu instance saja: poller ganda butuh SKIP LOCKED (K3) dan penjadwal
- * yang benar (modul 6-05). TODO(verify): rujukan ke depan 6-05 (@Scheduled, ShedLock).
+ * yang benar (modul 6-05). Alternatif ShedLock: 6-05 K5.
  */
 @Component
 @ConditionalOnProperty("lab.poller")

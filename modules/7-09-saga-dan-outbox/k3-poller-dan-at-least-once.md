@@ -26,7 +26,7 @@
   ganda dari poller yang mengirim ulang. (4) "Poller lebih lambat dari `send` langsung, jadi tidak layak." Latensi
   naik sebesar jeda poller, harga untuk kebenaran. Percepat dengan jeda lebih kecil atau CDC (di bawah).
 - **Pendalaman:** [S] `@Scheduled` di aplikasi satu instance cukup untuk lab. Multi-instance butuh lock atau
-  penjadwal terkoordinasi: modul 6-05 (`TODO(verify)`: rujukan ke depan, belum ditulis). [B] Change data capture:
+  penjadwal terkoordinasi: ShedLock di 6-05 K5, atau `SKIP LOCKED` (K4). [B] Change data capture:
   Debezium membaca WAL database dan mem-publish baris outbox ke Kafka, tanpa poller. Tetap at-least-once.
 
 ## Cek pemahaman (gerbang 1)

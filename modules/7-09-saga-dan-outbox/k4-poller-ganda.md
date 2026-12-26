@@ -10,8 +10,12 @@
   mengevaluasi ulang kondisinya: baris yang sudah ditandai dilewati. Hasil benar, tetapi poller bergantian, bukan
   paralel. `SKIP LOCKED` membuat poller kedua langsung mengambil baris lain: benar dan paralel. Harga `SKIP LOCKED`:
   baris yang dilewati bisa terambil dalam urutan berbeda antar poller, jadi urutan global antar batch tidak terjamin
-  (K5). Lab memakai pilihan `lab.lock=skip|tunggu|tidak` untuk membandingkan. Cara lain: satu poller saja lewat
-  penjadwal terkoordinasi (ShedLock, modul 6-05), atau CDC (K3, [B]). `TODO(verify)`: rujukan ke depan 6-05.
+  (K5). Lab memakai pilihan `lab.lock=skip|tunggu|tidak` untuk membandingkan. Cara lain: satu poller aktif lewat
+  ShedLock (6-05 K5: satu baris `shedlock` sebagai kunci, instance lain melewati putaran). Bedanya: ShedLock
+  membuat **satu** poller jalan sekaligus dan menjaga urutan lebih baik, tetapi kunci bisa habis
+  (`lockAtMostFor`) dan tidak menjamin tepat sekali (6-05 K6), jadi consumer tetap harus idempotent. `SKIP LOCKED`
+  membiarkan banyak poller paralel dan melindungi per baris. Lab memakai `SKIP LOCKED`; ShedLock tidak dipasang
+  di lab ini. Alternatif ketiga: CDC (K3, [B]).
 - **Analogi:** Dua kasir mengambil tumpukan nota dari satu meja. Tanpa aturan, keduanya mengambil nota yang sama.
   Dengan `SKIP LOCKED`, nota yang sedang dipegang satu kasir dilewati kasir lain. Analogi ini berhenti di satu titik:
   nota yang dilewati tidak hilang, ia diambil putaran berikutnya oleh siapa pun yang bebas.
