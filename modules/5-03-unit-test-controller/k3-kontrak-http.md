@@ -38,20 +38,21 @@
   media type salah. [B] kontrak berbasis skema (OpenAPI).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Klien salah memakai method: `GET /orders/101/bayar`, padahal endpoint itu
-  `POST`. Advice aplikasi ini mewarisi `ResponseEntityExceptionHandler`. Status apa yang
-  kamu harapkan, header apa yang membantu klien, apakah service tersentuh, dan assert apa
-  yang kamu tulis?
+- **Pertanyaan:** Klien mengirim `POST /orders` dengan `"customerId":"tujuh"`. Field itu di
+  server bertipe angka, dan advice aplikasi mewarisi `ResponseEntityExceptionHandler`. Status
+  apa yang kamu harapkan, apakah body-nya memuat daftar `errors`, apakah service tersentuh,
+  dan assert apa yang kamu tulis?
 - **Pertanyaan varian:** Handler validasi tidak lagi mengurutkan `errors`. Tes yang
   menegaskan `$.errors[0].field` dan `$.errors[1].field` kadang hijau, kadang merah. Kenapa,
   dan bagaimana assert yang tetap ketat tetapi tidak bergantung urutan?
-- **Kriteria tuntas:** `405 Method Not Allowed`, header `Allow: POST`, body
-  `application/problem+json`. Service tidak tersentuh. Assert: `status().isMethodNotAllowed()`,
-  `header().string("Allow", "POST")`, jenis konten, dan `verifyNoInteractions(service)`.
+- **Kriteria tuntas:** `400` dengan `application/problem+json`, **tanpa** `errors`: body gagal
+  diubah menjadi objek, jadi validasi tidak pernah jalan. Service tidak tersentuh. Assert:
+  `status().isBadRequest()`, jenis konten, `jsonPath("$.errors").doesNotExist()`, dan
+  `verifyNoInteractions(service)`.
   Varian: urutan pelanggaran dari validator tidak dijamin. Tegaskan jumlahnya
   (`$.errors.length()`) dan himpunan namanya
   (`jsonPath("$.errors[*].field").value(containsInAnyOrder(...))`).
-- **Jawaban keliru yang lazim:** "`404`, karena tidak ada `GET` di path itu." "Tes yang
+- **Jawaban keliru yang lazim:** "`400`, berarti pasti ada `errors` per field." "Tes yang
   kadang merah cukup dijalankan ulang." "Cukup periksa jumlahnya."
 
 ## Hands-on

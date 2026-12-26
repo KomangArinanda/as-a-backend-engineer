@@ -66,12 +66,12 @@ menghentikan build.
 
 Tim merilis perhitungan diskon. Di CI semua tes hijau, dan laporan coverage menunjukkan
 angka tinggi. Dua hari kemudian pelanggan dengan pesanan tepat 500.000 mengeluh: ia tidak
-mendapat diskon yang dijanjikan. Developer membuka tesnya: ada tes yang memanggil
-method itu, tetapi tidak ada satu pun yang membandingkan hasilnya. Minggu berikutnya
-terjadi hal lain: tes yang hijau kemarin merah hari ini, tanpa ada yang mengubah kode.
+mendapat diskon yang dijanjikan. Developer membuka tesnya: method itu memang dipanggil oleh tes, dan tidak ada yang merah.
+Minggu berikutnya terjadi hal lain: tes yang hijau kemarin merah hari ini, tanpa ada yang
+mengubah kode.
 
-Kedua kejadian punya akar yang sama: tes ditulis tanpa memikirkan **apa yang harus
-dibuktikannya, di level mana, dan apakah ia bisa gagal.**
+Dua kejadian ini membuat tim bertanya: tes kita sebenarnya **membuktikan apa, di level mana,
+dan apakah ia bisa gagal?**
 
 **Pertanyaan pemantik:** kalau semua tesmu hijau, apa yang sebenarnya sudah kamu
 ketahui, dan apa yang belum?

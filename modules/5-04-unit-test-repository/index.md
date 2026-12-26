@@ -96,8 +96,7 @@ bereaksi. Dan halaman daftar pesanan lambat karena satu request menembak ratusan
 Developer menyalin query ke tes dengan H2 tertanam: hijau. Di PostgreSQL staging: gagal, karena
 sintaks `interval` berbeda dan H2 tidak punya CHECK yang sama.
 
-Tiga bug, satu akar: kita tidak pernah menjalankan SQL kita pada database yang sama dengan
-produksi di dalam tes.
+Semua tes tetap hijau untuk ketiga laporan itu. Apa yang sebenarnya belum pernah diperiksa?
 
 **Pertanyaan pemantik:** kalau tesmu tidak pernah menjalankan satu pun query, apa yang
 sebenarnya sudah dibuktikan, dan database apa yang layak dipakai untuk membuktikan sisanya?

@@ -23,7 +23,8 @@
   balapan tidak muncul. Level: integration test dengan database nyata dan dua permintaan paralel
   (5-05). Desain: kunci atau constraint unik / idempotency key sebelum menagih. (2) `PaymentClient`
   di-mock, jadi adapternya tidak pernah jalan. Level: tes adapter terhadap server HTTP tiruan yang
-  memeriksa isi permintaan. Desain: satuan uang eksplisit di interface, konversi di satu tempat.
+  memeriksa isi permintaan (tiruan HTTP baru
+  dibahas di 5-05; "jalankan adapter asli dan periksa yang keluar" sudah cukup). Desain: satuan uang eksplisit di interface, konversi di satu tempat.
   (3) Aturan bisnis tidak punya tes pembeda. Level: unit service, `Clock.fixed`: pertama vs kedua,
   hari ke-7 vs ke-8. Buktikan bisa gagal dengan merusak kodenya. TODO(mentor): menyebut insiden
   nyata dari tim bila ada.

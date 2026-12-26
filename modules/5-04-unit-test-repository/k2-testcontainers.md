@@ -39,20 +39,22 @@
   container antar run.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Suite punya tiga kelas tes repository (4, 6, dan 1 method) dengan pola di
-  atas. Berapa container PostgreSQL yang dijalankan dalam satu `./mvnw test`, kapan tiap
-  container dihentikan, dan kalau satu method di kelas kedua meng-commit data, siapa yang
-  bisa melihatnya?
+- **Pertanyaan:** Tes repository menyimpan tiga pesanan, dan `./mvnw test` sudah selesai
+  hijau. Rekanmu ingin memeriksa barisnya dengan `psql` ke `localhost:5432`. Apa yang akan ia
+  temukan, kenapa, dan kapan data itu sebenarnya masih bisa dilihat dari luar?
 - **Pertanyaan varian:** Rekanmu "supaya eksplisit" menghapus `@ServiceConnection` dan
   menulis `spring.datasource.url=jdbc:postgresql://localhost:5432/test` di properti tes.
   `@Container` dan `Replace.NONE` tetap. Apa yang terjadi di laptop yang punya PostgreSQL di
   port 5432, dan apa di mesin CI yang tidak punya?
-- **Kriteria tuntas:** Tiga container, satu per kelas, masing-masing dihentikan sesudah
-  method terakhir kelasnya. Data yang di-commit hanya terlihat oleh method kelas kedua yang
-  jalan sesudahnya. Varian: tes tidak lagi memakai container (port-nya acak). Di laptop ia
+- **Kriteria tuntas:** Baris tes tidak ada di sana: `5432` adalah port di dalam container, port
+  di laptop dipilih acak (kalau ada yang menjawab di 5432, itu database lain). Container sudah
+  dihentikan dan dihapus sesudah kelas tes selesai, beserta datanya. Dari luar hanya bisa
+  dilihat selagi container hidup (mis. tes dijeda dengan debugger), lewat port acaknya, dan
+  hanya baris yang sudah di-commit.
+  Varian: tes tidak lagi memakai container (port-nya acak). Di laptop ia
   tersambung ke database lokal, dan `schema.sql` dijalankan di sana (skrip itu menghapus
   tabel). Di CI: koneksi ditolak atau autentikasi gagal. Container menyala tanpa dipakai.
-- **Jawaban keliru yang lazim:** "Satu container otomatis dibagi semua kelas."
+- **Jawaban keliru yang lazim:** "Datanya tersimpan di PostgreSQL port 5432."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Setelah `K2Test` selesai, berapa container yang

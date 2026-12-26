@@ -35,14 +35,17 @@
   `customerId` 1 hijau sendirian dan 404 bila jalan sesudah tes lain.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekan menghapus baris `if (!TestTransaction.isActive())` di kelas dasar, lalu
-  menjalankan ketiga tes `K4Test`. Tes mana yang terdampak, mana yang tidak, dan kenapa?
+- **Pertanyaan:** Kelas tes `RANDOM_PORT` diberi `@Transactional`. Satu tes menanam pelanggan dan
+  order `BARU` lewat `JdbcTemplate`, menstub gateway `503`, memanggil `POST /orders/{id}/bayar`,
+  lalu hanya menegaskan status order di database masih `BARU`. Hijau. Apa yang sebenarnya
+  dibuktikan, dan asersi apa yang akan membongkarnya?
 - **Pertanyaan varian:** Rekan menyingkat pembersihan menjadi
   `TRUNCATE orders RESTART IDENTITY CASCADE`. Tes mana yang mulai gagal, dan kenapa?
-- **Kriteria tuntas:** Hanya tes yang punya transaksi tes **dan** memanggil server yang
-  menggantung (`PelangganDiTransaksiTes`): `TRUNCATE` memegang kunci tabel di koneksi tes, server
-  menunggu kunci itu, tes menunggu server. `DenganTransaksiTes` tetap lulus karena semua aksesnya
-  lewat koneksi yang memegang kunci. `TanpaTransaksiTes` tidak punya transaksi tes.
+- **Kriteria tuntas:** Tidak membuktikan penanganan gagal bayar. Order belum di-commit, server
+  tidak melihatnya dan menjawab `404`, gateway tidak pernah dipanggil, jadi status tetap `BARU`
+  karena tidak ada yang menyentuhnya. Terbongkar dengan menegaskan respons `502` atau `verify`
+  panggilan ke `/payments` (dua kali di profil tes). Perbaikan: buang `@Transactional`, data
+  ter-commit, pembersihan eksplisit.
   Varian:
   `CASCADE` hanya ikut ke tabel yang merujuk `orders` (`order_items`), `customers` tidak. Tes kedua
   yang menanam email sama gagal `duplicate key` pada `customers_email_key` (dan id tidak lagi 1).

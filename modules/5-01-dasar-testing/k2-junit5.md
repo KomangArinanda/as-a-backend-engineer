@@ -40,12 +40,11 @@ menjalankannya dan gagal. Ganti nama jadi `StokTest`. Cerita laporannya rekaan.
 
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Satu kelas berisi lima `@Test`. `@BeforeEach`-nya melempar `IllegalStateException`. Berapa
-  yang tercatat di `Tests run`, `Failures`, dan `Errors`? Apakah badan tes dan `@AfterEach` jalan?
+  yang tercatat di `Tests run`, `Failures`, dan `Errors`? Apakah badan tes jalan?
 - **Pertanyaan varian:** Tes `x` gagal karena berkas yang dibacanya tidak ada. Tes `y` gagal karena angka yang
   dibandingkan salah. Mana failure, mana error? Rekanmu menempel `@Disabled` pada keduanya: apa yang
   berubah di ringkasan dan di status build?
-- **Kriteria tuntas:** `Tests run: 5, Failures: 0, Errors: 5`. Badan tes tidak jalan; `@AfterEach` tetap jalan
-  lima kali. Sebabnya satu (persiapan), walau lima tes merah. Varian: `x` error (exception tak
+- **Kriteria tuntas:** `Tests run: 5, Failures: 0, Errors: 5`. Badan tes tidak jalan. Sebabnya satu (persiapan), walau lima tes merah. Varian: `x` error (exception tak
   terduga), `y` failure (assert). Dengan `@Disabled` keduanya masuk `Skipped`, build bisa hijau,
   tetapi tidak ada yang diperbaiki atau dibuktikan.
 - **Jawaban keliru yang lazim:** "Hanya satu error karena sebabnya satu." "`@Disabled` membereskan tes yang merah."

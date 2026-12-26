@@ -44,13 +44,11 @@
 - **Pertanyaan:** Satu kelas tes memakai `@SpringBootTest` tanpa `webEnvironment`, lalu meminta
   nomor port lewat `@LocalServerPort`. Apa yang terjadi, dan kenapa?
 - **Pertanyaan varian:** Lima kelas mewarisi kelas dasar yang sama. Kelas yang jalan kedua diberi
-  `@DirtiesContext`. Berapa kali konteks Spring dirakit dalam satu run, dan apa yang terjadi pada
-  baris di database?
+  `@DirtiesContext`. Berapa kali konteks Spring dirakit dalam satu run?
 - **Kriteria tuntas:** Mode bawaan `MOCK` tidak membuka port, jadi `local.server.port` tidak ada
   dan tes gagal saat disiapkan (`Could not resolve placeholder 'local.server.port'`). Perlu
   `RANDOM_PORT`. Varian: dua kali. Kelas pertama merakit, kelas kedua memakai lalu menutupnya
-  sesudah selesai, kelas ketiga merakit lagi dan dipakai sampai kelas kelima. Baris di database
-  tidak tersentuh: data ada di container, bukan di konteks.
+  sesudah selesai, kelas ketiga merakit lagi dan dipakai sampai kelas kelima.
 - **Jawaban keliru yang lazim:** "Lima kelas berarti lima container."
 
 ## Hands-on
@@ -130,4 +128,5 @@
   `diff` masih menunjukkan beda, ulangi sekali lagi. Urutan kelas A dan B bisa terbalik.
 - **Gerbang 2:** Kalau mentee ingin menambahkan `@DirtiesContext` "supaya segar": tanya
   "berapa kali konteks harus naik, dan apa untungnya buat data?" (Data ada di database, bukan di
-  konteks. `@DirtiesContext` tidak membersihkan tabel.)
+  konteks. `@DirtiesContext` bukan alat pembersih: di lab ini konteks baru menjalankan ulang
+  `schema.sql` (tabel terhapus sebagai efek samping), di project lain datanya bisa tetap ada.)

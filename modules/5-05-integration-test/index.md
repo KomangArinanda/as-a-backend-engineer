@@ -99,12 +99,9 @@ sampai kamu bisa menceritakan alurnya. Tes bawaan Initializr kita hapus karena m
 Semua tes hijau: service (Mockito), controller (slice web), repository (slice data). Rilis Jumat.
 Senin ada dua laporan. Pelanggan membayar, gateway lambat dan timeout, lalu order muncul di
 daftar dengan status `BARU` padahal tidak pernah selesai: order setengah jadi. Laporan kedua:
-respons checkout bilang `DIBAYAR`, tetapi di database `BARU`. Tidak satu pun tes memanggil
-service lewat transaksi sungguhan, jadi `@Transactional` yang tidak bekerja tidak terlihat.
-Tidak satu pun tes membuat gateway lambat, jadi tidak ada yang tahu apa yang terjadi saat timeout.
+respons checkout bilang `DIBAYAR`, tetapi di database `BARU`. Semua tes tetap hijau sesudah kedua laporan itu masuk.
 
-Tiga level sebelumnya masing-masing benar di wilayahnya. Bug ini hidup di sambungan antar
-layer dan di perbatasan dengan pihak luar.
+Tiap level tes yang sudah ada benar di wilayahnya. Lalu di mana dua masalah ini bersembunyi?
 
 **Pertanyaan pemantik:** kalau tiap layer sudah punya tesnya sendiri, bug apa yang masih bisa
 lolos, dan bagaimana kamu menguji pihak luar tanpa memanggil pihak luar?

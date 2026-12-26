@@ -47,7 +47,7 @@
   terhapus. WireMock menjawab 404, klien menganggapnya penolakan, aplikasi menjawab 502. Pasang
   stub di tes (atau `@BeforeEach` sesudah reset). Varian: panggilan kedua dijawab 409, dan jurnal
   WireMock tetap berisi satu request saja dari panggilan pertama (`verify(1, ...)`), atau reset
-  jurnal lalu `verify(0, ...)`; status di database tetap `DIBAYAR`.
+  jurnal lalu `verify(0, ...)` (juga `verify(0, ...)` bila order ditanam langsung sebagai `DIBAYAR`); status di database tetap `DIBAYAR`.
 - **Jawaban keliru yang lazim:** "Kalau stub salah, tes gagal."
 
 ## Hands-on

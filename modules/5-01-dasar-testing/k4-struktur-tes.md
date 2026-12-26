@@ -41,11 +41,12 @@ dua tes bernama aturan (`anggotaBebasOngkir`, `bukanAnggotaBayarPerKilo`). Cerit
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Satu tes mendaftarkan peserta, menegaskan status sukses, lalu mendaftarkan email yang sama
   lagi dan menegaskan penolakan. Berapa tes yang seharusnya, apa namanya, dan apa Given masing-masing?
-- **Pertanyaan varian:** Dua assert: (1) mock pengirim email dipanggil sekali setelah pendaftaran, (2) helper
-  `rapikanNama` dipanggil dua kali. Mana yang menguji perilaku, mana implementasi?
+- **Pertanyaan varian:** Dua assert: (1) mock pengirim email dipanggil sekali setelah pendaftaran, (2) `Map`
+  privat `cacheEmail` di layanan, dibaca lewat reflection, berisi satu entri. Mana yang menguji perilaku,
+  mana implementasi?
 - **Kriteria tuntas:** Dua tes, misalnya `pendaftaranBaruDiterima` dan `emailTerdaftarDitolak`. Pendaftaran
   pertama pada tes kedua adalah Given, bukan sesuatu yang ditegaskan ulang. Varian: (1) perilaku,
-  karena email terlihat dari luar sistem; (2) implementasi, refactor bisa mengubahnya tanpa mengubah
+  karena email terlihat dari luar sistem; (2) implementasi, cache bisa diganti atau dibuang tanpa mengubah
   hasil.
 - **Jawaban keliru yang lazim:** "Satu tes saja karena satu fitur." "Semua verifikasi pemanggilan itu implementasi."
 

@@ -77,14 +77,11 @@ aplikasi dengan Ctrl+C. Itulah **kontrak** yang akan kamu kunci dengan tes.
 ## Masalah
 
 Tim punya unit test service yang rapi dan semuanya hijau. Rilis berjalan, lalu aplikasi
-mobile rusak. Seorang developer mengganti nama field `total` menjadi `totalHarga` di DTO
-respons. Di endpoint lain, pesanan yang tidak ada mengembalikan `200` dengan body
-kosong, bukan `404`. Tidak ada satu pun tes yang gagal, karena semua tes memanggil
-service langsung dan tidak pernah melihat JSON atau status HTTP.
+mobile rusak: total pesanan hilang dari layar, dan pesanan yang tidak ada diperlakukan
+seperti ada. Tidak ada satu pun tes yang gagal.
 
-Yang rusak bukan logika bisnis. Yang rusak adalah **kontrak HTTP**. Tes untuk kontrak
-itu harus menjalankan routing, serialisasi, validasi, dan error handler yang sungguhan.
-Tetapi ia tidak perlu database, dan tidak perlu seluruh aplikasi.
+Pertanyaannya: bagian mana dari janji ke klien yang belum pernah dijalankan oleh tes, dan
+seberapa banyak aplikasi yang perlu dinyalakan untuk menjalankannya?
 
 **Pertanyaan pemantik:** kalau kamu hanya ingin tahu apakah `GET /orders/999` menjawab
 `404` dengan bentuk error yang dijanjikan, berapa banyak bagian aplikasi yang

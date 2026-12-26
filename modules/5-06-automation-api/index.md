@@ -92,14 +92,11 @@ Skema (`schema.sql`) memakai `IF NOT EXISTS`, jadi service aman di-restart tanpa
 
 Semua level di bawah sudah hijau: tes service, controller, repository, dan integrasi dengan
 WireMock. Rilis Jumat sore. Senin, tim operasi bilang: setiap pembayaran yang lambat terasa
-menggantung dua detik penuh, padahal kita menetapkan batas setengah detik. Tidak ada tes yang
-salah. Di Compose produksi, variabel lingkungan untuk timeout salah ketik, jadi service diam-diam
-memakai nilai bawaan. Tes integrasi memakai `application-test.properties`, bukan konfigurasi yang
-dikirim ke produksi, jadi ia tidak mungkin melihatnya.
+menggantung dua detik penuh, padahal kita menetapkan batas setengah detik. Semua tes tetap
+hijau, dan semua service di server produksi melaporkan sehat.
 
-Ada kelompok bug yang hanya hidup di **artefak yang dirilis**: nama variabel lingkungan, isi image,
-port, urutan start, migrasi skema. Satu-satunya cara menangkapnya adalah menjalankan artefak itu
-dan memanggilnya seperti klien.
+Yang dikirim ke server bukan hanya kode yang sudah dites, tetapi satu paket yang dijalankan di
+lingkungan tertentu. Belum ada tes yang menjalankan paket itu dan memanggilnya seperti klien.
 
 **Pertanyaan pemantik:** kalau seluruh kode sudah punya tes, bug apa yang masih bisa lolos ke
 produksi, dan bagaimana kamu menguji sesuatu yang kamu tidak boleh sentuh kodenya?

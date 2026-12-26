@@ -81,12 +81,8 @@ sampai kamu bisa menceritakan tiap method tanpa melihatnya.
 Tim menulis tes untuk `OrderService` dengan Mockito. Semua method tercakup, coverage tinggi,
 dan setiap tes punya `verify`. Seminggu setelah rilis ada dua laporan. Stok barang terus
 berkurang tiap pembayaran ditolak, padahal seharusnya kembali. Dan pesanan yang baru dibuat
-ikut dibatalkan oleh scheduler kedaluwarsa. Developer membuka tesnya: untuk kasus pertama, tes
-ada dan hijau, tetapi `verify`-nya menerima angka apa pun. Untuk kasus kedua, tesnya memang
-benar: yang salah ada di SQL, dan SQL tidak pernah dijalankan di tes itu.
-
-Dua kegagalan, dua akar berbeda: tes yang terlalu longgar di level yang tepat, dan level yang
-salah untuk bug yang dicari.
+ikut dibatalkan oleh scheduler kedaluwarsa. Developer menjalankan ulang seluruh tes: masih hijau, termasuk tes untuk kedua alur itu.
+Tim mulai ragu apa sebenarnya arti hijau di suite ini.
 
 **Pertanyaan pemantik:** kalau repository dan layanan pembayaran kamu ganti dengan tiruan,
 apa yang masih kamu uji, dan apa yang tidak lagi?
