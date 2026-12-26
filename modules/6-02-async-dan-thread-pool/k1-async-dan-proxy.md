@@ -7,6 +7,9 @@
 - **Mekanisme:** `@EnableAsync` menyalakan fiturnya. Proxy menyerahkan panggilan ke sebuah executor. Kalau kamu
   tidak membuat executor sendiri, Spring Boot menyediakan `applicationTaskExecutor` (nama thread
   `task-`) dengan antrean **tanpa batas**.
+- **Fakta tambahan (dicoba):** Bean yang disuntikkan berkelas `...$$SpringCGLIB$$0`. Objek buatan `new`
+  tidak punya proxy, jadi methodnya jalan di thread pemanggil. Bean executor buatan sendiri membuat
+  `applicationTaskExecutor` tidak lagi dibuat: sebut nama executor di `@Async("...")`.
 - **Analogi:** Kamu menitip surat ke resepsionis, lalu kembali bekerja. Kalau kamu antar sendiri lewat pintu
   belakang, resepsionis tidak pernah tahu. Bedanya dengan kantor: di sini tidak ada yang menegur.
 - **Contoh konkret:** Hands-on: dua panggilan ke method `@Async` yang sama, satu dari luar, satu dari dalam class.
@@ -17,13 +20,16 @@
   (`spring.threads.virtual.enabled`) mengganti jenis executor bawaan. TODO(verify): perilaku itu.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Method `kirimSemua()` memanggil `this.kirim()` yang `@Async`, 100 kali, tiap kirim 500 ms.
-  Berapa lama request-nya, dan thread mana yang bekerja?
-- **Pertanyaan varian:** Rekanmu menambah `@Async` juga di `kirimSemua()`. Request jadi cepat. Apa masalahnya sudah beres?
-- **Kriteria tuntas:** Kurang lebih 50 detik, semua di thread request, karena `this` melewati proxy. Varian: request
-  cepat karena `kirimSemua` pindah thread, tetapi 100 kirim tetap berurutan di satu thread.
-  Pindahkan `kirim` ke bean lain.
-- **Jawaban keliru yang lazim:** "`@Async` otomatis membuat semua panggilan paralel."
+- **Pertanyaan:** `hitung(n)` bertanda `@Async`, ada di bean lain, mengembalikan `CompletableFuture`, dan
+  butuh 2 detik. Executor bawaan. Controller menulis `hitung(1).join(); hitung(2).join(); hitung(3).join();`.
+  Berapa lama kira-kira, dan bagaimana mempercepatnya?
+- **Pertanyaan varian:** Rekanmu menulis `@Autowired @Lazy private Laporan diri;` di dalam class `Laporan`,
+  lalu memanggil `diri.buat()` (bertanda `@Async`) dari method lain di class itu. Thread mana yang
+  mengerjakan, dan kenapa?
+- **Kriteria tuntas:** Kurang lebih 6 detik: tiap `join()` menunggu sebelum tugas berikut dikirim. Mulai
+  ketiganya dulu, baru `join()`: kurang lebih 2 detik. Varian: thread executor, karena `diri` adalah proxy yang
+  disuntikkan Spring, bukan `this`. Jalan, tetapi memisahkan ke bean lain lebih jelas.
+- **Jawaban keliru yang lazim:** "Sudah `@Async`, jadi otomatis paralel."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Thread apa yang tercetak untuk panggilan dari luar, dan dari dalam class?

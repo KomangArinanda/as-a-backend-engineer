@@ -7,11 +7,12 @@
 4. Dua setelan apa yang membuat antrean selamat saat shutdown, dan kapan tetap gagal?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Tim memakai `@Async` untuk memotong saldo poin dan mengirim webhook ke mitra
-  sesudah pembayaran. Executor: core 20, max 100, queue 100000. Mitra kadang lambat. Sesudah
-  deploy, sebagian poin tidak terpotong, dan tidak ada error di log." Jelaskan penyebab yang
-  mungkin dan rancang ulang.
-- **Kriteria tuntas:** (1) Antrean sangat besar: max tidak terpakai, tugas menumpuk di memori,
-  hilang saat shutdown atau crash. (2) Poin adalah data bisnis: simpan dalam transaksi pembayaran,
-  bukan antrean memori. (3) Webhook: timeout, batas konkurensi, pekerjaan durable (outbox), dan
-  idempotency. (4) Kegagalan harus tercatat dan bisa diulang. TODO(mentor): bobot tiap poin.
+- **Skenario:** "Endpoint impor menerima 5.000 baris. Tiap baris diproses method `@Async` yang mengembalikan
+  `CompletableFuture`, hasilnya tidak disimpan. Executor: core 4, max 4, antrean 100, `CallerRunsPolicy`.
+  Sesudah perulangan, status impor ditulis SELESAI. Pengguna mengeluh: file besar sering timeout, dan ada
+  baris yang tidak masuk padahal statusnya SELESAI." Jelaskan dua gejala itu dan rancang ulang.
+- **Kriteria tuntas:** (1) Sesudah antrean penuh, thread request ikut memproses baris, jadi respons sangat
+  lama. (2) Kegagalan tersimpan di future yang dibuang, dan SELESAI ditulis tanpa menunggu atau memeriksa hasil.
+  (3) Terima file, simpan pekerjaan secara durable, balas cepat dengan id; proses di belakang dengan
+  konkurensi terbatas. (4) Status dihitung dari hasil per baris; baris gagal tercatat dan aman diulang.
+  TODO(mentor): bobot tiap poin.

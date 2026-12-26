@@ -7,6 +7,8 @@
 - **Mekanisme:** Handler bawaan mencatat log `ERROR` berisi `Unexpected exception occurred invoking async method`.
   Handler sendiri dipasang lewat `AsyncConfigurer`. Future: `join()` melempar
   `CompletionException`; `whenComplete` atau `exceptionally` bisa bereaksi tanpa menunggu.
+- **Fakta tambahan (dicoba):** `thenRun` hanya jalan saat sukses; `allOf` gagal kalau satu anggota gagal.
+  `exceptionally` menghasilkan future baru berisi nilai pengganti. Transaksi menempel pada thread.
 - **Analogi:** Kurir membawa paket. Kamu sudah pulang. Kalau gagal antar: paket `void` dicatat di buku keluhan,
   paket future disimpan di loker sampai kamu ambil. Loker tidak pernah menelepon.
 - **Contoh konkret:** Hands-on: dua method gagal, satu `void`, satu future yang dibaca atau tidak.
@@ -15,12 +17,15 @@
 - **Pendalaman:** [S] Retry butuh batas dan idempotency (6-06 membahas retry untuk panggilan HTTP).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Method async mengembalikan `CompletableFuture`, pemanggil mengabaikannya. Email gagal semua sejak
-  semalam. Kenapa log bersih?
-- **Pertanyaan varian:** Method diubah jadi `void` dengan `try-catch` yang hanya `log.debug`. Apa bedanya?
-- **Kriteria tuntas:** Exception tersimpan di future yang tidak dibaca; handler tidak dipanggil. Varian: tetap tidak
-  terlihat pada level log bawaan. Catat `ERROR` dengan id pekerjaan, atau pasang handler.
-- **Jawaban keliru yang lazim:** "Spring selalu mencatat exception yang tidak ditangkap."
+- **Pertanyaan:** Batch 100 pengiriman. Tiap future diberi `.exceptionally(e -> null)`, lalu sesudah semua
+  `join()` kode menulis "100 terkirim" dari banyaknya future yang selesai. Apa yang salah?
+- **Pertanyaan varian:** Method `@Transactional` menyimpan pesanan, lalu memanggil `@Async void potongStok()`
+  di bean lain. `potongStok` melempar exception. Apakah pesanan di-rollback? Kenapa?
+- **Kriteria tuntas:** `exceptionally` mengubah kegagalan menjadi hasil `null` yang tampak sukses; catat error
+  beserta id di situ dan hitung yang gagal terpisah. Varian: tidak. Exception terjadi di thread lain, tidak
+  pernah melewati transaksi pemanggil, dan transaksi itu tidak ikut pindah thread. Kerjakan yang wajib atomik
+  di dalam transaksi, atau simpan pekerjaan secara durable.
+- **Jawaban keliru yang lazim:** "Spring selalu mengembalikan error ke pemanggil."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Baris `ERROR` muncul untuk kasus yang mana: `void`, future tidak dibaca, future dibaca?

@@ -7,6 +7,8 @@
   Antrean penuh dan thread kurang dari max: buat thread. Selain itu: rejection handler (K3).
   Lihat juga 2-04 (thread pool). Titik awal ukuran: konkurensi = laju tugas per detik dikali lama
   satu tugas dalam detik. 20 email per detik kali 0,5 detik = 10 thread. Lalu **ukur**.
+- **Fakta tambahan (dicoba):** Thread tambahan langsung mengerjakan tugas yang memicunya, mendahului isi
+  antrean. Pekerjaan berbeda di satu executor berbagi antrean FIFO: tugas cepat menunggu tugas berat.
 - **Analogi:** Warung dengan dua kasir tetap. Pelanggan lebih banyak? Antre dulu. Kasir cadangan baru dipanggil
   setelah antrean penuh sampai pintu. Analogi berhenti di sini: manajer warung sungguhan tidak
   akan menunggu selama itu.
@@ -18,11 +20,15 @@
   butuh lebih banyak thread daripada tugas CPU.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Core 5, max 20, queue 100. Ada 30 tugas panjang masuk bersamaan. Berapa thread yang jalan?
-- **Pertanyaan varian:** Sekarang queue 0 dan 30 tugas. Berapa thread, dan berapa yang ditolak?
-- **Kriteria tuntas:** Lima thread, 25 antre, karena antrean belum penuh. Varian: 20 thread, 10 ditolak (queue 0 memakai
-  serah terima langsung).
-- **Jawaban keliru yang lazim:** "Dua puluh, karena max 20."
+- **Pertanyaan:** Core 4, max 12. 30 tugas panjang masuk hampir bersamaan. Kamu ingin 12 tugas jalan
+  sekaligus dan tidak ada yang ditolak. Berapa `queueCapacity` yang memenuhi? Jelaskan.
+- **Pertanyaan varian:** Core 4, max 16, antrean 50. Tugas datang terus 40 per detik, tiap tugas 0,2 detik.
+  Apa yang terjadi pada jumlah thread dan antrean dari detik ke detik, dan apa yang kamu ubah?
+- **Kriteria tuntas:** 18: paling banyak 30 - 12 = 18 supaya antrean penuh dan memicu 8 thread tambahan, dan
+  paling sedikit 30 - 12 = 18 supaya tidak ada yang ditolak. Varian: 4 thread hanya 20 per detik, antrean
+  naik kira-kira 20 per detik sampai penuh (kurang lebih 2,5 detik), baru pool tumbuh ke sekitar 8. Antrean
+  tetap hampir penuh, jadi tiap tugas menunggu sekitar 1 detik lebih. Naikkan core ke 8 atau lebih.
+- **Jawaban keliru yang lazim:** "Max 16, jadi langsung pakai 8 thread."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Isi tabel dulu: setelah tugas ke-1 sampai ke-8, berapa `pool` dan `antre`?

@@ -7,6 +7,8 @@
 - **Mekanisme:** `decorate()` dipanggil saat submit, di thread pemanggil: di situ kamu salin. `Runnable` hasilnya
   jalan di worker: pasang salinan, jalankan, di `finally` pulihkan MDC lama. Jangan sekadar
   `MDC.clear()`: dengan `CallerRunsPolicy`, worker-nya adalah thread request.
+- **Fakta tambahan (dicoba):** Tugas dari thread tanpa MDC memberi salinan `null`. Kalau worker tidak
+  dipulihkan, tugas itu mencetak `traceId` sisa tugas sebelumnya.
 - **Analogi:** Stiker nomor antrean menempel di rompi petugas, bukan di berkasnya. Pindah petugas, tempel
   stiker yang sama, dan lepas lagi sesudahnya, kembalikan stiker lamanya.
 - **Contoh konkret:** Hands-on: tiga dekorator, satu worker yang sibuk supaya tugas kedua jalan di pemanggil.
@@ -16,13 +18,14 @@
   Propagation. TODO(verify): cara pakainya pada versi referensi.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Di `decorate()`, kamu memanggil `MDC.getCopyOfContextMap()` di **dalam** `Runnable`. Apa yang
-  muncul di log worker?
-- **Pertanyaan varian:** Dekoratormu `MDC.clear()` di `finally`. Semua normal saat sepi, tetapi saat ramai sebagian log
-  request kehilangan `traceId`. Kenapa?
-- **Kriteria tuntas:** Salinan diambil di worker, jadi kosong atau milik tugas lama. Varian: saat antrean penuh tugas
-  jalan di thread request, `clear()` menghapus `traceId` request itu. Pulihkan MDC lama.
-- **Jawaban keliru yang lazim:** "Pakai `InheritableThreadLocal` saja." Thread pool dibuat sekali, bukan per request.
+- **Pertanyaan:** Rekanmu memanggil `MDC.getCopyOfContextMap()` di constructor dekorator, menyimpannya di
+  field, lalu memasang field itu di tiap tugas. Apa yang muncul di log worker, dan kenapa?
+- **Pertanyaan varian:** Dekoratormu sudah benar. Controller memanggil method async, lalu baru menulis
+  `MDC.put("userId", ...)`. Worker belum mulai saat itu. Apakah log worker memuat `userId`?
+- **Kriteria tuntas:** Isi saat aplikasi start (biasanya kosong) untuk semua tugas, karena constructor jalan
+  sekali di thread lain; salinan harus diambil tiap `decorate()`. Varian: tidak, salinan sudah diambil saat
+  tugas diserahkan. Tulis MDC sebelum memanggil.
+- **Jawaban keliru yang lazim:** "Pakai `InheritableThreadLocal` saja." Thread pool dibuat sekali.
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Untuk `tanpa`, `hapus`, `pulihkan`: apa isi `traceId` di worker dan di pemanggil sesudahnya?

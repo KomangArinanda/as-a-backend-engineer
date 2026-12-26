@@ -2,76 +2,294 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Graceful shutdown · Modul 6-02 · Thread pool dan shutdown</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T00:36:58Z">
+<meta name="generated-at" content="2026-12-26T14:04:17Z">
 <meta name="source-file" content="modules/6-02-async-dan-thread-pool/k6-graceful-shutdown.md">
-<meta name="source-sha" content="c752a932f3">
-<meta name="base-commit" content="a057d46+uncommitted">
+<meta name="source-sha" content="20f0fd6e80">
+<meta name="base-commit" content="c46e0fc+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 6-02 · Thread pool dan shutdown</div>
 <h1>Graceful shutdown</h1>
-<div class="meta">Konsep 6 dari 6 · sekitar 6 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 6 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul><li>apa yang terjadi saat aplikasi menerima <code>SIGTERM</code></li><li>dua setelan supaya antrean tidak dibuang</li><li>batas dari graceful shutdown</li></ul></div>
-<h2>Ceritanya</h2><div class="story"><p>Setiap deploy, beberapa struk tidak sampai. Semua request-nya dijawab sukses.</p><ol class="pain"><li>Tugasnya masih antre saat aplikasi mati.</li></ol></div>
-<h2>Istilah baru</h2><div class="terms"><div class="term"><b>SIGTERM</b><span>sinyal minta berhenti dengan sopan</span></div><div class="term"><b>SIGKILL</b><span>sinyal mati paksa</span></div><div class="term"><b>graceful</b><span>selesaikan dulu yang sedang dikerjakan</span></div></div>
-<h2>Cara kerjanya</h2><div class="flow"><div><b>1. SIGTERM</b>diterima</div><div class="ar">→</div><div><b>2. Server</b>selesaikan request</div><div class="ar">→</div><div><b>3. Executor</b>habiskan antrean</div><div class="ar">→</div><div><b>4. Keluar</b>atau batas habis</div></div>
-<h2>Contoh nyata</h2><pre><code>e.setWaitForTasksToCompleteOnShutdown(true);
-e.setAwaitTerminationSeconds(30);</code></pre><p>Setelan pertama menjaga antrean. Setelan kedua membuat aplikasi menunggu. Seperti restoran yang tutup: pesanan tercatat tetap dimasak, sampai jam tertentu.</p>
-<h2>Yang sering salah</h2><div class="box bad"><b>Salah kaprah:</b> "Server sudah graceful, jadi executor-ku juga."</div><div class="box bad"><b>Salah kaprah:</b> "<code>SIGKILL</code> juga ditunggu." Tidak ada kode yang sempat jalan.</div>
-<h2>Rangkuman</h2><div class="box good"><ol><li>Server dan executor diurus terpisah.</li><li>Pasang dua setelan, dengan batas yang masuk akal.</li><li>Antrean di memori bukan penyimpanan yang aman.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Berapa lama pekerjaan terpanjang di aplikasimu?</p></details>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa yang terjadi pada request dan tugas saat aplikasi diminta berhenti</li>
+<li>dua setelan yang membuat executor menghabiskan antreannya</li>
+<li>di mana batas graceful shutdown, dan kapan pekerjaan tetap hilang</li>
+</ul></div>
+
+<h2 data-pip="Deploy itu rutin. Yang antre saat itu bagaimana nasibnya?">Cerita</h2>
+<div class="story">
+<p>Versi baru siap. Aplikasi lama dimatikan, yang baru dinyalakan. Di saat itu:</p>
+<ol class="pain">
+<li>Beberapa request masih diproses.</li>
+<li>Beberapa tugas latar sedang jalan.</li>
+<li>Banyak tugas lain masih antre di memori, dan klien sudah diberi jawaban <code>202</code>.</li>
+</ol>
+<p>Mematikan dengan sopan berarti menyelesaikan dulu yang sudah dijanjikan.</p>
+</div>
+
+<h2 data-pip="Dua sinyal ini beda jauh. Kenali keduanya.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>SIGTERM</b><span>sinyal "tolong berhenti". Aplikasi sempat menjalankan kode penutup</span></div>
+<div class="term"><b>SIGKILL</b><span>mati paksa. Tidak ada kode yang sempat jalan</span></div>
+<div class="term"><b>graceful shutdown</b><span>berhenti menerima yang baru, selesaikan yang ada, baru keluar</span></div>
+<div class="term"><b>server.shutdown</b><span>setelan untuk server web. Bawaannya <code>graceful</code></span></div>
+<div class="term"><b>waitForTasksToCompleteOnShutdown</b><span>antrean executor tidak dibuang saat ditutup</span></div>
+<div class="term"><b>awaitTerminationSeconds</b><span>berapa lama aplikasi menunggu executor selesai</span></div>
+<div class="term"><b>grace period</b><span>waktu yang diberikan platform sebelum ia mengirim SIGKILL</span></div>
+<div class="term"><b>durable</b><span>tersimpan di tempat yang selamat walau proses mati, misalnya database</span></div>
+</div>
+
+<h2 data-pip="Ada dua antrean urusan: request dan tugas.">Teori: dua hal yang diurus terpisah</h2>
+<p>Saat <code>SIGTERM</code> datang, Spring menutup aplikasi. Dua hal punya aturan masing-masing.</p>
+<div class="flow">
+<div><b>1. SIGTERM</b>Proses mulai menutup</div><div class="ar">→</div>
+<div><b>2. Server web</b>Tolak yang baru, selesaikan request yang jalan</div><div class="ar">→</div>
+<div><b>3. Executor</b>Tugas jalan dan antre: ditunggu atau dibuang</div><div class="ar">→</div>
+<div><b>4. Keluar</b>Proses berakhir</div>
+</div>
+<p>Server web sudah graceful secara bawaan. <b>Executor yang kamu buat sendiri tidak.</b> Itu dua mekanisme berbeda.</p>
+<p>Executor punya dua pertanyaan, dan tiap setelan menjawab satu:</p>
+<table>
+<tr><th>Pertanyaan</th><th>Setelan</th></tr>
+<tr><td>Antrean diapakan?</td><td><code>setWaitForTasksToCompleteOnShutdown(true)</code></td></tr>
+<tr><td>Mau ditunggu berapa lama?</td><td><code>setAwaitTerminationSeconds(n)</code></td></tr>
+</table>
+<p>Menyimpan antrean tanpa menunggu tidak cukup: proses keburu keluar. Menunggu tanpa menyimpan antrean tidak cukup: tidak ada lagi yang ditunggu. Butuh keduanya.</p>
+<p>Kalau batas habis, Spring menulis <code>Timed out while waiting for executor</code> dan lanjut menutup. Sisa tugas bisa hilang.</p>
+<p>Spring juga punya waktu sendiri untuk menghentikan komponen (<code>spring.lifecycle.timeout-per-shutdown-phase</code>). Dalam keadaan tertentu antrean ikut terkuras di situ. Anggap itu kebetulan, bukan jaminan.</p>
+
+<aside class="bot"><p><b>Bit:</b> Graceful server tidak otomatis berarti graceful executor.</p></aside>
+<h2 data-pip="Angka kecil, beda besar. Perhatikan 'selesai'.">Ditelusuri: empat tugas, satu thread</h2>
+<p>Executor satu thread menerima 4 tugas, masing-masing 1 detik. <code>SIGTERM</code> langsung dikirim.</p>
+<table>
+<tr><th>Setelan executor</th><th>Selesai</th><th>Proses keluar sesudah</th></tr>
+<tr><td>hanya "tunggu antrean"</td><td>0 dari 4</td><td>kurang lebih 0,1 detik</td></tr>
+<tr><td>hanya batas 30 detik</td><td>1 dari 4</td><td>kurang lebih 1 detik</td></tr>
+<tr><td>keduanya, batas 30 detik</td><td>4 dari 4</td><td>kurang lebih 4 detik</td></tr>
+</table>
+<p>Perhatikan baris terakhir: batas 30 detik bukan lama tidur. Aplikasi keluar begitu pekerjaannya habis.</p>
+<h3>Batasnya terlalu pendek</h3>
+<p>Kedua setelan dipasang, 12 tugas, batas 3 detik:</p>
+<pre><code>selesai=3 timeout=1</code></pre>
+<p>Satu thread cuma sempat menyelesaikan satu tugas per detik. Sembilan sisanya hilang, dan jejaknya hanya satu baris peringatan.</p>
+
+<h2 data-pip="Sekarang hitung-hitungan yang sangat berguna saat deploy.">Berapa lama harus menunggu</h2>
+<pre><code>waktu menguras ≈ (tugas yang bisa antre + yang jalan) × lama tugas ÷ jumlah thread</code></pre>
+<p>Pakai angka terburuk: antrean penuh dan tugas paling lambat. Contoh: 60 tugas, 2 detik, 4 thread, berarti kira-kira 30 detik.</p>
+<p>Hitungan ini hanya berlaku kalau "lama tugas paling buruk" memang ada batasnya. Panggilan jaringan tanpa timeout tidak punya angka terburuk.</p>
+<p>Lalu ada yang lebih berkuasa daripada setelanmu: <b>platform</b>. Docker Compose, systemd, atau orchestrator memberi grace period, lalu mengirim <code>SIGKILL</code>. Susunannya harus begini:</p>
+<pre><code>waktu menguras  &lt;  awaitTerminationSeconds  &lt;  grace period platform</code></pre>
+<p>Analoginya restoran tutup: tidak terima tamu baru, pesanan yang sudah dicatat tetap dimasak sampai jam tertentu. Lewat jam itu, pengelola gedung mematikan listrik, masakan selesai atau belum.</p>
+
+<aside class="bot"><p><b>Bit:</b> Batas tunggumu harus muat di dalam kesabaran platform.</p></aside>
+<h2 data-pip="Beberapa anggapan ini terdengar masuk akal, lho.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Server sudah graceful, jadi executor-ku juga."</div>
+<div class="box bad"><b>Salah:</b> "<code>SIGKILL</code> juga ditunggu."</div>
+<div class="box bad"><b>Salah:</b> memberi <code>sleep</code> di kode penutup sambil berharap antrean habis.</div>
+<div class="box good"><b>Benar:</b> dua setelan, batas yang dihitung, platform yang cukup sabar. Untuk pekerjaan yang tidak boleh hilang sama sekali, simpan durable, karena crash tidak memberi aba-aba.</div>
+
+<h2 data-pip="Setelannya sudah benar. Lalu kenapa? Selidiki.">Studi kasus: setelan sudah benar, tugas tetap hilang</h2>
+<h3>Laporan</h3>
+<div class="story"><p><i>"Executor sudah diberi dua setelan, batas 30 detik. Tiap deploy masih ada notifikasi yang tidak terkirim."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>e.setWaitForTasksToCompleteOnShutdown(true);
+e.setAwaitTerminationSeconds(30);</code></pre>
+<pre><code><span class="c"># skrip deploy</span>
+kill $PID
+sleep 3
+kill -9 $PID</code></pre>
+<h3>Gejala</h3>
+<ul><li>Delapan tugas 1 detik sedang antre atau jalan saat deploy.</li><li>Sebagian tidak selesai.</li><li>Tidak ada peringatan <code>Timed out</code> di log.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> apa penyebabnya?<div class="opts"><button type="button" data-ok="0">Batas 30 detik terlalu pendek</button><button type="button" data-ok="1">Skrip membunuh proses sebelum ia selesai</button><button type="button" data-ok="0">Server web tidak graceful</button></div><p class="why">Delapan detik kerja muat di batas 30. Tidak ada peringatan karena aplikasi tidak sempat menulis apa pun.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Tiru skripnya pada aplikasi lab, hitung yang selesai:</p>
+<pre><code>grace=3s SIGKILL selesai=3 timeout=0</code></pre>
+<p>Log berhenti di tengah, sesudah baris <code>Commencing graceful shutdown</code>.</p>
+<h3>Akar masalah</h3>
+<p>Grace period (3 detik) lebih pendek daripada waktu menguras (8 detik). <code>SIGKILL</code> mengalahkan semua setelan di dalam aplikasi.</p>
+<h3>Perbaikan</h3>
+<pre><code>kill $PID
+for i in $(seq 40); do kill -0 $PID 2&gt;/dev/null || break; sleep 1; done
+kill -0 $PID 2&gt;/dev/null &amp;&amp; kill -9 $PID</code></pre>
+<p>Tunggu lebih lama daripada batas aplikasi, dan paksa hanya kalau memang macet.</p>
+<h3>Bukti</h3>
+<p>Dengan memberi proses sampai 20 detik:</p>
+<pre><code>grace=20s keluar-sendiri selesai=8 timeout=0</code></pre>
+<h3>Pelajaran</h3>
+<p>Periksa dua sisi: setelan aplikasi dan cara ia dimatikan.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Log putus tanpa peringatan? Curigai yang mematikan.</p></aside>
+<h2 data-pip="Konsep terakhir selesai. Hebat!">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Server web dan executor diurus terpisah.</li>
+<li>Executor butuh dua setelan: antrean disimpan dan ditunggu.</li>
+<li>Batas waktu dan platform tetap bisa memotong. Antrean di memori bukan penyimpanan.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Berapa lama pekerjaan latar terpanjang di aplikasimu?</p></details>
+
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan bilang ke mentor kamu siap mencoba. Ada bagian yang masih kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 08.36 CST · sumber <code>modules/6-02-async-dan-thread-pool/k6-graceful-shutdown.md</code> (sha c752a932f3) · commit dasar a057d46 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 22.04 CST · sumber <code>modules/6-02-async-dan-thread-pool/k6-graceful-shutdown.md</code> (sha 20f0fd6e80) · commit dasar c46e0fc (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

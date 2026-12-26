@@ -7,6 +7,9 @@
 - **Mekanisme:** Spring membungkus penolakan jadi `TaskRejectedException`. Dengan `CallerRunsPolicy`, pemanggil
   dari controller adalah thread request: response melambat selama tugas dikerjakan. Executor yang
   sudah shutdown membuang tugas itu **tanpa** menjalankan dan tanpa error.
+- **Fakta tambahan (dicoba):** Handler dijalankan di dalam `execute()`, di thread pengirim.
+  `DiscardOldestPolicy` membuang tugas tertua di antrean tanpa error. `TaskRejectedException` yang lolos
+  dari controller menjadi `500`, padahal pekerjaan sebelumnya sudah tersimpan.
 - **Analogi:** Loket penuh. `Abort`: "maaf, tutup". `CallerRuns`: "isi sendiri formulirnya di sini". Kamu jadi
   lama di loket, orang di belakangmu ikut tertahan. Itu memang tujuannya.
 - **Contoh konkret:** Hands-on: satu thread, tanpa antrean, tugas kedua pasti ditolak.
@@ -17,13 +20,15 @@
   boleh hilang, antrean di memori bukan tempatnya (Track 7).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Executor pengirim email memakai `CallerRunsPolicy`. Server email melambat jadi 30 detik per
-  email. Apa yang terjadi pada endpoint checkout, lalu pada endpoint lain?
-- **Pertanyaan varian:** Ganti ke `AbortPolicy`. Apa yang dilihat klien checkout, dan data apa yang bisa separuh jadi?
-- **Kriteria tuntas:** Antrean penuh, thread request ikut mengirim dan tertahan 30 detik. Kalau cukup banyak, thread
-  server habis dan endpoint lain antre. Varian: `TaskRejectedException` jadi `500` walau order
-  mungkin sudah tersimpan; tangani di pemanggil dan catat.
-- **Jawaban keliru yang lazim:** "`CallerRuns` membuat thread baru."
+- **Pertanyaan:** Rekanmu membuat handler sendiri yang isinya hanya `log.warn("penuh")`. Saat executor
+  penuh, apa yang dirasakan kode yang memanggil `execute()`, dan apa nasib tugasnya?
+- **Pertanyaan varian:** Pengirim tugas adalah satu-satunya thread jadwal yang juga memeriksa pembayaran
+  masuk tiap detik. Executornya `CallerRunsPolicy`, satu tugas bisa 30 detik. Apa akibatnya saat penuh?
+- **Kriteria tuntas:** `execute()` kembali normal tanpa exception, tugas tidak pernah jalan; pemanggil tidak
+  bisa menebus, hanya ada baris log. Kalau pemanggil harus tahu, handler melempar. Varian: thread jadwal
+  mengerjakan tugas itu sendiri, jadi pemeriksaan pembayaran berhenti selama itu. Pakai `Abort` lalu
+  tangani, atau pisahkan thread pengirimnya.
+- **Jawaban keliru yang lazim:** "Kalau handler tidak melempar, tugasnya dicoba lagi."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Untuk tiap kebijakan: tugas kedua jalan di mana, dan berapa lama submit-nya?

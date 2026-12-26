@@ -11,6 +11,8 @@
   `spring.task.execution.shutdown.*`. TODO(verify): properti itu. Spring juga memberi tugas yang
   jalan sedikit waktu saat stop (`spring.lifecycle.timeout-per-shutdown-phase`). Dengan beberapa
   thread, antrean bisa ikut terkuras. Itu kebetulan, bukan jaminan.
+- **Fakta tambahan (dicoba):** 4 tugas 1 detik, 1 thread: hanya "tunggu" 0 selesai, hanya batas 1,
+  keduanya 4. `SIGKILL` sebelum antrean habis memotong tugas tanpa log `Timed out`.
 - **Analogi:** Restoran tutup: tidak terima tamu baru, tetapi pesanan yang sudah dicatat tetap dimasak sampai
   jam tertentu. Lewat jam itu, lampu dimatikan.
 - **Contoh konkret:** Hands-on: enam tugas antre di satu thread, lalu `SIGTERM`.
@@ -22,13 +24,15 @@
   Track 7). [B] `@Scheduled` (6-05).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Executor hanya diberi `setAwaitTerminationSeconds(30)`. Ada 50 tugas antre saat deploy. Apa yang
-  terjadi?
-- **Pertanyaan varian:** Keduanya dipasang, 30 detik, tetapi 500 tugas antre dan tiap tugas 1 detik di 4 thread. Aman?
-- **Kriteria tuntas:** Antrean dibatalkan saat shutdown, jadi tugas antre hilang walau ada waktu tunggu. Varian: butuh
-  kurang lebih 125 detik, melewati batas, sisanya terancam. Kecilkan antrean, naikkan batas sesuai
-  platform, atau simpan pekerjaan secara durable.
-- **Jawaban keliru yang lazim:** "`@PreDestroy` berisi `sleep` sudah cukup."
+- **Pertanyaan:** Executor satu thread, dua setelan shutdown terpasang, batas 20 detik. Tugas pertama
+  memanggil API tanpa timeout dan menggantung; 10 tugas antre. Apa yang terjadi saat `SIGTERM`?
+- **Pertanyaan varian:** Dua setelan terpasang, batas 20 detik, grace period platform 60 detik. Antrean 100
+  tugas, tiap 0,5 detik, satu thread. Apa yang hilang, dan angka mana yang kamu ubah?
+- **Kriteria tuntas:** Menunggu sampai batas habis, log `Timed out while waiting`, proses keluar; tugas
+  menggantung dan 10 yang antre hilang. Beri timeout pada panggilannya; menaikkan batas saja tidak cukup.
+  Varian: butuh sekitar 50 detik, dalam 20 detik kira-kira 40 selesai dan 60 hilang. Naikkan batas di atas 50
+  tetapi di bawah 60 dengan ruang cadangan, atau tambah thread / pendekkan antrean.
+- **Jawaban keliru yang lazim:** "Platform memberi 60 detik, jadi aman."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dari enam tugas, berapa selesai dengan bawaan, dan berapa dengan dua setelan tadi?
