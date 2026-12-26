@@ -9,8 +9,9 @@
   aplikasi itu (SQL manual, skrip, aplikasi lain, instance kedua) tidak membatalkannya.
 - **Mekanisme:** `@Cacheable` menandai entity yang boleh masuk L2. `find` mencari di L1,
   lalu L2, baru database. Entity yang diubah lewat Hibernate di instance yang sama
-  diperbarui atau dikeluarkan dari cache otomatis (TODO(verify): belum diuji di lab ini). Dua instance aplikasi punya dua
-  cache terpisah, jadi instance B tidak tahu instance A mengubah data. Aturan pakai:
+  diperbarui di cache itu otomatis. Dua instance aplikasi punya dua
+  cache terpisah, jadi instance B tidak tahu instance A mengubah data. L2 menyimpan nilai
+  kolom dalam bentuk terurai, bukan objek Java. Aturan pakai:
   hanya data **sering dibaca, jarang berubah** (negara, kategori, konfigurasi), dengan
   masa hidup cache (TTL) pendek bila basi tidak boleh lama. Entity transaksional seperti
   saldo dan stok jangan masuk L2. Redis tidak dipakai di sini. Redis sering muncul di slide
@@ -31,16 +32,17 @@
   [B] query cache, cache terdistribusi, `@Cacheable` dan `ENABLE_SELECTIVE`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Layanan jalan di tiga instance dengan L2 menyala untuk `Customer`.
-  Staf mengubah nama pelanggan lewat instance A. Pengguna yang dilayani instance B
-  masih melihat nama lama. Jelaskan, dan sebut satu perbaikan yang masuk akal.
-- **Pertanyaan varian:** Apa beda "tidak ada SQL" karena L1 dan karena L2?
-- **Kriteria tuntas:** Tiap instance punya cache L2 sendiri di memori. Hibernate di A
-  memperbarui cache A, bukan cache B. B tetap menyajikan salinan lama sampai masa
-  hidupnya habis atau diganti. Perbaikan: TTL pendek, jangan cache entity yang sering
-  berubah, atau cache terdistribusi dengan invalidasi. Varian: L1 hanya hidup dalam satu
-  transaksi dan satu instance, L2 bertahan lintas transaksi dan lintas request.
-- **Jawaban keliru yang lazim:** "Restart B tiap perubahan." (Gejala, bukan desain.)
+- **Pertanyaan:** Tim ingin meng-cache `Order` di L2 (TTL 10 menit, dua instance) karena sering
+  dibaca. `status` order dipakai untuk memutuskan boleh bayar atau tidak. Apa skenario
+  terburuknya, dan apa saranmu?
+- **Pertanyaan varian:** Dengan L2 menyala, dua transaksi memanggil `find(Customer.class, 1L)`
+  dan yang kedua tanpa SQL. Apakah kedua objeknya `==`?
+- **Kriteria tuntas:** Order dibayar lewat A, B masih menyajikan `PENDING` sampai TTL habis,
+  sehingga bisa dibayar dua kali. Saran: jangan cache entity yang jadi dasar keputusan uang;
+  baca dari database (dengan kunci atau `@Version`), cache hanya data rujukan. TTL pendek
+  hanya mengecilkan jendelanya. Varian: tidak (`false`): tiap persistence context membuat
+  objeknya sendiri dari data di L2.
+- **Jawaban keliru yang lazim:** "TTL sudah membuatnya aman." "Tanpa SQL berarti objeknya sama."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa SQL untuk dua `find` di dua transaksi (di K2 hasilnya

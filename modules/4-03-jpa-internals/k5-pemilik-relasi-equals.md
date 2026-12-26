@@ -21,6 +21,8 @@
   Pakai `@Getter` dan `@Setter` seperlunya, tulis `equals/hashCode` sendiri, dan
   jangan ikutkan relasi di `toString`. Dalam `equals`, panggil `c.getEmail()`, bukan
   `c.email`: kalau `c` proxy (K4), field-nya kosong dan hanya getter yang meneruskan ke objek asli.
+  Mengeluarkan anak dari koleksi `mappedBy` tidak menghapus barisnya, walau `cascade = ALL`.
+  `orphanRemoval = true` membuat anak yang dikeluarkan ikut di-`DELETE`.
 - **Analogi:** Absensi pakai nomor urut. Kalau nomor urut baru dibagi setelah kamu masuk
   ruangan, namamu di daftar tamu (HashSet) sudah ditulis dengan nomor lama dan tidak
   ketemu lagi. Nomor KTP (kunci bisnis) sudah ada sejak kamu datang. Analogi ini berhenti
@@ -36,18 +38,18 @@
   kelas di `equals`. [B] `@NaturalId`, `@Embeddable` sebagai kunci komposit.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekan menambahkan `@Data` ke `Order` dan `OrderItem`. Setelah itu log
-  aplikasi sesekali mencetak `StackOverflowError`, dan satu laporan memuat ratusan
-  query. Jelaskan dua penyebabnya dan perbaikan benarnya.
-- **Pertanyaan varian:** `equals` memakai `id`, dan `Set<Customer>` berisi customer
-  baru sebelum `persist`. Apa yang terjadi pada `set.contains(c)` sesudah `persist`?
-- **Kriteria tuntas:** `@Data` menghasilkan `hashCode` dan `toString` yang menelusuri
-  seluruh graf: order, item, order lagi, tanpa akhir (stack overflow), dan pada relasi LAZY
-  setiap pemanggilan memuat koleksinya (query tersembunyi). Perbaikan: hapus `@Data`,
-  tulis `equals/hashCode` dari kunci bisnis, kecualikan relasi dari `toString`. Varian:
-  hash berubah saat id terisi, jadi objek ada di `Set` tetapi tidak ditemukan (`false`).
-- **Jawaban keliru yang lazim:** "Tambahkan `@EqualsAndHashCode.Exclude` ke satu sisi saja
-  dan beres." (Memperbaiki rekursi, tetapi `toString` dan masalah id tetap ada.)
+- **Pertanyaan:** Untuk memindahkan item dari order A ke order B, rekanmu menulis
+  `b.getItems().add(item); a.getItems().remove(item);` dalam transaksi, lalu commit. Di
+  database item itu milik siapa? Apa yang harus diubah?
+- **Pertanyaan varian:** `Tag` punya `equals/hashCode` dari `name`, dan `name` punya setter.
+  Sebuah tag sudah ada di `HashSet`, lalu namanya diganti. Apa hasil `set.contains(tag)` dan
+  `set.size()`, dan syarat apa yang dilanggar?
+- **Kriteria tuntas:** Tetap milik A: hanya sisi cermin yang berubah, `item.order` tidak.
+  Perbaikan: ubah sisi pemilik (`b.addItem(item)` yang memanggil `setOrder(b)`) sambil tetap
+  mengeluarkannya dari daftar A. Varian: `contains` `false` (hampir pasti, hash berbeda),
+  `size` tetap 1; kunci untuk `hashCode` harus tidak berubah selama objek ada di set.
+- **Jawaban keliru yang lazim:** "Pindah daftar berarti pindah order." "`contains` memeriksa
+  semua isi set satu per satu."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Di A2 muncul `insert` untuk item atau tidak? Pesan

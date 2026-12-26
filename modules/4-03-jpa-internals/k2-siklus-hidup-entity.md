@@ -20,6 +20,9 @@
   `SQL` dihitung lewat statistik Hibernate (`Sql.hitung()`). Perhatikan: `assert a == b`
   di slide tidak mencetak apa-apa, karena assertion Java **mati** di `java -jar` kecuali
   ada `-ea`. Kita memakai `print`.
+  `em.merge(x)` menyalin isi `x` ke objek managed dan **mengembalikan** objek itu; `x` tetap
+  detached. `em.refresh(x)` memuat ulang dari database. Query JPQL selalu pergi ke database,
+  sedangkan satu id tetap diwakili satu objek dalam satu persistence context.
 - **Analogi:** Meja kerja. Berkas yang kamu ambil dari lemari (database) diletakkan di
   mejamu (persistence context). Minta berkas yang sama lagi, kamu diberi yang di meja,
   bukan ke lemari. Analogi ini berhenti di satu titik: meja hanya milik satu transaksi
@@ -36,19 +39,17 @@
   `SEQUENCE` dan penulisan `INSERT` berkelompok (batching).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kode memanggil `find(Customer.class, 1L)` dua kali. Di satu
-  transaksi log menunjukkan satu `SELECT`, di dua transaksi menunjukkan dua. Jelaskan
-  kenapa, dan apakah `a == b` di tiap kasus.
-- **Pertanyaan varian:** `persist` memberi id `11` seketika, tetapi `rollback` di akhir
-  membuat barisnya tidak ada. Apa yang terjadi pada id `11` di transaksi berikutnya?
-- **Kriteria tuntas:** Persistence context dibuat per transaksi, jadi `find` kedua di
-  transaksi yang sama dilayani dari peta (objek sama, `a == b` benar). Di transaksi lain
-  petanya baru dan kosong: `SELECT` lagi, objek berbeda (`a != b`). Varian: id berasal
-  dari sequence milik `BIGSERIAL`, dan sequence tidak ikut `rollback`, jadi id `11`
-  terpakai habis dan id berikutnya `12` (ada lubang). Ini normal.
-- **Jawaban keliru yang lazim:** "Dua `SELECT` karena Hibernate tidak punya cache."
-  (Punya, tetapi per transaksi.) "`a == b` selalu benar." (Hanya dalam satu
-  persistence context.)
+- **Pertanyaan:** `a` dimuat di transaksi 1. Sesudah transaksi itu selesai, `a.setFullName("X")`.
+  Lalu di transaksi 2: `Customer b = em.merge(a); a.setFullName("Y");` kemudian commit. Apa
+  isi database, apakah `a == b`, dan objek mana yang managed di transaksi 2?
+- **Pertanyaan varian:** Dalam satu transaksi: `Customer x = em.find(Customer.class, 2L);` lalu
+  query JPQL `select c from Customer c where c.id = 2` menghasilkan `y`. Berapa `SELECT`, dan
+  apakah `x == y`?
+- **Kriteria tuntas:** Database berisi `X`. `merge` menyalin keadaan `a` saat dipanggil ke `b`
+  yang managed; `a != b` dan `a` tetap detached, jadi `Y` tidak diawasi. Varian: dua `SELECT`
+  (query selalu ke database), tetapi `x == y` karena satu id satu objek per persistence context.
+- **Jawaban keliru yang lazim:** "`merge` membuat `a` managed." "Query yang sama dengan `find`
+  tidak mengirim SQL."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa SQL di bagian A, dan berapa di B? Di bagian C,

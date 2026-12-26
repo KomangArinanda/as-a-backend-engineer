@@ -22,6 +22,9 @@
   bawaan di aplikasi web, TODO(verify) di 4-06) menahan transaksi sampai respons
   selesai. Ia menyembunyikan `LazyInitializationException`, tetapi query lazy tetap
   jalan, dan koneksi database tertahan lebih lama. Jangan jadikan perbaikan.
+  Query JPQL atau `findAll` tidak digabung otomatis: relasi EAGER disusulkan dengan query
+  tambahan. Contoh: `OrderItem.order` tanpa `fetch`, `select i from OrderItem i` atas 125 item
+  dari 50 order mengirim 51 SQL; dengan LAZY, 1.
 - **Analogi:** Daftar isi buku dan bab yang belum dibuka. Pesan buku (`find`), kamu
   menerima daftar isinya. Bab baru dicetak saat kamu membukanya. Analogi ini berhenti di
   satu titik: kalau perpustakaan sudah tutup (transaksi selesai), bab itu tidak bisa dicetak.
@@ -36,21 +39,18 @@
 - **Pendalaman:** [S] `@EntityGraph`, `@BatchSize`. [B] `@ManyToMany`, `@Embedded`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Laporan memanggil `repo.findById(1)`, lalu membaca `getItems().size()`
-  di metode tanpa transaksi, dan melempar `LazyInitializationException`. Tiga rekan
-  mengusulkan: (a) EAGER di semua relasi, (b) nyalakan `open-in-view`, (c) ambil data dalam
-  transaksi. Nilai ketiganya.
-- **Pertanyaan varian:** `findAll` order dengan `customer` EAGER mencetak 11 SQL untuk 50
-  order. Kenapa bukan 51, dan kenapa itu masih masalah?
-- **Kriteria tuntas:** (a) EAGER menghilangkan error tetapi setiap pemuatan order ikut
-  mengambil relasinya (N+1 pada `findAll`), bahkan saat tidak dibutuhkan. (b) Menyembunyikan
-  error, query tetap jalan di tempat yang tidak terduga, koneksi tertahan. (c) Benar:
-  baca dalam transaksi (`@Transactional`) atau query yang membawa relasi yang dibutuhkan
-  (`JOIN FETCH`, 4-04). Varian: 10 customer berbeda, dan cache level-1 mencegah `SELECT`
-  ulang untuk customer yang sama. Tetap masalah karena jumlah query ikut jumlah customer,
-  bukan konstan.
-- **Jawaban keliru yang lazim:** "EAGER pasti satu query." "`LazyInitializationException`
-  diselesaikan dengan menangkapnya."
+- **Pertanyaan:** Dalam transaksi: `OrderItem i = em.find(OrderItem.class, 1L);` lalu berturut-turut
+  `i.getOrder().getId()`, `i.getOrder().getOrderNo()`, `i.getOrder().getCustomer().getEmail()`.
+  Semua relasi LAZY. `SELECT` apa saja yang keluar, di baris mana? Kalau `i` dibawa keluar
+  transaksi sebelum tiga baris itu, mana yang masih jalan?
+- **Pertanyaan varian:** Halaman web berhenti melempar `LazyInitializationException` sesudah
+  `open-in-view` dinyalakan. Apakah job terjadwal yang memanggil kode yang sama ikut sembuh?
+- **Kriteria tuntas:** `find` mengambil item; `getId` tanpa SQL (id ada di kolom FK); `getOrderNo`
+  mengambil order; di baris email, `getCustomer` tanpa SQL lalu `getEmail` mengambil customer.
+  Di luar transaksi hanya `getId` yang jalan, `getOrderNo` melempar exception. Varian: tidak,
+  `open-in-view` hanya menahan persistence context selama request web. TODO(verify): perilaku
+  `open-in-view` belum diuji di modul ini (tanpa web).
+- **Jawaban keliru yang lazim:** "`getId` memuat order." "`find` pada item memuat semuanya."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** `getCustomer()` mengembalikan kelas apa, dan apakah
@@ -157,7 +157,7 @@
   sed -i.bak 's/FetchType.LAZY, optional/FetchType.EAGER, optional/' src/main/java/lab/idp/toko/Order.java
   ./mvnw -q -DskipTests compile
   jalan --latihan=k4 | grep -E 'kelas customer|order, SQL|sesudah baca'
-  mv src/main/java/lab/idp/toko/Order.java.bak src/main/java/lab/idp/toko/Order.java
+  cp src/main/java/lab/idp/toko/Order.java.bak src/main/java/lab/idp/toko/Order.java && rm src/main/java/lab/idp/toko/Order.java.bak
   ./mvnw -q -DskipTests compile
   ```
   ```

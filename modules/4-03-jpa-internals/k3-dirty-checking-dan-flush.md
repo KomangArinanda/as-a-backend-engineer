@@ -20,6 +20,8 @@
   Koreksi slide: demo `PersistenceContextDemo` di slide memanggil `em.clear()`
   **sebelum** flush, jadi perubahannya hilang walau komentarnya bilang "UPDATE saat commit".
   Itu bahan Break-it 1.
+  Sesudah flush, salinan diperbarui ke keadaan yang baru dikirim. `@Transactional(readOnly = true)`
+  membuat Spring menyetel flush Hibernate menjadi manual, jadi perubahan tidak ikut tertulis.
 - **Analogi:** Guru yang membandingkan lembar jawaban akhir dengan fotokopi awal sebelum
   mengumpulkan. Yang berubah dicatat, yang sama diabaikan. Analogi ini berhenti di satu
   titik: guru hanya membandingkan lembar yang ada di mejanya. Lembar yang sudah kamu bawa
@@ -35,21 +37,18 @@
   flush (insert, update, delete).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekanmu menulis metode `ubahNama(id, nama)` tanpa `@Transactional` yang
-  memanggil `repo.findById(id)`, lalu `setFullName(nama)`. Tidak ada error, tetapi
-  datanya tidak berubah. Jelaskan, dan sebut dua cara memperbaikinya.
-- **Pertanyaan varian:** Di dalam transaksi kamu mengubah nama, lalu menjalankan query
-  `count`. Log menunjukkan `UPDATE` **sebelum** `select count`. Kenapa, dan apa yang
-  terjadi kalau transaksinya di-`rollback` sesudahnya?
-- **Kriteria tuntas:** `findById` memakai transaksi sendiri yang selesai dengan metode
-  repository itu, jadi entity detached sebelum `setFullName`. Hibernate tidak mengawasi
-  lagi, tidak ada flush yang melihat perubahannya. Perbaikan: `@Transactional` di metode
-  (entity managed sampai commit), atau `repo.save(...)` (di luar transaksi `save` pada
-  entity detached memakai `merge`). Varian: flush otomatis sebelum query supaya query
-  melihat perubahanmu. Rollback membatalkan `UPDATE` itu juga (percobaan B: database tetap
-  nama lama), karena flush bukan commit.
-- **Jawaban keliru yang lazim:** "Tambah `em.flush()`." (Tidak ada persistence context
-  yang bisa di-flush.) "Hibernate lupa menyimpan." (Ia sengaja tidak melihat.)
+- **Pertanyaan:** Dalam satu transaksi: muat customer 1 (nama `Pelanggan 1`), ubah jadi `X`,
+  panggil `em.flush()`, ubah kembali jadi `Pelanggan 1`, commit. Berapa `UPDATE`, dan apa isi
+  akhirnya? Bagaimana kalau baris `flush` dihapus?
+- **Pertanyaan varian:** Kode hanya mengubah nama, tetapi log `UPDATE` juga menyebut `email`.
+  Kenapa, dan dalam keadaan apa itu bisa merugikan?
+- **Kriteria tuntas:** Dengan flush: dua `UPDATE`, isi akhir `Pelanggan 1`, karena salinan
+  pembanding diperbarui saat flush pertama. Tanpa flush: nol `UPDATE`, karena saat commit
+  objek sama dengan salinan awal. Varian: bawaan Hibernate menulis semua kolom. Kalau transaksi
+  lain mengubah `email` dan commit di antara muat dan flush kita, nilai lama kita menimpanya.
+  Obatnya `@Version` atau `@DynamicUpdate` (yang hanya mengecilkan peluang untuk kolom berbeda).
+- **Jawaban keliru yang lazim:** "Setiap setter menghasilkan satu `UPDATE`." "Dengan flush,
+  `UPDATE` kedua tidak perlu karena nilainya sama dengan saat dimuat."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kapan baris `update` muncul di A: sebelum atau sesudah
