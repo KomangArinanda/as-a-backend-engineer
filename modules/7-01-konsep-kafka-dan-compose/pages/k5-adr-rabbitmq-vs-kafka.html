@@ -2,113 +2,302 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>ADR · Modul 7-01 · Konsep Kafka, Compose KRaft, dan Keputusan Broker</title>
+<title>ADR: memilih RabbitMQ atau Kafka · Modul 7-01 · Konsep Kafka, Compose KRaft, dan Keputusan Broker</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T01:04:20Z">
+<meta name="generated-at" content="2026-12-26T07:32:52Z">
 <meta name="source-file" content="modules/7-01-konsep-kafka-dan-compose/k5-adr-rabbitmq-vs-kafka.md">
-<meta name="source-sha" content="b9c9c6963b">
-<meta name="base-commit" content="9a1aa18+uncommitted">
+<meta name="source-sha" content="22ed191ea7">
+<meta name="base-commit" content="fa8b24b+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-01 · Konsep Kafka, Compose KRaft, dan Keputusan Broker</div>
-<h1>ADR</h1>
-<div class="meta">Konsep 5 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>ADR: memilih RabbitMQ atau Kafka</h1>
+<div class="meta">Konsep 5 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>apa itu ADR dan isinya</li>
-<li>enam dimensi untuk membandingkan RabbitMQ dan Kafka</li>
-<li>kenapa "Kafka lebih modern" bukan alasan</li></ul></div>
+<li>apa itu ADR dan bagian apa saja yang membuatnya bisa dipakai memutuskan</li>
+<li>enam dimensi untuk membandingkan RabbitMQ dan Kafka, dan mana yang sudah kamu buktikan sendiri</li>
+<li>kenapa sebuah keputusan broker punya syarat, dan apa yang terjadi kalau syaratnya dilanggar</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Setahun lagi seorang engineer baru bertanya: "Kenapa kita pakai broker ini?" Tidak ada yang ingat. Ada yang bilang karena populer, ada yang bilang karena dulu ada narasumber yang antusias. Mengganti broker sekarang berarti menulis ulang semua producer dan consumer.</p>
-<ol class="pain"><li>Alasan keputusan hilang bersama orang yang membuatnya.</li><li>Tanpa alasan, tidak ada yang tahu kapan keputusan itu sudah tidak berlaku.</li></ol>
-<p>Solusinya sederhana: tulis satu halaman sebelum membangun. Namanya <b>ADR</b>.</p></div>
+<h2 data-pip="Mulai dari masalah keputusan yang dilupakan. Alatnya menyusul.">Cerita</h2>
+<div class="story">
+<p>Tim kamu memilih broker untuk event checkout. Rapatnya singkat: "Kafka lebih modern, kita pakai itu." Enam bulan kemudian:</p>
+<ol class="pain">
+<li>Anggota tim baru bertanya kenapa Kafka, dan tidak ada yang ingat alasannya.</li>
+<li>Seseorang mengubah satu setting demi menghemat disk, tanpa tahu setting itu menopang alasan awal.</li>
+<li>Kebutuhan baru muncul (job email dengan prioritas), dan tidak jelas apakah broker yang sama masih cocok.</li>
+</ol>
+<p>Semuanya berpangkal pada keputusan yang tidak tercatat beserta alasan dan syaratnya. Alatnya: <b>ADR</b>, satu halaman yang mencatat konteks, keputusan, alternatif, dan kapan keputusan itu menjadi salah.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Istilah ini dipakai lagi di tabel dan di ADR yang akan kamu tulis.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>ADR</b><span>Architecture Decision Record: satu halaman alasan satu keputusan</span></div>
-<div class="term"><b>Konteks</b><span>keadaan yang memaksa keputusan: volume, tim, kebutuhan</span></div>
-<div class="term"><b>Alternatif</b><span>pilihan yang ditolak dan alasannya</span></div>
-<div class="term"><b>Konsekuensi</b><span>apa yang kita terima dan korbankan</span></div>
-<div class="term"><b>Fan-out</b><span>satu event dibaca banyak service berbeda</span></div>
-<div class="term"><b>Replay</b><span>membaca ulang event lama</span></div></div>
+<div class="term"><b>ADR</b><span>Architecture Decision Record: catatan satu keputusan arsitektur beserta alasannya</span></div>
+<div class="term"><b>konteks</b><span>fakta yang membatasi keputusan: volume, ukuran tim, SLA</span></div>
+<div class="term"><b>alternatif</b><span>pilihan lain yang dipertimbangkan, dan alasan ditolak</span></div>
+<div class="term"><b>konsekuensi</b><span>harga yang dibayar dari keputusan itu</span></div>
+<div class="term"><b>fan-out</b><span>satu event dibaca banyak penerima yang masing-masing independen</span></div>
+<div class="term"><b>routing</b><span>broker memilih antrean tujuan berdasarkan aturan pada pesan</span></div>
+<div class="term"><b>TTL per pesan</b><span>batas umur tiap pesan: kedaluwarsa dibuang oleh broker</span></div>
+<div class="term"><b>replay</b><span>membaca ulang event lama (K1)</span></div>
+<div class="term"><b>idempoten</b><span>memproses event yang sama dua kali tidak mengubah hasil akhir (dibahas di 7-05)</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Konteks</b>tulis kebutuhan nyata</div><div class="ar">→</div><div><b>2. Bandingkan</b>enam dimensi, dengan bukti</div><div class="ar">→</div><div><b>3. Putuskan</b>satu pilihan, alasan, korban</div><div class="ar">→</div><div><b>4. Batas</b>kapan keputusan ini salah</div></div>
+<h2 data-pip="Bagian ADR ini sedikit, tetapi tiap bagian menjawab satu pertanyaan.">Isi sebuah ADR</h2>
+<p>ADR ditulis <b>sebelum</b> membangun, dan statusnya diubah kalau keputusan berganti. Bagian-bagiannya:</p>
+<table>
+<tr><th>Bagian</th><th>Menjawab</th></tr>
+<tr><td><code>Status</code></td><td>diusulkan, diterima, atau digantikan?</td></tr>
+<tr><td><code>Konteks</code></td><td>apa yang kita tahu: volume, tim, SLA, kebutuhan replay</td></tr>
+<tr><td><code>Keputusan</code></td><td>apa yang dipilih, dalam satu kalimat</td></tr>
+<tr><td><code>Alternatif</code></td><td>apa yang ditolak dan kenapa, dibandingkan per dimensi</td></tr>
+<tr><td><code>Konsekuensi</code></td><td>apa yang kita bayar: operasional, kewajiban consumer</td></tr>
+<tr><td><code>Bukti dari lab</code></td><td>hasil percobaan yang menopang keputusan</td></tr>
+<tr><td><code>Kapan keputusan ini salah</code></td><td>kondisi yang membuat keputusan harus ditinjau</td></tr>
+</table>
+<p>Bagian terakhir paling sering dilewati, padahal ia yang menyelamatkan tim di enam bulan berikutnya.</p>
 
-<h2>Enam dimensi</h2>
-<table><tr><th>Dimensi</th><th>RabbitMQ (queue)</th><th>Kafka (log)</th></tr>
-<tr><td>Model pesan</td><td>dihapus setelah di-ack</td><td>tetap sampai retention</td></tr>
-<tr><td>Replay</td><td>tidak bawaan</td><td>geser offset group</td></tr>
-<tr><td>Urutan</td><td>per queue</td><td>per partisi, lewat key</td></tr>
-<tr><td>Konsumsi</td><td>didorong, ada routing, prioritas, TTL per pesan</td><td>ditarik, banyak group independen</td></tr>
-<tr><td>Skala</td><td>tambah consumer per queue</td><td>tambah partisi dan consumer</td></tr>
-<tr><td>Operasional</td><td>lebih sederhana</td><td>lebih banyak konsep untuk dikuasai tim</td></tr></table>
-<p>Kolom RabbitMQ berasal dari dokumentasi, bukan ukuran kita. Tandai begitu di ADR-mu. RabbitMQ juga punya tipe Streams berbentuk log, jadi bacalah sebelum memutuskan.</p>
-<pre><code>## Status        Diusulkan / Diterima / Diganti
-## Konteks       volume, tim, kebutuhan replay
-## Keputusan     "Kami memakai ..."
-## Alternatif    yang ditolak, dan kenapa
-## Konsekuensi   yang kita terima dan korbankan</code></pre>
-<p>Di hands-on kamu geser offset sebuah group. Itu bukti nyata untuk baris Replay.</p>
+<aside class="bot"><p><b>Bit:</b> ADR mencatat alasan dan batas keputusan, bukan hanya pilihannya. Daftar pro dan kontra tanpa konteks tidak bisa dipakai memutuskan.</p></aside>
+<h2 data-pip="Enam dimensi, dua jenis bukti. Bedakan yang sudah kamu ukur dari yang dibaca.">Enam dimensi pembanding</h2>
+<table>
+<tr><th>Dimensi</th><th>RabbitMQ (queue)</th><th>Kafka (commit log)</th></tr>
+<tr><td>Model pesan</td><td>broker menghapus pesan setelah di-ack</td><td>pesan tetap sampai retention (K1)</td></tr>
+<tr><td>Replay</td><td>tidak bawaan untuk queue biasa</td><td>geser offset group (di bawah)</td></tr>
+<tr><td>Urutan</td><td>per queue dengan satu consumer</td><td>per partisi, lewat key (K2)</td></tr>
+<tr><td>Konsumsi</td><td>broker mendorong ke consumer, ada routing, prioritas, TTL per pesan</td><td>consumer menarik, banyak group independen</td></tr>
+<tr><td>Skala</td><td>tambah consumer pada queue</td><td>tambah partisi dan consumer</td></tr>
+<tr><td>Operasional</td><td>sederhana untuk satu node</td><td>lebih banyak konsep (partisi, offset, KRaft), tim wajib memahaminya</td></tr>
+</table>
+<p>Kolom Kafka sebagian sudah kamu buktikan di K1 sampai K4. Kolom RabbitMQ <b>dari dokumentasi</b>: lab ini tidak menjalankan RabbitMQ. Tandai begitu di ADR-mu. Angka throughput kedua broker juga belum kita ukur, jadi jangan dipakai sebagai alasan. RabbitMQ juga punya tipe Streams yang berbentuk log, dan ADR sebaiknya menyebutnya bila relevan.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Kafka lebih modern, jadi pilih Kafka." Tanpa kebutuhan replay, fan-out, atau volume, biayanya tidak terbayar. "ADR itu dokumen setelah semuanya jadi." Ia ditulis sebelum membangun. "ADR harus menang debat." Ia mencatat alasan dan batasnya.</div>
 
-<div class="box bad"><b>Salah kaprah:</b> "Kafka lebih modern, jadi pilih Kafka." Kalau kamu tidak butuh replay, fan-out, atau volume, biayanya tidak terbayar.</div>
-<div class="box bad"><b>Salah kaprah:</b> "ADR ditulis setelah semuanya jadi." ADR ditulis sebelum membangun.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Cukup daftar pro dan kontra." Tanpa konteks, daftar itu tidak bisa dipakai memutuskan.</div>
+<h2 data-pip="Satu hasil nyata yang akan kamu kutip di ADR: replay.">Ditelusuri: replay lewat reset offset</h2>
+<p>Group <code>a</code> dan <code>b</code> sudah membaca tiga pesan di <code>latihan-log</code>. Tim ingin group <code>a</code> membaca ulang, tanpa menyentuh <code>b</code>:</p>
+<pre><code>$ kc kafka-consumer-groups.sh ... --group a --topic latihan-log --reset-offsets --to-earliest --dry-run
+GROUP  TOPIC        PARTITION  NEW-OFFSET
+a      latihan-log  0          0
+$ kc kafka-consumer-groups.sh ... --group a --topic latihan-log --reset-offsets --to-earliest --execute
+$ kc kafka-consumer-groups.sh ... --describe --group a
+a      latihan-log  0  0  3  3          <span class="c"># CURRENT-OFFSET 0, LOG-END 3, LAG 3</span>
+$ kc kafka-consumer-groups.sh ... --describe --group b
+b      latihan-log  0  3  3  0          <span class="c"># tidak berubah</span></code></pre>
+<p><code>--dry-run</code> hanya mencetak rencana. Setelah <code>--execute</code>, group <code>a</code> punya lag 3 dan akan membaca ketiganya lagi, sedangkan <code>b</code> tidak berubah. Itulah isi baris "Replay" di tabel. Syaratnya: group tidak aktif (K1), record belum terbuang, dan consumer idempoten (7-05), karena efek samping lama tidak ikut mundur.</p>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>ADR mencatat konteks, keputusan, alternatif, dan konsekuensi.</li><li>Bandingkan pada enam dimensi dan pakai bukti dari lab bila ada.</li><li>Tulis kapan keputusan itu menjadi salah.</li></ol></div>
+<aside class="bot"><p><b>Bit:</b> Replay itu geser offset. Ia hanya bekerja pada record yang masih ada.</p></aside>
+<h2 data-pip="Giliranmu jadi detektif. Baca gejalanya, lalu tebak sebelum membuka.">Studi kasus: replay yang tertulis di ADR, tapi datanya tidak ada</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Selasa, 11.00.</b> Tim gudang: <i>"Layanan stok salah memotong stok untuk order beberapa hari lalu. ADR kita bilang Kafka dipilih supaya bisa replay. Tolong putar ulang order itu ke layanan stok yang sudah diperbaiki."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>ADR-001 menulis: <i>"Kafka dipilih karena replay memungkinkan perbaikan data tanpa meminta checkout mengirim ulang."</i> Bagian "Kapan keputusan ini salah" kosong. Layanan stok membaca <code>order-events</code> dengan group <code>stok</code>. Pekan lalu tim operasi memperkecil retention topic itu untuk menghemat disk. Supaya tidak menunggu berhari-hari, di lab kita memakainya sebagai <code>retention.ms=1000</code> dan <code>segment.ms=1000</code>. Perilakunya sama dengan retention satu hari, hanya lebih cepat.</p>
+<h3>Gejala</h3>
+<ul><li>Group <code>stok</code> sudah tidak aktif. <code>--describe</code> menunjukkan <code>CURRENT-OFFSET 4</code>, <code>LOG-END-OFFSET 6</code>, <code>LAG 2</code>.</li><li>Reset ke awal tidak memberi error.</li><li>Group baru yang membaca dari awal tidak menerima apa pun.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa replay tidak mengembalikan order lama?<div class="opts"><button type="button" data-ok="0"><code>--reset-offsets</code> menolak karena group <code>stok</code> sedang aktif</button><button type="button" data-ok="1">Record lama sudah dibuang retention, jadi "awal" log sudah bergeser maju</button><button type="button" data-ok="0">Kafka tidak mendukung replay, hanya RabbitMQ yang bisa</button></div><p class="why">Gejala kedua menyebut reset berhasil tanpa error, jadi bukan karena group aktif. K1 sudah menunjukkan replay di Kafka. Cari offset paling awal yang masih ada di topic.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>$ kc kafka-configs.sh ... --describe --topic order-events-ret
+  retention.ms=1000 sensitive=false synonyms={DYNAMIC_TOPIC_CONFIG:retention.ms=1000}
+  segment.ms=1000 ...
 
-<details><summary>Pemanasan kecil</summary><p>Sebutkan satu kebutuhan produkmu sendiri yang membuat kamu cenderung ke antrean, dan satu yang cenderung ke log.</p></details>
+$ kc kafka-get-offsets.sh ... --topic order-events-ret --time -2    <span class="c"># offset paling awal</span>
+order-events-ret:0:6
+$ kc kafka-get-offsets.sh ... --topic order-events-ret --time -1    <span class="c"># ujung log</span>
+order-events-ret:0:6
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita geser offset sebuah group sebagai bukti untuk ADR. Ada bagian yang kabur? Bilang saja.</div>
+$ kc kafka-consumer-groups.sh ... --group stok --topic order-events-ret --reset-offsets --to-earliest --dry-run
+stok  order-events-ret  0  6
+$ kc kafka-console-consumer.sh ... --topic order-events-ret --group baru --from-beginning --timeout-ms 8000
+org.apache.kafka.common.errors.TimeoutException
+Processed a total of 0 messages</code></pre>
+<p>Offset paling awal dan ujung log sama-sama 6: enam record pertama (offset 0 sampai 5) sudah tidak ada. "Awal" log sekarang offset 6, jadi reset ke awal memberi <code>NEW-OFFSET 6</code>, bukan 0. Grup baru dari awal tidak menerima apa-apa. Perhatikan juga <code>LAG 2</code> tadi: group <code>stok</code> berhenti di offset 4, tetapi offset 4 dan 5 sudah terbuang, jadi angka lag itu menyesatkan.</p>
+<p>Waktu hilangnya kurang lebih empat menit sesudah record melewati batas, bukan seketika. Broker memeriksa retention berkala (<code>log.retention.check.interval.ms=300000</code>, lima menit), dan membuang per segmen, bukan per pesan.</p>
+<h3>Akar masalah</h3>
+<p>Replay hanya bisa memutar record yang masih ada. Retention yang lebih pendek daripada waktu yang dibutuhkan tim untuk menemukan bug sama dengan menghapus kemampuan replay. ADR menyebut replay sebagai alasan, tetapi tidak menyebutnya sebagai syarat: tidak ada yang tahu setting itu penting.</p>
+<h3>Perbaikan</h3>
+<p>Data yang sudah terbuang tidak bisa dikembalikan. Perbaikannya ada di dua tempat. Pertama, naikkan retention supaya sesuai kebutuhan (di sini kembali ke tujuh hari), untuk event berikutnya:</p>
+<pre><code>kc kafka-configs.sh ... --alter --entity-type topics --entity-name order-events --add-config retention.ms=604800000</code></pre>
+<p>Kedua, tulis syaratnya di ADR, di bagian "Kapan keputusan ini salah":</p>
+<pre><code>## Kapan keputusan ini salah
+- Retention topic order-events lebih pendek daripada waktu deteksi bug terlama
+  yang kita terima (saat ini: 3 hari). Replay tidak lagi mungkin.
+- Consumer tidak idempoten, sehingga replay menggandakan efek samping.</code></pre>
+<h3>Bukti</h3>
+<p>Kalau group <code>stok</code> dijalankan lagi, ia menemukan offset 4 sudah di luar log. Dengan <code>auto.offset.reset</code> bawaan (<code>latest</code>) ia melompat ke ujung log tanpa error:</p>
+<pre><code>$ kc kafka-console-consumer.sh ... --group stok --timeout-ms 8000 --formatter-property print.offset=true
+Processed a total of 0 messages
+$ kc kafka-consumer-groups.sh ... --describe --group stok
+stok  order-events-ret  0  7  7  0     <span class="c"># dari offset 4 langsung ke 7</span></code></pre>
+<p>Group melompat dari offset 4 ke 7 tanpa memproses satu record pun, tanpa pesan error.</p>
+<h3>Pelajaran</h3>
+<p>Sebuah ADR yang menyebut replay sebagai alasan harus menyebutnya juga sebagai syarat: berapa lama data harus tinggal, dan siapa yang boleh mengubah retention. Replay yang gagal tidak memberi error. Ia diam-diam kehilangan data, jadi pantau offset paling awal dan lag group, bukan hanya status container.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Alasan keputusan yang bergantung pada sebuah setting harus ikut tertulis sebagai syarat di ADR.</p></aside>
+<h2 data-pip="Sampai di akhir! Coba sebutkan poinnya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>ADR mencatat konteks, keputusan, alternatif, konsekuensi, bukti, dan kapan keputusan itu salah. Ia ditulis sebelum membangun.</li>
+<li>RabbitMQ dan Kafka menjawab pertanyaan berbeda. Bandingkan pada enam dimensi, dan tandai mana yang dari lab dan mana dari dokumentasi.</li>
+<li>Replay Kafka bergantung pada retention dan consumer yang idempoten. Tulis keduanya sebagai syarat di ADR.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Ingat satu keputusan teknis (alat, bahasa, layanan) yang tim kamu ambil. Apakah ada catatan alasannya, dan apa yang harus berubah supaya keputusan itu perlu ditinjau lagi?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 08.04 WIB · sumber <code>modules/7-01-konsep-kafka-dan-compose/k5-adr-rabbitmq-vs-kafka.md</code> (sha b9c9c6963b) · commit dasar 9a1aa18 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.32 WIB · sumber <code>modules/7-01-konsep-kafka-dan-compose/k5-adr-rabbitmq-vs-kafka.md</code> (sha 22ed191ea7) · commit dasar fa8b24b (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

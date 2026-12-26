@@ -2,110 +2,295 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Listener dan advertised listeners · Modul 7-01 · Konsep Kafka, Compose KRaft, dan Keputusan Broker</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T01:04:20Z">
+<meta name="generated-at" content="2026-12-26T07:33:03Z">
 <meta name="source-file" content="modules/7-01-konsep-kafka-dan-compose/k4-listener-dan-advertised.md">
-<meta name="source-sha" content="e442af7ecb">
-<meta name="base-commit" content="9a1aa18+uncommitted">
+<meta name="source-sha" content="7e5b11bc62">
+<meta name="base-commit" content="fa8b24b+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-01 · Konsep Kafka, Compose KRaft, dan Keputusan Broker</div>
 <h1>Listener dan advertised listeners</h1>
-<div class="meta">Konsep 4 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 4 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>beda <code>listeners</code> dan <code>advertised.listeners</code></li>
-<li>kenapa klien bisa tersambung ke bootstrap tetapi gagal mengirim pesan</li>
-<li>kenapa kita memakai dua listener, INTERNAL dan EXTERNAL</li></ul></div>
+<li>apa beda <code>listeners</code> dan <code>advertised.listeners</code></li>
+<li>kenapa koneksi bisa gagal padahal alamat awalnya (bootstrap) berhasil</li>
+<li>kenapa lab ini memakai dua listener, dan bagaimana membuktikan alamat mana yang dikembalikan broker</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Kafka jalan, port <code>9092</code> terbuka, <code>nc</code> sukses. Aplikasimu tetap bilang timeout. Kamu cek firewall, tidak ada apa-apa. Rekanmu bilang "isi saja <code>localhost</code>".</p>
-<ol class="pain"><li>Alamat pertama yang kamu pakai berhasil.</li><li>Alamat kedua, yang dikirim broker, tidak pernah kamu lihat.</li><li>Alamat itu salah untuk tempat klienmu berada.</li></ol>
-<p>Inilah <b>advertised listeners</b>.</p></div>
+<h2 data-pip="Mulai dari masalah alamat. Alatnya menyusul.">Cerita</h2>
+<div class="story">
+<p>Kafka kamu jalan di Docker. Ada dua pihak yang perlu menjangkaunya: Kafka UI, yang juga container, dan aplikasi Spring, yang jalan langsung di laptopmu. Keduanya perlu satu alamat broker. Lalu:</p>
+<ol class="pain">
+<li>Container lain menjangkau broker lewat nama service <code>kafka</code>. Nama itu tidak dikenal laptopmu.</li>
+<li>Laptopmu menjangkau broker lewat <code>localhost</code> dan port yang dipublish. Bagi container lain, <code>localhost</code> berarti container itu sendiri.</li>
+<li>Kamu mengisi satu alamat. Satu pihak berhasil, pihak lain timeout, dan pesan errornya tidak menyebut "alamat salah".</li>
+</ol>
+<p>Satu alamat memang tidak cocok untuk semua klien. Kafka menyelesaikannya dengan mengizinkan broker punya <b>beberapa listener</b>, masing-masing diiklankan dengan alamat yang cocok untuk pemakainya.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Istilah di sini saling terkait. Baca sekali, nanti terlihat di tabel.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Bootstrap</b><span>alamat awal klien untuk bertanya "broker mana saja?"</span></div>
-<div class="term"><b>Metadata</b><span>jawaban broker: daftar broker, partisi, dan alamatnya</span></div>
-<div class="term"><b>listeners</b><span>socket yang dibuka broker</span></div>
-<div class="term"><b>advertised.listeners</b><span>alamat yang broker kirim ke klien di metadata</span></div>
-<div class="term"><b>Listener bernama</b><span>mis. INTERNAL dan EXTERNAL, tiap nama punya alamat sendiri</span></div>
-<div class="term"><b>localhost</b><span>selalu mesin tempat klien berjalan, bukan broker</span></div></div>
+<div class="term"><b>listener</b><span>socket yang dibuka broker, dengan nama, host, dan port, misalnya <code>INTERNAL://:9092</code></span></div>
+<div class="term"><b>advertised listener</b><span>alamat yang broker kirim ke klien sebagai "hubungi saya di sini"</span></div>
+<div class="term"><b>bootstrap server</b><span>alamat awal yang diketik klien, hanya untuk bertanya "broker mana saja?"</span></div>
+<div class="term"><b>metadata</b><span>jawaban broker: daftar broker, alamat advertised, topic, dan leader tiap partisi</span></div>
+<div class="term"><b>nama service Compose</b><span>nama DNS di jaringan Docker. <code>kafka</code> hanya dikenal container di jaringan itu</span></div>
+<div class="term"><b>port publish</b><span><code>ports: 59092:59092</code> membuka port container ke laptop lewat <code>localhost</code></span></div>
+<div class="term"><b>security protocol map</b><span>pemetaan nama listener ke protokol (di lab semuanya <code>PLAINTEXT</code>)</span></div>
+<div class="term"><b>inter-broker listener</b><span>listener yang dipakai antar-broker</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Bootstrap</b>klien connect ke alamat awal</div><div class="ar">→</div><div><b>2. Metadata</b>broker menjawab dengan alamat advertised</div><div class="ar">→</div><div><b>3. Pindah</b>klien connect ke alamat itu</div><div class="ar">→</div><div><b>4. Kirim</b>produce dan consume lewat koneksi itu</div></div>
-<p>Kalau langkah 3 menuju alamat yang tidak terjangkau, langkah 1 yang berhasil tidak menolong.</p>
+<h2 data-pip="Dua daftar, dua tujuan. Ini inti konsepnya.">Dua daftar alamat</h2>
+<p><code>listeners</code> adalah apa yang broker <b>buka</b>. <code>advertised.listeners</code> adalah apa yang broker <b>katakan ke klien</b> di dalam metadata. Klien memakai bootstrap hanya untuk pertanyaan pertama. Sesudah itu, semua koneksi produce dan consume memakai alamat advertised. Kalau alamat itu tidak terjangkau dari tempat klien berada, koneksi gagal, walaupun bootstrap berhasil.</p>
+<p>Di lab, ada dua pemakai, jadi dua listener bernama:</p>
+<table>
+<tr><th>Listener</th><th>Dibuka di</th><th>Diiklankan sebagai</th><th>Dipakai oleh</th></tr>
+<tr><td><code>INTERNAL</code></td><td><code>:9092</code></td><td><code>kafka:9092</code></td><td>Kafka UI, container lain, antar-broker</td></tr>
+<tr><td><code>EXTERNAL</code></td><td><code>:59092</code></td><td><code>localhost:59092</code></td><td>aplikasi Spring dan CLI di laptop</td></tr>
+<tr><td><code>CONTROLLER</code></td><td><code>:9093</code></td><td>tidak diiklankan ke klien</td><td>komunikasi controller (K3)</td></tr>
+</table>
+<p>Port di <code>EXTERNAL</code> sengaja sama dengan port yang dipublish (<code>59092:59092</code>). Kalau berbeda, alamat advertised harus memakai port sisi laptop, dan itu sumber kebingungan.</p>
 
-<h2>Contoh nyata</h2>
-<table><tr><th>Listener</th><th>Dibuka di</th><th>Diiklankan</th><th>Klien</th></tr>
-<tr><td>INTERNAL</td><td><code>:9092</code></td><td><code>kafka:9092</code></td><td>container lain, Kafka UI</td></tr>
-<tr><td>EXTERNAL</td><td><code>:59092</code></td><td><code>localhost:59092</code></td><td>aplikasi dan CLI di host</td></tr>
-<tr><td>CONTROLLER</td><td><code>:9093</code></td><td>tidak diiklankan</td><td>antar-controller</td></tr></table>
-<pre><code>KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:59092,CONTROLLER://:9093
-KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:59092
-KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
-KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL</code></pre>
-<p>Port <code>59092</code> kita samakan di dalam container dan di host (<code>59092:59092</code>), supaya alamat yang diiklankan sama dengan yang dipublish.</p>
-<p>Di hands-on kamu cetak alamat yang dilaporkan broker, lalu coba dari container lain. Di Break-it nanti, alamat ini yang kita rusak.</p>
+<aside class="bot"><p><b>Bit:</b> Klien memakai alamat bootstrap sekali. Setelah itu ia memakai alamat advertised dari metadata.</p></aside>
+<h2 data-pip="Ini urutan yang tidak terlihat. Pelan-pelan, langkah tiga yang sering terlewat.">Urutan koneksi sebuah klien</h2>
+<div class="stepper"><div class="lanes"><span class="nk">Klien di laptop</span><span class="arrow"></span><span class="ns">Broker</span></div><ol>
+<li data-a="k" data-s="→">Klien terhubung ke bootstrap <code>localhost:59092</code> (listener <code>EXTERNAL</code>) dan meminta metadata.</li>
+<li data-a="s" data-s="←">Broker menjawab dengan metadata: partisi <code>order-events-0</code> dipimpin broker 1, alamat broker 1 untuk <b>listener tempat klien mengetuk</b> adalah <code>localhost:59092</code>.</li>
+<li data-a="k" data-s="!">Klien <b>membuang</b> alamat bootstrap dan memakai alamat dari metadata untuk semua pekerjaan berikutnya.</li>
+<li data-a="k" data-s="→">Klien membuka koneksi ke alamat itu dan mengirim record.</li>
+<li data-a="s" data-s="←">Kalau alamat itu bisa dijangkau, broker menerima. Kalau tidak, klien mencoba ulang terus sampai timeout.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Broker menjawab alamat sesuai nama listener tempat klien mengetuk. Itu sebabnya klien di container (mengetuk <code>INTERNAL</code>) dan klien di laptop (mengetuk <code>EXTERNAL</code>) mendapat alamat berbeda dari broker yang sama.</p>
 
-<div class="box bad"><b>Salah kaprah:</b> "Bootstrap berhasil, jadi semuanya beres." Kegagalan baru muncul di alamat advertised.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Isi advertised dengan <code>localhost</code>, semua klien jalan." Dari container lain, <code>localhost</code> adalah container itu sendiri.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Pasti firewall." Portnya terbuka. Alamat yang diiklankan yang salah.</div>
+<h2 data-pip="Coba lihat alamat advertised dengan matamu sendiri.">Ditelusuri: alamat apa yang dikembalikan broker</h2>
+<p>Di Compose latihan hanya ada satu listener, diiklankan sebagai <code>kafka:9092</code>, tanpa port ke laptop. Tiga pengamatan:</p>
+<pre><code>$ kc kafka-broker-api-versions.sh --bootstrap-server kafka:9092 2>/dev/null | head -1
+kafka:9092 (id: 1 rack: null isFenced: false) -> (
 
-<div class="box good"><b>Rangkuman:</b><ol><li><code>listeners</code> untuk membuka socket, <code>advertised.listeners</code> untuk memberi tahu klien.</li><li>Klien memakai bootstrap sekali, lalu pindah ke alamat advertised.</li><li>Beda jaringan klien berarti beda listener.</li></ol></div>
+$ kc kafka-configs.sh ... --describe --entity-type brokers --entity-name 1 --all | grep -E '^  (advertised.)?listeners='
+  advertised.listeners=PLAINTEXT://kafka:9092 ...
+  listeners=PLAINTEXT://:9092,CONTROLLER://:9093 ...
 
-<details><summary>Pemanasan kecil</summary><p>Aplikasi di host memakai bootstrap <code>localhost:59092</code>. Alamat apa yang ia terima dari broker untuk koneksi berikutnya, dan kenapa itu cocok untuk host?</p></details>
+$ docker run --rm --network idpkafkalat_default apache/kafka:&lt;versi&gt; kafka-topics.sh --bootstrap-server kafka:9092 --list
+<span class="c"># berhasil, tanpa WARN</span>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita lihat alamat advertised broker dan jangkau dari container lain. Ada bagian yang kabur? Bilang saja.</div>
+$ nc -z -w2 127.0.0.1 9092; echo "nc dari host: $?"
+nc dari host: 1</code></pre>
+<p>Baris pertama menunjukkan alamat yang broker laporkan tentang dirinya: <code>kafka:9092</code>. Container lain di jaringan yang sama menjangkaunya. Laptop tidak: port tidak dipublish, dan nama <code>kafka</code> tidak dikenalnya. Perintah <code>kafka-broker-api-versions</code> yang sama akan jadi alat diagnosis utama di studi kasus berikut.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Bootstrap berhasil, jadi koneksi pasti beres." Kegagalan baru muncul di alamat advertised. "Isi <code>advertised.listeners</code> dengan <code>localhost</code>, semua klien jalan." <code>localhost</code> selalu mesin klien sendiri. "Ini masalah firewall atau port." Port terbuka, alamat yang diiklankan yang salah.</div>
+<div class="box good"><b>Benar:</b> tiap kelompok klien butuh listener sendiri, diiklankan dengan alamat yang bisa dijangkau dari tempat klien itu berada. Listener harus ada di <code>listeners</code> <b>dan</b> <code>advertised.listeners</code>.</div>
+
+<aside class="bot"><p><b>Bit:</b> Port terbuka tetapi klien tetap gagal? Bandingkan alamat advertised dengan tempat klien berada.</p></aside>
+<h2 data-pip="Giliranmu jadi detektif. Baca gejalanya, lalu tebak sebelum membuka.">Studi kasus: port terbuka, producer timeout</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Jumat, 10.20.</b> Rekan tim: <i>"Aplikasi checkout di laptop saya tidak bisa mengirim event. <code>send()</code> menggantung dua menit lalu gagal. Port 59092 terbuka, container <code>healthy</code>. Saya sudah cek firewall."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Aplikasi Spring (atau CLI) di laptop memakai <code>bootstrap-servers: localhost:59092</code>. Compose rekanmu punya listener <code>EXTERNAL</code> yang dibuka di 59092 dan dipublish ke laptop. Ia menyalin baris advertised dari listener <code>INTERNAL</code> sebagai contoh:</p>
+<pre><code>      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:59092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,<span class="h">EXTERNAL://kafka:59092</span></code></pre>
+<h3>Gejala</h3>
+<ul><li><code>nc -z localhost 59092</code> berhasil: <code>Connection ... succeeded!</code></li><li>Container <code>healthy</code>. Klien container lain (mis. Kafka UI, lewat <code>kafka:9092</code>) normal.</li><li><code>send()</code> tidak langsung gagal: ia menunggu dua menit, lalu timeout.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa timeout, padahal port terbuka dan bootstrap tersambung?<div class="opts"><button type="button" data-ok="0">Firewall laptop memblokir paket Kafka tetapi lolos untuk <code>nc</code></button><button type="button" data-ok="1">Broker mengiklankan alamat untuk <code>EXTERNAL</code> yang tidak bisa dijangkau dari laptop</button><button type="button" data-ok="0">Broker belum selesai start, jadi menolak <code>send()</code></button></div><p class="why">Kalau firewall memblokir, <code>nc</code> juga gagal. Container <code>healthy</code> membantah pilihan ketiga. Lihat alamat yang dikembalikan broker ke klien di laptop.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Tanya broker dari laptop, lewat alamat bootstrap yang dipakai aplikasi:</p>
+<pre><code>$ kafka-broker-api-versions.sh --bootstrap-server localhost:59092
+kafka:59092 (id: 1 rack: null isFenced: false) -> ERROR: org.apache.kafka.common.errors.DisconnectException</code></pre>
+<p>Broker 1 mengaku beralamat <code>kafka:59092</code>. Log klien memperjelas, berulang tiap beberapa ratus milidetik:</p>
+<pre><code>WARN [Producer clientId=console-producer] Error connecting to node kafka:59092 (id: 1 ...)
+java.net.UnknownHostException: kafka: nodename nor servname provided, or not known
+...
+ERROR Error when sending message to topic order-events ...
+org.apache.kafka.common.errors.TimeoutException: Expiring 1 record(s) for order-events-0:120015 ms has passed since batch creation.</code></pre>
+<p>Pesan error terakhir tidak menyebut alamat. Penyebabnya ada di <code>WARN</code> berulang sebelumnya.</p>
+<h3>Akar masalah</h3>
+<p>Koneksi pertama ke <code>localhost:59092</code> berhasil, dan broker mengembalikan metadata dengan alamat <code>kafka:59092</code>. Klien di laptop lalu mencoba menyelesaikan nama <code>kafka</code>, yang hanya dikenal di jaringan Docker. Gagal, dicoba lagi, sampai batas dua menit habis. Port tidak salah, firewall tidak terlibat. Yang salah: alamat advertised <code>EXTERNAL</code> menyalin nama service dari <code>INTERNAL</code>.</p>
+<h3>Perbaikan</h3>
+<p>Iklankan listener <code>EXTERNAL</code> dengan alamat yang berlaku di laptop, lalu buat ulang container:</p>
+<pre><code>      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:59092</code></pre>
+<p>Bukan perbaikan: menambah <code>kafka</code> ke <code>/etc/hosts</code> (setiap mesin tim harus melakukannya, dan hanya menggeser masalah), atau menaikkan timeout.</p>
+<h3>Bukti</h3>
+<pre><code>$ kafka-broker-api-versions.sh --bootstrap-server localhost:59092 2>/dev/null | head -1
+localhost:59092 (id: 1 rack: null isFenced: false) -> (
+
+$ echo '{"orderId":"o-1001"}' | kafka-console-producer.sh --bootstrap-server localhost:59092 --topic order-events
+$ kafka-console-consumer.sh --bootstrap-server localhost:59092 --topic order-events --from-beginning --max-messages 1 --formatter-property print.partition=true
+Partition:1	{"orderId":"o-1001"}
+Processed a total of 1 messages</code></pre>
+<p>Alamat advertised kini <code>localhost:59092</code>. Producer dan consumer dari laptop langsung bekerja, tanpa error.</p>
+<h3>Pelajaran</h3>
+<p>Kalau <code>nc</code> berhasil tetapi klien timeout, jangan debug port. Tanyakan ke broker, dari tempat klien berada, "alamatmu apa?" dengan <code>kafka-broker-api-versions</code>, lalu cek apakah alamat itu bisa dijangkau dari situ. Perbaikannya selalu satu listener per kelompok klien, bukan satu alamat untuk semua. Klien container tetap normal selama kasus ini (diuji dengan <code>kafka-topics --list</code> lewat <code>kafka:9092</code>), karena ia memakai listener <code>INTERNAL</code>. Satu klien yang sehat tidak membuktikan listener lain sehat.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Healthcheck dan klien container jalan dari dalam jaringan Docker. Keduanya tidak menguji listener yang dipakai klien di laptop.</p></aside>
+<h2 data-pip="Sampai di akhir! Coba sebutkan poinnya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol>
+<li><code>listeners</code> adalah socket yang dibuka broker. <code>advertised.listeners</code> adalah alamat yang dikirim ke klien di metadata.</li>
+<li>Klien memakai bootstrap sekali, lalu semua koneksi memakai alamat advertised. Alamat itu harus bisa dijangkau dari tempat klien berada.</li>
+<li>Lab memakai <code>INTERNAL</code> (<code>kafka:9092</code>) untuk container dan <code>EXTERNAL</code> (<code>localhost:59092</code>) untuk laptop.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Kamu memberi teman alamat rumahmu, tetapi alamat yang kamu tulis adalah "rumah saya" tanpa nama jalan. Dari tempat mana kamu bisa memakainya, dan kenapa hanya cocok untuk pembaca tertentu?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 08.04 WIB · sumber <code>modules/7-01-konsep-kafka-dan-compose/k4-listener-dan-advertised.md</code> (sha e442af7ecb) · commit dasar 9a1aa18 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.33 WIB · sumber <code>modules/7-01-konsep-kafka-dan-compose/k4-listener-dan-advertised.md</code> (sha 7e5b11bc62) · commit dasar fa8b24b (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

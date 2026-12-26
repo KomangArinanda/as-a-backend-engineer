@@ -70,3 +70,9 @@
   `Assignments can only be reset if the group 'a' is inactive`.
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menulis satu kalimat ADR yang memakai
   hasil ini sebagai alasan, beserta syarat yang harus dipenuhi consumer-nya.
+- **Studi kasus (halaman):** topic `order-events-ret` dengan `retention.ms=1000` dan `segment.ms=1000`
+  (percepatan lab). Enam record (offset 0-5) hilang kurang lebih empat menit setelah batas
+  (`log.retention.check.interval.ms=300000`): `get-offsets --time -2` dan `-1` sama-sama `6`. Group `stok`
+  (offset 4, LAG 2 yang menyesatkan): `--reset-offsets --to-earliest --dry-run` memberi `NEW-OFFSET 6`, group baru
+  dari awal menerima 0 record, dan group `stok` yang dijalankan lagi melompat ke 7 (latest) tanpa error.
+  Syarat replay masuk ke ADR bagian "Kapan keputusan ini salah". Waktu hilang persis tetap "kurang lebih".

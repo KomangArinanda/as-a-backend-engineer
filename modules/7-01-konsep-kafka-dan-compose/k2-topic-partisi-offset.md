@@ -14,7 +14,9 @@
   (7-04). `kafka-topics --describe` menampilkan per partisi: `Leader` (broker yang melayani),
   `Replicas` (salinan), `Isr` (salinan yang sinkron). Node tunggal berarti satu replika, jadi
   tidak ada redundansi. Itu cukup untuk lab, bukan untuk production. Memilih key dan jumlah partisi
-  dibahas di 7-02.
+  dibahas di 7-02. Di disk, tiap partisi satu folder `<topic>-<nomor>` di `log.dirs`. Menambah
+  partisi mengubah pemetaan key: pada percobaan, `o-1003` pindah dari partisi 2 (topic 3 partisi)
+  ke partisi 5 (topic 6 partisi), sedangkan `o-1001` tetap di partisi 1.
 - **Analogi:** Topic itu satu rak arsip, partisi itu laci di rak, offset itu nomor map di laci.
   Dalam satu laci urutan map pasti. Antar-laci tidak ada urutan, jadi "map ke-3" harus selalu
   disebut bersama nama lacinya. Analogi ini berhenti di key: laci dipilih otomatis dari label
@@ -30,15 +32,17 @@
   Di lab node tunggal, replication factor hanya boleh `1`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Event `CREATED`, `PAID`, `SHIPPED` untuk order `o1` dikirim dengan key `o1`. Di
-  consumer, apakah `SHIPPED` bisa terbaca sebelum `PAID`? Bagaimana kalau key-nya kosong?
+- **Pertanyaan:** Topic `order-events` punya 3 partisi dan memakai `orderId` sebagai key. Siang hari
+  tim menambah partisinya menjadi 6. Apa yang bisa terjadi pada urutan event satu order yang
+  eventnya tertulis sebelum dan sesudah penambahan itu, dan kenapa?
 - **Pertanyaan varian:** Rekanmu bilang "offset 7 di topic `order-events` itu event kedelapan
   yang pernah masuk." Apa yang salah dari kalimat itu?
-- **Kriteria tuntas:** Dengan key `o1`, ketiganya masuk satu partisi dan terbaca sesuai urutan
-  tulis (urutan dijamin per partisi). Tanpa key, partisinya bisa berbeda, sehingga urutan antar-event
-  tidak dijamin. Varian: offset hanya bermakna bersama nomor partisinya, dan hitungan "ke-8
-  yang masuk" tidak ada di Kafka.
-- **Jawaban keliru yang lazim:** "Urutan dijamin karena topic-nya sama."
+- **Kriteria tuntas:** Pemetaan key ke partisi memakai hash dibagi jumlah partisi, jadi saat jumlah
+  berubah, key yang sama bisa pindah partisi (`o-1003` pindah 2 ke 5 pada percobaan). Event lama
+  tertinggal di partisi lama, event baru masuk partisi baru, sehingga urutan per order tidak lagi
+  dijamin di antara keduanya. Varian: offset hanya bermakna bersama nomor partisinya, dan hitungan
+  "ke-8 yang masuk" tidak ada di Kafka.
+- **Jawaban keliru yang lazim:** "Urutan dijamin karena key-nya sama, berapa pun jumlah partisinya."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Topik 3 partisi, enam record dengan key `o1`, `o2`, `o3`,
@@ -64,3 +68,8 @@
   partisi lain. `--describe` group menunjukkan `LAG 0` setelah semua terbaca.
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menjelaskan kenapa `o2` dan `o3` bisa
   satu partisi padahal keynya beda, dan apa artinya untuk urutan antar-order.
+- **Studi kasus (halaman):** tiga event `o-1001` dikirim tanpa key ke `order-events` (3 partisi):
+  `CREATED` dan `SHIPPED` di partisi 2 (offset 0, 1), `PAID` di partisi 0 (offset 0), consumer menerima
+  `SHIPPED` sebelum `PAID`. Dengan key `o-1001`: semua di partisi 1, offset 0, 1, 2. Partisi terpilih dan urutan
+  tampil bisa berbeda di tiap run (kurang lebih). Satu record dibaca dengan `print.timestamp`,
+  `print.headers`: `CreateTime:... Partition:1 Offset:0 NO_HEADERS o-1001 {...}`.

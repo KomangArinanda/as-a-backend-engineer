@@ -39,13 +39,15 @@
 - **Pertanyaan:** Kamu menjalankan node tunggal dengan `CONTROLLER_QUORUM_VOTERS` benar tetapi
   tanpa pengaturan replication factor topik internal. Broker start, produce berhasil, tetapi
   consumer dengan group diam. Kenapa, dan di mana kamu mencarinya?
-- **Pertanyaan varian:** Tim memasang volume ke `/var/lib/kafka/data` tetapi setelah
-  `docker compose down` dan `up`, topiknya hilang. Apa dugaanmu, dan bagaimana mengujinya?
+- **Pertanyaan varian:** Rekanmu mengubah `KAFKA_NODE_ID` menjadi `2` tetapi
+  `KAFKA_CONTROLLER_QUORUM_VOTERS` tetap `1@kafka:9093`. Apa yang terjadi saat `up`, dan di mana kamu
+  melihat penyebabnya?
 - **Kriteria tuntas:** Consumer group butuh topik internal `__consumer_offsets`, yang diminta
   dengan replication factor bawaan `3`. Satu broker tidak bisa memenuhinya (`INVALID_REPLICATION_
   FACTOR`), sehingga group tidak pernah mendapat coordinator. Produce tidak butuh topik itu. Cari
-  di log broker. Varian: `log.dirs` tidak menunjuk ke volume. Uji dengan `kafka-log-dirs
-  --describe` (lihat `logDir`).
+  di log broker. Varian: broker tidak jadi start dan container `Exited (1)`. Log memuat `If process.roles
+  contains the 'controller' role, the node id 2 must be included in the set of voters
+  controller.quorum.voters=Set(1)`. Lihat dengan `docker compose logs kafka`. Node id harus ada di voters.
 - **Jawaban keliru yang lazim:** "Consumer-nya salah konfigurasi." Konfigurasi consumer-nya benar.
 
 ## Hands-on
@@ -68,3 +70,9 @@
   yang ikut terhapus.
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menunjukkan di `latihan.yaml` baris mana
   yang membuat `__consumer_offsets` punya satu replika, dan apa yang terjadi bila baris itu dihapus.
+- **Studi kasus (halaman):** Compose dengan volume di `/var/lib/kafka/data` tanpa `KAFKA_LOG_DIRS`: topic
+  `order-events` (4 record, offset akhir `0:0, 1:2, 2:2`) hilang setelah `down` lalu `up`. Volume
+  `idpkafka_kafkadata` ada tetapi folder datanya kosong, `logDir` `/tmp/kafka-logs`. Dengan `KAFKA_LOG_DIRS`
+  topic dan offset selamat, folder berisi `__cluster_metadata-0`, `meta.properties`, `order-events-*`.
+- **Urutan start (log):** listener `CONTROLLER` (9093) dibuka dulu, broker mendaftar (`Successfully
+  registered broker 1`), `STARTING` ke `RECOVERY` ke `RUNNING`, baru port 9092 dan 59092, lalu `Kafka Server started`.

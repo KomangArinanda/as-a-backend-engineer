@@ -71,3 +71,11 @@
 - **Gerbang 2:** Kalau mentee hanya menyalin: minta ia memprediksi apa yang terjadi bila
   `advertised.listeners` menjadi `PLAINTEXT://localhost:9092` untuk klien di `docker run` itu,
   tanpa menjalankannya (hasilnya ada di Break-it 1).
+- **Studi kasus (halaman):** `EXTERNAL://kafka:59092` (nama service disalin dari INTERNAL), port 59092 dipublish.
+  Dari host: `nc` sukses, broker `healthy`, klien container lewat `kafka:9092` normal. `kafka-broker-api-versions
+  --bootstrap-server localhost:59092` mencetak `kafka:59092 (id: 1 ...) -> ERROR ... DisconnectException`. Log klien:
+  `Error connecting to node kafka:59092` dengan `UnknownHostException: kafka` berulang, lalu `TimeoutException:
+  Expiring 1 record(s) ... 120015 ms has passed since batch creation` (delivery timeout bawaan dua menit). Diperbaiki
+  dengan `EXTERNAL://localhost:59092`: produce dan consume dari host berhasil. Klien host dijalankan dari
+  distribusi Kafka yang disalin dari image (`docker cp`), bukan dari Spring. TODO(verify): log Spring persis.
+- **Diagnosis:** alamat yang dilaporkan broker ke klien terlihat di awal baris `kafka-broker-api-versions`.
