@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T07:47:56Z">
+<meta name="generated-at" content="2026-12-26T07:55:27Z">
 <meta name="source-file" content="modules/4-08-transaksi-di-spring/k1-proxy-transaksi.md">
-<meta name="source-sha" content="101691c5aa">
-<meta name="base-commit" content="b1318ba+uncommitted">
+<meta name="source-sha" content="a9c595e089">
+<meta name="base-commit" content="c56aa88+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -174,9 +174,8 @@ pusat=100 cabang=0</code></pre>
 </table>
 <p>Banyak tutorial lama bilang hanya <code>public</code>. Untuk proxy berbasis class di versi referensi, itu tidak tepat. Tim tetap biasa menaruhnya di method <code>public</code> service, karena itu pintu masuk yang jelas.</p>
 <p>Untuk membuktikan, jangan menebak dari kode. Lihat log. Set <code>logging.level.org.springframework.orm.jpa.JpaTransactionManager=DEBUG</code>:</p>
-<pre><code>Creating new transaction with name [...ProxyService.publik]: PROPAGATION_REQUIRED,ISOLATION_DEFAULT
-Creating new transaction with name [...ProxyService.paket]: PROPAGATION_REQUIRED,ISOLATION_DEFAULT</code></pre>
-<p>Method yang tidak muncul di log tidak membuka transaksi baru. Bukti lain: nama class bean berisi <code>$$SpringCGLIB$$</code>.</p>
+<pre><code>Creating new transaction with name [...Gudang.pindah]: PROPAGATION_REQUIRED,ISOLATION_DEFAULT</code></pre>
+<p>Baca nama di dalam kurung siku. Method yang namanya tidak muncul di situ tidak membuka transaksi baru. Bukti lain: nama class bean berisi <code>$$SpringCGLIB$$</code>.</p>
 <p>Analogi: kasir membuka nota sebelum pelayan bekerja dan menutupnya setelah selesai. Analogi ini berhenti di satu titik: kasir hanya melihat pesanan yang lewat loket. Obrolan antar pelayan di dapur tidak ia lihat.</p>
 <aside class="bot"><p><b>Bit:</b> Jangan percaya "tidak error". Percaya log transaksinya.</p></aside>
 
@@ -221,7 +220,7 @@ public void pindah() { ... }   <span class="c">// hapus final</span></code></pre
 <h3>Bukti</h3>
 <p>Tanpa <code>final</code>, log memuat <code>Creating new transaction with name [...Gudang.pindah]</code>. Saat gagal di tengah, hasilnya <code>pusat=100 cabang=0</code>.</p>
 <h3>Pelajaran</h3>
-<p>Method <code>final</code> pada bean transaksional bisa gagal dua cara. Kalau ia tidak menyentuh field, ia diam-diam jalan tanpa transaksi (ini yang akan kamu lihat di terminal). Kalau menyentuh field, ia melempar <code>NullPointerException</code>. Baca peringatan saat start.</p>
+<p>Method <code>final</code> pada bean transaksional bisa gagal dua cara. Kalau ia tidak menyentuh field, ia diam-diam jalan tanpa transaksi. Kalau menyentuh field, ia melempar <code>NullPointerException</code>. Baca peringatan saat start.</p>
 </div>
 
 <h2 data-pip="Beres satu konsep. Proxy sudah bukan sulap lagi.">Rangkuman</h2>
@@ -236,7 +235,7 @@ public void pindah() { ... }   <span class="c">// hapus final</span></code></pre
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan bilang ke mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 15.47 CST · sumber <code>modules/4-08-transaksi-di-spring/k1-proxy-transaksi.md</code> (sha 101691c5aa) · commit dasar b1318ba (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.55 CST · sumber <code>modules/4-08-transaksi-di-spring/k1-proxy-transaksi.md</code> (sha a9c595e089) · commit dasar c56aa88 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

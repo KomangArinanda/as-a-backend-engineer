@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T07:47:57Z">
+<meta name="generated-at" content="2026-12-26T07:55:27Z">
 <meta name="source-file" content="modules/4-08-transaksi-di-spring/k6-readonly-timeout-after-commit.md">
-<meta name="source-sha" content="f98b1ba109">
-<meta name="base-commit" content="b1318ba+uncommitted">
+<meta name="source-sha" content="10513efba9">
+<meta name="base-commit" content="c56aa88+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -150,18 +150,14 @@ void kirimEmail(OrderDibuat e) { ... }</code></pre>
 <p>After-commit belum berarti pasti terkirim. Kalau aplikasi mati tepat sesudah commit, emailnya tidak pernah ada. Kalau butuh jaminan, pakai outbox.</p>
 <aside class="bot"><p><b>Bit:</b> Database bisa di-rollback. Email tidak. Kirim sesudah commit.</p></aside>
 
-<h2 data-pip="Tujuh percobaan, satu tabel. Cari yang paling mengejutkanmu.">Ditelusuri: hasil percobaan</h2>
-<table>
-<tr><th>Percobaan</th><th>Hasil</th></tr>
-<tr><td>order sukses, dua listener</td><td>listener biasa dan after-commit jalan</td></tr>
-<tr><td>order gagal sesudah publish</td><td>hanya listener biasa (<code>@EventListener</code>) yang jalan</td></tr>
-<tr><td><code>readOnly</code>, ubah entity</td><td>tanpa exception, status tetap <code>PENDING</code></td></tr>
-<tr><td><code>readOnly</code>, <code>UPDATE</code> SQL</td><td>ditolak (read-only)</td></tr>
-<tr><td><code>timeout=1</code>, query tiga detik</td><td><code>QueryTimeoutException</code></td></tr>
-<tr><td><code>timeout=1</code>, tidur dua detik lalu query</td><td><code>TransactionTimedOutException</code></td></tr>
-<tr><td><code>timeout=1</code>, query lalu tidur dua detik</td><td><b>tanpa exception</b></td></tr>
-<tr><td>listener after-commit menyimpan catatan</td><td>0 baris; dengan <code>REQUIRES_NEW</code>, 1 baris</td></tr>
-</table>
+<h2 data-pip="Tebak dulu tiap percobaan. Cari yang paling mengejutkanmu.">Ditelusuri: pertanyaan untuk tiap percobaan</h2>
+<p>Sebentar lagi kamu menjalankan beberapa percobaan: dua jenis listener saat order sukses dan gagal, menulis di transaksi <code>readOnly</code> lewat entity dan lewat SQL, <code>timeout</code> dengan jeda di tempat berbeda, dan menulis dari listener. Hasilnya sengaja tidak ditulis di sini. Pakai pertanyaan ini untuk menebak:</p>
+<ol>
+<li>Listener itu dipanggil saat <code>publishEvent</code>, atau menunggu commit?</li>
+<li>Perubahan itu menjadi SQL atau tidak? Kalau ya, apa kata koneksinya?</li>
+<li>Sesudah batas waktu lewat, masih adakah akses database yang memeriksanya?</li>
+<li>Saat listener menulis, transaksi mana yang masih hidup?</li>
+</ol>
 <aside class="bot"><p><b>Bit:</b> <code>timeout</code> memeriksa di pintu database, bukan di tengah kode Java.</p></aside>
 
 <h2 data-pip="Yang merah terdengar masuk akal. Makanya berbahaya.">Salah dan benar</h2>
@@ -220,7 +216,7 @@ PAID</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 15.47 CST · sumber <code>modules/4-08-transaksi-di-spring/k6-readonly-timeout-after-commit.md</code> (sha f98b1ba109) · commit dasar b1318ba (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.55 CST · sumber <code>modules/4-08-transaksi-di-spring/k6-readonly-timeout-after-commit.md</code> (sha 10513efba9) · commit dasar c56aa88 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

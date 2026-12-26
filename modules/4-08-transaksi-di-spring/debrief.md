@@ -9,7 +9,8 @@
 ## Pertanyaan transfer (gerbang 3)
 - **Skenario:** "Tiap malam `tagihSemua()` (`@Transactional`) menagih 500 anggota klub olahraga.
   Per anggota ia memanggil `tagih()` (`@Transactional`, bean lain) yang menulis tagihan, memanggil
-  gateway kartu, lalu memperbarui data anggota. Kegagalan satu anggota ditangkap di loop. Pagi ini:
+  gateway kartu, lalu menjalankan `UPDATE` pada baris anggota. Gateway melempar `RuntimeException`
+  untuk kartu ditolak, dan kegagalan satu anggota ditangkap di loop. Pagi ini:
   uang banyak anggota terpotong tetapi tidak ada satu pun tagihan tersimpan; selama job jalan,
   anggota yang mengubah profil macet." Jelaskan tiap gejala, rancang ulang, dan sebut apa yang
   terjadi kalau job itu dijalankan ulang.

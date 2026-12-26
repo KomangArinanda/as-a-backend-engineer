@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T07:47:56Z">
+<meta name="generated-at" content="2026-12-26T07:55:27Z">
 <meta name="source-file" content="modules/4-08-transaksi-di-spring/k2-aturan-rollback.md">
-<meta name="source-sha" content="fa35302d0d">
-<meta name="base-commit" content="b1318ba+uncommitted">
+<meta name="source-sha" content="bf2a9da7d6">
+<meta name="base-commit" content="c56aa88+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -154,16 +154,14 @@ public void daftar() throws Exception { ... }</code></pre>
 <p>Analogi: formulir yang sudah dicap "BATAL" oleh bagian keuangan. Kamu boleh mengabaikan teriakannya, tetapi loket akhir tetap menolak. Analogi ini berhenti di satu titik: di Spring, kamu baru tahu formulirnya ditolak saat sampai di loket akhir.</p>
 <aside class="bot"><p><b>Bit:</b> Cap rollback-only tidak bisa dicabut dengan <code>catch</code>.</p></aside>
 
-<h2 data-pip="Empat kasus. Tebak dulu di kepala, baru baca hasilnya.">Ditelusuri: empat cara gagal</h2>
-<p>Tiap kasus menulis satu baris ke <code>audit_log</code>, lalu gagal.</p>
-<table>
-<tr><th>Kasus</th><th>Yang dilempar</th><th>Yang diterima pemanggil</th><th>Barisnya</th></tr>
-<tr><td><code>runtime</code></td><td><code>IllegalStateException</code></td><td>exception yang sama</td><td>hilang</td></tr>
-<tr><td><code>checked</code></td><td><code>Exception</code></td><td>exception yang sama</td><td><b>tersimpan</b></td></tr>
-<tr><td><code>dengan-aturan</code></td><td><code>Exception</code> + <code>rollbackFor</code></td><td>exception yang sama</td><td>hilang</td></tr>
-<tr><td><code>telan</code></td><td>unchecked dari bean lain, ditangkap</td><td><code>UnexpectedRollbackException</code></td><td>hilang</td></tr>
-</table>
-<p>Perhatikan baris <code>checked</code> dan <code>runtime</code>. Dari sisi klien keduanya terlihat sama-sama gagal. Dari sisi database, hasilnya berlawanan.</p>
+<h2 data-pip="Tiga pertanyaan per kasus. Jawab dulu sebelum menjalankan.">Ditelusuri: tiga pertanyaan untuk tiap kegagalan</h2>
+<p>Sebentar lagi di terminal ada beberapa method yang masing-masing menulis satu baris ke <code>audit_log</code>, lalu gagal. Hasilnya sengaja tidak ditulis di sini. Telusuri tiap method dengan urutan ini, lalu catat tebakanmu.</p>
+<ol>
+<li><b>Exception apa yang dilempar?</b> Checked atau unchecked. Lihat turunan dari apa, bukan namanya.</li>
+<li><b>Siapa yang melihatnya keluar?</b> Proxy method ini, proxy method lain yang ikut transaksi yang sama, atau tidak ada karena sudah ditangkap lebih dulu.</li>
+<li><b>Aturan apa yang berlaku di proxy itu?</b> Bawaan, atau ada <code>rollbackFor</code>.</li>
+</ol>
+<p>Sesudah itu baru putuskan dua hal terpisah: apa yang diterima pemanggil, dan apakah barisnya tersimpan. Dua kegagalan yang tampak sama dari sisi klien bisa berbeda hasilnya di database.</p>
 
 <h2 data-pip="Dua sisi, satu tujuan: datanya sesuai dengan pesannya.">Salah dan benar</h2>
 <div class="box bad"><b>Salah:</b> "Semua exception membatalkan transaksi."</div>
@@ -224,7 +222,7 @@ refund=0 kas=20000</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal, kita buktikan sendiri. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 15.47 CST · sumber <code>modules/4-08-transaksi-di-spring/k2-aturan-rollback.md</code> (sha fa35302d0d) · commit dasar b1318ba (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.55 CST · sumber <code>modules/4-08-transaksi-di-spring/k2-aturan-rollback.md</code> (sha bf2a9da7d6) · commit dasar c56aa88 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

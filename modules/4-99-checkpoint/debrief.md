@@ -18,9 +18,11 @@ bobotnya sebelum selesai.
   start hampir bersamaan. Apa yang terjadi pada masing-masing instance, apa yang bisa
   rusak, dan bagaimana kamu merancang rilisnya?
 - **Kriteria tuntas:** Menilai penalaran. Harus ada: (a) Flyway memegang lock sehingga
-  hanya satu instance yang memigrasi, yang lain **menunggu** lalu mendapati skema sudah
-  terbaru (di lab dengan migrasi lambat: instance kedua ikut tertahan sampai yang pertama
-  selesai, tanpa menjalankan skrip dua kali); lock itu tidak membuat migrasinya aman.
+  hanya satu instance yang memigrasi; yang lain menunggu lock, lalu mendapati skema sudah
+  terbaru tanpa menjalankan skrip lagi. Tunggunya **ada batasnya** (bawaan `lockRetryCount`
+  50 kali, kurang lebih 50 detik): pada percobaan dengan migrasi 70 detik, instance kedua gagal
+  start. Angkanya tidak wajib disebut; mentee tidak boleh menganggap menunggu itu pasti
+  berhasil. Lock itu juga tidak membuat migrasinya aman.
   (b) Selama rolling, **versi lama masih melayani** di atas skema baru: ganti nama kolom
   mematahkannya (`validate` hanya diperiksa saat start, query gagal saat dipakai). Pakai
   expand lalu contract dalam beberapa rilis. (c) Backfill 80 juta baris di jalur start

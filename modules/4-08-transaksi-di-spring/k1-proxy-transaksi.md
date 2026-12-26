@@ -30,7 +30,8 @@
   kedua melempar `RuntimeException`. Apa isi database, dan bagaimana membuat keduanya senasib?
 - **Kriteria tuntas:** Tidak ada proxy, karena proxy dipasang Spring pada bean buatannya; objek dari `new`
   tidak dibungkus. Tidak ada error, tiap `save` commit sendiri. Bukti: nama class tanpa
-  `SpringCGLIB` dan tidak ada log `Creating new transaction`. Varian: hasil method pertama tetap
+  `SpringCGLIB`, dan log `Creating new transaction` tidak pernah menyebut `LaporanService` (yang
+  muncul hanya `SimpleJpaRepository.save`, satu per `save`). Varian: hasil method pertama tetap
   tersimpan (sudah commit saat panggilannya kembali), hanya yang kedua batal. Buat satu method
   service `@Transactional` yang memanggil keduanya.
 - **Jawaban keliru yang lazim:** "Anotasinya tetap jalan karena class-nya sama."

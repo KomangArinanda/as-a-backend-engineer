@@ -23,7 +23,8 @@
 - **Pertanyaan varian:** Method `readOnly = true` memanggil method `@Transactional` (bawaan) di bean lain
   yang mengubah status sebuah entity. Tersimpankah perubahannya?
 - **Kriteria tuntas:** Order tetap tersimpan (sudah commit). Pemanggil menerima sukses; exception-nya
-  hanya tercatat di log. Pesan ke gudang hilang kecuali ada pengulangan sendiri atau outbox.
+  hanya tercatat di log. Tidak ada yang mengulang pesan ke gudang, dan karena timeout, belum tentu
+  gudang tidak menerimanya: butuh outbox atau pengulangan yang idempoten (3-07 K6).
   Varian: tidak tersimpan, tanpa error. Method dalam ikut transaksi luar yang sudah `readOnly`;
   anotasinya tidak membuka transaksi baru.
 - **Jawaban keliru yang lazim:** "Exception di listener membatalkan order."

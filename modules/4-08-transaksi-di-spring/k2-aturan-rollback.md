@@ -21,7 +21,8 @@
 
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** `daftar()` bertanda `@Transactional(rollbackFor = IOException.class)`, menyimpan akun,
-  lalu melempar `SQLException`. Apa isi database, dan kenapa?
+  lalu kodenya sendiri melempar `new SQLException("kode pos tak dikenal")` (tidak ada perintah
+  database yang gagal). Apa isi database, dan kenapa?
 - **Pertanyaan varian:** `luar()` yang transaksional memanggil method `@Transactional` di bean lain. Method
   itu melempar `Exception` (checked, tanpa `rollbackFor`), dan `luar()` menangkapnya lalu selesai
   normal. Apa yang terjadi saat `luar()` selesai?

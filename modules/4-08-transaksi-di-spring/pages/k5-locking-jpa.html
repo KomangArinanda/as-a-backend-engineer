@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T07:47:57Z">
+<meta name="generated-at" content="2026-12-26T07:55:27Z">
 <meta name="source-file" content="modules/4-08-transaksi-di-spring/k5-locking-jpa.md">
-<meta name="source-sha" content="979fc2b6b4">
-<meta name="base-commit" content="b1318ba+uncommitted">
+<meta name="source-sha" content="3421a758fd">
+<meta name="base-commit" content="c56aa88+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -104,9 +104,9 @@ td,th,code{overflow-wrap:anywhere}
 <div class="story">
 <p>Tiket VIP tinggal satu. Lima orang menekan "beli" hampir bersamaan. Method-nya transaksional.</p>
 <ol class="pain">
-<li>Kelimanya membaca "sisa 1".</li>
-<li>Kelimanya lolos pengecekan.</li>
-<li>Lima tiket terjual.</li>
+<li>Lebih dari satu orang membaca "sisa 1".</li>
+<li>Semuanya lolos pengecekan.</li>
+<li>Tiket terjual lebih banyak daripada yang ada.</li>
 </ol>
 <p>Transaksi menjamin perubahanmu jadi semua atau batal semua. Ia tidak menjamin data yang kamu baca masih sama saat kamu menulis. Itu kerja <b>locking</b>.</p>
 </div>
@@ -150,15 +150,13 @@ Tiket kunci(Long id);</code></pre>
 <li data-a="s" data-s="✕">Nol baris. B gagal, seluruh transaksinya rollback, termasuk baris ordernya.</li>
 </ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
 
-<h2 data-pip="Angka di tabel ini hasil jalan sungguhan. Nanti kamu buktikan sendiri.">Ditelusuri: lima pembeli, satu tiket</h2>
-<p>Tiap request membaca tiket, menunggu setengah detik supaya pasti tumpang tindih, lalu mengurangi sisa dan menulis order.</p>
-<table>
-<tr><th>Cara</th><th>Jawaban lima request</th><th>Terjual</th></tr>
-<tr><td>hanya <code>@Transactional</code></td><td>5 dapat</td><td><b>5</b></td></tr>
-<tr><td><code>PESSIMISTIC_WRITE</code></td><td>1 dapat, 4 habis</td><td>1</td></tr>
-<tr><td><code>@Version</code></td><td>1 dapat, 4 <code>ObjectOptimisticLockingFailureException</code></td><td>1</td></tr>
-</table>
-<p>Pada <code>@Version</code>, request yang datang terlambat bisa menjawab "habis" karena sudah membaca nilai baru.</p>
+<h2 data-pip="Tiga cara, satu tiket. Tebak dulu angkanya.">Ditelusuri: lima pembeli, satu tiket</h2>
+<p>Sebentar lagi lima request membeli satu tiket. Tiap request membaca tiket, menunggu setengah detik supaya pasti tumpang tindih, lalu mengurangi sisa dan menulis order. Itu dicoba dengan <code>@Transactional</code> saja, dengan <code>PESSIMISTIC_WRITE</code>, dan dengan <code>@Version</code>. Hasilnya sengaja tidak ditulis di sini. Untuk tiap cara, jawab dulu:</p>
+<ol>
+<li>Apakah pembeli kedua menunggu saat membaca?</li>
+<li>Nilai apa yang ia baca, dan apa yang memeriksa nilai itu masih berlaku saat ia menulis?</li>
+<li>Apa yang diterima pembeli yang kalah?</li>
+</ol>
 <p>Ada jalan ketiga yang sering paling sederhana untuk hitungan seperti stok: atomic <code>UPDATE</code> (3-07). Periksa dan ubah jadi satu perintah, lalu lihat berapa baris yang berubah.</p>
 <aside class="bot"><p><b>Bit:</b> Pilih dari bentuk bebannya: seberapa sering bentrok, dan berapa lama kuncinya dipegang.</p></aside>
 
@@ -226,7 +224,7 @@ Kopi Susu Gula Aren|18000|1</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal, kita adu lima pembeli. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 15.47 CST · sumber <code>modules/4-08-transaksi-di-spring/k5-locking-jpa.md</code> (sha 979fc2b6b4) · commit dasar b1318ba (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.55 CST · sumber <code>modules/4-08-transaksi-di-spring/k5-locking-jpa.md</code> (sha 3421a758fd) · commit dasar c56aa88 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

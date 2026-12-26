@@ -28,7 +28,8 @@
 - **Kriteria tuntas:** Tidak cukup: `@Version` hanya dicek saat `UPDATE` baris yang sama; dua `INSERT`
   tidak bentrok, dua-duanya lolos hitungan. Perlu titik bentrok bersama: penghitung di baris
   `kelas` yang dinaikkan dengan atomic `UPDATE ... WHERE terisi < 30`, atau kunci baris `kelas`
-  sebelum menghitung (isolation bawaan, Read Committed). Varian: deadlock; database membatalkan
+  sebelum menghitung (isolation bawaan, Read Committed). Sah juga: nomor kursi 1 sampai 30 dengan
+  constraint unik, `SERIALIZABLE` dengan ulang, atau versi baris `kelas` yang dipaksa naik. Varian: deadlock; database membatalkan
   salah satu. Kunci selalu dengan urutan yang sama (misalnya `id` terkecil dulu) dan ulang yang
   dibatalkan dari luar transaksi.
 - **Jawaban keliru yang lazim:** "`@Version` menjaga seluruh tabel."
