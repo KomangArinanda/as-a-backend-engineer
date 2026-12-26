@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T04:32:12Z">
+<meta name="generated-at" content="2026-12-26T04:56:54Z">
 <meta name="source-file" content="modules/2-02-java-modern/k3-optional.md">
-<meta name="source-sha" content="7ec6e3902f">
-<meta name="base-commit" content="a3dd4a6+uncommitted">
+<meta name="source-sha" content="3ba84404f4">
+<meta name="base-commit" content="cd8fa56">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -188,6 +188,9 @@ Optional.of("Kursi").filter(n -&gt; n.startsWith("K"));  <span class="c">// Opti
 <p>Lalu bagaimana dengan kegagalan, misalnya database mati? Itu bukan "tidak ada data". Biarkan sebagai exception. Kalau kegagalan diubah jadi kotak kosong, pemanggil mengira datanya memang tidak ada, lalu mengambil keputusan yang salah.</p>
 <p>Aturan praktisnya: satu hasil yang boleh tidak ada memakai <code>Optional</code>, banyak hasil memakai list, dan hal yang rusak memakai exception.</p>
 
+<h3>Kalau map menghasilkan null</h3>
+<p>Fungsi di dalam <code>map</code> boleh mengembalikan <code>null</code>. Hasilnya bukan error, melainkan Optional kosong:</p>
+<pre><code>Optional.of("a").map(s -> (String) null)   // Optional.empty</code></pre>
 <h2 data-pip="Optional juga bisa salah pakai. Cek daftarnya.">Salah dan benar</h2>
 <div class="box bad"><b>Salah:</b> "Tipenya Optional, jadi <code>get()</code> aman." Kotak kosong tetap meledak.</div>
 <div class="box bad"><b>Salah:</b> field dan parameter semuanya <code>Optional</code>. Ia dirancang untuk tipe kembalian. Pemanggil parameter masih bisa mengirim <code>null</code>.</div>
@@ -237,7 +240,7 @@ login 3: pakai akun id=1, baris akun=1</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 12.32 CST · sumber <code>modules/2-02-java-modern/k3-optional.md</code> (sha 7ec6e3902f) · commit dasar a3dd4a6 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.56 CST · sumber <code>modules/2-02-java-modern/k3-optional.md</code> (sha 3ba84404f4) · commit dasar cd8fa56</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

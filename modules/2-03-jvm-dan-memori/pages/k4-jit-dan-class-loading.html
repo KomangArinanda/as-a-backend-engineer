@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T04:39:12Z">
+<meta name="generated-at" content="2026-12-26T04:56:54Z">
 <meta name="source-file" content="modules/2-03-jvm-dan-memori/k4-jit-dan-class-loading.md">
-<meta name="source-sha" content="96049ab380">
-<meta name="base-commit" content="dbf7694+uncommitted">
+<meta name="source-sha" content="0821bb49d8">
+<meta name="base-commit" content="cd8fa56">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -170,7 +170,7 @@ bayar: 45000</code></pre>
 <tr><td><code>NoClassDefFoundError</code></td><td>Kelas ada saat compile, tidak bisa didapat saat jalan.</td></tr>
 <tr><td><code>NoSuchMethodError</code></td><td>Kelasnya ketemu, tetapi versinya lain.</td></tr>
 </table>
-<p>Keduanya hampir selalu soal classpath atau konflik versi dependency, bukan bug logika. Kamu pernah melihat sisi lainnya di modul Maven.</p>
+<p>Keduanya biasanya soal classpath (kecuali pesannya "Could not initialize class") atau konflik versi dependency, bukan bug logika. Kamu pernah melihat sisi lainnya di modul Maven.</p>
 
 <h2 data-pip="Urutan di classpath ternyata menentukan. Perhatikan.">Ditelusuri: satu kelas, dua urutan classpath</h2>
 <p><b>Classpath</b> dibaca berurutan, dan kelas pertama yang cocok namanya yang dipakai. Sisanya diabaikan, tanpa peringatan. <code>Toko</code> dikompilasi memakai <code>Harga</code> versi baru, yang punya method <code>promo()</code>. Di server masih tertinggal folder versi lama.</p>
@@ -192,6 +192,8 @@ Exception in thread "main" java.lang.<span class="h">NoSuchMethodError</span>:
 <li>Pendalaman: <b>Class Data Sharing</b> dan <b>native image</b> untuk start yang lebih cepat.</li>
 </ol>
 
+<h3>Inisialisasi class yang gagal</h3>
+<p>Class bisa ditemukan tetapi gagal saat disiapkan, misalnya field <code>static</code>-nya melempar exception. Pemakaian pertama memunculkan <code>ExceptionInInitializerError</code> beserta penyebabnya. Pemakaian berikutnya memunculkan <code>NoClassDefFoundError: Could not initialize class ...</code>, jadi cari error yang <b>pertama</b> di log.</p>
 <h2 data-pip="Tiga anggapan ini sering bikin orang panik setelah deploy.">Salah dan benar</h2>
 <div class="box bad"><b>Salah:</b> "Lambat setelah deploy berarti ada bug."</div>
 <div class="box good"><b>Benar:</b> lihat arahnya dulu. Membaik sendiri atau memburuk?</div>
@@ -248,7 +250,7 @@ System.out.println("siap menerima trafik");</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja. Sesudah ini kamu mengukur sendiri ronde demi ronde.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 12.39 CST · sumber <code>modules/2-03-jvm-dan-memori/k4-jit-dan-class-loading.md</code> (sha 96049ab380) · commit dasar dbf7694 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.56 CST · sumber <code>modules/2-03-jvm-dan-memori/k4-jit-dan-class-loading.md</code> (sha 0821bb49d8) · commit dasar cd8fa56</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T04:29:49Z">
+<meta name="generated-at" content="2026-12-26T04:56:53Z">
 <meta name="source-file" content="modules/2-01-java-dasar/k6-exception.md">
 <meta name="source-sha" content="9e00dbd59b">
-<meta name="base-commit" content="a3dd4a6+uncommitted">
+<meta name="base-commit" content="cd8fa56">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -183,6 +183,10 @@ catch</code></pre>
 
 <aside class="bot"><p><b>Bit:</b> Punya sesuatu yang harus ditutup? Taruh di kurung <code>try</code>.</p></aside>
 
+<h3>Hati-hati: return di finally</h3>
+<p>Kalau blok <code>finally</code> menjalankan <code>return</code> (atau melempar), hasilnya <b>menggantikan</b> exception yang sedang naik. Pemanggil menerima nilai biasa dan kegagalannya hilang tanpa jejak.</p>
+<pre><code>try { throw new IllegalStateException("gagal"); }
+finally { return true; }   // pemanggil menerima true</code></pre>
 <h2 data-pip="Kalau pernah menulis catch kosong, kamu tidak sendirian.">Salah dan benar</h2>
 <div class="box bad"><b>Salah:</b> <code>catch (Exception e) {}</code> "biar stabil". Bug tetap ada, hanya tidak terlihat.</div>
 <div class="box bad"><b>Salah:</b> "Tangkap <code>Exception</code> saja supaya aman." Kamu ikut menangkap hal yang tidak kamu tahu cara menanganinya.</div>
@@ -241,7 +245,7 @@ Caused by: java.io.IOException: Connection reset by bank
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 12.29 CST · sumber <code>modules/2-01-java-dasar/k6-exception.md</code> (sha 9e00dbd59b) · commit dasar a3dd4a6 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.56 CST · sumber <code>modules/2-01-java-dasar/k6-exception.md</code> (sha 9e00dbd59b) · commit dasar cd8fa56</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

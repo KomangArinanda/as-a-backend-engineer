@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T04:47:04Z">
+<meta name="generated-at" content="2026-12-26T04:56:54Z">
 <meta name="source-file" content="modules/2-05-design-pattern-di-backend/k5-decorator.md">
 <meta name="source-sha" content="5cd11e7b25">
-<meta name="base-commit" content="8e9a68b+uncommitted">
+<meta name="base-commit" content="cd8fa56">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -174,6 +174,8 @@ Sapa resmi = new Bingkai(new Dasar());
 Sapa lantang = new Besar(resmi);</code></pre>
 <p>Ongkosnya ada. Saat menelusuri bug, kamu harus tahu susunan bungkusnya, dan stack trace jadi lebih panjang. Jadi bungkus untuk kerja yang memang berlaku lintas class. Aturan yang cuma milik satu class tetap ditulis di class itu.</p>
 
+<h3>Mencoba lagi belum tentu aman</h3>
+<p>"Gagal" di sisi pengirim bisa berarti pekerjaannya <b>sudah</b> terjadi dan hanya jawabannya yang hilang. Mengulang aman kalau dua kali jalan hasilnya sama dengan sekali (idempoten), misalnya penerima mengenali nomor permintaan yang sama.</p>
 <h2 data-pip="Pewarisan terlihat mirip. Lihat kenapa beda.">Salah dan benar</h2>
 <div class="box bad"><b>Salah:</b> "Decorator itu pewarisan (<code>extends</code>)." Pewarisan tidak bisa ditumpuk bebas dan tidak bisa dipilih saat program jalan.</div>
 <div class="box bad"><b>Salah:</b> "Urutan bungkus tidak berpengaruh." Berpengaruh pada apa yang dilihat dan dilewati tiap lapisan.</div>
@@ -226,7 +228,7 @@ MAGANG -&gt; ditolak untuk MAGANG</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 12.47 CST · sumber <code>modules/2-05-design-pattern-di-backend/k5-decorator.md</code> (sha 5cd11e7b25) · commit dasar 8e9a68b (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.56 CST · sumber <code>modules/2-05-design-pattern-di-backend/k5-decorator.md</code> (sha 5cd11e7b25) · commit dasar cd8fa56</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

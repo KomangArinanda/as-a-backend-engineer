@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T04:47:04Z">
+<meta name="generated-at" content="2026-12-26T04:56:54Z">
 <meta name="source-file" content="modules/2-05-design-pattern-di-backend/k4-singleton.md">
 <meta name="source-sha" content="b626378a75">
-<meta name="base-commit" content="8e9a68b+uncommitted">
+<meta name="base-commit" content="cd8fa56">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -182,6 +182,8 @@ daftar.add("a");          <span class="c">// boleh</span>
 <p>Spring punya pilihan umur objek lain, disebut <b>scope</b>: <code>prototype</code> membuat objek baru tiap diminta ke container, <code>request</code> membuat satu per request web. Berguna untuk kasus khusus. Untuk data per request, parameter method tetap jalan yang paling jelas.</p>
 <p>Singleton buatan sendiri dan bean singleton juga beda asal. Yang pertama kamu jaga sendiri lewat <code>enum</code> atau field <code>static</code>. Yang kedua dijaga Spring, dan kamu menerimanya lewat konstruktor.</p>
 
+<h3>Satu per proses, bukan satu di dunia</h3>
+<p>Singleton berarti satu instance <b>di dalam satu proses JVM</b>. Aplikasi yang jalan di dua server punya dua instance dengan isi masing-masing. Data yang harus sama di semua server disimpan di penyimpanan bersama, misalnya database.</p>
 <h2 data-pip="Yang tampak sederhana sering menipu. Lihat mana yang benar.">Salah dan benar</h2>
 <div class="box bad"><b>Salah:</b> "Pakai singleton di mana-mana supaya hemat memori." Yang dihemat kecil, risikonya besar.</div>
 <div class="box bad"><b>Salah:</b> "Field di service aman asal tidak <code>static</code>." Bean singleton cuma satu, jadi field biasa pun dipakai bersama.</div>
@@ -241,7 +243,7 @@ pendaftar: 3, di antrean yang dikirim: 3</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 12.47 CST · sumber <code>modules/2-05-design-pattern-di-backend/k4-singleton.md</code> (sha b626378a75) · commit dasar 8e9a68b (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.56 CST · sumber <code>modules/2-05-design-pattern-di-backend/k4-singleton.md</code> (sha b626378a75) · commit dasar cd8fa56</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
