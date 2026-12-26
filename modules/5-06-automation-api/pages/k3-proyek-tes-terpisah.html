@@ -2,118 +2,315 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Proyek tes terpisah lewat URL dari env · Modul 5-06 · Automation API</title>
+<title>Proyek tes terpisah · Modul 5-06 · Automation API</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-25T18:29:17Z">
+<meta name="generated-at" content="2026-12-26T13:42:29Z">
 <meta name="source-file" content="modules/5-06-automation-api/k3-proyek-tes-terpisah.md">
-<meta name="source-sha" content="910c41bf30">
-<meta name="base-commit" content="a334b29+uncommitted">
+<meta name="source-sha" content="b2ed083634">
+<meta name="base-commit" content="d99c1a6+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 5-06 · Automation API</div>
-<h1>Proyek tes terpisah lewat URL dari env</h1>
-<div class="meta">Konsep 3 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>Proyek tes terpisah</h1>
+<div class="meta">Konsep 3 dari 6 · sekitar 9 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>kenapa tes automation hidup di proyek terpisah,</li>
-<li>kenapa alamat service dibaca dari variabel lingkungan tanpa nilai bawaan,</li>
-<li>bagaimana skenario alur menegaskan hasil lewat HTTP saja.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>kenapa tes automation hidup di proyek sendiri</li>
+<li>cara mengirim request dan menilai respons tanpa library tambahan</li>
+<li>cara menulis tes alur yang pesan gagalnya bisa langsung dibaca</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Tes yang terlalu dekat dengan kode bisa ikut buta. Kita beri jarak.">Cerita</h2>
 <div class="story">
-<p>Tim menaruh tes automation di dalam proyek service, memakai <code>@SpringBootTest</code>, dan mengimpor kelas service "supaya mudah".</p>
-<ol class="pain"><li>Tes itu berjalan di JVM yang sama dengan kode.</li><li>Ia tidak lagi menguji image dan konfigurasi rilis.</li></ol>
-<p>Black-box berarti tes tidak boleh tahu isi service. Ia hanya tahu alamat dan kontrak.</p>
+<p>Bayu menaruh tes "black-box"-nya di dalam proyek service. Praktis: ia bisa memakai kelas <code>OrderResponse</code> dan repository.</p>
+<ol class="pain">
+<li>Saat field diganti nama, IDE ikut mengganti tesnya. Tes tetap hijau, klien rusak.</li>
+<li>Tes tidak bisa dijalankan ke staging, karena ia butuh koneksi database.</li>
+</ol>
+<p>Obatnya sederhana: <b>proyek terpisah</b> yang hanya tahu alamat service dan kontrak HTTP-nya.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Kontrak adalah kata kuncinya. Sisanya alat bantu.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>HttpClient</b><span>Klien HTTP bawaan JDK, tanpa dependency tambahan.</span></div>
-<div class="term"><b>REST Assured</b><span>Library alternatif dengan sintaks fasih. Tidak kita pakai.</span></div>
-<div class="term"><b>BASE_URL</b><span>Variabel lingkungan berisi alamat service yang diuji.</span></div>
-<div class="term"><b>Skenario alur</b><span>Satu tes berisi rangkaian langkah seperti pengguna.</span></div>
+<div class="term"><b>kontrak HTTP</b><span>janji ke klien: method, path, body, status, dan bentuk respons</span></div>
+<div class="term"><b>classpath</b><span>daftar kelas yang bisa dipakai sebuah program Java</span></div>
+<div class="term"><b>HttpClient</b><span>klien HTTP bawaan JDK</span></div>
+<div class="term"><b>BASE_URL / WM_URL</b><span>variabel berisi alamat service dan alamat WireMock</span></div>
+<div class="term"><b>skenario alur</b><span>satu tes berisi beberapa langkah berurutan seperti pengguna</span></div>
+<div class="term"><b>asersi</b><span>pernyataan "harus begini"; kalau tidak, tes gagal</span></div>
+<div class="term"><b>timeout</b><span>batas waktu menunggu</span></div>
+<div class="term"><b>parent (Maven)</b><span>pom induk yang mengatur versi library</span></div>
 </div>
 
-<h2>Cara kerjanya</h2>
+<h2 data-pip="Perhatikan apa yang TIDAK ada di proyek tes.">Bentuk proyeknya</h2>
+<pre><code>~/labs/spring/5-06
+├── toko/            <span class="c"># service: kode, Dockerfile, compose.yaml</span>
+└── tes-api/         <span class="c"># proyek tes: pom.xml sendiri</span>
+    └── src/test/java/lab/idp/api/
+        ├── ApiTestBase.java   <span class="c"># klien, alamat, bantuan</span>
+        └── SmokeTest.java</code></pre>
+<p>Dependency-nya hanya JUnit, AssertJ, dan Jackson. Spring Boot dipakai sebagai <code>parent</code> saja, supaya versinya terurus. Tidak ada Spring, dan tidak ada kelas <code>toko</code>, di classpath. Jadi "black-box" bukan sekadar niat: kode yang mengintip ke dalam tidak akan bisa dikompilasi.</p>
+
+<h2 data-pip="Empat langkah ini terjadi di setiap request tesmu.">Cara kerja satu request</h2>
 <div class="flow">
-<div><b>1. Baca env</b>BASE_URL dan WM_URL wajib ada</div><div class="ar">→</div>
-<div><b>2. Kirim request</b>HttpClient</div><div class="ar">→</div>
-<div><b>3. Baca JSON</b>status dan field</div><div class="ar">→</div>
-<div><b>4. Tegaskan</b>AssertJ</div>
+<div><b>1. Alamat</b>baca BASE_URL, wajib ada</div><div class="ar">→</div>
+<div><b>2. Susun</b>method, path, header, body</div><div class="ar">→</div>
+<div><b>3. Kirim</b>tunggu jawaban, ada batas</div><div class="ar">→</div>
+<div><b>4. Nilai</b>status, lalu isi body</div>
+</div>
+<pre><code>static String wajib(String nama) {
+    String v = System.getenv(nama);
+    if (v == null || v.isBlank()) {
+        throw new IllegalStateException("variabel lingkungan " + nama + " wajib diisi");
+    }
+    return v;
+}</code></pre>
+<p><b>Kenapa wajib, tanpa nilai bawaan?</b> Bawaan seperti <code>localhost</code> bisa mengenai service lain tanpa kamu sadari. Lebih baik berhenti dan menyebut apa yang kurang.</p>
+<pre><code>HttpClient HTTP = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(5)).build();   <span class="c">// batas membuat sambungan</span>
+
+HttpRequest.newBuilder(URI.create(BASE + path))
+        .timeout(Duration.ofSeconds(10))                  <span class="c">// batas menunggu jawaban</span>
+        .header("Content-Type", "application/json")
+        .method("POST", HttpRequest.BodyPublishers.ofString(json));</code></pre>
+<p>Ada dua timeout karena ada dua hal yang ditunggu: <b>tersambung</b>, lalu <b>dijawab</b>. <code>Content-Type</code> memberi tahu service bahwa body-nya JSON.</p>
+<p>Kita memakai <code>HttpClient</code> supaya kamu melihat request dan respons apa adanya. Banyak tim memakai REST Assured (<code>given().when().then()</code>). Itu alat lain untuk ide yang sama.</p>
+
+<aside class="bot"><p><b>Bit:</b> Proyek tes cukup tahu dua hal: ke mana mengirim, dan apa yang dijanjikan.</p></aside>
+
+<h2 data-pip="Alur = cerita pengguna. Tiap langkah punya pemeriksaannya sendiri.">Menulis skenario alur</h2>
+<p>Satu tes alur meniru satu perjalanan: buat order, bayar, ambil, batalkan. Hasil satu langkah dipakai langkah berikutnya, biasanya <code>id</code>.</p>
+<pre><code>Respons dibuat = post("/orders", bodyOrder(pelanggan, harga));
+assertThat(dibuat.status()).as("POST /orders: %s", dibuat.body()).isEqualTo(201);
+long id = dibuat.body().path("id").asLong();</code></pre>
+<ul>
+<li><b>Tegaskan tiap langkah</b>, sebelum memakai hasilnya. Langkah yang tidak diperiksa bisa gagal diam-diam.</li>
+<li><b>Beri keterangan</b> lewat <code>.as(...)</code>: apa yang dipanggil dan apa jawabannya. Orang yang membaca log pipeline tidak punya debugger.</li>
+<li><b>Nilai harapan datang dari kontrak atau aturan bisnis</b>, ditulis sebagai angka atau teks yang pasti.</li>
+<li><b>Periksa lewat HTTP saja.</b> Proyek ini tidak punya sambungan ke database, dan tidak boleh mencarinya. Kalau tes tahu nama tabel, ia rusak setiap skema berubah, padahal klien tidak merasakan apa pun.</li>
+</ul>
+<p>Analoginya pembeli rahasia di toko: ia hanya punya pintu depan dan struk, bukan kunci gudang. Analogi ini berhenti di satu titik: pembeli tidak bisa menambah stok, sedangkan tes kita boleh membuat datanya sendiri lewat endpoint.</p>
+
+<h2 data-pip="Satu jawaban 400, dua pesan gagal yang sangat berbeda.">Ditelusuri: request yang ditolak</h2>
+<p>Misalkan body order berisi <code>jumlah: 0</code>. Ini jawaban service, diambil dari run sungguhan:</p>
+<h3>1. Apa kata service</h3>
+<pre><code>HTTP/1.1 400
+{"detail":"Data tidak valid","status":400,"title":"Validasi gagal",
+ "errors":[{"field":"items[0].jumlah",
+            "message":"must be greater than or equal to 1"}]}</code></pre>
+<p>Penyebabnya tertulis lengkap. Pertanyaannya: apakah tesmu meneruskannya kepadamu?</p>
+<h3>2. Tes dengan asersi dan keterangan</h3>
+<pre><code>[POST /orders: {"detail":"Data tidak valid",...
+   "field":"items[0].jumlah",...}]
+expected: 201
+ but was: 400</code></pre>
+<p>Sekali baca: langkah mana, kenapa.</p>
+<h3>3. Tes tanpa itu</h3>
+<p>Coba tebak sendiri di studi kasus di bawah.</p>
+
+<h2 data-pip="Ini kebiasaan yang sering terasa praktis di awal.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> membaca database untuk "memastikan". Tes jadi terikat skema, dan di staging sering tidak punya akses.</div>
+<div class="box bad"><b>Salah:</b> memakai <code>@SpringBootTest</code> untuk memanggil URL. Itu integration test dengan langkah tambahan.</div>
+<div class="box bad"><b>Salah:</b> "REST Assured wajib." Alatnya bebas; proyek terpisah dan asersi yang jelas yang penting.</div>
+<div class="box good"><b>Benar:</b> proyek sendiri, alamat dari lingkungan, dua timeout, asersi per langkah dengan keterangan.</div>
+
+<h2 data-pip="Pesan gagal yang menyesatkan. Siapa pelaku sebenarnya?">Studi kasus: 404 yang menyesatkan</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Senin, 09.15.</b> Pipeline merah. Pesan di chat tim: <i>"Endpoint bayar hilang, dapat 404."</i> Setengah jam habis mencari di controller.</p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>long pelanggan = buatPelanggan();
+String body = ...;   <span class="c">// body order, disusun dari data uji</span>
+long id = post("/orders", body).body().path("id").asLong();
+Respons r = post("/orders/" + id + "/bayar", null);
+assertThat(r.status()).isEqualTo(200);</code></pre>
+<h3>Gejala</h3>
+<pre><code>expected: 200
+ but was: 404</code></pre>
+<p>Endpoint bayar ada dan bisa dipanggil dengan <code>curl</code> untuk order lain.</p>
+<div class="quiz"><b>Tebak dulu:</b> langkah mana yang sebenarnya gagal?<div class="opts"><button type="button" data-ok="0">Bayar: path-nya salah</button><button type="button" data-ok="1">Buat order: hasilnya tidak diperiksa</button><button type="button" data-ok="0">Buat pelanggan</button></div><p class="why">Body penolakan tidak punya field id. path("id").asLong() memberi 0 tanpa keluhan. buatPelanggan() sudah memeriksa statusnya sendiri.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Cetak respons buat order. Isinya <code>400</code> dengan <code>items[0].jumlah</code>: data ujinya berjumlah 0. Tes lalu membayar <code>/orders/0/bayar</code>, order yang tidak ada.</p>
+<h3>Akar masalah</h3>
+<p>Satu langkah tanpa asersi. Kegagalan pindah ke langkah berikutnya dan menyamar sebagai masalah lain.</p>
+<h3>Perbaikan</h3>
+<p>Tegaskan <code>201</code> dengan <code>.as(...)</code> sebelum mengambil <code>id</code>, lalu betulkan data ujinya.</p>
+<h3>Bukti</h3>
+<p>Dengan asersi itu, data yang sama gagal di tempat yang benar:</p>
+<pre><code>[POST /orders: {"detail":"Data tidak valid",...}]
+expected: 201
+ but was: 400</code></pre>
+<h3>Pelajaran</h3>
+<p>Angka <code>0</code>, teks kosong, atau 404 yang aneh di tengah alur: periksa langkah <b>sebelumnya</b>.</p>
 </div>
 
-<h2>Contoh nyata</h2>
-<pre><code>Respons r = get("/actuator/health");
-assertThat(r.status()).isEqualTo(200);
-assertThat(r.body().path("status").asString()).isEqualTo("UP");</code></pre>
-<p>Tidak ada <code>@SpringBootTest</code>, tidak ada impor kelas service, tidak ada koneksi database. Efek ke database dibaca lewat <code>GET</code>.</p>
-<p>Tanpa <code>BASE_URL</code>, tes berhenti dengan pesan jelas. Bawaan <code>localhost</code> bisa mengenai service lain di laptopmu, atau gagal diam-diam di pipeline.</p>
+<aside class="bot"><p><b>Bit:</b> Periksa dulu, baru pakai. Pesan gagal yang baik menyebut request dan jawabannya.</p></aside>
 
-<div class="box bad"><b>Salah kaprah:</b> "Boleh baca database langsung untuk memeriksa hasil." Itu mengikat tes ke skema dan sering tidak mungkin di staging.</div>
-<div class="box bad"><b>Salah kaprah:</b> "REST Assured wajib." Hanya alat. Konsepnya sama.</div>
-
-<div class="box good"><b>Rangkuman:</b>
-<ol>
-<li>Proyek tes terpisah, tanpa kelas service di classpath.</li>
-<li>Alamat dari env, wajib, tanpa nilai bawaan.</li>
-<li>Asersi lewat HTTP: status dan satu field bermakna per langkah.</li>
+<h2 data-pip="Proyek tesmu sekarang punya jarak yang sehat dari kode.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Tes automation adalah proyek sendiri tanpa kelas service; alamat datang dari lingkungan.</li>
+<li>Kirim dengan batas waktu, nilai status dan body, periksa efeknya lewat HTTP.</li>
+<li>Asersi di tiap langkah, dengan keterangan yang menyebut apa yang dipanggil.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Kalau port di <code>BASE_URL</code> salah, pesan gagal sebaiknya menyebut apa supaya cepat didiagnosis?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Pesan error mana yang pernah membuatmu mencari di tempat yang salah? Informasi apa yang kurang di situ?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal, buat proyek tes, dan jalankan tiga kali seperti di K3. Ketik kabar ke mentor.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 01.29 WIB · sumber <code>modules/5-06-automation-api/k3-proyek-tes-terpisah.md</code> (sha 910c41bf30) · commit dasar a334b29 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 21.42 CST · sumber <code>modules/5-06-automation-api/k3-proyek-tes-terpisah.md</code> (sha b2ed083634) · commit dasar d99c1a6 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

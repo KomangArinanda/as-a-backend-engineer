@@ -27,6 +27,8 @@
   run. `pelangganEmailUnik` memakai `unik()`. `stubMilikSendiri_...` menstub gateway hanya untuk
   jumlah uniknya. Run pertama pada lingkungan baru hijau semua. Run kedua: `pelangganEmailTetap` merah
   (`expected: 201`, `but was: 500`, email sudah ada), dua lainnya tetap hijau.
+- **Jurnal gateway:** WireMock mengingat semua request. Hitungan yang disaring dengan jumlah tetap
+  bernilai 1 di run pertama dan 2 di run kedua; saring dengan nilai unik milik tes.
 - **Salah kaprah umum:** (1) "Hijau sekali berarti benar." Hijau dua kali berturut-turut dan hijau
   bila dijalankan sendirian adalah syarat minimum. (2) "Bersihkan data di `@AfterEach`." Kalau tes
   mati di tengah, pembersihan tidak jalan, dan di staging bersama kamu menghapus data orang lain.
@@ -37,17 +39,16 @@
   ketergantungan urutan.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tes `b_` menegaskan `GET /orders/1` berstatus `BARU`, dan tes `a_` membuatnya.
-  Hijau di CI (lingkungan baru), merah di laptop-mu (lingkungan lama). Jelaskan, dan sebut tiga
-  perubahan yang membuatnya benar.
-- **Pertanyaan varian:** Dua tes memakai stub gateway global yang sama untuk simulasi error, lalu
-  dijalankan paralel. Apa yang terjadi, dan bagaimana kamu mencegahnya tanpa mengurutkan tes?
-- **Kriteria tuntas:** `b_` bergantung pada urutan dan id tetap: di lingkungan lama id 1 sudah
-  milik orang lain. Perbaikan: `b_` membuat order sendiri dan memakai id dari respons, data unik,
-  tidak peduli urutan. Varian: stub yang hanya cocok pada nilai unik tes (atau sumber lain yang
-  unik per tes), dihapus di `finally`, jadi tes paralel tidak saling menimpa. Bonus: menyebut
-  penjaga host.
-- **Jawaban keliru yang lazim:** "Tambah `@Order` supaya `a_` selalu duluan."
+- **Pertanyaan:** Misalkan ada endpoint `GET /orders?status=BARU`. Tesmu membuat satu order, lalu
+  menegaskan daftar itu berisi tepat satu elemen. Kenapa rapuh, dan asersi apa penggantinya?
+- **Pertanyaan varian:** Tes memakai kode voucher `HEMAT10` yang hanya bisa dipakai sekali dan
+  di-seed di lingkungan. Run pertama hijau, berikutnya merah. Bagaimana membuatnya bisa diulang
+  tanpa mengosongkan database?
+- **Kriteria tuntas:** Order dari tes lain dan run lama ikut terdaftar. Tegaskan daftar **memuat**
+  id milik tes (dan elemen yang dimuat berstatus `BARU`), bukan jumlah totalnya. Varian: tes membuat
+  voucher unik sendiri lewat API (atau API khusus data tes), atau berjalan di lingkungan efemeral
+  miliknya yang di-seed ulang. Bukan `TRUNCATE` di lingkungan bersama.
+- **Jawaban keliru yang lazim:** "Atur urutan tes" atau "hapus semua data sebelum tes".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** `K4Test` dijalankan dua kali pada lingkungan yang sama.

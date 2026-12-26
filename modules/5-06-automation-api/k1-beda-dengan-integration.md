@@ -27,6 +27,10 @@
 - **Contoh konkret:** Hands-on di bawah. Kamu membaca daftar variabel lingkungan yang dibutuhkan
   jar, lalu menjalankan jar tanpa satu pun. Aplikasi gagal naik, dan pesan gagalnya
   menunjuk ke URL database, bukan ke "variabel hilang". Itu bug yang hanya muncul di level ini.
+- **Contoh skema (halaman):** entity mendapat kolom baru, `schema.sql` tidak. Dengan
+  `ddl-auto=validate` service gagal start: `Schema validation: missing column [catatan] in table
+  [orders]`. Perbaikan: `ALTER TABLE orders ADD COLUMN IF NOT EXISTS ...` di `schema.sql`.
+  TODO(verify): perilaku `up --wait` untuk kasus ini (yang dijalankan hanya jar).
 - **Salah kaprah umum:** (1) "Kalau integration test hijau, rilisan pasti jalan." Yang hijau
   adalah kode dengan konfigurasi tes. (2) "Automation API menggantikan tes lain." Ia paling lambat
   dan paling kasar, jadi dipakai sedikit. (3) "Automation API itu tes UI." Tidak ada browser,
@@ -35,19 +39,19 @@
   lingkungan efemeral per run (Compose seperti di modul ini).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tiga bug: (a) diskon 10% dihitung 1%; (b) Compose memberi `PAYMENT_TIMEOUT`
-  padahal aplikasi membaca `PAYMENT_TIMEOUT_MS`; (c) `@Transactional` pada `checkout` terhapus.
-  Untuk tiap bug: level tes mana yang paling murah menangkapnya, dan kenapa dua level lain tidak?
-- **Pertanyaan varian:** Tim ingin menguji 40 kombinasi validasi request lewat automation API
-  "supaya yakin". Apa sarimu, dan kenapa?
-- **Kriteria tuntas:** (a) unit test service: rumus murni, milidetik. (b) automation API: nama
-  variabel ada di Compose, bukan di kode atau di properti tes, jadi hanya rilisan yang
-  dijalankan dengan Compose itu yang menunjukkannya. (c) integration test: butuh transaksi
-  dan database nyata, dan itu cukup, tidak perlu image. Varian: validasi diuji di slice web
-  (5-03), murah dan tepat sasaran. Automation cukup satu atau dua kasus representatif. Bonus:
-  menyebut bahwa level lebih tinggi mahal, jadi dipakai hanya untuk yang tidak bisa ditangkap
-  level di bawahnya.
-- **Jawaban keliru yang lazim:** "Satu level terbaik, pakai itu saja untuk semuanya."
+- **Pertanyaan:** Tiga bug: (a) query `findByStatus` memakai kolom yang salah; (b) image runtime
+  memakai Java yang lebih lama daripada yang dipakai mengompilasi jar; (c) pemetaan exception
+  terhapus, sehingga pelanggan yang tidak ada dijawab `500`, bukan `404`. Untuk tiap bug: level
+  termurah yang menangkapnya, dan kenapa?
+- **Pertanyaan varian:** Aturan baru: order yang umurnya lewat 24 jam tidak boleh dibayar. Di level
+  mana kamu menguji batas tepat 24 jam, dan kenapa automation API kurang cocok?
+- **Kriteria tuntas:** (a) slice repository dengan database nyata: repository yang di-mock tidak
+  menjalankan SQL. (b) automation API, atau sekadar menaikkan rilisan: tes JVM berjalan dengan JDK
+  mesin build, bukan runtime di image, jadi container baru gagal (`UnsupportedClassVersionError`).
+  (c) slice controller: pemetaan error bagian dari lapisan web, service cukup di-mock. Varian: unit
+  test service dengan `Clock` tetap. Lewat HTTP, tes tidak bisa mengatur jam service atau umur order
+  dan tidak mungkin menunggu sehari.
+- **Jawaban keliru yang lazim:** "Automation API paling nyata, pakai itu untuk semuanya."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Jar sudah menjadi artefak. Berapa variabel lingkungan

@@ -2,123 +2,322 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Menyiapkan lingkungan dengan Compose · Modul 5-06 · Automation API</title>
+<title>Lingkungan tes dengan Compose · Modul 5-06 · Automation API</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-25T18:29:17Z">
+<meta name="generated-at" content="2026-12-26T13:42:29Z">
 <meta name="source-file" content="modules/5-06-automation-api/k2-lingkungan-compose.md">
-<meta name="source-sha" content="68ee1093de">
-<meta name="base-commit" content="a334b29+uncommitted">
+<meta name="source-sha" content="6efe429883">
+<meta name="base-commit" content="d99c1a6+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 5-06 · Automation API</div>
-<h1>Menyiapkan lingkungan dengan Compose</h1>
-<div class="meta">Konsep 2 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>Lingkungan tes dengan Compose</h1>
+<div class="meta">Konsep 2 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>bagaimana satu berkas Compose menaikkan service, database, dan gateway palsu,</li>
-<li>kenapa healthcheck dan <code>--wait</code> membuat tes tidak acak,</li>
-<li>cara melihat konfigurasi yang benar-benar diterima container.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>isi Dockerfile dan Compose untuk lingkungan tes, baris demi baris</li>
+<li>bedanya container "sudah dimulai" dan "sudah sehat"</li>
+<li>dari mana container mendapat kode dan setelannya</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Tes merah padahal kodenya benar? Sering kali lingkungannya belum siap.">Cerita</h2>
 <div class="story">
-<p>Kamu menjalankan <code>docker compose up -d</code>, lalu langsung menjalankan tes. Tes pertama gagal "connection refused". Tes kedua lolos.</p>
-<ol class="pain"><li>Container sudah dimulai, tetapi aplikasi belum siap.</li><li>Database membuka port beberapa detik sebelum bisa melayani.</li></ol>
-<p>Perlu cara menunggu sampai semuanya <b>sehat</b>, bukan hanya dimulai.</p>
+<p>Dina menyalakan database, lalu gateway palsu, lalu aplikasinya, satu per satu di tiga terminal. Lalu tes dijalankan.</p>
+<ol class="pain">
+<li>Kadang gagal karena ia terlalu cepat menekan enter.</li>
+<li>Di laptop rekannya port-nya beda, dan satu setelan terlupa.</li>
+</ol>
+<p>Yang ia butuhkan: <b>satu file</b> yang menyebut semuanya, dan <b>satu perintah</b> yang baru kembali kalau semua siap. Itu Compose, <code>healthcheck</code>, dan <code>--wait</code>.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Healthy dan started itu beda. Pegang dua kata ini.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Dockerfile</b><span>Resep membuat image: dasar, berkas yang disalin, perintah start.</span></div>
-<div class="term"><b>Healthcheck</b><span>Perintah yang keluar 0 bila service sehat.</span></div>
-<div class="term"><b>depends_on</b><span>Urutan start antar service, dengan syarat opsional.</span></div>
-<div class="term"><b>--wait</b><span>Opsi <code>up</code> yang menunggu semua service sehat.</span></div>
-<div class="term"><b>.env</b><span>Berkas nilai yang dibaca Compose otomatis. Jangan di-commit.</span></div>
+<div class="term"><b>Dockerfile</b><span>resep untuk membangun image</span></div>
+<div class="term"><b>service (Compose)</b><span>satu jenis container di compose.yaml: app, db, gateway</span></div>
+<div class="term"><b>healthcheck</b><span>perintah berkala di dalam container; keluar 0 berarti sehat</span></div>
+<div class="term"><b>healthy</b><span>healthcheck sudah lolos; "started" baru berarti prosesnya jalan</span></div>
+<div class="term"><b>depends_on</b><span>aturan urutan start antar service</span></div>
+<div class="term"><b>--wait</b><span>opsi up: tunggu semua service sehat, gagal = kode bukan 0</span></div>
+<div class="term"><b>port mapping</b><span>"port laptop:port container"</span></div>
+<div class="term"><b>.env</b><span>file berisi nilai untuk ${NAMA} di compose.yaml</span></div>
+<div class="term"><b>relaxed binding</b><span>Spring mencocokkan PAYMENT_TIMEOUT_MS dengan payment.timeout-ms</span></div>
 </div>
 
-<h2>Cara kerjanya</h2>
-<div class="flow">
-<div><b>1. db dan gateway start</b>healthcheck berjalan</div><div class="ar">→</div>
-<div><b>2. Keduanya healthy</b>syarat terpenuhi</div><div class="ar">→</div>
-<div><b>3. app start</b>membaca env</div><div class="ar">→</div>
-<div><b>4. app healthy</b><code>up --wait</code> kembali</div>
+<h2 data-pip="Resepnya cuma beberapa baris. Baca satu per satu.">Dockerfile: memaket aplikasi</h2>
+<pre><code>ARG JAVA_VERSION                      <span class="c"># versi diisi dari luar</span>
+FROM eclipse-temurin:${JAVA_VERSION}-jre  <span class="c"># hanya runtime, tanpa compiler</span>
+WORKDIR /app
+COPY target/toko-*.jar app.jar        <span class="c"># salin jar yang SUDAH dibangun</span>
+USER 1000                             <span class="c"># bukan root</span>
+EXPOSE 8080                           <span class="c"># catatan: app mendengar di sini</span>
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]</code></pre>
+<p>Perhatikan <code>COPY</code>. Dockerfile ini tidak mengompilasi apa pun. Ia mengambil jar yang ada di <code>target/</code> pada saat image dibangun. Jadi ada dua langkah build: <code>./mvnw package</code> membuat jar, lalu build image memaketnya.</p>
+<pre><code>Java  ──package──&gt;  target/toko.jar  ──build──&gt;  image  ──buat──&gt;  container
+                                                              + environment</code></pre>
+<p>Container dibuat dari image <b>ditambah</b> environment. Keduanya dipatri saat container dibuat. Mengubah file di laptop tidak menyusup ke container yang sudah ada.</p>
+
+<aside class="bot"><p><b>Bit:</b> Ingat rantainya: kode, jar, image, container. Tiap panah adalah langkah yang harus benar-benar terjadi.</p></aside>
+
+<h2 data-pip="Compose panjang, tapi tiap blok menjawab satu pertanyaan.">Compose: tiga service, satu file</h2>
+<pre><code>services:
+  db:
+    image: postgres:${PG_TAG}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U toko -d toko"]
+  gateway:
+    image: wiremock/wiremock:${WIREMOCK_TAG}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/__admin/mappings > /dev/null"]
+  app:
+    build: { context: . }
+    environment:
+      DB_URL: jdbc:postgresql://<span class="h">db:5432</span>/toko
+      PAYMENT_URL: http://<span class="h">gateway:8080</span>
+    ports: ["127.0.0.1:${APP_PORT}:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+      gateway: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/actuator/health > /dev/null"]</code></pre>
+<p class="meta">Cuplikan yang diringkas. File lengkapnya kamu tulis di hands-on.</p>
+<p><b>Nama service adalah hostname.</b> App memanggil <code>db:5432</code> dan <code>gateway:8080</code>. <code>ports</code> hanya membuka pintu dari laptop, untuk tes dan untukmu. Diikat ke <code>127.0.0.1</code> supaya orang lain di jaringan tidak bisa masuk.</p>
+<p><b>Dua hal yang mirip:</b> <code>.env</code> mengisi <code>${...}</code> di file Compose. Blok <code>environment</code> yang menentukan apa yang masuk ke container. Nilai di <code>.env</code> tidak otomatis sampai ke aplikasi. <code>.env</code> berisi password, jadi jangan di-commit.</p>
+
+<h2 data-pip="Urutan start tidak kelihatan dari file. Tekan Lanjut pelan-pelan.">Urutan kejadian saat up --wait</h2>
+<div class="stepper"><div class="lanes"><span class="nk">Compose</span><span class="arrow"></span><span class="ns">Container</span></div><ol>
+<li data-a="k" data-s="→">Compose memulai db dan gateway. Keduanya tidak saling bergantung.</li>
+<li data-a="s" data-s="…">Prosesnya sudah jalan, tetapi belum tentu bisa melayani. Status: health: starting.</li>
+<li data-a="s" data-s="←">Healthcheck diulang tiap beberapa detik. Keluar 0: healthy.</li>
+<li data-a="k" data-s="→">Setelah db dan gateway healthy, baru app dimulai.</li>
+<li data-a="s" data-s="…">Spring naik: baca setelan, sambung database, jalankan schema.sql, buka port.</li>
+<li data-a="s" data-s="←">Actuator health menjawab. App healthy.</li>
+<li data-a="k" data-s="✓">--wait kembali dengan kode 0. Kalau ada yang gagal atau tidak sehat: bukan 0.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Healthcheck hanya sebaik pertanyaannya. "Port terbuka" adalah pertanyaan lemah. "Endpoint health aplikasi menjawab" jauh lebih kuat. Healthcheck yang memakai <code>curl</code> juga butuh <code>curl</code> ada di dalam image itu.</p>
+<p>Analoginya daftar periksa sebelum lepas landas: pesawat bergerak setelah semua melapor siap. Analogi ini berhenti di satu titik: kru bisa menjawab pertanyaan susulan, healthcheck hanya menjawab satu pertanyaan yang kamu tulis.</p>
+
+<h2 data-pip="Lihat bedanya dengan dan tanpa --wait. Angkanya dari run sungguhan.">Ditelusuri: tiga keadaan app</h2>
+<h3>1. up -d tanpa --wait, langsung curl</h3>
+<pre><code>curl -sS http://127.0.0.1:58560/actuator/health
+curl: (56) Recv failure: Connection reset by peer
+
+docker compose ps
+app Up Less than a second (health: starting)
+db Up 6 minutes (healthy)
+gateway Up 6 minutes (healthy)</code></pre>
+<p>Perintah <code>up</code> sudah selesai, tetapi Spring masih naik. Pesan persisnya bisa sedikit berbeda.</p>
+<h3>2. Setelah up -d --wait</h3>
+<pre><code>app Up 23 seconds (healthy)
+db Up 6 minutes (healthy)
+gateway Up 6 minutes (healthy)</code></pre>
+<h3>3. Memeriksa yang diterima container</h3>
+<pre><code>docker compose exec app printenv | grep -E '^PAYMENT'
+PAYMENT_URL=http://gateway:8080
+PAYMENT_TIMEOUT_MS=500
+PAYMENT_MAX_PERCOBAAN=2</code></pre>
+<p>Ini tempat pertama yang dilihat kalau setelan dicurigai: bukan isi file di laptop, tetapi isi container. Kalau <code>--wait</code> gagal, lihat <code>ps</code>, lalu <code>logs</code> service yang bermasalah.</p>
+
+<aside class="bot"><p><b>Bit:</b> Jangan menebak dengan <code>sleep</code>. Minta Compose menunggu kondisi yang benar.</p></aside>
+
+<h2 data-pip="Empat jebakan klasik. Hampir semua orang pernah kena satu.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "<code>depends_on</code> saja cukup." Tanpa <code>condition: service_healthy</code>, ia hanya menunggu container dimulai.</div>
+<div class="box bad"><b>Salah:</b> "Port terbuka berarti aplikasi siap."</div>
+<div class="box bad"><b>Salah:</b> memanggil container lain dengan <code>localhost</code>. Di dalam container, itu dirinya sendiri.</div>
+<div class="box bad"><b>Salah:</b> menambal dengan <code>sleep 30</code>. Lambat di mesin cepat, tetap kurang di mesin sibuk.</div>
+<div class="box good"><b>Benar:</b> healthcheck yang memeriksa aplikasi, <code>service_healthy</code>, lalu <code>up -d --build --wait</code> dan periksa kode keluarnya.</div>
+
+<h2 data-pip="Kasus ini bikin banyak orang meragukan dirinya sendiri. Kamu jadi detektifnya.">Studi kasus: perbaikan yang tidak muncul</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Selasa, 11.05.</b> Sinta memperjelas pesan error pembatalan order. Katanya: <i>"Sudah saya ubah dan package, tapi responsnya masih yang lama."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code><span class="c">// OrderService.java, sudah diubah</span>
+throw new StatusTidakValidException("Order ini sudah dibatalkan sebelumnya");</code></pre>
+<pre><code>./mvnw -q -DskipTests package                       <span class="c"># sukses</span>
+docker compose -p idp-lab-5-06 up -d --wait         <span class="c"># sukses</span></code></pre>
+<h3>Gejala</h3>
+<pre><code>{"detail":"Order sudah dibatalkan","status":409,"title":"Status order tidak valid"}</code></pre>
+<p>Tidak ada error. Compose melaporkan app <code>Running</code> dan <code>Healthy</code>.</p>
+<div class="quiz"><b>Tebak dulu:</b> di panah mana rantainya putus?<div class="opts"><button type="button" data-ok="0">Kode ke jar</button><button type="button" data-ok="1">Jar ke image</button><button type="button" data-ok="0">Container ke database</button></div><p class="why">package sukses, jadi jar sudah baru. Yang tidak pernah diminta: membangun ulang image.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p><code>docker compose images</code> menunjukkan image app dibuat beberapa menit <b>sebelum</b> perubahan. Di output <code>up</code> juga tidak ada langkah build.</p>
+<h3>Akar masalah</h3>
+<p><code>up</code> memakai image yang sudah ada. Image itu memuat salinan jar lama, dan container yang sedang jalan dibuat darinya.</p>
+<h3>Perbaikan</h3>
+<pre><code>docker compose -p idp-lab-5-06 up -d --build --wait</code></pre>
+<h3>Bukti</h3>
+<pre><code>{"detail":"Order ini sudah dibatalkan sebelumnya","status":409,"title":"Status order tidak valid"}</code></pre>
+<h3>Pelajaran</h3>
+<p>Sebelum tes, tanyakan: apakah yang sedang jalan memang yang baru saja saya buat? Di pipeline, <code>package</code> dan <code>--build</code> berjalan bersama.</p>
 </div>
 
-<h2>Isi dan contoh nyata</h2>
-<pre><code>app:
-  depends_on:
-    db:
-      condition: service_healthy
-  healthcheck:
-    test: ["CMD-SHELL", "curl -sf http://localhost:8080/actuator/health &gt; /dev/null"]</code></pre>
-<p>Di dalam container, nama service adalah hostname: app memanggil <code>db</code> dan <code>gateway</code>, bukan <code>localhost</code>.</p>
-<pre><code>docker compose -p idp-lab-5-06 exec app printenv | grep PAYMENT</code></pre>
-<p>Ini perintah pertama saat konfigurasi dicurigai: lihat nilai yang sungguh diterima container.</p>
+<aside class="bot"><p><b>Bit:</b> Perubahan "tidak ngefek"? Telusuri rantainya dari belakang: container, image, jar.</p></aside>
 
-<div class="box bad"><b>Salah kaprah:</b> "<code>depends_on</code> saja cukup." Tanpa <code>service_healthy</code> ia hanya menunggu container dimulai.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Port terbuka berarti siap." Aplikasi bisa membuka port sebelum bisa melayani.</div>
-
-<div class="box good"><b>Rangkuman:</b>
-<ol>
-<li>Healthcheck mendefinisikan "sehat", <code>--wait</code> menunggunya.</li>
-<li>Nama service adalah hostname di jaringan Compose.</li>
-<li>Periksa nilai yang diterima container dengan <code>exec ... printenv</code>.</li>
+<h2 data-pip="Sudah sampai ujung. Ulangi tiga poinnya dengan kata-katamu.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Compose menaikkan app, database, dan gateway; nama service adalah hostname.</li>
+<li>Healthcheck, <code>service_healthy</code>, dan <code>--wait</code> membuat "siap" bisa diperiksa mesin.</li>
+<li>Container dibuat dari image dan environment pada saat dibuat; pastikan keduanya yang terbaru.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Kalau gateway tidak pernah sehat, apa yang terjadi pada <code>up -d --wait</code>?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Aplikasi apa di laptopmu yang butuh beberapa detik sebelum benar-benar bisa dipakai? Bagaimana kamu tahu ia sudah siap?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal, tulis Dockerfile dan Compose, lalu naikkan. Ketik kabar ke mentor.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 01.29 WIB · sumber <code>modules/5-06-automation-api/k2-lingkungan-compose.md</code> (sha 68ee1093de) · commit dasar a334b29 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 21.42 CST · sumber <code>modules/5-06-automation-api/k2-lingkungan-compose.md</code> (sha 6efe429883) · commit dasar d99c1a6 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

@@ -18,6 +18,8 @@
   `target/surefire-reports` (XML) untuk manusia dan alat pipeline. Pesan gagal harus menyebut apa
   yang dipanggil. (6) **Smoke di produksi**: hanya yang aman (baca, atau data tes bertanda),
   dan hanya dengan host yang ditulis eksplisit di `HOST_DIIZINKAN`.
+- **Pipa:** `./mvnw test | tee log` keluar 0 walau tes gagal, karena yang dilaporkan kode `tee`.
+  Pakai `set -o pipefail`.
 - **Analogi:** Dokter yang mengukur denyut dan suhu setiap pasien masuk (smoke), dan melakukan
   pemeriksaan lengkap setahun sekali (regresi). Analogi ini berhenti di satu titik: pemeriksaan
   lengkap pada software murah dan otomatis, jadi sebaiknya jalan sesering mungkin, tidak setahun
@@ -26,24 +28,23 @@
   dihentikan, `kesehatan.sh` keluar `1` dan `-Dgroups=smoke` gagal dengan
   `gagal memanggil http://127.0.0.1:58560/actuator/health`. Pipeline berhenti, dan tidak ada yang
   perlu membuka log untuk tahu "service mati".
-- **Salah kaprah umum:** (1) "Smoke = tes yang paling sederhana saja." Smoke yang hanya mengecek
-  health lolos saat database mati di balik service yang "hidup". Perlu satu alur yang menyentuh
-  database dan gateway. (2) "Regresi di tiap commit." Terlalu lambat untuk umpan balik. (3) "Kode
+- **Salah kaprah umum:** (1) "Smoke = tes yang paling sederhana saja." Actuator health memang
+  memeriksa database, tetapi tidak memeriksa gateway dan tidak menjalankan alur bisnis. Perlu satu
+  alur yang menyentuh database dan gateway. (2) "Regresi di tiap commit." Terlalu lambat untuk umpan balik. (3) "Kode
   keluar urusan nanti." Tanpa kode keluar yang benar, pipeline hijau walau tes merah.
 - **Pendalaman:** [S] Retry untuk kegagalan jaringan sesaat, dan kenapa retry di tes bisa
   menyembunyikan bug. [B] Paralel antar kelas tes (butuh data unik, K4).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Setelah deploy ke staging, `GET /actuator/health` jawab `UP`, tetapi pelanggan
-  tidak bisa membayar. Kenapa smoke yang hanya mengecek health tidak cukup, dan apa yang kamu
-  tambahkan ke smoke tanpa membuatnya lambat?
-- **Pertanyaan varian:** Pipeline hijau, padahal dua tes regresi merah. Dua kemungkinan
-  penyebab di skrip pipeline.
-- **Kriteria tuntas:** Health hanya menunjukkan aplikasi hidup. Database atau gateway yang
-  putus bisa tetap `UP`. Tambah satu alur utama: buat pelanggan, buat order, bayar, cek
-  `DIBAYAR`. Varian: skrip menelan kode keluar (`|| true`, perintah terakhir yang selalu 0),
-  atau `down -v` ditaruh sesudah tes tanpa menyimpan kode keluar tes.
-- **Jawaban keliru yang lazim:** "Tambah retry tiga kali pada tes yang merah."
+- **Pertanyaan:** Setelah refactor, semua `@Tag("smoke")` tidak sengaja terhapus. Langkah
+  `./mvnw test -Dgroups=smoke` di pipeline tetap hijau. Kenapa, dan bagaimana membuatnya merah?
+- **Pertanyaan varian:** Rekan menulis `./kesehatan.sh || echo "smoke gagal"` di skrip deploy supaya
+  log-nya jelas. Apa akibatnya, dan bagaimana menulisnya?
+- **Kriteria tuntas:** Tidak ada tes yang terpilih, jadi tidak ada yang gagal dan kode keluarnya 0.
+  Pakai `-DfailIfNoTests=true`, atau tegaskan jumlah tes yang jalan lebih dari nol. Varian: `echo`
+  berhasil, jadi kode keluar gabungan 0 dan deploy lanjut. Tulis
+  `./kesehatan.sh || { echo "smoke gagal"; exit 1; }`.
+- **Jawaban keliru yang lazim:** "Kalau hijau, berarti smoke jalan."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa tes yang jalan dengan `-Dgroups=smoke`, dan

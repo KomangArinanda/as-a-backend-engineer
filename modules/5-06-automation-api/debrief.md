@@ -16,28 +16,16 @@
    menangkapnya.
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Tim memindahkan service ke platform baru. Setelah deploy ke staging, health
-  `UP`, smoke hijau, tetapi tiga hari kemudian tim finance menemukan semua order hari itu
-  tersimpan dengan zona waktu yang bergeser tujuh jam. Penyebab: image runtime baru mengatur zona
-  waktu default berbeda, dan satu kolom ditulis tanpa zona. Seorang engineer lalu menulis tes
-  regresi baru: ia menembak `https://app.perusahaan.id` (produksi) setiap malam, membuat
-  order dengan email `tes@perusahaan.id`, dan menegaskan `GET /orders/1`. Tiga masalah: kenapa smoke
-  lolos, di mana bug itu bisa ditangkap, dan apa yang salah dengan tes malam itu?"
-  Untuk tiap bagian: kemungkinan penyebab, level atau jenis tes yang tepat (dan kenapa
-  level lain kurang pas), tes konkret pertama yang kamu tulis, dan perubahan kebiasaan di tim.
-- **Kriteria tuntas:** (1) Smoke hanya mengecek hidup dan satu alur nilai sederhana. Bug zona
-  waktu hanya terlihat bila tes membandingkan nilai waktu yang disimpan dan dibaca, dan smoke
-  tidak menegaskannya. Tambah satu asersi di regresi, bukan di smoke. (2) Bug ini hidup di
-  artefak: image dan konfigurasi runtime. Level yang tepat: automation API di lingkungan
-  yang memakai image yang sama (buat order, baca kembali, bandingkan zona waktu `dibuat`).
-  Tes integrasi memakai JVM dan konfigurasi tes, jadi tidak melihatnya. Perbaikan
-  konfigurasi: tetapkan zona waktu eksplisit di image, jangan mengandalkan bawaan, dan tulis
-  kolom dengan zona. (3) Tes malam: menembak produksi (menulis data nyata, mengganggu
-  pelanggan, bisa memicu efek luar seperti email), data tetap (`tes@perusahaan.id` bentrok di
-  malam kedua, tes bergantung data lama), id tetap `1` (milik pelanggan lain), dan tanpa penjaga
-  host. Perbaikan: lingkungan efemeral Compose di pipeline atau staging terpisah, data unik,
-  id dari respons, penjaga yang menolak host non-lokal kecuali di `HOST_DIIZINKAN`, dan
-  untuk produksi hanya smoke yang aman (baca, atau data bertanda yang dibersihkan lewat jalur resmi).
-  Tim: aturan "automation hanya ke lingkungan yang dimiliki tes", pemeriksaan konfigurasi
-  runtime di pipeline sebelum rilis, dan tabel lima level di dokumen tim supaya bug dipetakan
-  ke level yang benar. TODO(mentor): menyebut insiden nyata dari tim bila ada.
+- **Skenario:** "Tim lain punya layanan notifikasi. `POST /kirim` langsung menjawab `202`, lalu
+  beberapa saat kemudian layanan memanggil penyedia email lewat HTTP. Rancang tes automation
+  black-box-nya: bagaimana membuktikan email benar-benar dikirim, bagaimana tes tidak saling
+  mengganggu dan bisa diulang, dan apa yang harus ada (serta tidak boleh ada) di lingkungan tes?"
+- **Kriteria tuntas:** (1) Penyedia diganti container WireMock, alamatnya lewat variabel lingkungan.
+  `202` hanya berarti diterima: tes bertanya ke jurnal (`/__admin/requests/count`) berulang sampai
+  cocok, dengan batas waktu dan pesan gagal yang jelas. Bukan `sleep` tetap, bukan baca database.
+  (2) Alamat penerima unik per tes dan dipakai untuk menyaring, karena jurnal menumpuk; tanpa stub
+  global dan tanpa mereset jurnal. Kegagalan penyedia disimulasikan dengan stub yang hanya cocok
+  untuk penerima itu. (3) Compose berisi service, dependency-nya, dan penyedia palsu, dinaikkan
+  dengan healthcheck dan `--wait`. Tidak pernah ke penyedia asli; host sasaran tes dijaga, dan
+  alamat penyedia di konfigurasi service diperiksa menunjuk ke yang palsu. TODO(mentor): menyebut
+  insiden nyata dari tim bila ada.

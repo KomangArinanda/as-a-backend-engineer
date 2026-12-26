@@ -14,7 +14,9 @@
   (bukan memakai bawaan yang bisa salah sasaran). Satu kelas dasar memegang klien, parsing
   JSON, dan penjaga host (K4). (4) **Skenario alur**: satu tes menjalankan rangkaian langkah
   seperti pengguna: buat order, bayar, ambil, batalkan. Tiap langkah menegaskan status HTTP
-  dan satu hal di body. Alur boleh panjang, karena yang diuji adalah rangkaiannya. (5) **Asersi
+  dan satu hal di body. Alur boleh panjang, karena yang diuji adalah rangkaiannya. Beri
+  `.as("POST /orders: %s", body)` di tiap asersi; tanpa asersi per langkah, id `0` berujung `404`
+  yang menyesatkan. Nilai harapan datang dari kontrak. Dua batas waktu: sambungan dan jawaban. (5) **Asersi
   di respons, bukan di database**: tes ini tidak punya akses ke database dan tidak boleh
   mencarinya. Efek ke database dibaca lewat `GET`.
 - **Analogi:** Penguji yang membeli produk di toko seperti pelanggan: hanya punya pintu toko
@@ -26,19 +28,17 @@
   mengikat tes ke skema dan mematikan sifat black-box, dan di staging kamu sering tidak punya
   aksesnya. (2) "Memakai `@SpringBootTest` untuk memanggil URL." Itu integration test dengan
   langkah ekstra. (3) "REST Assured wajib." Hanya alat. Konsepnya sama.
-- **Pendalaman:** [S] Timeout klien. [B] REST Assured, Karate, Postman/Newman.
-
+- **Pendalaman:** [B] REST Assured, Karate, Postman/Newman.
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tes alur `buat -> bayar -> ambil` hijau. Rekan ingin menambah asersi
-  `SELECT status FROM orders` langsung ke database "supaya lebih pasti". Setuju atau tidak, dan
-  kenapa? Apa yang kamu lakukan sebagai ganti?
-- **Pertanyaan varian:** Kenapa `BASE_URL` tanpa nilai bawaan lebih aman daripada `localhost`?
-- **Kriteria tuntas:** Tidak setuju: tes jadi tahu skema dan butuh akses database, di staging
-  sering tidak ada, dan kontrak yang diuji bergeser dari HTTP ke tabel. Ganti dengan `GET` yang
-  mengembalikan status order. Bawaan `localhost` bisa mengenai service lain di laptop atau
-  gagal diam-diam di pipeline yang lingkungannya lain. Tanpa nilai, tes berhenti dan memaksa
-  orang menyebut sasaran. Varian: kegagalan koneksi harus jelas menyebut URL.
-
+- **Pertanyaan:** Untuk menegaskan `total`, rekan menyalin rumus dari `OrderService` ke proyek tes,
+  lalu membandingkan hasil salinan itu dengan respons. Bug apa yang tetap lolos, dan apa gantinya?
+- **Pertanyaan varian:** Klien tes hanya diberi `connectTimeout`. Service menerima sambungan, lalu
+  tidak pernah menjawab. Apa yang terjadi pada suite, dan apa yang kurang?
+- **Kriteria tuntas:** Rumus yang salah tersalin juga salahnya, jadi dua sisi sepakat dan tes hijau.
+  Nilai harapan ditulis dari kontrak atau aturan bisnis sebagai angka pasti (2 x 15000 = 30000.00).
+  Varian: `connectTimeout` hanya membatasi pembuatan sambungan. Menunggu jawaban tidak berbatas,
+  suite menggantung sampai pipeline dipotong. Tambah `timeout` di request.
+- **Jawaban keliru yang lazim:** "Impor saja kelas service supaya rumusnya selalu sama."
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kalau `BASE_URL` tidak diisi, tes gagal sebelum atau
   sesudah mengirim request? Kalau port salah, pesan gagal menyebut apa?
@@ -93,9 +93,9 @@
       /** Penjaga: hanya host lokal, kecuali host itu ditulis eksplisit di HOST_DIIZINKAN. */
       static void pastikanBolehDitembak(String url) {
           String host = URI.create(url).getHost();
-          Set<String> lokal = Set.of("localhost", "127.0.0.1", "::1");
+          Set<String> lokal = Set.of("localhost", "127.0.0.1", "[::1]");
           String izin = System.getenv().getOrDefault("HOST_DIIZINKAN", "");
-          if (!lokal.contains(host) && !List.of(izin.split(",")).contains(host)) {
+          if (host == null || !lokal.contains(host) && !List.of(izin.split(",")).contains(host)) {
               throw new IllegalStateException("menolak menembak host non-lokal: " + host);
           }
       }

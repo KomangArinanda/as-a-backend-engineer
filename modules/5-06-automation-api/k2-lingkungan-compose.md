@@ -17,6 +17,8 @@
   Compose membaca berkas ini otomatis untuk mengisi `${VAR}`. Isinya port, tag image, dan
   password. Jangan di-commit. Variabel app diteruskan lewat blok `environment`, dan Spring
   membacanya lewat relaxed binding (`PAYMENT_TIMEOUT_MS` untuk `payment.timeout-ms`).
+- **Image dan container:** `COPY` memakai jar yang ada saat image dibangun, dan environment
+  ditetapkan saat container dibuat. `up` tanpa `--build` memakai image lama walau jar sudah baru.
 - **Analogi:** Daftar periksa sebelum lepas landas: tiap sistem melapor "siap", dan pesawat
   baru bergerak setelah semuanya melapor. Analogi ini berhenti di satu titik: laporan "siap"
   hanya sebaik pertanyaan yang diajukan healthcheck. Kalau healthcheck hanya mengecek port
@@ -34,18 +36,17 @@
   tertentu saja (`up db gateway`). [B] `docker compose watch`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** App start, lalu mati dengan error koneksi database, padahal service `db` ada
-  di Compose. Dua kemungkinan penyebab dari sisi Compose, dan satu perintah untuk masing-masing
-  yang membuktikannya.
-- **Pertanyaan varian:** Tes pertama setelah `docker compose up -d` gagal acak "connection
-  refused", tes kedua lolos. Apa yang terjadi, dan apa dua perubahan yang membuatnya
-  deterministik?
-- **Kriteria tuntas:** (1) `depends_on` tanpa `service_healthy`: app start sebelum database
-  siap. Bukti: `docker compose logs app` memuat error koneksi di awal. (2) Host salah, mis.
-  `localhost` alih-alih `db`. Bukti: `docker compose exec app printenv DB_URL`. Varian: `up -d`
-  tanpa `--wait` kembali sebelum app sehat. Perbaikan: pakai `--wait` dan healthcheck yang
-  memeriksa kesehatan aplikasi (Actuator), bukan hanya port.
-- **Jawaban keliru yang lazim:** "Tambah `sleep 30` sebelum tes." Itu lambat dan tetap tidak pasti.
+- **Pertanyaan:** Kamu mengubah `PAYMENT_MAX_PERCOBAAN` di `.env`, lalu menjalankan
+  `docker compose restart app`. `exec app printenv` masih menunjukkan nilai lama. Kenapa, dan apa
+  yang benar?
+- **Pertanyaan varian:** Dari laptop, `curl http://127.0.0.1:58560` berhasil. Container lain di
+  Compose yang sama memanggil `http://app:58560` dan ditolak. Jelaskan, dan sebut alamat yang benar.
+- **Kriteria tuntas:** Environment ditetapkan saat container **dibuat**. `restart` menjalankan ulang
+  container yang sama, jadi nilai lama tetap. Pakai `up -d --wait` (dengan proyek yang sama), yang
+  membuat ulang container yang konfigurasinya berubah, lalu periksa dengan `printenv`. Varian:
+  `58560` hanya pintu di laptop. Di jaringan Compose, pakai nama service dan port container:
+  `http://app:8080`.
+- **Jawaban keliru yang lazim:** "Tambah `ports` lagi" atau "tunggu lebih lama".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Service mana yang naik paling akhir, dan apa yang

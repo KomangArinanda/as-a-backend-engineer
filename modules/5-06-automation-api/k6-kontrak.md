@@ -14,6 +14,8 @@
   yang ia butuhkan, dan service wajib memenuhinya di pipeline-nya. Alatnya Pact atau
   Spring Cloud Contract. Itu menjawab masalah stub WireMock di 5-05 (stub ditulis dari asumsi):
   kontrak yang sama memverifikasi kedua sisi. Tidak kita kerjakan di sini.
+- **Konfigurasi juga mengubah bentuk:** `SPRING_JACKSON_DEFAULTPROPERTYINCLUSION=non_null` membuat
+  `paymentRef` hilang dari respons order baru tanpa satu baris kode berubah.
 - **Analogi:** Formulir cetak dengan kotak bernama dan bertipe tetap: bank hanya mau menerima
   formulir yang kotaknya sama persis. Analogi ini berhenti di satu titik: formulir kertas tidak
   berubah sendiri, sedangkan kontrak API bisa berubah diam-diam lewat refactor.
@@ -26,16 +28,17 @@
 - **Pendalaman:** [B] Menurunkan skema dari OpenAPI yang dihasilkan service, lalu memvalidasi di tes.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim backend mengganti `total` dari angka menjadi string `"60000.00"` untuk
-  "menghindari masalah float". Semua tes alur tetap hijau. Siapa yang kena, dan tes apa yang
-  menangkapnya sebelum rilis?
-- **Pertanyaan varian:** Kenapa `containsExactlyInAnyOrder` lebih ketat daripada memeriksa
-  tiap field yang dibutuhkan satu per satu, dan kapan itu merugikan?
-- **Kriteria tuntas:** Klien yang menghitung dengan `total` rusak. Tes kontrak yang memeriksa
-  tipe (`isNumber`) menangkapnya. Ketat berarti menangkap field baru yang tidak diumumkan, tetapi
-  merugikan bila klien toleran dan tim sering menambah field aman (tes harus diperbarui bersama
-  perubahan itu, dan itu disengaja).
-- **Jawaban keliru yang lazim:** "Tes alur sudah cukup karena statusnya sama."
+- **Pertanyaan:** Tim mengganti bentuk body `404` dari `ProblemDetail` menjadi `{"error":"..."}`.
+  Semua tes alur dan `KontrakTest` hijau. Kenapa, dan apa yang kamu tambahkan?
+- **Pertanyaan varian:** Tim menambah nilai baru `DIKIRIM` pada field `status`. `KontrakTest` tetap
+  hijau. Apakah perubahan ini pasti aman untuk klien, dan apa yang kamu lakukan sebelum rilis?
+- **Kriteria tuntas:** Tes hanya memeriksa bentuk respons sukses (dan status error), padahal body
+  error juga diandalkan klien. Tambah tes yang memanggil id yang tidak ada dan memeriksa nama field,
+  tipe, serta `Content-Type` `application/problem+json`. Varian: tidak pasti. Nama dan tipe tidak
+  berubah, tetapi klien yang bercabang per nilai status bisa salah tampil atau gagal pada nilai tak
+  dikenal. Daftar nilai adalah bagian kontrak: sepakati dengan klien, tulis daftarnya (skema atau
+  asersi), dan pastikan klien sudah menangani nilai baru sebelum service mengirimnya.
+- **Jawaban keliru yang lazim:** "Tes kontrak hijau, jadi perubahannya aman."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kalau `paymentRef` dihapus dari daftar yang diharapkan,
