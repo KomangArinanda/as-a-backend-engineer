@@ -102,7 +102,7 @@ Direvisi 2026-12-26: 5 modul menjadi 9 (modul padat dipecah, celah Spring Kafka 
 | 7-04 | Consumer: group, offset, ack manual, rebalance, `max.poll.interval.ms`, shutdown rapi | 6.4, 6.5, 6.18, baru | draft |
 | 7-05 | Idempotent consumer: tabel `processed_event` `UNIQUE` dalam satu transaksi | 6.8, 6.16 | draft |
 | 7-06 | Retry dan DLQ: backoff blocking vs `@RetryableTopic`, triage, redrive, reset offset | 6.6, 6.7, 6.17, baru | draft |
-| 7-07 | Testing Kafka: `EmbeddedKafka` atau Testcontainers, uji consumer idempotent dan DLQ | baru | todo |
+| 7-07 | Testing Kafka: `EmbeddedKafka` atau Testcontainers, uji consumer idempotent dan DLQ | baru | draft |
 | 7-08 | Observability Kafka: consumer lag (Micrometer, Kafka UI), trace lewat header record | 6.10, baru | draft |
 | 7-09 | Saga dan outbox [S] | 6.9, 6.20 | draft |
 | 7-99 | Checkpoint (checkout event-driven end to end, ADR kesiapan) | - | todo |

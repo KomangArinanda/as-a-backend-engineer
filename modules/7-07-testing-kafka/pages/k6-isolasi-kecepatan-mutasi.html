@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Isolasi, kecepatan, dan mutasi · Modul 7-07 · Testing Kafka</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-26T06:34:02Z">
+<meta name="source-file" content="modules/7-07-testing-kafka/k6-isolasi-kecepatan-mutasi.md">
+<meta name="source-sha" content="2999edee71">
+<meta name="base-commit" content="b0251cf+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 7-07 · Testing Kafka</div>
+<h1>Isolasi, kecepatan, dan mutasi</h1>
+<div class="meta">Konsep 6 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa saja yang dipakai bersama antar-tes untuk kode Kafka</li>
+<li>cara menjaga isolasi dengan nama unik</li>
+<li>cara membuktikan suite tajam dengan mutasi</li></ul></div>
+
+<h2>Cerita</h2>
+<div class="story"><p>Dua tes consumer baru lulus di laptop dan satu merah di CI dengan timeout. Dijalankan sendiri-sendiri, keduanya hijau. Kedua tes memakai topik dan group dengan nama sama.</p>
+<ol class="pain"><li>Tabel database dibersihkan tiap tes.</li><li>Offset group di broker tidak.</li><li>Tes kedua mewarisi sisa tes pertama.</li></ol>
+<p>Alatnya: nama unik per tes, dan mutasi untuk menguji tes itu sendiri.</p></div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>isolasi</b><span>tes tidak boleh melihat atau memengaruhi data tes lain</span></div>
+<div class="term"><b>topik unik, group unik</b><span>nama yang dibuat baru untuk tiap tes, misalnya dengan UUID pendek</span></div>
+<div class="term"><b>mutasi</b><span>perubahan kecil yang disengaja pada kode produksi untuk melihat tes mana yang menjadi merah</span></div>
+<div class="term"><b>konteks Spring</b><span>satu aplikasi yang sudah naik; dipakai ulang oleh kelas tes dengan konfigurasi sama</span></div></div>
+
+<h2>Cara kerja</h2>
+<div class="flow"><div><b>1. Nama baru</b>topik dan group per tes</div><div class="ar">→</div><div><b>2. Bersihkan</b><code>TRUNCATE</code>, hentikan consumer</div><div class="ar">→</div><div><b>3. Rusakkan</b>mutasi, tes harus merah</div></div>
+<pre><code>String topik = topikBaru(1), group = groupBaru();   <span class="c">// t-3f9a1c2e, g-7b01d4aa</span></code></pre>
+<p>Di lab, seluruh suite punya lima konteks Spring dan satu container Kafka, dan selesai kurang lebih 24 sampai 27 detik. Tiga mutasi: dedup dimatikan, <code>setCommitRecovered</code> dihapus, dan nama topik DLQ diubah. Tiap mutasi harus membuat tes tertentu merah. Mutasi yang lolos menunjukkan celah di tes, bukan kode yang aman.</p>
+
+<div class="box bad"><b>Salah kaprah:</b> "<code>@DirtiesContext</code> membereskan topik." Ia membuang konteks Spring, bukan data di broker.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Hapus topik di <code>@AfterEach</code>." Tes yang gagal di tengah melewatinya. Beri nama unik di awal.</div>
+
+<div class="box good"><b>Rangkuman:</b><ol><li>Topik, group, dan tabel dipakai bersama antar-tes kecuali kamu menamainya sendiri tiap tes.</li><li>Kecepatan datang dari satu broker per JVM, sedikit konteks Spring, dan backoff pendek di tes.</li><li>Suite baru dipercaya setelah merah pada mutasi yang kamu pilih dari risiko nyata.</li></ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Kalau dua tes berjalan paralel dan memakai nama unik, tabel apa yang masih harus kamu pikirkan?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kamu mengukur suite, menjalankan tiga mutasi, dan mencatat tes yang merah. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 26 Des 2026, 13.34 WIB · sumber <code>modules/7-07-testing-kafka/k6-isolasi-kecepatan-mutasi.md</code> (sha 2999edee71) · commit dasar b0251cf (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>

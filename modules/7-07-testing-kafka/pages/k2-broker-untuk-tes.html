@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Broker untuk tes: Testcontainers atau EmbeddedKafka · Modul 7-07 · Testing Kafka</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-26T06:34:01Z">
+<meta name="source-file" content="modules/7-07-testing-kafka/k2-broker-untuk-tes.md">
+<meta name="source-sha" content="4f8766c859">
+<meta name="base-commit" content="b0251cf+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 7-07 · Testing Kafka</div>
+<h1>Broker untuk tes: Testcontainers atau EmbeddedKafka</h1>
+<div class="meta">Konsep 2 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>dua cara menyediakan broker untuk tes dan bedanya</li>
+<li>kenapa <code>@ServiceConnection</code> saja tidak cukup untuk Kafka di aplikasi ini</li>
+<li>cara memilih dengan angka, bukan selera</li></ul></div>
+
+<h2>Cerita</h2>
+<div class="story"><p>Tes producer hijau. Tes DLQ menggantung 30 detik lalu gagal. Di log berulang-ulang: tidak bisa terhubung ke <code>localhost:59092</code>, padahal broker tes hidup di port lain.</p>
+<ol class="pain"><li>Broker tes memakai port acak.</li><li>Satu bagian aplikasi masih membaca alamat dari <code>application.properties</code>.</li><li>Pesannya menyesatkan: "timeout", bukan "alamat salah".</li></ol>
+<p>Alatnya: <code>@DynamicPropertySource</code>, dan pilihan broker yang terukur.</p></div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Testcontainers</b><span>menjalankan container Docker (di sini Kafka dan PostgreSQL) selama tes</span></div>
+<div class="term"><b>@EmbeddedKafka</b><span>menjalankan broker Kafka di dalam JVM tes, tanpa Docker</span></div>
+<div class="term"><b>@ServiceConnection</b><span>menyambungkan container ke bean bawaan Spring Boot</span></div>
+<div class="term"><b>@DynamicPropertySource</b><span>mengisi properti Spring dengan nilai yang baru diketahui saat tes jalan</span></div></div>
+
+<h2>Cara kerja</h2>
+<div class="flow"><div><b>1. Nyalakan</b>container sekali per JVM</div><div class="ar">→</div><div><b>2. Alamat</b>isi <code>spring.kafka.bootstrap-servers</code></div><div class="ar">→</div><div><b>3. Konteks</b>Spring naik dengan alamat itu</div></div>
+<pre><code>static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:" + tag);
+
+<span class="h">@DynamicPropertySource</span>
+static void alamat(DynamicPropertyRegistry r) {
+    r.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
+}</code></pre>
+<p>Pada ukuran di lab: satu kelas kurang lebih 6 sampai 9 detik di keduanya. Seluruh suite kurang lebih 24 sampai 27 detik dengan Testcontainers dan 27 sampai 29 detik dengan <code>@EmbeddedKafka</code>, karena broker embedded dibuat per konteks Spring, sedangkan container dibagi seluruh JVM.</p>
+
+<div class="box bad"><b>Salah kaprah:</b> "<code>@EmbeddedKafka</code> pasti lebih cepat." Ukur seluruh suite, bukan satu kelas.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Pakai port 59092 saja, toh sama dengan Compose." Bentrok dengan lab yang hidup.</div>
+
+<div class="box good"><b>Rangkuman:</b><ol><li>Pilih Testcontainers atau <code>@EmbeddedKafka</code> dengan angka: waktu suite, jumlah konteks, versi broker, ada tidaknya Docker.</li><li><code>@ServiceConnection</code> hanya menjangkau bean bawaan Boot, bukan kode yang membaca <code>KafkaProperties</code> sendiri.</li><li>Isi <code>spring.kafka.bootstrap-servers</code> lewat <code>@DynamicPropertySource</code> supaya semua jalur ikut.</li></ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Kalau suite-mu punya sepuluh konfigurasi Spring berbeda, berapa broker yang dibuat di masing-masing cara, dan apa artinya buat waktu total?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kamu membuat tes yang merah karena alamat broker, lalu memperbaikinya dan mengukur dua cara. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 26 Des 2026, 13.34 WIB · sumber <code>modules/7-07-testing-kafka/k2-broker-untuk-tes.md</code> (sha 4f8766c859) · commit dasar b0251cf (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>
