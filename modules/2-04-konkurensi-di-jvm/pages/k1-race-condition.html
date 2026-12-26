@@ -2,134 +2,335 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Race condition dan operasi atomik · Modul 2-04 · Konkurensi di JVM</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T06:06:47Z">
+<meta name="generated-at" content="2026-12-26T04:38:10Z">
 <meta name="source-file" content="modules/2-04-konkurensi-di-jvm/k1-race-condition.md">
-<meta name="source-sha" content="ace1b048de">
-<meta name="base-commit" content="4790dd0+uncommitted">
+<meta name="source-sha" content="c8e3a0d91f">
+<meta name="base-commit" content="dbf7694+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 2-04 · Konkurensi di JVM</div>
 <h1>Race condition dan operasi atomik</h1>
-<div class="meta">Konsep 1 dari 3 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 3 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>kenapa <code>x++</code> bisa kehilangan hitungan kalau dipakai banyak thread,</li>
-<li>kenapa pola "cek lalu ubah" rusak walau tiap barisnya benar,</li>
-<li>alat mana yang membuat satu langkah menjadi atomik.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>kenapa <code>x++</code> bisa kehilangan hitungan kalau dipakai banyak thread</li>
+<li>apa arti atomik, dan alat mana yang membuat sebuah langkah jadi atomik</li>
+<li>kenapa data bisa terlihat salah walau tiap angkanya sudah aman sendiri-sendiri</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Angka yang diam-diam salah itu menyebalkan. Kita bongkar sebabnya.">Cerita</h2>
 <div class="story">
-<p>Toko online kamu menjual 10 kaus edisi terbatas. Kode pembeliannya sederhana: kalau stok lebih dari 0, kurangi satu. Di tes, semuanya benar. Saat peluncuran, 20 orang menekan "Beli" hampir bersamaan.</p>
-<p>Hasilnya: 20 kaus terjual dan stok akhir -10. Tidak ada error di log. Tidak ada satu baris pun yang "salah".</p>
+<p>Kamu punya penghitung "artikel ini sudah dibaca berapa kali". Kodenya satu baris: <code>dibaca++</code>. Di laptop, angkanya selalu pas.</p>
+<p>Di produksi:</p>
+<ol class="pain">
+<li>Alat analitik mencatat 4.000 kunjungan, penghitungmu cuma menunjuk 3.700-an.</li>
+<li>Selisihnya berubah-ubah. Kadang nol.</li>
+<li>Log bersih. Tidak ada exception, tidak ada peringatan.</li>
+</ol>
+<p>Kodenya benar kalau dijalankan satu per satu. Masalah muncul saat banyak request datang bersamaan.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Banyak istilah? Santai, semuanya dipakai lagi di bawah.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Race condition</b><span>Hasil bergantung pada thread mana yang kebetulan lebih cepat.</span></div>
-<div class="term"><b>Lost update</b><span>Dua thread menulis, satu hasil tertimpa dan hilang.</span></div>
-<div class="term"><b>Atomik</b><span>Satu gerakan utuh yang tidak bisa disela thread lain.</span></div>
-<div class="term"><b>synchronized</b><span>Hanya satu thread pada satu waktu boleh masuk ke blok itu.</span></div>
-<div class="term"><b>AtomicInteger</b><span>Angka yang operasinya atomik, tanpa kunci.</span></div>
-<div class="term"><b>ConcurrentHashMap</b><span>Map yang aman dipakai banyak thread, per operasi.</span></div>
+<div class="term"><b>Thread</b><span>satu jalur kerja di dalam program; server memakai banyak sekaligus</span></div>
+<div class="term"><b>Heap bersama</b><span>tempat objek disimpan, terlihat oleh semua thread dalam satu proses JVM</span></div>
+<div class="term"><b>Race condition</b><span>hasil bergantung pada thread mana yang kebetulan lebih cepat</span></div>
+<div class="term"><b>Lost update</b><span>dua thread menulis, satu perubahan tertimpa dan hilang</span></div>
+<div class="term"><b>Atomik</b><span>satu gerakan utuh, thread lain tidak bisa melihat atau menyela di tengahnya</span></div>
+<div class="term"><b>synchronized</b><span>blok yang hanya boleh dimasuki satu thread pemegang kunci</span></div>
+<div class="term"><b>Kunci (lock)</b><span>tanda giliran yang menempel pada sebuah objek</span></div>
+<div class="term"><b>AtomicInteger, AtomicLong</b><span>angka yang operasinya atomik tanpa kamu menulis kunci</span></div>
+<div class="term"><b>compareAndSet</b><span>ganti nilai hanya kalau isinya masih sama dengan yang kamu harapkan</span></div>
+<div class="term"><b>ConcurrentHashMap</b><span>map yang aman dipakai banyak thread, per operasi</span></div>
+<div class="term"><b>volatile</b><span>jaminan thread lain melihat nilai terbaru</span></div>
+<div class="term"><b>Invarian</b><span>aturan yang harus selalu benar, misalnya total = jumlah × harga</span></div>
 </div>
 
-<h2>Cara kerja: kenapa x++ bukan satu langkah</h2>
+<h2 data-pip="Gambar dulu siapa berbagi apa. Sisanya jadi mudah.">Siapa berbagi apa</h2>
+<p>Satu aplikasi Java adalah satu proses JVM. Server memberi tiap request satu thread. Tiap thread punya variabel lokalnya sendiri, tetapi objek dan field ada di heap bersama.</p>
+<pre><code>proses JVM
+  heap bersama:  dibaca = 41     <span class="c">← field milik satu objek service</span>
+                   ↑        ↑
+  Thread A: lokal sendiri   Thread B: lokal sendiri</code></pre>
+<p>Variabel lokal aman, karena tidak ada thread lain yang bisa menyentuhnya. Data yang hanya dibaca juga aman. Bahaya muncul kalau tiga hal bertemu: data <b>dipakai bersama</b>, ada yang <b>mengubahnya</b>, dan tidak ada <b>aturan giliran</b>.</p>
+<p>Service di Spring biasanya cuma punya satu objek untuk semua request. Jadi field biasa di service sama saja dengan data bersama.</p>
+
+<h2 data-pip="Inti konsep ini: satu baris kode ternyata tiga langkah.">Urutan di balik x++</h2>
 <div class="flow">
-<div><b>1. Baca</b>x = 5</div><div class="ar">→</div>
-<div><b>2. Tambah</b>5 + 1 = 6</div><div class="ar">→</div>
-<div><b>3. Tulis</b>x = 6</div>
+<div><b>1. Baca</b>salin nilai dari heap ke thread</div><div class="ar">→</div>
+<div><b>2. Tambah</b>hitung nilai + 1 di salinan</div><div class="ar">→</div>
+<div><b>3. Tulis</b>taruh hasilnya kembali ke heap</div>
 </div>
-<p>Kalau dua thread sama-sama membaca 5 sebelum salah satunya menulis, keduanya menulis 6. Dua penambahan, hasilnya naik satu. Seperti dua kasir yang melihat "sisa tiket: 1", lalu sama-sama menjualnya.</p>
-<p>Pola <code>if (stok &gt; 0) stok--;</code> sama. Antara "cek" dan "kurangi" ada celah, dan thread lain bisa masuk lewat celah itu. Analogi kasir ini berhenti di sini: thread bergerak jauh lebih cepat, jadi celah sekecil mikrodetik pun terkena.</p>
+<p>Kenapa ini berbahaya? Karena sistem boleh menjeda sebuah thread di antara langkah mana pun. Di mesin dengan banyak core, dua thread juga bisa benar-benar jalan bersamaan.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Thread A</span><span class="arrow"></span><span class="ns">Thread B</span></div><ol>
+<li data-a="k" data-s="←">A membaca dibaca = 41.</li>
+<li data-a="s" data-s="←">B membaca dibaca = 41. A belum sempat menulis, jadi B melihat angka lama.</li>
+<li data-a="k" data-s="→">A menghitung 42, lalu menulis 42.</li>
+<li data-a="s" data-s="→">B menghitung dari salinannya: 42, lalu menulis 42. Dua kunjungan, angka naik satu. Ini lost update.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Pola <b>cek lalu ubah</b> rusak dengan cara yang sama. Contoh: <code>if (pemenang == null) pemenang = nama;</code>. Antara "cek" dan "ubah" ada celah. Dua thread bisa sama-sama melihat <code>null</code>, lalu sama-sama menulis.</p>
 
-<h2>Empat penghitung, satu percobaan</h2>
+<aside class="bot"><p><b>Bit:</b> Curigai setiap "baca, lalu tulis berdasarkan yang dibaca" pada data bersama.</p></aside>
+
+<h2 data-pip="Ada beberapa alat. Pilih menurut bentuk datanya.">Membuat langkah jadi atomik</h2>
+<p>Perbaikannya bukan membuat thread lebih pelan. Kita membuat ketiga langkah tadi tidak bisa diselipi.</p>
 <table>
-<tr><th>Cara</th><th>100 thread × 10.000 tambah</th></tr>
-<tr><td><code>int</code> biasa</td><td>Kurang dari 1.000.000, berubah tiap jalan</td></tr>
-<tr><td><code>HashMap</code> (<code>put(get+1)</code>)</td><td>Kurang dari 1.000.000, berubah tiap jalan</td></tr>
-<tr><td><code>AtomicInteger</code></td><td>1.000.000 selalu</td></tr>
-<tr><td><code>ConcurrentHashMap.merge</code></td><td>1.000.000 selalu</td></tr>
+<tr><th>Bentuk datanya</th><th>Alat</th></tr>
+<tr><td>Satu angka</td><td><code>AtomicInteger</code><br><code>incrementAndGet()</code>,<br>atau <code>compareAndSet</code><br>untuk aturanmu sendiri</td></tr>
+<tr><td>Satu nilai per kunci di map</td><td><code>ConcurrentHashMap</code><br><code>merge</code>, <code>compute</code>,<br><code>computeIfAbsent</code></td></tr>
+<tr><td>Beberapa data sekaligus</td><td><code>synchronized</code><br>atau <code>Lock</code></td></tr>
 </table>
-<p>Angkanya kamu ukur sendiri di hands-on. Perhatikan bahwa program yang rusak tidak melempar error. Ia diam-diam memberi hasil salah.</p>
+<p><code>synchronized</code> bekerja dengan kunci milik sebuah objek. Thread harus memegang kunci itu untuk masuk, dan thread lain yang meminta <b>kunci yang sama</b> menunggu. Kunci yang berbeda tidak saling menahan. Method <code>synchronized</code> biasa memakai kunci objeknya (<code>this</code>). Method <code>static synchronized</code> memakai kunci milik class.</p>
+<p><code>ConcurrentHashMap</code> menjaga <b>tiap panggilan</b>, bukan urutan panggilanmu. <code>get</code> lalu <code>put</code> adalah dua gerakan, dan thread lain bisa masuk di tengahnya. <code>merge</code> menggabungkan keduanya jadi satu. <code>HashMap</code> biasa malah tidak aman sama sekali untuk ditulis banyak thread.</p>
+<p>Harga kunci: thread lain menunggu. Jadi jaga blok terkunci sependek mungkin, dan jangan memanggil service luar di dalamnya.</p>
 
-<h2>Memperbaiki cek-lalu-ubah</h2>
-<pre><code><span class="c">// atomik: coba ubah, hanya berhasil kalau nilainya belum berubah</span>
-while (true) {
-    int s = stok.get();
-    if (s &lt;= 0) return false;
-    if (stok.<span class="h">compareAndSet</span>(s, s - 1)) return true;
+<aside class="bot"><p><b>Bit:</b> Kunci hanya menahan thread yang meminta kunci yang sama. Pastikan semua memakai kunci yang itu.</p></aside>
+
+<h2 data-pip="Penghitungnya sama, caranya beda. Perhatikan angkanya.">Ditelusuri: satu penghitung, lima keadaan</h2>
+<p>Tiap thread menambah penghitung 100.000 kali. Keluaran satu percobaan:</p>
+<h3>1. Satu thread, int biasa</h3>
+<pre><code>1 thread, int      : 100000 dari 100000</code></pre>
+<p>Pas. Tidak ada yang bisa menyela, jadi tes satu thread tidak pernah menemukan masalahnya.</p>
+<h3>2. Empat thread, int biasa</h3>
+<pre><code>4 thread, int      : 169242 dari 400000</code></pre>
+<p>Lebih dari separuh hilang. Pada jalan kedua, program yang sama mencetak <code>400000 dari 400000</code>. Itu kebetulan, bukan bukti benar.</p>
+<h3>3. Ditambah volatile</h3>
+<pre><code>4 thread, volatile : 384077 dari 400000</code></pre>
+<p>Masih hilang. <code>volatile</code> memastikan thread membaca nilai terbaru, tetapi baca dan tulis tetap dua gerakan.</p>
+<h3>4 dan 5. synchronized, atau AtomicInteger</h3>
+<pre><code>4 thread, synchron : 400000 dari 400000
+4 thread, atomic   : 400000 dari 400000</code></pre>
+<p>Keduanya pas di kedua percobaan, karena penambahannya sekarang atomik. Angka yang hilang di keadaan 2 dan 3 bisa berbeda di mesinmu.</p>
+
+<h2 data-pip="Pernah terpikir salah satunya? Wajar sekali.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Tesnya lulus, berarti aman." Race condition bisa lolos ribuan kali jalan.</div>
+<div class="box bad"><b>Salah:</b> "<code>volatile</code> membuat <code>x++</code> aman." Ia tidak menggabungkan baca dan tulis.</div>
+<div class="box bad"><b>Salah:</b> "Sudah pakai <code>ConcurrentHashMap</code>, semua aman."
+<pre><code>if (!map.containsKey(k)) map.put(k, v);   <span class="c">// dua gerakan</span></code></pre></div>
+<div class="box good"><b>Benar:</b> serahkan cek dan ubah ke satu operasi.
+<pre><code>map.putIfAbsent(k, v);                    <span class="c">// satu gerakan</span></code></pre></div>
+
+<h2 data-pip="Waktunya jadi detektif. Baca gejalanya pelan-pelan.">Studi kasus: laporan kas yang kadang tidak cocok</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Senin, 11.20.</b> Tim keuangan: <i>"Dashboard kas kadang menampilkan total yang tidak cocok dengan jumlah transaksinya. Di-refresh, benar lagi. Semua tiket harganya Rp10.000."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>final AtomicLong jumlah = new AtomicLong();
+final AtomicLong total = new AtomicLong();
+
+void catat() {                 <span class="c">// dipanggil tiap transaksi</span>
+    jumlah.incrementAndGet();
+    total.addAndGet(10_000);
+}
+long[] potret() {              <span class="c">// dipanggil dashboard</span>
+    return new long[] { jumlah.get(), total.get() };
 }</code></pre>
-<p>Alternatif yang lebih sederhana: tandai method dengan <code>synchronized</code>. Untuk map, pakai <code>merge</code>, <code>compute</code>, atau <code>computeIfAbsent</code> alih-alih <code>get</code> lalu <code>put</code>.</p>
+<h3>Gejala</h3>
+<ul>
+<li>Rekap akhir hari selalu cocok.</li>
+<li>Selisih hanya muncul saat loket ramai.</li>
+<li>Penulis kode yakin: "Sudah pakai <code>AtomicLong</code>, jadi thread-safe."</li>
+</ul>
+<div class="quiz"><b>Tebak dulu:</b> apa penyebabnya?<div class="opts">
+<button type="button" data-ok="0">Ada transaksi yang hilang karena AtomicLong meleset</button>
+<button type="button" data-ok="1">Dashboard membaca saat catat() baru separuh jalan</button>
+<button type="button" data-ok="0">Browser menampilkan cache lama</button>
+</div><p class="why">Rekap akhir cocok, jadi tidak ada yang hilang. Yang salah hanya pandangan sesaat.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Kita tiru: dua thread masing-masing memanggil <code>catat()</code> dua juta kali, sementara satu thread terus mengambil potret dan memeriksa invarian <code>total == jumlah × 10000</code>.</p>
+<pre><code>dua AtomicLong: potret tidak cocok = 31116 (contoh: jumlah=3870 total=38690000)
+dua AtomicLong: akhir jumlah=4000000 total=40000000000</code></pre>
+<p>Di contoh itu 3.870 transaksi seharusnya Rp38.700.000. Totalnya kurang satu tiket.</p>
+<h3>Akar masalah</h3>
+<div class="stepper"><div class="lanes"><span class="nk">Loket</span><span class="arrow"></span><span class="ns">Dashboard</span></div><ol>
+<li data-a="k" data-s="→">Loket menaikkan jumlah menjadi 3870. Operasi ini atomik.</li>
+<li data-a="s" data-s="←">Dashboard membaca jumlah = 3870.</li>
+<li data-a="s" data-s="←">Dashboard membaca total = 38.690.000. Loket belum menambahkannya.</li>
+<li data-a="k" data-s="→">Loket menambah total menjadi 38.700.000. Terlambat untuk potret tadi.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Tiap angka aman, tetapi <b>pasangannya</b> tidak. Invarian melibatkan dua data, jadi keduanya harus diubah dan dibaca sebagai satu gerakan.</p>
+<h3>Perbaikan</h3>
+<pre><code>long jumlah, total;
 
-<h2>Salah kaprah</h2>
-<div class="box bad"><b>"Kalau tes lulus, aman."</b> Race condition hampir tidak pernah muncul di tes satu thread.</div>
-<div class="box bad"><b>"<code>volatile</code> membuat <code>x++</code> aman."</b> <code>volatile</code> hanya soal thread lain melihat nilai terbaru, bukan menggabungkan baca dan tulis.</div>
-<div class="box bad"><b>"Pakai <code>ConcurrentHashMap</code> berarti semua aman."</b> Tiap operasinya atomik, tetapi dua operasi berurutan tetap bisa disela.</div>
+<span class="h">synchronized</span> void catat() { jumlah++; total += 10_000; }
+<span class="h">synchronized</span> long[] potret() { return new long[] { jumlah, total }; }</code></pre>
+<p>Pembacanya juga harus memakai kunci yang sama. Kalau hanya <code>catat()</code> yang dikunci, <code>potret()</code> tetap bisa mengintip di tengah.</p>
+<h3>Bukti</h3>
+<pre><code>synchronized  : potret tidak cocok = 0
+synchronized  : akhir jumlah=4000000 total=40000000000</code></pre>
+<h3>Pelajaran</h3>
+<p>Tanyakan "data mana yang harus selalu cocok satu sama lain?". Lindungi mereka bersama, untuk penulis dan pembaca. Buktikan dengan tes banyak thread yang memeriksa invarian, bukan hanya angka akhir.</p>
+</div>
 
-<div class="box good"><b>Rangkuman</b>
-<ol>
-<li>Banyak thread + data bersama + baca-lalu-tulis tanpa aturan = data rusak tanpa error.</li>
-<li>Perbaikan: jadikan langkah itu atomik (<code>AtomicInteger</code>, <code>merge</code>/<code>compute</code>, <code>synchronized</code>).</li>
-<li>Buktikan dengan tes banyak thread yang memeriksa hasil akhir, jangan percaya satu kali jalan.</li>
+<aside class="bot"><p><b>Bit:</b> Dua operasi atomik berurutan bukan satu operasi atomik.</p></aside>
+
+<h2 data-pip="Sampai juga! Coba sebutkan tiga poinnya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Data bersama yang dibaca lalu ditulis tanpa aturan bisa rusak tanpa error.</li>
+<li>Jadikan atomik: <code>AtomicInteger</code>, <code>merge</code>/<code>compute</code>, atau <code>synchronized</code>.</li>
+<li>Data yang harus cocok dilindungi bersama, dan dibuktikan dengan tes banyak thread.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil</summary>
-<p>Kamu punya counter pengunjung di service dengan 8 thread request. Sekarang counter itu <code>int</code> biasa dan kamu ingin tahu seberapa jauh angkanya meleset. Bagaimana kamu mengukurnya tanpa menunggu production?</p>
-</details>
+<details><summary>Pemanasan kecil</summary><p>Di aplikasi yang kamu kenal, field apa yang dipakai bersama oleh semua request? Mana yang hanya dibaca, dan mana yang diubah?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor: bagian mana yang jelas, bagian mana yang kabur. Setelah itu kamu akan menjalankan percobaan empat penghitung dan melihat angkanya sendiri.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 13.06 WIB · sumber <code>modules/2-04-konkurensi-di-jvm/k1-race-condition.md</code> (sha ace1b048de) · commit dasar 4790dd0 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 12.38 CST · sumber <code>modules/2-04-konkurensi-di-jvm/k1-race-condition.md</code> (sha c8e3a0d91f) · commit dasar dbf7694 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

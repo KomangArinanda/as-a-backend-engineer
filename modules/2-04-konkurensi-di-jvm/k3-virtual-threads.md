@@ -15,6 +15,11 @@
   tidak bisa dipakai tugas lain. Pakai `ReentrantLock` untuk bagian yang
   menunggu lama. (2) Virtual thread tidak menambah kapasitas resource hilir:
   pool koneksi database tetap berukuran sama.
+- **Jangan dipool, awasi cache per thread:** virtual thread dipakai sekali.
+  Pool berisi virtual thread tetap membatasi konkurensi sebesar ukuran pool.
+  `ThreadLocal` yang dipakai sebagai cache dibuat ulang untuk tiap tugas,
+  sehingga memori bisa membengkak. Data yang hanya dibaca cukup satu salinan
+  bersama.
 - **Analogi:** kasir dengan banyak pelanggan yang sedang memilih barang.
   Kasir tidak menunggu satu pelanggan, ia melayani yang siap. Analogi ini
   berhenti di satu hal: kalau pelanggan menahan kasir di loket (pinning),
@@ -32,18 +37,21 @@
   referensi di `README.MD`, karena berubah antar versi JDK.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim mengganti pool 200 thread dengan satu virtual thread per
-  request. Throughput di tes naik drastis, tetapi database mulai mengembalikan
-  error `connection timeout`. Kenapa itu terjadi dan apa yang harus kamu ubah?
-- **Pertanyaan varian:** Kamu memakai virtual thread untuk menghitung hash
-  password (CPU berat). Apakah ada untungnya? Kenapa?
-- **Kriteria tuntas:** Virtual thread menghilangkan batas thread, jadi ribuan
-  request sekaligus menyerbu database yang pool koneksinya kecil. Perbaikan:
-  batasi konkurensi ke database (semaphore atau pool koneksi), bukan menaikkan
-  batas thread. Varian: tidak untung. Pekerjaan CPU-bound dibatasi jumlah
-  core, tidak ada waktu menunggu yang bisa dimanfaatkan.
-- **Jawaban keliru yang lazim:** "Naikkan ukuran pool database jadi 10.000."
-  "Virtual thread selalu lebih cepat."
+- **Pertanyaan:** Tim menulis `Executors.newFixedThreadPool(200,
+  Thread.ofVirtual().factory())` supaya "memakai virtual thread". Sepuluh ribu
+  tugas yang masing-masing menunggu 200 ms tetap selesai sekitar 10 detik.
+  Kenapa? Apa yang kamu ubah, dan bagaimana kalau database hanya punya 20 koneksi?
+- **Pertanyaan varian:** Tiap request butuh 50 ms CPU murni dan 200 ms menunggu,
+  di mesin 2 core. Kira-kira berapa request per detik paling banyak, dan apakah
+  virtual thread bisa menaikkannya?
+- **Kriteria tuntas:** Ukuran pool tetap membatasi 200 tugas sekaligus, apa pun
+  jenis threadnya: 10.000 / 200 x 200 ms = 10 detik. Perbaikan:
+  `newVirtualThreadPerTaskExecutor()`, lalu batasi akses database dengan
+  semaphore atau pool koneksi (20), bukan dengan ukuran pool thread. Varian:
+  2 core / 0,05 detik = sekitar 40 request per detik. Virtual thread tidak
+  menaikkannya, karena batasnya CPU.
+- **Jawaban keliru yang lazim:** "Naikkan pool jadi 10.000." "Virtual thread
+  selalu lebih cepat."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** 10.000 tugas yang masing-masing tidur

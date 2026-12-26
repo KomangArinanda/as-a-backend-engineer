@@ -17,6 +17,10 @@
   `CompletableFuture` menjalankan beberapa panggilan paralel di pool itu dan
   menggabungkan hasilnya. Selalu beri **timeout** dan **fallback**, supaya satu
   service lambat tidak menahan semuanya.
+- **Urutan saat tugas masuk:** thread di bawah core dibuat dulu, lalu tugas
+  masuk antrean, lalu (kalau antrean penuh) thread ditambah sampai max, baru
+  kebijakan penolakan. `supplyAsync` tanpa executor memakai `commonPool`, yang
+  ukurannya mengikuti jumlah CPU. Jangan menaruh panggilan I/O di sana.
 - **Analogi:** loket bank dengan 2 petugas dan 2 kursi tunggu. Orang ketiga
   dan keempat duduk, kelima ditolak dengan sopan. Tanpa batas kursi, antrean
   memenuhi jalan sampai bank tutup.
@@ -35,20 +39,23 @@
   [B] `ForkJoinPool` dan parallel stream untuk kerja CPU-bound.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Endpoint dashboard memanggil tiga service lewat pool 2
-  thread dengan antrean `LinkedBlockingQueue` tanpa batas. Satu service
-  luar tiba-tiba lambat 30 detik. Apa yang terjadi pada endpoint lain yang
-  memakai pool yang sama, dan apa yang terjadi pada memori seiring waktu?
-- **Pertanyaan varian:** Pool 2 thread. Task A menjalankan `pool.submit(B).get()`.
-  Dua task A masuk bersamaan. Kenapa tidak ada yang selesai?
-- **Kriteria tuntas:** Dua thread habis menunggu service lambat, request lain
-  menumpuk di antrean tanpa batas: latensi naik dan memori ikut membengkak.
-  Perbaikan: antrean berbatas, kebijakan penolakan, timeout, pool terpisah
-  per service (bulkhead). Varian: kedua thread dipegang task A yang menunggu B,
-  B menunggu thread bebas yang tidak ada. Deadlock. Perbaikan: jangan
-  menunggu di pool yang sama, atau pisahkan pool.
-- **Jawaban keliru yang lazim:** "Tambah jumlah thread jadi 500." "Antrean
-  tanpa batas supaya tidak ada request yang ditolak."
+- **Pertanyaan:** `ThreadPoolExecutor` dengan core 2, max 8, dan
+  `ArrayBlockingQueue` berkapasitas 100. Lima puluh tugas yang lama selesainya
+  masuk sekaligus. Berapa thread yang bekerja dan berapa tugas yang antre? Tugas
+  keberapa yang membuat thread ketiga lahir, dan kenapa?
+- **Pertanyaan varian:** Pool 4 thread tetap, antrean berbatas 1000,
+  `AbortPolicy`. Tiap tugas menunggu 0,25 detik, dan tugas masuk 40 per detik.
+  Apa yang terjadi pada antrean setelah 10 detik, lalu setelah satu menit? Apa
+  yang kamu ubah?
+- **Kriteria tuntas:** 2 thread bekerja, 48 antre. Antrean diisi dulu sampai
+  penuh (100), jadi thread ketiga baru dibuat saat tugas ke-103. Varian:
+  kapasitas pool hanya 4 / 0,25 = 16 tugas per detik, jadi antrean tumbuh
+  sekitar 24 per detik (kurang lebih 240 setelah 10 detik), penuh sekitar detik
+  ke-40, lalu tugas ditolak dan yang antre menunggu sekitar satu menit.
+  Perbaikan: thread minimal sekitar 40 x 0,25 = 10 plus cadangan, antrean lebih
+  pendek, dan timeout.
+- **Jawaban keliru yang lazim:** "Langsung 8 thread karena max 8." "Tambah
+  antrean supaya tidak ada yang ditolak."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Pool 2 thread, antrean berbatas 2, enam

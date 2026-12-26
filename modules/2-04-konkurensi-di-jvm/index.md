@@ -75,6 +75,9 @@ yang habis atau saling menunggu.
 TODO(mentor): cerita insiden nyata (stok negatif saat flash sale, pool yang
 macet karena task menunggu task) dan opini soal kapan memakai virtual thread.
 
+TODO(verify): halaman `pages/k*.html` template v2 belum dicek di browser lebar
+ponsel (terang, gelap, kuis, diagram, Pip, geser horizontal).
+
 ## Rujukan
 - `java.util.concurrent` (Javadoc): `ThreadPoolExecutor`, `CompletableFuture`,
   `ConcurrentHashMap`, `AtomicInteger`. TODO(verify): URL

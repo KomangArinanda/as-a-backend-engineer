@@ -14,6 +14,11 @@
   umum: `AtomicInteger` untuk satu angka, `ConcurrentHashMap.merge`/`compute`
   untuk map, dan `synchronized` (atau `Lock`) untuk blok yang menyentuh beberapa
   data sekaligus. `HashMap` biasa tidak aman dipakai banyak thread yang menulis.
+- **Kunci dan invarian:** `synchronized` memakai kunci milik sebuah objek.
+  Hanya thread yang meminta kunci yang sama yang saling menunggu. Method biasa
+  mengunci `this`, method `static` mengunci class. Dua angka yang atomik
+  sendiri-sendiri belum tentu cocok satu sama lain: kalau ada aturan yang
+  melibatkan keduanya (invarian), penulis dan pembaca harus memakai kunci yang sama.
 - **Analogi:** dua kasir menjual tiket terakhir. Keduanya melihat "sisa 1",
   keduanya menjual, dan stok jadi -1. Atomik berarti hanya satu kasir yang
   boleh melihat dan menjual dalam satu gerakan.
@@ -31,19 +36,23 @@
   constraint DB (Track 4). [B] `LongAdder` untuk counter dengan kontensi tinggi.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Method `beli()` berisi `if (stok > 0) { stok--; }`. Di tes
-  satu thread semuanya benar. Di production dengan 20 request bersamaan, stok
-  akhir kadang -3. Jelaskan langkah demi langkah kenapa itu bisa terjadi.
-- **Pertanyaan varian:** Kamu mengganti `HashMap` jadi `ConcurrentHashMap`,
-  tetapi kodenya `int n = map.get("a"); map.put("a", n + 1);`. Apakah
-  sekarang aman? Kenapa, dan bagaimana kamu memperbaikinya?
-- **Kriteria tuntas:** Cek dan ubah bukan satu langkah atomik. Dua thread
-  sama-sama lolos cek `stok > 0` sebelum salah satunya mengurangi, lalu
-  keduanya mengurangi. Varian: tidak aman. Tiap panggilan atomik, tapi
-  gabungan baca lalu tulis tidak. Perbaikan: `map.merge("a", 1, Integer::sum)`
-  atau `compute`, atau `AtomicInteger` sebagai nilai.
-- **Jawaban keliru yang lazim:** "Pakai `volatile` di `stok`." "Itu langka,
-  abaikan saja."
+- **Pertanyaan:** `class Hitung { static int total; synchronized void tambah()
+  { total++; } }`. Tiap request memanggil `new Hitung().tambah()`. Sudah ada
+  `synchronized`, tetapi `total` kadang kurang. Jelaskan langkah demi langkah
+  kenapa, lalu perbaiki.
+- **Pertanyaan varian:** `AtomicInteger n` menghitung pengunjung. Hadiah untuk
+  pengunjung ke-100. Kode A: `if (n.incrementAndGet() == 100) kirim();`.
+  Kode B: `n.incrementAndGet(); if (n.get() == 100) kirim();`. Mana yang aman,
+  dan apa yang bisa terjadi pada yang lain?
+- **Kriteria tuntas:** Tiap request mengunci objek barunya sendiri, jadi tidak
+  ada yang saling menunggu, padahal `total` milik class. Dua thread membaca
+  nilai yang sama dan satu pembaruan hilang. Perbaikan: `static synchronized`,
+  satu objek kunci bersama, atau `AtomicInteger`. Varian: A aman karena tiap
+  thread mendapat hasil penambahannya sendiri, tepat satu yang mendapat 100.
+  B tidak: di antara tambah dan baca, thread lain bisa menambah, sehingga hadiah
+  terkirim dua kali atau tidak sama sekali.
+- **Jawaban keliru yang lazim:** "Sudah `synchronized`, pasti aman."
+  "Pakai `volatile` di `total`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** 100 thread, masing-masing menambah 10.000
