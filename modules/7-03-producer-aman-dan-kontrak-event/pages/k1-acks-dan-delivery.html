@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Producer dan acks: apa yang dijanjikan send() · Modul 7-03 · Producer Aman dan Kontrak Event</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-26T02:24:55Z">
+<meta name="source-file" content="modules/7-03-producer-aman-dan-kontrak-event/k1-acks-dan-delivery.md">
+<meta name="source-sha" content="8080175732">
+<meta name="base-commit" content="60a2237+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 7-03 · Producer Aman dan Kontrak Event</div>
+<h1>Producer dan acks: apa yang dijanjikan send()</h1>
+<div class="meta">Konsep 1 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa yang sebenarnya dijanjikan <code>send()</code> yang berhasil, untuk <code>acks=0</code>, <code>1</code>, dan <code>all</code></li>
+<li>bagaimana retry dan <code>delivery.timeout.ms</code> menentukan kapan sebuah record dilaporkan gagal</li>
+<li>kenapa <code>min.insync.replicas</code> tidak bisa diuji di satu broker</li></ul></div>
+
+<h2>Cerita</h2>
+<div class="story"><p>Dashboard checkout bilang 100% event terkirim. Tetapi laporan keuangan kurang beberapa order, dan tidak ada error di log mana pun.</p>
+<ol class="pain"><li>Aplikasi memanggil <code>send()</code> lalu lanjut.</li><li>Sebagian record ternyata tidak pernah sampai ke disk broker.</li><li>Tidak ada yang tahu, karena tidak ada yang bertanya ke broker.</li></ol>
+<p>Kita lihat apa yang dikatakan <code>send()</code> dan siapa yang berhak mengatakannya.</p></div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>acks</b><span>berapa konfirmasi broker yang ditunggu producer sebelum menganggap kirim sukses</span></div>
+<div class="term"><b>Callback / Future</b><span>hasil akhir sebuah <code>send()</code>, tahu sukses atau gagal setelah broker menjawab atau waktu habis</span></div>
+<div class="term"><b>delivery.timeout.ms</b><span>batas total waktu producer mencoba (termasuk retry) sebelum record dilaporkan gagal</span></div>
+<div class="term"><b>ISR / min.insync.replicas</b><span>replika yang sinkron dengan leader, dan jumlah minimum yang harus ada agar <code>acks=all</code> diterima</span></div>
+<div class="term"><b>At-most / at-least once</b><span>paling banyak sekali (bisa hilang) / paling sedikit sekali (bisa ganda)</span></div></div>
+
+<h2>Cara kerja</h2>
+<div class="flow"><div><b>1. send()</b>record masuk buffer producer</div><div class="ar">→</div><div><b>2. Kirim</b>batch dikirim ke leader partisi</div><div class="ar">→</div><div><b>3. Jawaban</b>sesuai <code>acks</code>: tidak ada, leader, atau semua replika sinkron</div><div class="ar">→</div><div><b>4. Callback</b>sukses, atau gagal setelah retry habis waktu</div></div>
+
+<h2>Contoh nyata</h2>
+<pre><code>topik menolak semua record (max.message.bytes=200)
+acks=0    ok=1000 gagal=0     isi topik 0    <span class="h"># sukses palsu</span>
+acks=all  ok=0 gagal=1000     isi topik 0    <span class="h"># RecordTooLargeException</span></code></pre>
+<p>Dengan <code>acks=0</code> producer tidak menunggu jawaban, jadi penolakan broker tidak pernah sampai ke aplikasi. Dengan <code>acks=all</code> penolakan itu jadi galat yang bisa kamu tangani. Klien referensi sudah memakai <code>acks=all</code> secara bawaan, dan retry berjalan sampai <code>delivery.timeout.ms</code> habis (di lab: kurang lebih 30 detik tanpa broker, semua tetap terkirim begitu broker kembali).</p>
+<p>Di satu broker, <code>acks=1</code> dan <code>acks=all</code> memberi jaminan yang sama. Topik dengan <code>min.insync.replicas=2</code> pada replication factor 1 tetap menerima <code>acks=all</code>. Jadi pengaturan itu baru terlihat di cluster sungguhan.</p>
+
+<div class="box bad"><b>Salah kaprah:</b> "<code>send()</code> kembali berarti terkirim." Ia hanya menaruh di buffer. Hasilnya baru jelas di callback.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Tidak ada error berarti tidak ada yang hilang." Dengan <code>acks=0</code> tidak ada yang bisa melaporkan error.</div>
+<div class="box bad"><b>Salah kaprah:</b> "<code>acks=all</code> pasti aman." Aman dari kehilangan, bukan dari duplikasi. Itu topik konsep berikutnya.</div>
+
+<div class="box good"><b>Rangkuman:</b><ol><li><code>send()</code> adalah janji yang baru ditepati saat callback selesai.</li><li><code>acks</code> menentukan siapa yang harus menjawab sebelum producer percaya.</li><li>Retry aman dari kehilangan, tetapi bisa menggandakan record.</li></ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Kalau aplikasi mengabaikan <code>Future</code> dari <code>send()</code> dan broker sedang mati 5 menit, di mana kamu bisa tahu ada record yang gagal?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita buat topik yang menolak semua record, lalu bandingkan laporan aplikasi dengan isi topik. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 26 Des 2026, 09.24 WIB · sumber <code>modules/7-03-producer-aman-dan-kontrak-event/k1-acks-dan-delivery.md</code> (sha 8080175732) · commit dasar 60a2237 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>
