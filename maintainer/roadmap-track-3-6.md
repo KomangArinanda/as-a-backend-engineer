@@ -105,7 +105,7 @@ Direvisi 2026-12-26: 5 modul menjadi 9 (modul padat dipecah, celah Spring Kafka 
 | 7-07 | Testing Kafka: `EmbeddedKafka` atau Testcontainers, uji consumer idempotent dan DLQ | baru | draft |
 | 7-08 | Observability Kafka: consumer lag (Micrometer, Kafka UI), trace lewat header record | 6.10, baru | draft |
 | 7-09 | Saga dan outbox [S] | 6.9, 6.20 | draft |
-| 7-99 | Checkpoint (checkout event-driven end to end, ADR kesiapan) | - | todo |
+| 7-99 | Checkpoint (checkout event-driven end to end, ADR kesiapan) | - | draft |
 
 Prasyarat lintas track: 4-08 (transaksi, K6 after-commit menyebut outbox), 6-04 (MDC dan Micrometer untuk 7-08,
 belum ditulis: rujukan ke depan, beri `TODO(verify)`), 6-05 (scheduler untuk poller outbox di 7-09).
