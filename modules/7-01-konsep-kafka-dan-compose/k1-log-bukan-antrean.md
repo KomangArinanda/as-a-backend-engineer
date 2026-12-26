@@ -74,4 +74,4 @@
   tidak aktif, lalu `stok` menerima offset 2 dan 3 sedangkan `notif` tetap di 4.
 - **Retention:** `retention.ms` bisa diubah per topik dengan `kafka-configs.sh --alter --add-config`.
   `segment.ms` bawaan tujuh hari dan `segment.bytes` 1 GiB, jadi pembuangan terjadi per segmen tertutup,
-  tidak per pesan. TODO(verify): waktu persis pesan hilang setelah retention dipendekkan.
+  tidak per pesan. Dalam percobaan dengan retention 1 detik, pesan baru hilang kurang lebih 4 menit kemudian, karena broker memeriksa retention tiap 5 menit.

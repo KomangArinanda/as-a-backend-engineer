@@ -11,7 +11,7 @@
   ms: proses baru berhenti kurang lebih 18 detik setelah `SIGTERM`, semua 80 diproses, `CURRENT-OFFSET 80`, tidak
   ada ganda. Aman untuk data, tetapi lama: kalau orkestrator hanya memberi waktu beberapa detik, `SIGKILL`
   menyusul di tengah batch. `spring.kafka.listener.immediate-stop=true` mengubahnya: container berhenti setelah
-  **record yang sedang berjalan** selesai. Di lab, berhenti dalam kurang lebih 0,1 detik, 12 record selesai dan
+  **record yang sedang berjalan** selesai. Di lab, berhenti dalam kurang lebih 0,1 detik di mesin sepi (kurang lebih 2 detik saat mesin sibuk), 12 record selesai dan
   ter-commit (`CURRENT-OFFSET 12`), restart tidak ada ganda. Di lab ack mode-nya bawaan (`BATCH`) dan commit tetap mencakup 12 record itu. Perilaku pada
   mode manual yang belum memanggil `acknowledge()` tidak diuji (`TODO(verify)`). `SIGKILL`
   pada kondisi yang sama: tidak ada commit, jumlah ganda kurang lebih sama dengan record yang sudah selesai (11

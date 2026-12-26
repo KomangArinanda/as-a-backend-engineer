@@ -65,7 +65,7 @@
    "o-3:{\"eventId\":\"e3\",$E,\"version\":4,\"payload\":{\"orderId\":\"o-3\",\"customerId\":\"c-1\"}}" \
    "o-4:{\"eventId\":\"e4\",$E,\"version\":3,\"payload\":{\"orderId\":\"o-4\",\"customerId\":\"c-1\",\"totalAmount\":{\"amount\":30000,\"currency\":\"IDR\"}}}" \
    "o-5:{\"eventId\":\"e5\",$E,\"version\":5,\"payload\":{\"orderId\":\"o-5\",\"customerId\":\"c-1\",\"totalAmount\":\"30000\"}}" \
-   | kc kafka-console-producer.sh --bootstrap-server kafka:9092 --topic latihan-skema --property parse.key=true --property key.separator=:
+   | kc kafka-console-producer.sh --bootstrap-server kafka:9092 --topic latihan-skema --reader-property parse.key=true --reader-property key.separator=:
   nyala --lab.consumer=true --lab.topik=latihan-skema --lab.group=g-skema
   sleep 26; api /terima | head -1
   grep 'terima eventId' app.log | cut -c100-220
