@@ -30,24 +30,29 @@
   dari kontrak dan paling sering rusak. (2) "Periksa status `400` saja." Klien butuh tahu
   field mana yang salah. (3) "Pesan exception asli boleh diteruskan ke klien, lebih
   informatif." Itu membocorkan detail internal (nama tabel, jalur file, kredensial).
+- **Fakta tambahan (ada di halaman):** `ProblemDetail` punya `type` (URI pengenal jenis
+  masalah) dan `instance`. Advice yang tidak mewarisi `ResponseEntityExceptionHandler` dan
+  tidak menangani validasi menghasilkan `400` berbody kosong di MockMvc. `$.errors[*].field`
+  menunjuk semua nama field.
 - **Pendalaman:** [S] `400` untuk body rusak dan path variable bukan angka, `415` untuk
   media type salah. [B] kontrak berbasis skema (OpenAPI).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tulis daftar kasus (status dan alasan) yang kamu uji untuk
-  `POST /orders` dan `GET /orders/{id}`. Lalu: sebuah tes `400` hanya memeriksa
-  `status().isBadRequest()`. Bug apa yang lolos, dan apa yang kamu tambahkan?
-- **Pertanyaan varian:** Pesan `500` di produksi berbunyi `could not execute statement;
-  constraint [orders_customer_fk]`. Tes apa yang menangkap ini sejak awal?
-- **Kriteria tuntas:** `POST`: `201` plus `Location`, `400` per jenis pelanggaran (field
-  salah, daftar kosong, body rusak), `415`. `GET`: `200`, `404`, `400` untuk id bukan
-  angka. Tes hanya-status meloloskan `400` yang menunjuk field salah atau tidak
-  menunjuk apa pun. Tambahkan assert `errors[...]field`, `Content-Type`, dan
-  `verifyNoInteractions(service)`. Varian: service di-mock melempar exception dengan
-  pesan rahasia, lalu tegaskan body `500` tidak memuatnya dan `detail` bernilai pesan
-  umum.
-- **Jawaban keliru yang lazim:** "Tes `500` tidak perlu, itu jarang terjadi." (Justru di
-  situlah kebocoran terjadi.) "Cukup `isBadRequest()`, kan validasi sudah diuji library."
+- **Pertanyaan:** Klien salah memakai method: `GET /orders/101/bayar`, padahal endpoint itu
+  `POST`. Advice aplikasi ini mewarisi `ResponseEntityExceptionHandler`. Status apa yang
+  kamu harapkan, header apa yang membantu klien, apakah service tersentuh, dan assert apa
+  yang kamu tulis?
+- **Pertanyaan varian:** Handler validasi tidak lagi mengurutkan `errors`. Tes yang
+  menegaskan `$.errors[0].field` dan `$.errors[1].field` kadang hijau, kadang merah. Kenapa,
+  dan bagaimana assert yang tetap ketat tetapi tidak bergantung urutan?
+- **Kriteria tuntas:** `405 Method Not Allowed`, header `Allow: POST`, body
+  `application/problem+json`. Service tidak tersentuh. Assert: `status().isMethodNotAllowed()`,
+  `header().string("Allow", "POST")`, jenis konten, dan `verifyNoInteractions(service)`.
+  Varian: urutan pelanggaran dari validator tidak dijamin. Tegaskan jumlahnya
+  (`$.errors.length()`) dan himpunan namanya
+  (`jsonPath("$.errors[*].field").value(containsInAnyOrder(...))`).
+- **Jawaban keliru yang lazim:** "`404`, karena tidak ada `GET` di path itu." "Tes yang
+  kadang merah cukup dijalankan ulang." "Cukup periksa jumlahnya."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dua tes di bawah sengaja gagal bila `-Dgagal=ya`.

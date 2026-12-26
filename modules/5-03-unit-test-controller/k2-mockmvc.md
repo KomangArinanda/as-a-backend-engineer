@@ -27,26 +27,29 @@
   tidak ada port. (2) "Cukup periksa status, body tidak perlu." Status 200 dengan body
   salah itu bug kontrak. (3) "Request body ditulis lewat `toString` objek." Tulis JSON
   eksplisit supaya tes menguji kontrak, bukan kebetulan serialisasi.
+- **Fakta tambahan (ada di halaman):** body respons ditulis sesudah method controller
+  selesai, mengikuti `Accept`. `.param(nama, nilai)` mengisi parameter query, dan
+  `defaultValue` berlaku kalau parameternya tidak datang. MockMvc tidak memakai
+  `server.servlet.context-path`: tulis path milik controller.
 - **Pendalaman:** [S] `MockMvcTester`, `content().json(...)` (perbandingan JSON
   longgar), `RequestPostProcessor`. [B] `andReturn()` untuk membaca respons manual.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Request `POST /orders` tanpa `contentType(...)` dan dengan body JSON
-  yang benar. Menurutmu status apa yang kembali, dan kenapa, padahal controller-nya
-  benar? Lalu: kapan `andDo(print())` berguna, dan di bagian mana dari keluarannya kamu
-  melihat exception yang ditelan error handler?
-- **Pertanyaan varian:** Tes `jsonPath("$.total").value("50001.00")` (pakai string) gagal
-  dengan `expected:<50001.00> but was:<50001.0>`, padahal JSON di jaringan berisi
-  `50001.00`. Apa yang terjadi, dan bagaimana kamu membandingkan angkanya dengan benar?
-- **Kriteria tuntas:** Tanpa `Content-Type`, `@RequestBody` tidak tahu cara membaca body
-  dan jawabannya `415 Unsupported Media Type`. Controller tidak salah. `print()` berguna
-  saat status tidak seperti dugaan. Bagian "Resolved Exception" menunjukkan tipe exception
-  yang ditangani handler. Varian: `jsonPath` membaca JSON sebagai nilai, jadi angka
-  menjadi angka (`50001.0`) dan tidak cocok dengan string. Bandingkan dengan angka:
-  `.value(50001.00)`. Kalau kontrak mensyaratkan teks persis dua desimal, periksa teks
-  mentah dengan `content().string(containsString("50001.00"))`.
-- **Jawaban keliru yang lazim:** "400, karena body tidak valid." (Body valid, medianya
-  yang tidak dikenali.) "Tambahkan `@Consumes` di controller."
+- **Pertanyaan:** `POST /orders` dengan body sah dan `contentType` JSON, tetapi
+  `accept(MediaType.APPLICATION_XML)`. Aplikasi tidak bisa menulis XML. Status apa yang
+  kembali, dan menurutmu apakah `service.buat` sempat dipanggil? Bagaimana kamu
+  membuktikannya, dan apa artinya untuk endpoint yang menulis data?
+- **Pertanyaan varian:** Controller membaca `@RequestParam(name = "page", defaultValue = "1")`.
+  Tes mengirim `.param("halaman", "2")` dan hanya menegaskan `status().isOk()`. Hasil
+  tesnya apa, halaman berapa yang diminta ke aplikasi, dan assert apa yang akan menangkapnya?
+- **Kriteria tuntas:** `406 Not Acceptable`. Service **sudah** dipanggil, karena penulisan
+  respons terjadi sesudah method selesai. Bukti: `verify(service).buat(any())` lulus
+  walau statusnya `406`. Artinya data bisa tersimpan padahal klien melihat gagal (dan
+  mungkin mengulang). Bonus: `produces` pada mapping membuat request ditolak sebelum
+  method. Varian: hijau, parameter tak dikenal diabaikan, yang dipakai halaman `1`.
+  Tegaskan isi yang bergantung pada halaman, atau `verify` argumen yang diterima service.
+- **Jawaban keliru yang lazim:** "`406` berarti controller tidak dipanggil." "Parameter
+  salah nama pasti `400`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Di keluaran `print()`, baris mana yang memberi tahu

@@ -32,24 +32,30 @@
   yang tidak cocok. Cetak dengan `print()` dan baca "Resolved Exception". (3) "`verify`
   di semua tes." Pakai `verify` bila efek ke service adalah bagian dari kontrak (mis.
   request tidak sah tidak boleh menyentuh service).
+- **Fakta tambahan (ada di halaman):** stub cocok kalau argumennya sama menurut `equals`
+  atau lewat matcher. Tanpa stub yang cocok, mock memberi nilai kosong sesuai tipe
+  (`null`, `0`, `false`, koleksi kosong) tanpa peringatan. `any()` pada dua argumen setipe
+  menyembunyikan urutan yang tertukar.
 - **Pendalaman:** [S] `@MockitoSpyBean`, `reset` otomatis antar tes. [B] `@TestConfiguration`
   dengan service palsu tulisan sendiri.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tes `GET /orders/101` mengharapkan `200`, tetapi gagal dengan `Status
-  expected:<200> but was:<500>`. Sebutkan dua kemungkinan penyebabnya di sisi tes (bukan
-  di aplikasi), dan cara membedakannya dalam satu langkah. Lalu: kenapa tes controller
-  untuk `409` tidak membuat dua order sungguhan?
-- **Pertanyaan varian:** Kamu menulis `given(service.buat(any())).willReturn(order)`
-  tetapi request body tidak sah. Apakah stub itu terpakai? Apa buktinya?
-- **Kriteria tuntas:** Mock belum di-stub (mengembalikan `null`, lalu NPE), atau stub
-  untuk argumen lain. Langkah: `andDo(print())` dan baca "Resolved Exception"
-  (`NullPointerException`), lalu cocokkan argumen stub dengan path. Tes `409` memeriksa
-  pemetaan exception ke HTTP, bukan aturan transisi status. Aturan itu milik unit test
-  service. Varian: tidak terpakai, karena validasi menolak sebelum service dipanggil.
-  Buktinya `verifyNoInteractions(service)` lulus.
-- **Jawaban keliru yang lazim:** "Ganti ke `@SpringBootTest` supaya service asli jalan."
-  (Mengubah level dan menyembunyikan salah stub.) "Stub dengan `any()` di semua tempat."
+- **Pertanyaan:** Ada endpoint baru `DELETE /orders/{id}` yang menjawab `204` setelah
+  memanggil `service.batal(id)`, method `void`. Kamu menulis tes tanpa stub apa pun dan
+  hanya menegaskan `204`. Hijau atau merah? Kalau seorang rekan menghapus baris pemanggilan
+  service di controller, apa hasil tesnya, dan apa yang kamu tambahkan?
+- **Pertanyaan varian:** Tes `POST /orders` memakai
+  `given(service.buat(new BuatOrderRequest(7L, List.of(new ItemRequest("A1", 2, new BigDecimal("25000.5"))))))`,
+  sedangkan body JSON berisi `"harga":25000.50`. Status apa yang muncul, kenapa, dan
+  bagaimana kamu memperbaiki tesnya tanpa kehilangan pemeriksaan harga?
+- **Kriteria tuntas:** Hijau: method `void` pada mock tidak melakukan apa-apa dan status
+  datang dari controller. Tetap hijau walau pemanggilan dihapus. Tambahkan
+  `verify(service).batal(101L)`. Varian: `500`. `BigDecimal.equals` membedakan `25000.5`
+  dan `25000.50` (skala), jadi stub tidak cocok, mock memberi `null`, lalu NPE saat
+  dipetakan ke DTO. Perbaikan: stub dengan `any()`, lalu tangkap argumen dan bandingkan
+  dengan `isEqualByComparingTo("25000.50")`.
+- **Jawaban keliru yang lazim:** "Merah, karena belum di-stub." "Angkanya sama, jadi pasti
+  cocok." "`any()` saja, tidak perlu diperiksa."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dua tes sengaja gagal (`-Dgagal=ya`), keduanya

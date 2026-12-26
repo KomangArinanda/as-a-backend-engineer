@@ -26,26 +26,29 @@
   dengan kontrak HTTP. (2) "`@WebMvcTest` memuat seluruh aplikasi tanpa server." Tidak:
   hanya irisan web. (3) "Pakai `@MockBean`, itu yang ada di tutorial." Di versi
   referensi namanya `@MockitoBean` (K4).
+- **Fakta tambahan (ada di halaman):** slice web juga memuat `Filter` dan `WebMvcConfigurer`
+  walau ditandai `@Component`. `@Import(X.class)` menaruh class asli ke konteks, cocok untuk
+  class kecil tanpa data. `@MockitoBean` menaruh tiruan.
 - **Pendalaman:** [S] `@WebMvcTest` tanpa argumen memuat semua controller. [B] slice
   lain (`@DataJpaTest` di 5-04, `@JsonTest` sekilas di K5).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu menulis `@WebMvcTest(OrderController.class)` dan test gagal dengan
-  `No qualifying bean of type 'OrderService'`. Kenapa bean itu tidak ada, dan apakah
-  salahnya ada di aplikasi? Lalu: dari tiga komponen ini, mana yang dimuat slice web
-  (`OrderController`, `GlobalExceptionHandler`, `PaymentClient`), dan kenapa itu penting
-  untuk test error handling?
-- **Pertanyaan varian:** Rekan menambah bean `@Component` baru yang butuh koneksi
-  Kafka. Test controller dengan `@SpringBootTest` merah, test `@WebMvcTest` hijau. Siapa
-  yang "benar"?
-- **Kriteria tuntas:** Slice web tidak memuat `@Service`, jadi bean itu memang tidak ada
-  di konteks. Aplikasinya tidak salah: tes harus menyediakannya (mock, K4). Controller
-  dan `GlobalExceptionHandler` dimuat, `PaymentClient` tidak. Error handler dimuat,
-  jadi pemetaan exception ke status HTTP bisa diuji. Varian: keduanya benar untuk
-  pertanyaan masing-masing. Slice menjawab kontrak HTTP, `@SpringBootTest` menjawab
-  "aplikasi bisa start". Masalah Kafka bukan urusan tes controller.
-- **Jawaban keliru yang lazim:** "Tambahkan `@SpringBootTest` supaya semua bean ada."
-  (Mengganti level, bukan memperbaiki.) "Beri `@Autowired` pada service."
+- **Pertanyaan:** Ada dua class `@Component`: `SetelanCors implements WebMvcConfigurer`, dan
+  `AuditPesanan` yang dipanggil controller setiap `POST` berhasil. Di
+  `@WebMvcTest(OrderController.class)`, mana yang ikut dimuat? Apa yang kamu lakukan supaya
+  tes `POST` bisa jalan, dan apa yang bisa serta tidak bisa dibuktikan tentang audit?
+- **Pertanyaan varian:** Tes order ditulis dengan `@WebMvcTest` tanpa argumen dan hanya
+  me-mock `OrderService`. Rekan menambah `LaporanController` yang butuh `LaporanService`.
+  Apa yang terjadi pada tes order, dan perbaikan mana yang kamu pilih?
+- **Kriteria tuntas:** `SetelanCors` dimuat karena jenisnya konfigurasi web. `AuditPesanan`
+  tidak, sehingga konteks gagal sampai tes menyediakannya (`@MockitoBean`, karena audit
+  biasanya menulis ke luar). `verify` bisa membuktikan controller memanggilnya dengan
+  argumen yang benar. Ia tidak membuktikan audit benar-benar tersimpan. Varian: semua
+  controller ikut dimuat, `LaporanService` tidak ada, konteks gagal dan semua tes order
+  merah. Pilih menyebut `OrderController.class` di anotasi. Me-mock `LaporanService` juga
+  jalan, tetapi tes order jadi bergantung pada urusan laporan.
+- **Jawaban keliru yang lazim:** "`@Component` tidak pernah dimuat slice." "Ganti ke
+  `@SpringBootTest`." "Mock lulus `verify`, berarti audit tersimpan."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Apakah `PaymentClient` ada di konteks slice web?

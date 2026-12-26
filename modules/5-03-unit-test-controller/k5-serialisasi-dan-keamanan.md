@@ -25,17 +25,25 @@
   bisa berubah antar versi library, dan klien bergantung padanya. (3) "`@JsonTest`
   menggantikan tes controller." Ia hanya melihat serialisasi, bukan routing dan status.
 
+- **Fakta tambahan (ada di halaman):** Jackson turun ke objek di dalam objek, jadi DTO
+  harus dipakai sampai tingkat terdalam. Memeriksa satu path tingkat atas tidak melihat
+  field yang bersarang.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tulis dua assert yang membuktikan `catatanInternal` tidak bocor, dan
-  jelaskan kenapa assert kedua lebih kuat dari yang pertama.
-- **Pertanyaan varian:** Kapan `@JsonTest` lebih tepat dari `@WebMvcTest` untuk
-  memeriksa format tanggal?
-- **Kriteria tuntas:** `doesNotExist()` pada path tertentu, dan `content().string(not(containsString(...)))`
-  untuk teks rahasia. Yang kedua menangkap kebocoran lewat field mana pun (termasuk nama
-  field yang berbeda). Varian: bila hanya bentuk JSON satu DTO yang ingin dikunci dan tidak
-  ada routing atau error handling terlibat, `@JsonTest` lebih kecil dan lebih cepat.
-- **Jawaban keliru yang lazim:** "Cukup baca kode DTO." (Tes mengunci perilaku saat
-  refactor.)
+- **Pertanyaan:** `OrderResponse` tanpa sengaja mendapat field `referensiBayar`. Untuk order
+  di data tesmu nilainya `null`, dan JSON memuat `"referensiBayar":null`. Tes
+  `jsonPath("$.referensiBayar").doesNotExist()` ternyata hijau. Apa yang sebenarnya
+  diperiksa, dan assert apa yang membuktikan field itu tidak ada sama sekali?
+- **Pertanyaan varian:** Tes anti bocormu berbunyi
+  `content().string(not(containsString("rahasia-gudang")))`, tetapi `Order` di data tes
+  dibuat dengan `catatanInternal = null`. Apa yang dibuktikan tes itu?
+- **Kriteria tuntas:** `doesNotExist()` meloloskan field yang ada dengan nilai `null`.
+  Yang dibuktikan hanya "tidak ada nilai". Pakai `jsonPath("$").value(not(hasKey("referensiBayar")))`.
+  Varian: tidak membuktikan apa-apa, karena teks itu tidak pernah bisa muncul. Data tes
+  harus memuat nilai khas di field rahasia, sama persis dengan yang dicari, supaya
+  kebocoran membuat tes merah.
+- **Jawaban keliru yang lazim:** "`doesNotExist` hijau, berarti fieldnya tidak ada."
+  "Teksnya tidak muncul, berarti aman."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Di keluaran `@JsonTest`, bagaimana `Instant` dan

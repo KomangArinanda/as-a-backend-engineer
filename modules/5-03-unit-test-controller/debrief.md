@@ -13,23 +13,25 @@
    menangkapnya?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Tim menambah endpoint `POST /pembayaran` yang menerima nominal dan
-  nomor kartu. Seminggu setelah rilis ada tiga laporan. Pertama, klien mobile menerima
-  `400` tanpa tahu field mana yang salah. Kedua, log produksi memperlihatkan respons
-  `500` memuat `nomorKartu` pengguna di dalam pesan error. Ketiga, tes controller
-  untuk endpoint ini baru lulus di laptop dan merah di CI karena `@SpringBootTest` tidak
-  menemukan variabel `DB_URL`." Untuk tiap kasus, jelaskan penyebab yang mungkin, tes
-  konkret yang kamu tulis pertama (level, apa yang di-mock, apa yang di-assert), dan apa
-  yang kamu ubah di tim.
-- **Kriteria tuntas:** (1) Handler validasi tidak menyertakan daftar field atau tidak
-  ada tes yang memeriksanya. Slice web: body tak sah, assert `400`, `Content-Type`
-  problem, dan `errors[...]field`. (2) Handler `500` atau handler exception meneruskan
-  `getMessage()`. Slice web: service di-mock melempar exception dengan pesan
-  mengandung nomor kartu, assert body tidak memuatnya dan `detail` umum. Di tim: pesan
-  internal hanya ke log (dengan data sensitif disamarkan), tidak ke klien.
-  (3) `@SpringBootTest` memuat semua bean termasuk konfigurasi database. Ganti ke slice
-  web dengan `@MockitoBean` untuk service, karena pertanyaannya kontrak HTTP. Sisakan
-  satu integration test untuk "aplikasi bisa start" (5-05). Bonus: menyebut bahwa
-  unit test service tetap dibutuhkan untuk aturan nominal, dan bahwa mock yang
-  tidak di-stub tampil sebagai `500` di tes. TODO(mentor): menyebut kebiasaan tim soal
-  kontrak API (OpenAPI atau consumer-driven) bila relevan.
+- **Skenario:** "Tim punya layanan tiket bantuan dengan tes controller yang semuanya hijau.
+  Sebulan ini masuk tiga laporan. Pertama, partner mengirim `prioritaz` (salah eja) saat
+  membuat tiket. Server menjawab `201` dan tiketnya berprioritas biasa, partner mengira
+  sudah mendesak. Kedua, seseorang menambah handler `RuntimeException` yang menjawab `400`.
+  Sejak itu gangguan database sampai ke partner sebagai `400`, aplikasi partner tidak
+  mencoba ulang, dan semua tes error tetap hijau. Ketiga, ada tes `tiketOrangLain_403` yang hijau, tetapi
+  di produksi siapa saja bisa membaca tiket siapa saja." Untuk tiap laporan: apa yang
+  dilewatkan tes, tes pertama yang kamu tulis (level, apa yang di-mock, apa yang
+  di-assert), dan keputusan yang perlu diambil tim.
+- **Kriteria tuntas:** (1) Field tak dikenal diabaikan secara bawaan dan tidak ada tes
+  untuk input salah eja. Tim memutuskan dulu: tolak atau abaikan. Kalau tolak, atur
+  Jackson atau DTO-nya, lalu tes slice menegaskan `400`. Kalau abaikan, dokumentasikan, dan
+  captor menunjukkan nilai bawaan yang diterima service. (2) Tes hanya
+  memicu exception domain, jadi tidak ada yang menjaga status untuk kegagalan tak terduga.
+  Slice web: mock melempar `RuntimeException` biasa, tegaskan `500` dan pesan umum.
+  Perbaikan: sempitkan handler `400` ke exception yang memang salah klien. (3) Tes hanya
+  membuktikan exception "ditolak" dipetakan ke `403`, karena mock yang melemparnya. Aturan
+  kepemilikan belum pernah diuji: unit test service untuk aturannya, tes controller yang
+  memverifikasi identitas pengguna diteruskan ke service, dan satu integration atau tes
+  keamanan untuk sambungannya (5-05). Bonus: menyebut tes dibuat merah dulu.
+  TODO(mentor): menyebut kebiasaan tim soal kontrak API (OpenAPI atau consumer-driven)
+  bila relevan.
