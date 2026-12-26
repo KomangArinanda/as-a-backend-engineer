@@ -97,7 +97,7 @@ Direvisi 2026-12-26: 5 modul menjadi 9 (modul padat dipecah, celah Spring Kafka 
 | Id | Modul | Lab draf | Status |
 |---|---|---|---|
 | 7-01 | Konsep Kafka, Compose KRaft, ADR RabbitMQ vs Kafka | 6.1, 6.2, 6.11, 6.12 | draft |
-| 7-02 | Partisi, key, urutan, hot partition | 6.13, 6.14 | todo |
+| 7-02 | Partisi, key, urutan, hot partition | 6.13, 6.14 | draft |
 | 7-03 | Producer aman: `acks`, idempotent producer, batching; serialisasi dan kontrak event (envelope, versi, `ErrorHandlingDeserializer`) | 6.3, 6.15, 6.19, baru | todo |
 | 7-04 | Consumer: group, offset, ack manual, rebalance, `max.poll.interval.ms`, shutdown rapi | 6.4, 6.5, 6.18, baru | todo |
 | 7-05 | Idempotent consumer: tabel `processed_event` `UNIQUE` dalam satu transaksi | 6.8, 6.16 | todo |
