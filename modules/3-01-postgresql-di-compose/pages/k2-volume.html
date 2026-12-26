@@ -2,111 +2,325 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Data dan volume · Modul 3-01 · PostgreSQL di Docker Compose</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T09:48:15Z">
+<meta name="generated-at" content="2026-12-26T05:08:46Z">
 <meta name="source-file" content="modules/3-01-postgresql-di-compose/k2-volume.md">
-<meta name="source-sha" content="383f407649">
-<meta name="base-commit" content="870e108+uncommitted">
+<meta name="source-sha" content="fe054b5135">
+<meta name="base-commit" content="72a0f1d+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 3-01 · PostgreSQL di Docker Compose</div>
 <h1>Data dan volume</h1>
-<div class="meta">Konsep 2 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 2 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>di mana data PostgreSQL sebenarnya disimpan,</li>
-<li>beda <code>docker compose down</code> dan <code>down -v</code>,</li>
-<li>kenapa mengubah <code>POSTGRES_PASSWORD</code> di <code>.env</code> tidak otomatis mengganti password database yang sudah ada.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>kenapa data database harus hidup di luar container</li>
+<li>apa yang dihapus <code>down</code> dan <code>down -v</code>, dan bagaimana volume diberi nama</li>
+<li>kapan PostgreSQL membaca variabel <code>POSTGRES_*</code>, dan cara memeriksa folder mana yang benar-benar dipasang</li>
 </ul></div>
-<h2>Cerita</h2>
-<div class="story">
-<p>Seorang engineer menjalankan <code>docker compose down -v</code> "supaya bersih". Dua minggu data ujinya hilang. Rekannya mengganti password di <code>.env</code>, restart, dan masih ditolak.</p>
-<p>Dua kejadian itu punya akar sama: dia tidak tahu data hidup di mana, dan kapan konfigurasi dibaca.</p>
-</div>
-<h2>Istilah baru</h2>
-<div class="terms">
-<div class="term"><b>Volume</b><span>penyimpanan yang diurus Docker, terpisah dari container.</span></div>
-<div class="term"><b>Named volume</b><span>volume dengan nama, mis. <code>dbdata</code>, yang bisa dipakai ulang.</span></div>
-<div class="term"><b>Inisialisasi</b><span>saat PostgreSQL membuat folder data pertama kali, lengkap dengan user dan password.</span></div>
-</div>
-<h2>Cara kerja</h2>
-<div class="flow">
-<div><b>1. Container hidup</b>menulis data ke folder yang dipasangi volume</div><div class="ar">→</div>
-<div><b>2. <code>down</code></b>container hilang, volume tetap</div><div class="ar">→</div>
-<div><b>3. <code>up</code></b>container baru memasang volume yang sama, data muncul lagi</div>
-</div>
-<pre><code>volumes:
-  - dbdata:/var/lib/postgresql   <span class="c"># volume dbdata dipasang di folder data</span>
 
+<h2 data-pip="Cerita kehilangan data. Untungnya, kali ini cuma cerita.">Cerita</h2>
+<div class="story">
+<p>Toko kecilmu sudah mencatat pesanan selama dua minggu di database dalam container. Hari ini kamu mau mengganti setelan kecil.</p>
+<ol class="pain">
+<li>Container harus dibuang dan dibuat ulang. Pesanannya ikut?</li>
+<li>Rekanmu menyarankan "bersihkan dulu pakai opsi <code>-v</code>". Apa yang ia bersihkan?</li>
+<li>Seseorang berkata "kan ada volume, aman". Aman dari apa?</li>
+</ol>
+<p>Jawabannya tergantung satu hal: <b>di mana data itu sebenarnya ditulis</b>.</p>
+</div>
+
+<h2 data-pip="Volume, mount, initdb. Pelan-pelan saja.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>volume</b><span>tempat penyimpanan yang diurus Docker, terpisah dari container</span></div>
+<div class="term"><b>named volume</b><span>volume yang kamu beri nama, misalnya <code>dbdata</code></span></div>
+<div class="term"><b>anonymous volume</b><span>volume bernama deretan acak, dibuat otomatis</span></div>
+<div class="term"><b>bind mount</b><span>folder di laptop yang dipasang langsung ke dalam container</span></div>
+<div class="term"><b>mount (memasang)</b><span>membuat sebuah penyimpanan muncul sebagai folder di dalam container</span></div>
+<div class="term"><b>lapisan container</b><span>ruang tulis milik satu container; hilang bersama container</span></div>
+<div class="term"><b>initdb</b><span>langkah penyiapan database pertama kali di folder data kosong</span></div>
+<div class="term"><b>PGDATA</b><span>variabel berisi lokasi folder data PostgreSQL</span></div>
+</div>
+
+<h2 data-pip="Container boleh pergi. Perhatikan siapa yang tinggal.">Wujudnya: dua benda terpisah</h2>
+<p>Container itu sementara. Kamu boleh menghapusnya kapan saja, dan Compose membuatnya lagi dari image. Itu bagus untuk program, buruk untuk data.</p>
+<p>Berkas yang ditulis program di dalam container masuk ke <b>lapisan container</b>, kecuali folder itu dipasangi sesuatu dari luar. Lapisan itu ikut terhapus bersama containernya.</p>
+<pre><code>services:
+  db:
+    volumes:
+      - <span class="h">dbdata</span>:/var/lib/postgresql   <span class="c"># volume : folder di container</span>
 volumes:
-  dbdata:                        <span class="c"># daftar volume milik project</span></code></pre>
+  dbdata:</code></pre>
+<p>Baris itu berarti: "pasang volume <code>dbdata</code> di <code>/var/lib/postgresql</code>". PostgreSQL mengira ia menulis ke folder biasa. Sebenarnya byte-nya mendarat di volume.</p>
+<p>Nama volume sebenarnya diawali <b>nama project</b>. Nama project bawaan adalah nama folder tempat <code>compose.yaml</code>, dan bisa diatur sendiri dengan opsi <code>-p</code>. Di lab saya:</p>
+<pre><code>$ docker volume ls | grep idp-lab-3-01
+local     idp-lab-3-01_dbdata</code></pre>
+<p>Volume tinggal di area penyimpanan Docker, bukan di dalam folder project.</p>
+<p>Ada juga <b>bind mount</b>: sisi kirinya berupa path, misalnya <code>./sql:/sql</code>. Foldernya milik laptop, kamu lihat dan hapus sendiri, Docker tidak mengurusnya. Untuk data database kita memilih named volume, karena izin berkas dan kecepatannya lebih bisa diandalkan, terutama di macOS.</p>
+<aside class="bot"><p><b>Bit:</b> Lihat sisi kiri titik dua. Nama berarti volume Docker, path berarti folder milikmu.</p></aside>
+
+<h2 data-pip="Tiga perintah yang mirip, akibatnya jauh berbeda.">Siapa hilang, siapa tinggal</h2>
 <table>
-<tr><th>Perintah</th><th>Container</th><th>Volume (data)</th></tr>
-<tr><td><code>docker compose down</code></td><td>hilang</td><td>tetap</td></tr>
-<tr><td><code>docker compose down -v</code></td><td>hilang</td><td><b>hilang</b></td></tr>
+<tr><th>Perintah</th><th>Container</th><th>Named volume</th></tr>
+<tr><td><code>docker compose stop</code></td><td>berhenti, masih ada</td><td>tetap</td></tr>
+<tr><td><code>docker compose down</code></td><td>dihapus</td><td>tetap</td></tr>
+<tr><td><code>docker compose down -v</code></td><td>dihapus</td><td><b>dihapus</b></td></tr>
 </table>
-<h2>Jebakan klasik</h2>
-<p>Saat folder data masih kosong, image PostgreSQL membuat user, password, dan database dari variabel <code>POSTGRES_*</code>. Kalau folder sudah berisi data, variabel itu diabaikan. Jadi password yang tersimpan di dalam data tidak berubah, walau <code>.env</code> berubah. Kita buktikan nanti di Break-it.</p>
-<div class="box bad"><b>Salah kaprah:</b> "<code>down</code> menghapus data." Tidak, kecuali dengan <code>-v</code>.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Volume itu backup." Bukan. Salah <code>down -v</code> atau disk rusak, dan datanya hilang.</div>
-<div class="box good"><b>Rangkuman:</b>
-<ol>
-<li>Data ada di volume, bukan di container.</li>
-<li><code>down</code> aman untuk data, <code>down -v</code> menghapusnya.</li>
-<li><code>POSTGRES_PASSWORD</code> hanya dipakai saat volume masih kosong.</li>
+<p><code>-v</code> tidak bertanya "yakin?", dan Docker tidak punya tempat sampah untuk memulihkannya.</p>
+<p>Volume juga <b>bukan backup</b>. Ia satu salinan di satu disk. Kalau disknya rusak atau isinya salah dihapus, tidak ada salinan kedua. Backup dibahas di modul lain.</p>
+
+<h2 data-pip="Ini bagian yang sering mengecoh. Ikuti langkahnya satu per satu.">Kapan variabel dibaca</h2>
+<p>Image PostgreSQL memeriksa folder data setiap container menyala. Hanya kalau folder itu <b>kosong</b>, ia menjalankan <code>initdb</code> lalu membuat user, password, dan database dari <code>POSTGRES_*</code>.</p>
+<p>Kalau folder sudah berisi data, variabel itu <b>diabaikan</b>. Alasannya: database yang sudah ada tidak boleh diubah diam-diam hanya karena berkas konfigurasi berubah. User dan password sudah tersimpan di dalam data itu sendiri.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Container</span><span class="arrow"></span><span class="ns">Volume</span></div><ol>
+<li data-a="k" data-s="→">Container pertama menyala. Volume dipasang, masih kosong.</li>
+<li data-a="s" data-s="←">Folder kosong: <code>initdb</code> jalan, memakai <code>POSTGRES_*</code>. Hasilnya tersimpan di volume.</li>
+<li data-a="k" data-s="→">Kamu membuat tabel. Byte-nya ditulis ke volume.</li>
+<li data-a="k" data-s="✕">Container dihapus. Volume tidak disentuh.</li>
+<li data-a="s" data-s="←">Container baru memasang volume yang sama. Folder sudah berisi, jadi <code>initdb</code> dilewati dan tabelmu ada.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+
+<h2 data-pip="Perhatikan ID container-nya berubah, isinya tidak.">Ditelusuri: ganti container, data tetap</h2>
+<h3>1. Buat isi</h3>
+<pre><code>CREATE TABLE catatan (isi text);
+INSERT INTO catatan VALUES ('masih ada?');</code></pre>
+<h3>2. Buang container, buat yang baru</h3>
+<pre><code>$ docker compose ps -q db
+1bd912039348...
+$ docker compose up -d --wait --force-recreate db
+ Container idp-lab-3-01-db-1 Recreated
+ Container idp-lab-3-01-db-1 Healthy
+$ docker compose ps -q db
+878e5c64e9b4...</code></pre>
+<h3>3. Tanya lagi</h3>
+<pre><code>    isi
+------------
+ masih ada?
+(1 row)</code></pre>
+<p>ID-nya beda, jadi ini container baru. Barisnya tetap ada karena tidak pernah tinggal di container.</p>
+
+<h2 data-pip="Jangan tebak, tanya Docker. Tiga pertanyaan saja.">Memeriksa sebelum percaya</h2>
+<p>Berkas Compose menyatakan niat. Docker menyimpan kenyataannya. Keduanya bisa berbeda, jadi periksa dua-duanya.</p>
+<table>
+<tr><th>Pertanyaan</th><th>Perintah</th></tr>
+<tr><td>Volume apa yang diminta berkas ini?</td><td><code>docker compose config --volumes</code></td></tr>
+<tr><td>Volume apa yang benar-benar ada di mesin?</td><td><code>docker volume ls</code></td></tr>
+<tr><td>Container ini memasang apa, di folder mana?</td><td><code>docker inspect</code>, bagian <code>Mounts</code></td></tr>
+</table>
+<p><code>config --volumes</code> menampilkan nama pendek seperti <code>dbdata</code>. <code>volume ls</code> menampilkan nama lengkap dengan awalan project, dan memuat volume dari semua project di mesin itu. Karena itu baca awalannya dulu sebelum menyimpulkan volume mana milik siapa.</p>
+<p>Kebiasaan yang berguna sebelum menghapus apa pun: catat folder tempat kamu berdiri, lihat daftar volumenya, lalu tanyakan apakah isinya bisa dibuat ulang. Data hasil skrip bisa. Data yang diketik orang sering tidak.</p>
+
+<h2 data-pip="Cocokkan tiap kalimat salah dengan alasan kenapa ia salah.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "<code>docker compose down</code> menghapus data." Tanpa <code>-v</code>, named volume tetap ada.</div>
+<div class="box bad"><b>Salah:</b> "Volume itu backup." Volume hanya satu salinan.</div>
+<div class="box bad"><b>Salah:</b> "Asal ada baris <code>volumes</code>, data pasti aman." Path di sisi kanan harus folder yang benar-benar ditulisi database.</div>
+<div class="box good"><b>Benar:</b> pakai named volume, pasang di path yang disebut dokumentasi image untuk versi yang kamu pakai, lalu <b>buktikan</b> dengan memeriksa mount-nya.</div>
+
+<h2 data-pip="Volume ada, data hilang? Kumpulkan buktinya dulu.">Studi kasus: volume ada, pesanan lenyap</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 08.30.</b> Rekan: <i>"Sudah pakai named volume. Semalam container diganti, tabel pesanan hilang. Volumenya masih ada kok!"</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>  dbp:
+    image: postgres:18
+    volumes:
+      - pathdata:/data</code></pre>
+<h3>Gejala</h3>
+<pre><code>ERROR:  relation "pesanan" does not exist
+LINE 1: SELECT count(*) FROM pesanan
+                             ^</code></pre>
+<p><code>docker volume ls</code> masih menampilkan <code>idp-lab-3-01_pathdata</code>. Tidak ada error saat menyala.</p>
+<div class="quiz"><b>Tebak dulu:</b> ke mana datanya ditulis?<div class="opts"><button type="button" data-ok="0">Ke volume pathdata, lalu terhapus</button><button type="button" data-ok="1">Ke tempat lain, bukan pathdata</button><button type="button" data-ok="0">Hanya di memori, belum ke disk</button></div><p class="why">Volume yang dipasang di folder yang tidak dipakai database akan tetap kosong.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Tanya Docker apa saja yang terpasang, dan tanya container di mana datanya:</p>
+<pre><code>$ docker inspect -f '{{range .Mounts}}{{.Type}} {{.Name}} -&gt; {{.Destination}}{{println}}{{end}}' idp-lab-3-01-dbp-1
+volume idp-lab-3-01_pathdata -&gt; /data
+volume a24735366474... -&gt; /var/lib/postgresql
+$ docker compose exec dbp sh -c 'echo "PGDATA=$PGDATA"; ls -A /data'
+PGDATA=/var/lib/postgresql/18/docker</code></pre>
+<p><code>/data</code> kosong. Ada volume kedua dengan nama acak di tempat PostgreSQL menulis.</p>
+<h3>Akar masalah</h3>
+<p>Database menulis di bawah <code>/var/lib/postgresql</code>, bukan di <code>/data</code>. Image ini menyatakan folder itu sebagai volume, jadi Docker membuatkan anonymous volume. Container yang benar-benar baru mendapat anonymous volume baru yang kosong. Yang lama tertinggal tanpa pemilik. Image versi lain bisa punya lokasi dan perilaku berbeda.</p>
+<h3>Perbaikan</h3>
+<pre><code>    volumes:
+      - pathdata:<span class="h">/var/lib/postgresql</span></code></pre>
+<p>Data yang sudah terlanjur ada di volume acak tidak pindah sendiri. Ambil dulu sebelum membereskan apa pun.</p>
+<h3>Bukti</h3>
+<p>Saya buat lagi tabel berisi 3 baris, lalu ganti container dengan <code>--force-recreate -V</code> (<code>-V</code> membuat anonymous volume diperbarui):</p>
+<table><tr><th>Path pasang</th><th>Mount</th><th>Sesudah diganti</th></tr>
+<tr><td><code>/data</code></td><td>2 volume, satu acak</td><td><code>relation "pesanan" does not exist</code></td></tr>
+<tr><td><code>/var/lib/postgresql</code></td><td>hanya <code>pathdata</code></td><td><code>count</code> = 3</td></tr></table>
+<h3>Pelajaran</h3>
+<p>Volume yang <b>ada</b> belum tentu volume yang <b>dipakai</b>. Periksa mount-nya, lalu uji dengan mengganti container sebelum data penting masuk.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Uji ketahanan data di hari pertama, saat isinya masih satu tabel coba-coba.</p></aside>
+
+<h2 data-pip="Sekarang kamu tahu di mana data tinggal. Itu modal besar.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Container sementara; data ditaruh di named volume yang namanya diawali nama project.</li>
+<li><code>down</code> menyisakan volume, <code>down -v</code> menghapusnya, dan volume bukan backup.</li>
+<li><code>POSTGRES_*</code> hanya dipakai saat folder data masih kosong.</li>
 </ol></div>
-<details><summary>Pemanasan kecil</summary><p>Kalau kamu ingin database kembali bersih di laptop belajar, perintah mana yang kamu pilih, dan kenapa itu tidak boleh dipakai di server berisi data penting?</p></details>
-<div class="next"><b>Sudah selesai baca?</b> Kabari mentor. Setelah ini kita membuat tabel, <code>down</code>, <code>up</code>, lalu <code>down -v</code>, dan melihat sendiri datanya selamat atau hilang.</div>
+<aside class="bot"><p><b>Bit:</b> Sebelum mengetik opsi <code>-v</code>, baca dulu kamu sedang di folder project yang mana.</p></aside>
+
+<details><summary>Pemanasan kecil</summary><p>Berkas apa di laptopmu yang hanya punya satu salinan?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 16.48 WIB · sumber <code>modules/3-01-postgresql-di-compose/k2-volume.md</code> (sha 383f407649) · commit dasar 870e108 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.08 CST · sumber <code>modules/3-01-postgresql-di-compose/k2-volume.md</code> (sha fe054b5135) · commit dasar 72a0f1d (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

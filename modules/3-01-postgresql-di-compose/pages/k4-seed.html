@@ -2,118 +2,321 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Seed dengan generate_series · Modul 3-01 · PostgreSQL di Docker Compose</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T09:48:16Z">
+<meta name="generated-at" content="2026-12-26T05:08:46Z">
 <meta name="source-file" content="modules/3-01-postgresql-di-compose/k4-seed.md">
-<meta name="source-sha" content="fb099d4916">
-<meta name="base-commit" content="870e108+uncommitted">
+<meta name="source-sha" content="62c19103f0">
+<meta name="base-commit" content="72a0f1d+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 3-01 · PostgreSQL di Docker Compose</div>
 <h1>Seed dengan generate_series</h1>
-<div class="meta">Konsep 4 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 4 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>cara membuat dua juta baris dengan <code>generate_series</code> dan <code>random()</code>,</li>
-<li>kenapa hasilnya bisa sama persis tiap kali (<code>setseed</code>) dan aman dijalankan ulang,</li>
-<li>kenapa <code>ANALYZE</code> dijalankan sesudah seed.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>cara membuat ratusan ribu atau jutaan baris dari dalam database</li>
+<li>kapan data acak bisa diulang persis, dan kapan tidak</li>
+<li>cara menulis skrip isi data yang aman diulang dan tidak meninggalkan tabel setengah jadi</li>
 </ul></div>
-<h2>Cerita</h2>
-<div class="story">
-<p>Kamu butuh tabel besar untuk belajar index. Mengetik data itu mustahil. Menyalin dari produksi berbahaya.</p>
-<ol class="pain">
-<li>Data acak yang berbeda tiap kali membuat hasil sulit dibandingkan.</li>
-<li>Skrip seed yang dijalankan dua kali menggandakan data, dan laporan jadi salah.</li>
-</ol>
-<p>Jadi kita buat data sintetis di dalam database, deterministik dan bisa diulang.</p>
-</div>
-<h2>Istilah baru</h2>
-<div class="terms">
-<div class="term"><b>generate_series</b><span>menghasilkan deret angka, satu baris per angka.</span></div>
-<div class="term"><b>Seed</b><span>mengisi tabel dengan data awal. Juga: angka awal untuk pengacak.</span></div>
-<div class="term"><b>Deterministik</b><span>dijalankan kapan pun, isinya sama.</span></div>
-<div class="term"><b>Idempoten</b><span>dijalankan berkali-kali, hasil akhirnya tetap sama.</span></div>
-<div class="term"><b>ANALYZE</b><span>mengumpulkan statistik sebaran data untuk perencana query.</span></div>
-</div>
-<h2>Cara kerja</h2>
-<div class="flow">
-<div><b>1. Buka transaksi</b><code>BEGIN</code></div><div class="ar">→</div>
-<div><b>2. Kosongkan</b><code>TRUNCATE ... RESTART IDENTITY</code></div><div class="ar">→</div>
-<div><b>3. Kunci acak</b><code>setseed(0.42)</code></div><div class="ar">→</div>
-<div><b>4. Isi</b><code>INSERT ... SELECT</code></div><div class="ar">→</div>
-<div><b>5. Statistik</b><code>COMMIT</code>, <code>ANALYZE</code></div>
-</div>
-<h2>Satu undian per atribut</h2>
-<pre><code>FROM (SELECT n, random() AS r_pay, random() AS r_status
-      FROM generate_series(1, 2000000) AS n) AS g
 
-CASE WHEN r_pay &lt; 0.35 THEN 'QRIS'      <span class="c"># 35%</span>
-     WHEN r_pay &lt; 0.60 THEN 'VA_BCA'    <span class="c"># 25% (0,60 dikurangi 0,35)</span>
-     WHEN r_pay &lt; 0.80 THEN 'EWALLET'   <span class="c"># 20%</span>
-     WHEN r_pay &lt; 0.95 THEN 'CARD'      <span class="c"># 15%</span>
-     ELSE 'VA_MANDIRI' END               <span class="c"># 5%</span></code></pre>
-<p>Angka acak dihitung <b>sekali</b> di subquery, lalu dibaca berkali-kali oleh <code>CASE</code>. Kalau kamu menulis <code>random()</code> di tiap <code>WHEN</code>, setiap cabang mengundi ulang dan persentasenya jadi salah.</p>
-<p>Satu hal tetap berubah antar run: <code>created_at</code>, karena memakai <code>now()</code>.</p>
-<div class="box bad"><b>Salah kaprah:</b> "Seed tinggal dijalankan lagi kalau ragu." Tanpa <code>TRUNCATE</code>, itu menggandakan baris.</div>
-<div class="box bad"><b>Salah kaprah:</b> "<code>ANALYZE</code> boleh dilewati." Autovacuum akhirnya melakukannya, tapi mungkin setelah kamu mengukur query dengan statistik kosong.</div>
-<div class="box good"><b>Rangkuman:</b>
-<ol>
-<li><code>setseed</code> membuat angka acak berulang, jadi isi tabel sama tiap kali.</li>
-<li><code>TRUNCATE</code> dalam transaksi yang sama membuat seed idempoten.</li>
-<li><code>ANALYZE</code> mengisi statistik supaya perencana query tidak menebak.</li>
+<h2 data-pip="Butuh data banyak tanpa mengetiknya? Ini jalannya.">Cerita</h2>
+<div class="story">
+<p>Kamu mau belajar kenapa query lambat. Tabel berisi sepuluh baris tidak pernah lambat.</p>
+<ol class="pain">
+<li>Mengetik ratusan ribu baris mustahil, menyalin data pelanggan asli berbahaya.</li>
+<li>Data acak yang berubah tiap kali membuat hasil hari ini dan besok tidak bisa dibandingkan.</li>
+<li>Skrip yang gagal di tengah meninggalkan tabel setengah terisi.</li>
+</ol>
+<p>Kita buat data sintetis di dalam database, dengan skrip yang bisa diulang.</p>
+</div>
+
+<h2 data-pip="Deterministik dan idempoten: dua kata, dua janji berbeda.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>seed (mengisi)</b><span>skrip yang mengisi tabel dengan data awal</span></div>
+<div class="term"><b>generate_series</b><span>fungsi yang menghasilkan deret angka, satu baris per angka</span></div>
+<div class="term"><b><code>random()</code></b><span>angka acak dari 0 sampai kurang dari 1</span></div>
+<div class="term"><b><code>setseed</code></b><span>menentukan titik awal deret acak di sesi ini</span></div>
+<div class="term"><b>sesi</b><span>satu sambungan klien ke server, dari masuk sampai keluar</span></div>
+<div class="term"><b>deterministik</b><span>dijalankan kapan pun dengan cara sama, isinya sama</span></div>
+<div class="term"><b>idempoten</b><span>dijalankan berkali-kali, keadaan akhirnya sama</span></div>
+<div class="term"><b>transaksi</b><span>sekelompok perintah yang berhasil semua atau batal semua</span></div>
+<div class="term"><b>ANALYZE</b><span>mengumpulkan statistik sebaran data untuk perencana query</span></div>
+</div>
+
+<h2 data-pip="Mulai dari angka 1 sampai N. Sisanya tinggal dihias.">Dari deret angka jadi baris</h2>
+<p><code>generate_series(1, 200000)</code> menghasilkan 200.000 baris berisi satu angka <code>n</code>. Tiap kolom lain diturunkan dari <code>n</code> atau dari angka acak. Datanya lahir di server, jadi tidak ada yang dikirim bolak-balik.</p>
+<p>Contoh kita tabel tiket konser: kode, kelas, dan harga. Latihanmu memakai tabel lain.</p>
+<pre><code>INSERT INTO tiket (kode, kelas, harga)
+SELECT 'T' || lpad(n::text, 7, '0'),          <span class="c">-- T0000001</span>
+       CASE WHEN r_kelas &lt; 0.60 THEN 'REGULER'
+            WHEN r_kelas &lt; 0.90 THEN 'VIP'
+            ELSE 'VVIP' END,
+       (100 + floor(r_harga * 900))::int * 1000
+FROM (SELECT n, <span class="h">random() AS r_kelas, random() AS r_harga</span>
+      FROM generate_series(1, 200000) AS n) AS g;</code></pre>
+<p><code>lpad</code> menambah nol di kiri sampai panjangnya tetap. <code>floor(r_harga * 900)</code> memberi bilangan bulat 0 sampai 899, jadi harganya 100 ribu sampai 999 ribu.</p>
+<h3>Cara CASE membagi persentase</h3>
+<p><code>CASE</code> memeriksa dari atas dan berhenti di syarat pertama yang benar. Maka batasnya ditulis <b>bertumpuk</b>: REGULER 0 sampai 0,60; VIP sisanya sampai 0,90; VVIP yang tersisa. Hasilnya 60, 30, dan 10 persen.</p>
+<p>Angka <code>r_kelas</code> dihitung <b>sekali per baris</b> di subquery, lalu dibaca berkali-kali oleh <code>CASE</code>.</p>
+
+<h2 data-pip="Versi salahnya terlihat sangat masuk akal. Hitung sendiri.">Salah dan benar: undi sekali</h2>
+<div class="box bad"><b>Salah:</b> <code>CASE WHEN random() &lt; 0.60 ... WHEN random() &lt; 0.90 ...</code>. Tiap <code>WHEN</code> mengundi ulang.</div>
+<div class="box good"><b>Benar:</b> satu <code>random() AS r_kelas</code> di subquery, semua <code>WHEN</code> membaca <code>r_kelas</code>.</div>
+<p>Di versi salah, baris yang gagal syarat pertama (40%) mengundi lagi, dan 90% di antaranya jadi VIP: 36%, bukan 30%. Hasil nyata 200.000 baris:</p>
+<table>
+<tr><th>Kelas</th><th>Undi sekali</th><th>Undi tiap WHEN</th></tr>
+<tr><td>REGULER</td><td>60,1%</td><td>60,0%</td></tr>
+<tr><td>VIP</td><td>29,9%</td><td>36,0%</td></tr>
+<tr><td>VVIP</td><td>10,0%</td><td>4,0%</td></tr>
+</table>
+<p>Tidak ada error. Salahnya baru ketahuan kalau kamu menghitung.</p>
+<aside class="bot"><p><b>Bit:</b> Skrip isi data selesai tanpa error belum berarti datanya benar. Hitung per kelompok sesudahnya.</p></aside>
+
+<h2 data-pip="Acak tapi bisa diulang. Kedengarannya aneh, ternyata logis.">Acak yang bisa diulang</h2>
+<p><code>random()</code> tidak benar-benar acak. Ia mengambil angka berikutnya dari sebuah deret yang panjang. <code>setseed(0.7)</code> menentukan titik awal deretnya, jadi angka pertama, kedua, dan seterusnya sama setiap kali.</p>
+<p>Janjinya berlaku kalau tiga hal sama: seed, urutan pemanggilan <code>random()</code>, dan sesi. <code>setseed</code> hanya berlaku di sambungan tempat ia dipanggil.</p>
+<p>Nilai yang tidak berasal dari deret itu tetap bisa berubah. Contohnya <code>now()</code>: kolom tanggal yang dihitung dari <code>now()</code> bergeser mengikuti waktu kamu menjalankan.</p>
+
+<h2 data-pip="Ikuti transaksinya. Di sinilah tabel dijaga tetap utuh.">Aman diulang dan tidak setengah jadi</h2>
+<pre><code>\set ON_ERROR_STOP on
+BEGIN;
+TRUNCATE tiket RESTART IDENTITY;
+SELECT setseed(0.7);
+INSERT INTO tiket ... ;
+COMMIT;
+ANALYZE tiket;</code></pre>
+<p><code>TRUNCATE</code> mengosongkan tabel, jadi titik awalnya selalu sama. <code>RESTART IDENTITY</code> mengembalikan penomoran <code>id</code> ke 1.</p>
+<p><code>BEGIN</code> dan <code>COMMIT</code> membungkus keduanya. Kalau gagal di tengah, pengosongan ikut dibatalkan dan tabel kembali seperti sebelumnya.</p>
+<div class="stepper"><div class="lanes"><span class="nk">psql</span><span class="arrow"></span><span class="ns">Server</span></div><ol>
+<li data-a="k" data-s="→"><code>BEGIN</code>: mulai satu kelompok perubahan.</li>
+<li data-a="s" data-s="…"><code>TRUNCATE</code>: tabel dikosongkan, belum permanen.</li>
+<li data-a="s" data-s="…"><code>setseed</code> lalu <code>INSERT</code>: baris baru dibuat di kelompok yang sama.</li>
+<li data-a="s" data-s="←"><code>COMMIT</code>: semua perubahan jadi permanen sekaligus.</li>
+<li data-a="k" data-s="→"><code>ANALYZE</code>: minta server menghitung statistik dari isi yang baru.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p><code>ON_ERROR_STOP</code> membuat psql berhenti di error pertama. Saya sengaja merusak kata <code>VALUES</code> di berkas yang mengosongkan lalu mengisi:</p>
+<table>
+<tr><th></th><th>Tanpa ON_ERROR_STOP</th><th>Dengan ON_ERROR_STOP</th></tr>
+<tr><td>Perintah sesudah error</td><td>tetap dijalankan</td><td>tidak dijalankan</td></tr>
+<tr><td>Kode keluar psql</td><td><code>0</code> (terlihat sukses)</td><td><code>3</code></td></tr>
+<tr><td>Isi tabel</td><td>200000, tidak berubah</td><td>200000, tidak berubah</td></tr>
+</table>
+<p>Transaksi menjaga datanya. <code>ON_ERROR_STOP</code> menjaga supaya kegagalannya ketahuan.</p>
+<p><code>ANALYZE</code> di akhir penting karena perencana query memilih cara kerja berdasarkan statistik. Server memang menjalankannya otomatis, tetapi kamu tidak tahu kapan, dan query yang diukur sebelum itu bisa menyesatkan.</p>
+<aside class="bot"><p><b>Bit:</b> Transaksi melindungi data, <code>ON_ERROR_STOP</code> melindungi kamu dari mengira semuanya beres.</p></aside>
+
+<h2 data-pip="Kecil dulu, baru besar. Hemat waktu dan sabar.">Uji kecil, lalu periksa</h2>
+<p>Jangan langsung membuat jutaan baris. Ganti angka akhir <code>generate_series</code> menjadi 1.000 dulu. Kalau ada salah tipe atau salah nama kolom, kamu tahu dalam sekejap, dan hasilnya masih bisa dibaca mata.</p>
+<p>Setelah itu periksa isinya dari beberapa sisi:</p>
+<table>
+<tr><th>Periksa</th><th>Caranya</th><th>Menangkap</th></tr>
+<tr><td>jumlah</td><td><code>count(*)</code></td><td>baris kurang atau berlebih</td></tr>
+<tr><td>rentang</td><td><code>min</code> dan <code>max</code></td><td>rumus acak meleset di ujung</td></tr>
+<tr><td>sebaran</td><td><code>GROUP BY</code> per nilai</td><td>persentase salah</td></tr>
+<tr><td>jejak isi</td><td><code>sum</code> kolom angka</td><td>isi berubah antar run</td></tr>
+</table>
+<p>Persentase dari data acak tidak akan bulat sempurna. Makin banyak barisnya, makin dekat ke target. Di 1.000 baris, meleset beberapa poin itu wajar.</p>
+<p>Untuk membandingkan dua run, simpan keluaran query pemeriksa ke berkas lalu pakai <code>diff</code>. Mata manusia gampang melewatkan satu digit, <code>diff</code> tidak.</p>
+
+<h2 data-pip="Skripnya sama, hasilnya beda. Cari bedanya.">Studi kasus: seed yang tidak mau sama</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 16.20.</b> Rekan: <i>"Sudah pakai <code>setseed</code>, tapi jumlah tiket REGULER beda tiap saya jalankan. Seed-nya bohong?"</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Dua perintah terpisah, diketik berurutan:</p>
+<pre><code>psql -c "SELECT setseed(0.7)"
+psql -c "SELECT count(*) FILTER (WHERE r &lt; 0.6) AS reguler
+         FROM (SELECT random() AS r
+               FROM generate_series(1,200000)) x"</code></pre>
+<p><code>FILTER</code> berarti: hitung hanya baris yang memenuhi syarat.</p>
+<h3>Gejala</h3>
+<pre><code>percobaan 1:  120042
+percobaan 2:  120194</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> kenapa berbeda?<div class="opts"><button type="button" data-ok="0"><code>generate_series</code> mengacak urutan</button><button type="button" data-ok="1"><code>setseed</code> tidak ikut ke perintah kedua</button><button type="button" data-ok="0">Angka 0.7 terlalu kecil</button></div><p class="why">Tiap <code>psql -c</code> di atas membuka sambungan baru, jadi sesinya juga baru.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Letakkan keduanya di satu pemanggilan <code>psql</code>, sehingga memakai satu sambungan:</p>
+<pre><code>psql -c "SELECT setseed(0.7)" -c "SELECT count(*) ..."</code></pre>
+<h3>Akar masalah</h3>
+<p><code>setseed</code> berlaku per sesi. Di perintah pertama ia dipasang lalu sesinya ditutup. Perintah kedua mengundi dari titik awal lain.</p>
+<h3>Perbaikan</h3>
+<p>Simpan <code>setseed</code> dan <code>INSERT</code> dalam satu berkas, jalankan dengan <code>-f</code>.</p>
+<h3>Bukti</h3>
+<pre><code>satu sesi, percobaan 1:  120194
+satu sesi, percobaan 2:  120194
+
+berkas seed dijalankan dua kali:
+ REGULER 120154 | VIP 59801 | VVIP 20045   (run 1)
+ REGULER 120154 | VIP 59801 | VVIP 20045   (run 2)</code></pre>
+<p>Angka berkas jangan dibandingkan dengan 120194: skripnya lain.</p>
+<h3>Pelajaran</h3>
+<p>"Sudah dipanggil" tidak sama dengan "berlaku di sini". Cek di sesi mana sebuah setelan hidup, lalu buktikan dengan menjalankan dua kali.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Cara paling murah membuktikan skrip bisa diulang: jalankan dua kali, lalu bandingkan hitungannya.</p></aside>
+
+<h2 data-pip="Data banyak, rapi, dan bisa diulang. Kamu berhasil.">Rangkuman</h2>
+<div class="box good"><ol>
+<li><code>generate_series</code> membuat barisnya; satu angka acak per atribut per baris.</li>
+<li><code>setseed</code> membuat deret acak berulang di sesi yang sama; <code>now()</code> tetap bergerak.</li>
+<li><code>TRUNCATE</code> dalam transaksi membuat skrip aman diulang; akhiri dengan <code>ANALYZE</code>.</li>
 </ol></div>
-<details><summary>Pemanasan kecil</summary><p>Kalau kamu ingin 70% laki-laki dan 30% perempuan di tabel pengguna, bagaimana bentuk <code>CASE</code>-nya?</p></details>
-<div class="next"><b>Sudah selesai baca?</b> Kabari mentor. Berikutnya kita menjalankan seed, mencatat hitungannya, lalu membuat ulang dari kosong dan membandingkan.</div>
+<details><summary>Pemanasan kecil</summary><p>Data tiruan apa yang akan berguna untuk aplikasi yang sedang kamu bayangkan?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 16.48 WIB · sumber <code>modules/3-01-postgresql-di-compose/k4-seed.md</code> (sha fb099d4916) · commit dasar 870e108 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.08 CST · sumber <code>modules/3-01-postgresql-di-compose/k4-seed.md</code> (sha 62c19103f0) · commit dasar 72a0f1d (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

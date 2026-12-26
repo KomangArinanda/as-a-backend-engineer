@@ -8,17 +8,22 @@
   tetap. `down -v` menghapus keduanya, dan data hilang.
 - **Mekanisme:** Baris `dbdata:/var/lib/postgresql` di `compose.yaml` berarti
   "pasang volume `dbdata` di folder itu di dalam container". PostgreSQL menulis
-  semua tabel di sana. Nama volume sebenarnya diawali nama project (nama
+  semua tabel di sana. Sisi kiri berupa path (`./x:/...`) berarti bind mount:
+  folder milik laptop, tidak diurus Docker. Nama volume sebenarnya diawali nama project (nama
   folder), mis. `db-latihan_dbdata`. Cek dengan `docker volume ls`. Image
   PostgreSQL menjalankan `initdb` **hanya kalau folder data masih kosong**.
   Pada saat itu ia membuat user, password, dan database dari variabel
   `POSTGRES_*`. Kalau folder sudah berisi data, variabel itu **diabaikan**.
   Jadi mengubah `POSTGRES_PASSWORD` di `.env` sesudah volume ada tidak mengganti
   password yang tersimpan di dalam data (kita buktikan di Break-it). Lokasi
-  folder data di dalam container bisa berbeda antar versi image. Kalau kamu
-  memasang volume di path yang salah, data diam-diam ditulis ke lapisan
-  container dan hilang bersama `down`. Cek dokumentasi image untuk versi
+  folder data di dalam container bisa berbeda antar versi image. Kalau volume
+  dipasang di path yang salah, volume itu tetap kosong. Data ditulis ke tempat
+  lain: pada image yang dicek, ke anonymous volume di `/var/lib/postgresql`
+  yang tidak ikut ke container baru sesudah `down`; di image lain bisa ke
+  lapisan container. Periksa dengan `docker inspect` (bagian Mounts). Cek dokumentasi image untuk versi
   yang tercatat di README.
+  Cara memeriksa: `docker compose config --volumes` (yang diminta),
+  `docker volume ls` (yang ada, semua project), `docker inspect` bagian Mounts.
 - **Analogi:** Container seperti meja kerja di kantor pinjaman, volume seperti
   lemari arsip pribadimu. Meja dibersihkan tiap malam, arsip tetap. Analogi ini
   berhenti di satu titik: kalau lemari dibuang (`down -v`), tidak ada tempat
@@ -33,19 +38,20 @@
   dan lokasi fisik volume.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekan menjalankan `docker compose down -v` "supaya bersih"
-  di VPS yang menyimpan data uji dua minggu. Apa yang terjadi, dan apa yang
-  seharusnya ia ketik?
-- **Pertanyaan varian:** Kamu ingin mengganti password database yang sudah
-  berisi data tanpa kehilangan data. Cukup mengubah `.env`? Kalau tidak, apa
-  yang berubah di mana?
-- **Kriteria tuntas:** `-v` ikut menghapus volume, jadi seluruh data hilang dan
-  tidak bisa dipulihkan dari Docker. Yang seharusnya: `docker compose down`
-  (atau `stop`) tanpa `-v`. Varian: tidak cukup, karena password tersimpan di
-  dalam data, bukan hanya di `.env`. Password diganti di dalam database
-  (`ALTER USER`), lalu `.env` disamakan.
-- **Jawaban keliru yang lazim:** "Data ada di dalam container, jadi `down`
-  menghapusnya." "Restart container otomatis mengganti password."
+- **Pertanyaan:** Rekan mengganti nama folder project dari `toko` menjadi
+  `toko-baru`, lalu `up`. Tabelnya tidak ada. Apakah datanya terhapus?
+  Bagaimana kamu membuktikannya, dan bagaimana mendapatkannya kembali?
+- **Pertanyaan varian:** Seorang rekan memakai `./pgdata:/var/lib/postgresql`,
+  bukan named volume, lalu menjalankan `docker compose down -v`. Apa yang
+  terjadi pada data database-nya, dan kenapa?
+- **Kriteria tuntas:** Tidak terhapus. Nama volume diawali nama project (nama
+  folder), jadi project baru membuat volume kosong baru. Bukti: `docker volume
+  ls` menampilkan `toko_dbdata` dan `toko-baru_dbdata`. Kembali: kembalikan
+  nama folder, atau jalankan dengan `-p toko`. Varian: data tetap ada di folder
+  `./pgdata`, karena itu bind mount (folder milik laptop), sedangkan `-v`
+  menghapus volume yang diurus Docker.
+- **Jawaban keliru yang lazim:** "Datanya hilang, seed lagi." "`-v` menghapus
+  semua yang tertulis di `volumes:`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kamu membuat satu tabel, lalu `down` dan
