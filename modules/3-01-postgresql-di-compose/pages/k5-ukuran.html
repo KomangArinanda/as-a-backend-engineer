@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T05:08:46Z">
+<meta name="generated-at" content="2026-12-26T05:56:22Z">
 <meta name="source-file" content="modules/3-01-postgresql-di-compose/k5-ukuran.md">
-<meta name="source-sha" content="74a35ad25f">
-<meta name="base-commit" content="72a0f1d+uncommitted">
+<meta name="source-sha" content="18ceef4e99">
+<meta name="base-commit" content="598685a+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -135,7 +135,7 @@ td,th,code{overflow-wrap:anywhere}
 <pre><code>SELECT pg_size_pretty(pg_relation_size('ukur'))       AS tabel,
        pg_size_pretty(pg_indexes_size('ukur'))        AS indeks,
        pg_size_pretty(pg_total_relation_size('ukur')) AS total;</code></pre>
-<p>Di psql, <code>\dt+</code> memberi kolom <code>Size</code> per tabel dan <code>\di+</code> per index. Jangan menganggap kolom <code>Size</code> di <code>\dt+</code> sudah termasuk index.</p>
+<p>Di psql, <code>\dt+</code> memberi kolom <code>Size</code> per tabel dan <code>\di+</code> per index. Kolom <code>Size</code> di <code>\dt+</code> <b>tidak</b> termasuk index, tetapi sudah termasuk TOAST dan berkas pembantu, jadi bisa lebih besar daripada <code>pg_relation_size</code>.</p>
 
 <h2 data-pip="Dari satu tabel kecil, kamu bisa memperkirakan yang besar.">Membaca angkanya</h2>
 <p>PostgreSQL menyimpan heap dan index dalam potongan berukuran tetap yang disebut <b>page</b>, bawaannya 8 kB. Itu sebabnya ukuran selalu kelipatan 8 kB, dan tabel dengan satu baris pun memakai satu page penuh.</p>
@@ -226,7 +226,7 @@ CREATE INDEX ON ukur (toko_id, kode);</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 13.08 CST · sumber <code>modules/3-01-postgresql-di-compose/k5-ukuran.md</code> (sha 74a35ad25f) · commit dasar 72a0f1d (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.56 CST · sumber <code>modules/3-01-postgresql-di-compose/k5-ukuran.md</code> (sha 18ceef4e99) · commit dasar 598685a (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

@@ -47,7 +47,8 @@
   00:00 dari komputer di zona Jakarta. Laporan yang sesinya UTC menampilkan
   tanggal lain. Tanggal berapa, kenapa, dan tipe apa yang tepat?
 - **Kriteria tuntas:** `kode` menjadi `VARCHAR(n)` (menolak yang kepanjangan),
-  `diskon_persen` bertipe `NUMERIC` (menolak "sepuluh"), `masih_berlaku`
+  `diskon_persen` bertipe `NUMERIC` atau bilangan bulat (menolak "sepuluh"),
+  `masih_berlaku`
   `BOOLEAN` (menolak "mungkin"), `mulai_tayang` `TIMESTAMPTZ` (menolak teks
   bukan waktu dan jelas zonanya). Masih lolos: diskon negatif atau di atas 100,
   kode kosong atau asal; itu tugas constraint. Varian: sehari sebelumnya, karena

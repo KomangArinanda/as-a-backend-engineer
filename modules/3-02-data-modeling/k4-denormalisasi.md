@@ -58,12 +58,11 @@
   hitung ulang dari `entri_jam`.
 - **Jawaban keliru yang lazim:** "Semua salinan harus dihapus." "Sudah ada
   trigger, pasti benar."
-- **Batas penting trigger hands-on:** trigger yang menghitung ulang dengan
-  `sum()` bisa meleset kalau dua transaksi menambah item ke order yang sama
-  berbarengan (percobaan: total 10, jumlah item 20). Perbaikannya kunci induk
-  dulu di dalam fungsi: `PERFORM 1 FROM lat_order WHERE id = v_id FOR NO KEY
-  UPDATE;` (percobaan: 20 dan 20). Penambahan `total = total + x` tidak kena
-  masalah ini. Sampaikan bila mentee memakai trigger di tugas mandiri.
+- **Batas penting trigger hitung ulang:** tanpa baris `PERFORM ... FOR NO KEY
+  UPDATE` di hands-on, `sum()` meleset kalau dua transaksi menambah item ke
+  order yang sama berbarengan (percobaan: total 10, jumlah item 20; dengan
+  kunci: 20 dan 20). Penambahan `total = total + x` tidak kena masalah ini.
+  Sampaikan bila mentee memakai trigger di tugas mandiri.
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Setelah nama pelanggan diubah, apa
@@ -108,6 +107,7 @@
   CREATE FUNCTION lat_sync_total() RETURNS trigger LANGUAGE plpgsql AS $$
   DECLARE v_id BIGINT := COALESCE(NEW.order_id, OLD.order_id);
   BEGIN
+    PERFORM 1 FROM lat_order WHERE id = v_id FOR NO KEY UPDATE;  -- antre per order
     UPDATE lat_order
        SET total_amount = COALESCE((SELECT sum(quantity * unit_price) FROM lat_item WHERE order_id = v_id), 0)
      WHERE id = v_id;

@@ -166,7 +166,7 @@ LIMIT 20;
 Index Scan using n_feed
   Index Cond: (ROW(dibuat_pada, id) &lt; ROW(...))
 Execution Time: 0.078 ms</code></pre>
-<p><code>(a, b) &lt; (x, y)</code> disebut perbandingan baris. Bandingkan <code>a</code> dulu; kalau sama, baru <code>b</code>. Ia membaca kedua kolom ke arah yang sama.</p>
+<p><code>(a, b) &lt; (x, y)</code> disebut perbandingan baris. Bandingkan <code>a</code> dulu; kalau sama, baru <code>b</code>. Ia membaca kedua kolom ke arah yang sama. Kalau <code>ORDER BY</code>-mu mencampur arah, satu perbandingan baris tidak cukup. Tulis aturannya sendiri dengan <code>OR</code>: lebih jauh di kolom pertama, <b>atau</b> sama di kolom pertama dan lebih jauh di kolom sisanya. &quot;Lebih jauh&quot; mengikuti arah kolom itu (<code>&lt;</code> untuk <code>DESC</code>, <code>&gt;</code> untuk <code>ASC</code>).</p>
 <p>Cara memastikan hasilnya benar: bandingkan daftar <code>id</code> halaman keyset dengan halaman <code>OFFSET</code> pada posisi yang sama. Di uji untuk pengguna 42, keduanya identik.</p>
 <h3>Harganya</h3>
 <p>Tidak ada lompat ke "halaman 5000". Hanya berikutnya atau sebelumnya. Kunci urutannya harus unik. Cocok untuk gulir tanpa ujung, kurang cocok untuk tabel bernomor halaman.</p>

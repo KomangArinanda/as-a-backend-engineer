@@ -150,7 +150,7 @@ CONTEXT:  while updating tuple (0,2) in relation "barang"</code></pre>
 <p>Kenapa tertulis menunggu "transaction"? Lock baris dicatat di barisnya sendiri. Yang menunggu lalu antre pada transaksi pemiliknya. Angka proses dan transaksi akan beda di mesinmu.</p>
 
 <h2 data-pip="Obatnya cuma satu kalimat: urutan yang sama.">Mencegahnya: urutan yang sama</h2>
-<p>Siklus butuh dua pihak yang mengambil lock dalam urutan berlawanan. Kalau semua transaksi mengambilnya dalam urutan yang sama, misalnya id terkecil dulu, yang datang belakangan hanya antre di lock pertama. Ia belum memegang apa pun yang dibutuhkan pemilik lock.</p>
+<p>Siklus butuh urutan mengunci yang tidak seragam: dua pihak yang berlawanan, atau beberapa pihak yang tunggunya melingkar. Kalau semua transaksi mengambilnya dalam urutan yang sama, misalnya id terkecil dulu, yang datang belakangan hanya antre di lock pertama. Ia belum memegang apa pun yang dibutuhkan pemilik lock.</p>
 <pre><code>BEGIN;
 SELECT id FROM barang WHERE id IN (2, 1)
  ORDER BY id FOR UPDATE;          <span class="c">-- selalu 1 dulu, baru 2</span>
