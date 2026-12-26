@@ -41,8 +41,6 @@ peta itu memberi arah diagnosis tiket. Jangan tampilkan peta selama tugas mandir
   Nomor 1 sampai 9 saja tampak benar.
 - Kartu anggota: pola tanggal `YYYY` (tahun menurut minggu) mencetak 31 Desember 2026
   sebagai 2027 (`Locale.US`). Perbaikannya `yyyy`.
-- TODO(verify): tampilan halaman di lebar 375px, mode terang dan gelap, kuis,
-  diagram per langkah, dan Pip (belum dibuka di browser).
 
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Kamu punya dua dugaan tentang jadwal bioskop yang salah tampil. Satu-
