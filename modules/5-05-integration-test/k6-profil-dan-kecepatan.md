@@ -32,16 +32,20 @@
   tengah malam atau pada mesin lambat.
 - **Pendalaman:** [B] Mengukur waktu start konteks dan menambahkan satu aturan tim "maksimal N
   konteks". [B] `spring.test.context.cache.maxSize`.
+- **Studi kasus halaman:** empat kelas dengan properti berbeda = empat konteks, masing-masing
+  pool 10; database dengan `max_connections=25` menolak (`too many clients already`).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Suite punya 30 kelas tes integrasi. Tiga di antaranya menambah `@MockitoBean`
-  yang berbeda-beda. Berapa konteks yang naik, dan apa yang kamu ubah?
-- **Pertanyaan varian:** Tes yang menegaskan `createdAt` memakai `Instant.now()` dan
-  `isCloseTo(now, within(1, SECONDS))`. Kenapa itu flaky, dan apa gantinya?
-- **Kriteria tuntas:** Empat konteks (satu bersama, tiga sendiri-sendiri). Seragamkan: pindahkan
-  mock ke satu `@TestConfiguration` bersama, atau pakai WireMock yang sudah ada alih-alih mock bean.
-  Varian: terbatas pada mesin dan beban, bisa terlewat satu detik. Ganti dengan `Clock.fixed`
-  lewat `@TestConfiguration` dan tegaskan nilai persis.
+- **Pertanyaan:** Supaya cepat, tim menurunkan `payment.timeout-ms` di profil tes menjadi 20.
+  Suite hijau di laptop, kadang merah di CI yang sibuk. Tes mana yang paling mungkin merah, dan
+  kenapa?
+- **Pertanyaan varian:** Dengan jam tetap 2026-01-01, kamu butuh order yang umurnya sudah tiga
+  hari. Bagaimana menyiapkannya tanpa `sleep` dan tanpa menambah konteks?
+- **Kriteria tuntas:** Tes yang mengharapkan sukses (dan yang menghitung panggilan persis):
+  jawaban stub yang normal pun bisa lewat 20 ms di mesin sibuk atau pada panggilan pertama, lalu
+  diulang atau berakhir 502. Tes yang memang mengharapkan gagal tetap hijau. Beri kelonggaran;
+  yang perlu kecil hanya relatif terhadap delay buatan. Varian: tanam baris lewat `JdbcTemplate`
+  dengan `created_at` 2025-12-29 (tiga hari sebelum jam tetap); jangan membuat jam baru.
 - **Jawaban keliru yang lazim:** "Tambahkan `@DirtiesContext` supaya bersih."
 
 ## Hands-on

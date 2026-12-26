@@ -16,24 +16,19 @@
 7. Kenapa jumlah tes integrasi sengaja sedikit, dan bagaimana kamu memilih jalur mana yang diuji?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Tim menambah pengiriman email konfirmasi lewat layanan SMTP setelah checkout
-  sukses, dipanggil dari `OrderService.checkout` yang sama. Tes baru ditulis dengan `@Transactional`
-  di kelas dan `@MockitoBean` untuk `EmailSender`, supaya cepat. Tiga hal terjadi. Pertama,
-  di produksi order tersimpan dan pembayaran tertagih, tetapi `checkout` melempar exception
-  karena SMTP mati, sehingga transaksi di-rollback dan pelanggan sudah ditagih tanpa order.
-  Kedua, tes baru hijau, dan suite integrasi sekarang makan tiga kali lebih lama. Ketiga, satu tes
-  memanggil SMTP staging sungguhan dan gagal tiap malam."
-  Untuk tiap kasus: kemungkinan penyebab, level tes yang tepat (dan kenapa level lain kurang pas),
-  tes konkret pertama yang kamu tulis, dan perubahan kebiasaan di tim.
-- **Kriteria tuntas:** (1) Efek samping pihak luar di dalam transaksi bersama: kegagalannya
-  menggulung data yang sudah di-commit di sistem lain (tagihan). Level integrasi: stub SMTP gagal,
-  tegaskan apakah order dan tagihan konsisten. Perbaikan desain: kirim email sesudah commit atau lewat
-  outbox (7-05), jangan di dalam transaksi bayar. `@Transactional` di tes dan `@MockitoBean`
-  menutupi persis kegagalan ini, karena tidak ada commit sungguhan dan outbound dianggap sukses.
-  (2) `@MockitoBean` membuat konteks baru per kombinasi, jadi suite melambat. Ganti dengan
-  stub di level HTTP/SMTP yang bisa dipakai bersama, dan satu konfigurasi. (3) Layanan sungguhan
-  membuat tes bergantung jaringan: ganti dengan server tiruan (WireMock atau server SMTP uji)
-  dan pindahkan pemeriksaan "SMTP staging hidup" ke automation API atau monitoring (5-06).
-  Tim: aturan "hanya pihak luar yang di-mock", tanpa `@Transactional` di tes integrasi, dan
-  satu tes per kegagalan outbound yang berarti. Bonus: menyebut bahwa tagihan ganda butuh
-  rekonsiliasi dan idempotency, bukan tes saja. TODO(mentor): menyebut insiden nyata dari tim bila ada.
+- **Skenario:** "Tim menambah `POST /orders/{id}/kirim`: aplikasi memesan penjemputan ke API kurir
+  lalu menyimpan nomor resi. Tiga keluhan. Pertama, saat kurir lambat, pengguna menekan tombol lagi
+  dan dua kurir datang untuk satu paket, padahal tes hijau (hanya stub sukses). Kedua, tes kurir
+  hijau siang hari dan merah tiap malam saat sandbox kurir dipelihara. Ketiga, rekan mengusulkan
+  40 kombinasi format alamat diuji lewat integration test."
+  Untuk tiap keluhan: dugaan penyebab, level tes yang tepat, tes konkret pertama yang kamu tulis,
+  dan kebiasaan tim yang diubah.
+- **Kriteria tuntas:** (1) Pesanan ke kurir tidak membawa pengenal yang tetap per order (atau
+  aplikasi tidak menolak permintaan kedua). Integrasi: stub lambat melewati timeout, panggil `kirim`
+  dua kali, tegaskan semua request membawa pengenal yang sama (atau hanya satu request), dan isi
+  database. Menyadari bahwa permintaan bersamaan butuh penjagaan di database atau di kurir, bukan
+  hanya `if` di kode. (2) Alamat kurir masih menunjuk sandbox: arahkan ke WireMock lewat
+  `@DynamicPropertySource`; cek sandbox hidup pindah ke automation API atau monitoring (5-06).
+  (3) Validasi format diuji di unit test atau slice web; integrasi cukup satu atau dua kasus wakil.
+  Tim: pihak luar selalu di-stub di tes integrasi, dan tiap outbound baru punya tes lambat dan
+  tes gagal. TODO(mentor): sebut insiden nyata dari tim bila ada.

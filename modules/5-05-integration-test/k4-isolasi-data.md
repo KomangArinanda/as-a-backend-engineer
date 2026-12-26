@@ -31,17 +31,21 @@
   Tes yang gagal di tengah melewatinya. Bersihkan **sebelum** tes.
 - **Pendalaman:** [S] `@Sql` untuk data awal. [S] `MockMvc` dengan `@Transactional` itu sah untuk
   slice, bukan untuk membuktikan commit. [B] Database per kelas lewat template database.
+- **Studi kasus halaman:** `DELETE FROM` tidak mengembalikan sequence, jadi tes yang menulis
+  `customerId` 1 hijau sendirian dan 404 bila jalan sesudah tes lain.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekan menambah `@Transactional` ke kelas tes integrasi yang memakai
-  `RANDOM_PORT` "supaya data otomatis bersih". Tes A membuat order lewat `POST`, tes B
-  menegaskan tabel kosong. Apa hasilnya, kenapa, dan apa yang kamu ganti?
-- **Pertanyaan varian:** Rekan yang sama memindahkan ke `MockMvc` supaya rollback bekerja,
-  dan semua tes hijau. Bug apa yang sekarang tidak bisa ditangkap tes itu?
-- **Kriteria tuntas:** Tes B merah (order dari tes A tetap ada): server commit di koneksinya
-  sendiri. Ganti dengan `TRUNCATE` eksplisit sebelum tiap tes dan hapus `@Transactional`.
-  Varian: dengan `MockMvc` dan transaksi tes, semuanya satu transaksi, jadi bug commit dan rollback
-  (anotasi tidak aktif, `LazyInitializationException`, exception yang ditelan) tidak muncul.
+- **Pertanyaan:** Rekan menghapus baris `if (!TestTransaction.isActive())` di kelas dasar, lalu
+  menjalankan ketiga tes `K4Test`. Tes mana yang terdampak, mana yang tidak, dan kenapa?
+- **Pertanyaan varian:** Rekan menyingkat pembersihan menjadi
+  `TRUNCATE orders RESTART IDENTITY CASCADE`. Tes mana yang mulai gagal, dan kenapa?
+- **Kriteria tuntas:** Hanya tes yang punya transaksi tes **dan** memanggil server yang
+  menggantung (`PelangganDiTransaksiTes`): `TRUNCATE` memegang kunci tabel di koneksi tes, server
+  menunggu kunci itu, tes menunggu server. `DenganTransaksiTes` tetap lulus karena semua aksesnya
+  lewat koneksi yang memegang kunci. `TanpaTransaksiTes` tidak punya transaksi tes.
+  Varian:
+  `CASCADE` hanya ikut ke tabel yang merujuk `orders` (`order_items`), `customers` tidak. Tes kedua
+  yang menanam email sama gagal `duplicate key` pada `customers_email_key` (dan id tidak lagi 1).
 - **Jawaban keliru yang lazim:** "Tambahkan `@Commit` supaya datanya terlihat." (Itu menambah
   data bocor.)
 

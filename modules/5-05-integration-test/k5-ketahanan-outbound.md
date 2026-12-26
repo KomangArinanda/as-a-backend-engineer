@@ -35,18 +35,21 @@
   harus menunggu gateway selesai." Tes selesai ketika klien menyerah.
 - **Pendalaman:** [S] Circuit breaker dan bulkhead (bukan topik modul ini). [B] Outbox dan
   saga untuk kompensasi lintas sistem (7-05).
+- **Studi kasus halaman:** pool 2, gateway lambat di dalam transaksi: `GET /orders/1` ikut 500
+  (`Connection is not available`). Memindah panggilan ke luar transaksi (`TransactionTemplate`)
+  membuat GET 200, dengan konsekuensi order gagal tersimpan `DIBATALKAN`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Gateway menjawab 500 dua kali lalu 200. Dengan `max-percobaan=2`, apa
-  yang dikembalikan ke klien dan apa isi tabel? Dengan `max-percobaan=3`? Bagaimana kamu
-  membuat WireMock menjawab 500 lalu 200?
-- **Pertanyaan varian:** Gateway menjawab 200 dengan body `{"foo":1}`. Berapa panggilan, apa
-  status HTTP kita, dan kenapa tidak diulang?
-- **Kriteria tuntas:** Dua percobaan: dua-duanya 500, jadi 502 dan tabel kosong. Tiga
-  percobaan: percobaan ketiga sukses, `201`, `DIBAYAR`. Pakai scenario WireMock (stub pertama
-  `Scenario.STARTED` menjawab 500 dan `willSetStateTo`, stub kedua pada state itu menjawab 200).
-  Varian: satu panggilan, 502. Respons rusak adalah kesalahan deterministik: mengulang
-  mendapat jawaban yang sama. Tabel kosong karena exception menggulung transaksi.
+- **Pertanyaan:** Produksi: timeout 2000 ms, `max-percobaan` 3, pool 10 koneksi, batas tunggu
+  koneksi 30 detik. Gateway berhenti menjawab. Sepuluh checkout sedang berjalan, lalu satu
+  pengguna membuka `GET /orders/{id}`. Apa yang ia alami, dan berapa lama kira-kira?
+- **Pertanyaan varian:** Gateway menjawab 429 (terlalu banyak request) sekali, lalu 200. Dengan
+  kode sekarang: berapa panggilan, apa status ke klien, apa isi tabel? Tepatkah keputusan itu?
+- **Kriteria tuntas:** Semua koneksi dipegang checkout. Tiap checkout menyerah sesudah kurang
+  lebih 6 detik (3 x 2000 ms), jadi GET menunggu paling lama sekitar itu, lalu dijawab 200 karena
+  30 detik belum habis: lambat, bukan error. Kalau checkout baru terus datang, antrean bisa
+  memanjang sampai lewat batas. Varian: 429 termasuk 4xx, jadi satu panggilan, 502, tabel kosong.
+  Kurang tepat: 429 sifatnya sementara, layak diulang dengan jeda dan batas percobaan.
 - **Jawaban keliru yang lazim:** "Order tetap tersimpan sebagai `BARU` supaya bisa dicoba
   lagi." (Itu perilaku `bayar(id)`, bukan `checkout`.)
 

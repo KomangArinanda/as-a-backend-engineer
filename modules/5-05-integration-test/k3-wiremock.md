@@ -33,18 +33,21 @@
   timeout sesuai permintaan, dan tes jadi bergantung jaringan.
 - **Pendalaman:** [S] Scenarios (stub berubah menurut status), dipakai di K5. [S] Mapping dari
   berkas JSON. [B] Rekam dan putar ulang (record and playback).
+- **Studi kasus halaman:** klien menambah `?channel=web`, stub `urlEqualTo("/payments")` tidak
+  cocok, aplikasi menjawab 502; `findAllUnmatchedRequests()` menunjukkannya. Perbaikan:
+  `urlPathEqualTo` + `withQueryParam`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tes menstub `POST /payments` dan menegaskan respons `201`. Rekan menghapus
-  header `Idempotency-Key` dari `PaymentClient` dan tes tetap hijau. Kenapa, dan apa yang
-  kamu tambahkan? Lalu: kenapa `WM.resetAll()` ada di `@BeforeEach`?
-- **Pertanyaan varian:** Gateway asli mengganti nama field `ref` menjadi `reference`.
-  Tesmu tetap hijau, produksi gagal. Di mana kelemahannya, dan apa yang bisa mengurangi risikonya?
-- **Kriteria tuntas:** Stub hanya mengatur jawaban. Tanpa `verify` pada header, request yang
-  keluar tidak diperiksa. Tambah `withHeader("Idempotency-Key", equalTo(orderNo))`. `resetAll`
-  mencegah stub dan jurnal tes lain bocor (stub tes A menjawab tes B, hitungan `verify` salah).
-  Varian: stub ditulis dari asumsi kita. Kurangi risiko dengan contract test atau dengan
-  menyalin contoh respons dari dokumentasi gateway, dan tes di staging terhadap sandbox.
+- **Pertanyaan:** "Supaya tidak ditulis ulang", rekan memasang stub sukses sekali saja di
+  `@BeforeAll`. Kelas dasar tetap memanggil `WM.resetAll()` di `@BeforeEach`. Apa yang dijawab
+  aplikasi di tes checkout, dan kenapa?
+- **Pertanyaan varian:** Kamu mau membuktikan bahwa `bayar` untuk order yang sudah `DIBAYAR` tidak
+  menagih lagi. Apa saja yang kamu tegaskan?
+- **Kriteria tuntas:** `resetAll` di `@BeforeEach` jalan sesudah `@BeforeAll`, jadi stub sudah
+  terhapus. WireMock menjawab 404, klien menganggapnya penolakan, aplikasi menjawab 502. Pasang
+  stub di tes (atau `@BeforeEach` sesudah reset). Varian: panggilan kedua dijawab 409, dan jurnal
+  WireMock tetap berisi satu request saja dari panggilan pertama (`verify(1, ...)`), atau reset
+  jurnal lalu `verify(0, ...)`; status di database tetap `DIBAYAR`.
 - **Jawaban keliru yang lazim:** "Kalau stub salah, tes gagal."
 
 ## Hands-on

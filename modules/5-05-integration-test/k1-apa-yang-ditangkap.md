@@ -34,19 +34,21 @@
   serializer, key, dan error handler yang ikut dilewati bila brokernya dipalsukan. Praktiknya di 7-07.
 - **Pendalaman:** [S] Piramida lawan "trophy" (lebih banyak integrasi). [B] Contract test
   untuk outbound (bukan WireMock tulisan tangan).
+- **Studi kasus halaman:** `spring.jackson.property-naming-strategy=SNAKE_CASE` mengubah JSON
+  masuk, keluar, dan request `RestClient` ke gateway (`order_no`), sementara tes service tetap hijau.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tiga bug: (a) diskon 10% dihitung 1%; (b) `@Transactional` pada `checkout`
-  terhapus sehingga order tetap tersimpan saat pembayaran gagal; (c) properti `payment.url`
-  lupa diisi di profil produksi. Untuk tiap bug: level tes mana yang paling murah menangkapnya,
-  dan kenapa dua level lain tidak?
-- **Pertanyaan varian:** Tim ingin menguji 12 kombinasi validasi request lewat integration test
-  "supaya yakin". Apa yang kamu sarankan, dan kenapa?
-- **Kriteria tuntas:** (a) unit test service: rumus murni, milidetik. (b) integration test:
-  butuh transaksi dan database nyata; mock tidak menjalankan proxy, slice repository tidak
-  memuat service. (c) integration test (konteks utuh naik) atau automation API bila
-  konfigurasi hanya ada di profil produksi. Varian: validasi diuji di slice web (5-03),
-  cepat dan tepat sasaran. Integrasi cukup satu atau dua kasus representatif.
+- **Pertanyaan:** Rekan menambah field `catatan` di entity `Order` tetapi lupa mengubah skema
+  (`ddl-auto=validate`). Semua tes service (mock) hijau. Level tes mana yang paling murah
+  menangkapnya, pada tahap apa ia gagal, dan apa bedanya dengan kegagalan asersi?
+- **Pertanyaan varian:** Dua bug baru: (a) kupon `HEMAT10` memotong 10 rupiah, bukan 10 persen;
+  (b) pelanggan tidak dikenal kini dijawab 500, bukan 404, karena satu `@ExceptionHandler`
+  terhapus. Level paling murah untuk masing-masing, dan kenapa bukan integrasi?
+- **Kriteria tuntas:** Slice data (5-04) dengan skema nyata sudah cukup; integration test juga
+  menangkapnya tetapi lebih mahal. Gagal saat konteks dirakit (`Schema validation: missing column`),
+  sebelum method tes jalan: tercatat `Errors`, bukan `Failures`, dan semua tes yang memakai konteks
+  itu ikut merah. Varian: (a) unit test service (aturan hitung murni); (b) slice web (5-03),
+  pemetaan error ada di lapisan web dan tidak butuh database.
 - **Jawaban keliru yang lazim:** "Satu integration test besar untuk semuanya cukup."
 
 ## Hands-on

@@ -35,18 +35,22 @@
   `application.properties` dan butuh `@DynamicPropertySource` (7-07 K2 dan K5).
 - **Pendalaman:** [S] `@TestConfiguration` dengan bean `@ServiceConnection` (pola Initializr).
   [B] Reuse container antar run (`testcontainers.reuse.enable`).
+- **Studi kasus halaman:** alamat `http://localhost:<port>` yang ditulis mati membuat tes bicara
+  dengan aplikasi dev yang sedang jalan (404 dari database lain) atau gagal I/O di CI.
+- `@Container` di kelas dasar mematikan container sesudah tiap kelas, padahal konteks yang di-cache
+  masih menunjuk ke sana. Karena itu kelas dasar memanggil `start()` sendiri.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Suite punya lima kelas integration test yang mewarisi satu kelas dasar. Berapa
-  container PostgreSQL dan berapa konteks Spring yang naik, dan kapan masing-masing dihapus?
-  Apa yang terjadi bila satu kelas menambah `@ActiveProfiles("lain")`?
-- **Pertanyaan varian:** Rekanmu memindahkan container ke field non-static "supaya bersih".
-  Apa yang berubah pada `@ServiceConnection` dan pada waktu tes?
-- **Kriteria tuntas:** Satu container (dibuat saat kelas dasar dimuat, dihapus Ryuk saat JVM
-  selesai) dan satu konteks selama konfigurasinya identik. Profil lain berarti konteks kedua
-  (container tetap satu). Varian: field non-static tidak memenuhi syarat `@ServiceConnection`
-  untuk dibagi dan memaksa container per instance tes, jadi total waktu naik tajam.
-  TODO(verify): pesan persis bila `@ServiceConnection` dipakai pada field non-static.
+- **Pertanyaan:** Satu kelas tes memakai `@SpringBootTest` tanpa `webEnvironment`, lalu meminta
+  nomor port lewat `@LocalServerPort`. Apa yang terjadi, dan kenapa?
+- **Pertanyaan varian:** Lima kelas mewarisi kelas dasar yang sama. Kelas yang jalan kedua diberi
+  `@DirtiesContext`. Berapa kali konteks Spring dirakit dalam satu run, dan apa yang terjadi pada
+  baris di database?
+- **Kriteria tuntas:** Mode bawaan `MOCK` tidak membuka port, jadi `local.server.port` tidak ada
+  dan tes gagal saat disiapkan (`Could not resolve placeholder 'local.server.port'`). Perlu
+  `RANDOM_PORT`. Varian: dua kali. Kelas pertama merakit, kelas kedua memakai lalu menutupnya
+  sesudah selesai, kelas ketiga merakit lagi dan dipakai sampai kelas kelima. Baris di database
+  tidak tersentuh: data ada di container, bukan di konteks.
 - **Jawaban keliru yang lazim:** "Lima kelas berarti lima container."
 
 ## Hands-on
