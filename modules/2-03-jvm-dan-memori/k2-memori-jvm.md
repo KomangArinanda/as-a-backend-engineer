@@ -26,23 +26,30 @@
   (2) "`-Xmx` itu total memori proses." Itu hanya batas heap. (3) "Variabel
   lokal disimpan di heap." Variabel lokal di stack. Yang di heap adalah
   objek yang ditunjuknya.
+- **Di luar heap:** memori fisik proses (`VmRSS` di Linux) lebih besar daripada
+  `-Xmx`, karena ada stack tiap thread, metaspace, kode hasil kompilasi, dan
+  keperluan JVM. `StackOverflowError` hanya mengenai thread yang stack-nya
+  penuh; kalau tertangkap, proses bisa terus melayani.
 - **Pendalaman:** [S] batas memori container dan `-XX:MaxRAMPercentage`.
   [B] struktur Young dan Old generation di heap (dibahas singkat di K3).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Sebuah service restart tiap beberapa hari. Log menunjukkan
-  `java.lang.OutOfMemoryError: Java heap space`. Sebuah service lain mati dengan
-  `StackOverflowError`. Area memori mana yang habis di masing-masing kasus, dan
-  apa yang kamu curigai sebagai penyebabnya?
-- **Pertanyaan varian:** Kamu menaikkan `-Xmx` dari 256m ke 512m dan service
-  bertahan dua kali lebih lama sebelum mati. Apakah masalahnya selesai? Kenapa?
-- **Kriteria tuntas:** Heap space: objek menumpuk dan GC tidak bisa
-  membuangnya (curiga leak atau data terlalu besar dimuat sekaligus). Stack:
-  rekursi tak berujung atau terlalu dalam, bukan soal heap. Varian: tidak
-  selesai, hanya menunda. Kalau penyebabnya leak, memori yang lebih besar hanya
-  membuat matinya lebih lambat.
-- **Jawaban keliru yang lazim:** "Dua-duanya karena memori kurang, tambah
-  `-Xmx`." Yang kedua bahkan tidak berkaitan dengan heap.
+- **Pertanyaan:** Fitur menelusuri komentar bersarang memakai rekursi yang
+  syarat berhentinya benar, datanya tidak berputar. Untuk satu utas dengan
+  kedalaman 100.000 ia gagal `StackOverflowError`. Apa sebabnya, dan apa
+  pilihanmu?
+- **Pertanyaan varian:** Dua container berbatas sama, `-Xmx` sama. Yang punya
+  ratusan thread dibunuh OS, yang lain tidak. Log tidak memuat
+  `OutOfMemoryError`. Kenapa bisa, dan apa yang kamu ukur?
+- **Kriteria tuntas:** Tiap panggilan butuh satu frame, dan kedalaman itu
+  melebihi ukuran stack, bukan heap. Pilihan: ubah jadi loop dengan tumpukan
+  sendiri (`ArrayDeque`, di heap), batasi kedalaman data, atau perbesar stack
+  dengan sadar biayanya. `-Xmx` tidak berpengaruh. Varian: memori di luar heap
+  (stack per thread dan lainnya) ikut dihitung batas container. Ukur memori
+  proses (`VmRSS`) dan jumlah thread, bandingkan dengan `-Xmx`; turunkan
+  thread atau `-Xmx`, atau naikkan batas container.
+- **Jawaban keliru yang lazim:** "Tambah `-Xmx`." "Heap sama, jadi pemakaian
+  memorinya pasti sama."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Program di bawah menambah 1 MB ke

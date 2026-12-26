@@ -32,25 +32,28 @@
   dan kamu butuh `jcmd` untuk diagnosis. (4) "JDK baru di laptop pasti jalan di
   server lama." Bytecode punya versi, dan JVM yang lebih tua menolak bytecode
   yang lebih baru (`UnsupportedClassVersionError`).
+- **Wujud `.class`:** diawali `ca fe ba be`, lalu nomor versi kecil dan utama
+  (class file version). JVM menolak nomor utama di atas batasnya saat memuat
+  kelas, sebelum kode jalan. `javac --release <versi>` membuat bytecode untuk
+  JVM yang dituju. Cek berkas: `javap -v Nama | grep major`.
 - **Pendalaman:** [S] JVM punya beberapa implementasi, tetapi yang paling umum
   dan dipakai di sini adalah HotSpot. [B] native image (aplikasi Java
   dikompilasi jadi program mesin) dan trade-off-nya.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu membangun `catalog-service` di laptop macOS lalu
-  menyalin jar-nya ke VPS Linux. Tanpa build ulang, jar itu jalan. Kenapa
-  bisa? Apa yang tetap harus ada di VPS?
-- **Pertanyaan varian:** Rekanmu membangun project dengan JDK yang lebih baru
-  dari yang terpasang di server. Di server muncul
-  `UnsupportedClassVersionError`. Apa artinya dan bagaimana memperbaikinya?
-- **Kriteria tuntas:** Yang dikirim adalah bytecode yang netral terhadap OS,
-  bukan program mesin. Yang tetap harus ada: JVM yang sesuai OS (dan cukup baru).
-  Varian: bytecode dibuat untuk versi yang lebih baru daripada yang dikenal
-  JVM server. Perbaikan: samakan versi JDK build dan JVM server, atau atur
-  target kompilasi supaya cocok. Jangan mengganti salah satu tanpa tahu versi
-  yang dipakai.
-- **Jawaban keliru yang lazim:** "Harus build ulang di tiap OS." "Library
-  server perlu dipasang ulang."
+- **Pertanyaan:** Kamu mengubah teks di `println` pada `Hello.java`, lupa
+  menjalankan `javac`, lalu menjalankan `java Hello`. Apa yang tercetak, dan
+  kenapa?
+- **Pertanyaan varian:** Rekanmu memakai JDK baru dengan `--release` ke versi
+  server yang lebih lama, tetapi kodenya memanggil method library yang baru ada
+  di versi JDK-nya. Kapan masalahnya ketahuan, dan apa pilihannya?
+- **Kriteria tuntas:** Teks lama. `java Hello` menjalankan bytecode di
+  `Hello.class`, bukan sumbernya; `.class` belum diperbarui. Varian: gagal saat
+  `javac` (`cannot find symbol`), karena `--release` juga membatasi API ke versi
+  yang dituju. Pilihan: pakai method yang ada di versi itu, atau naikkan JVM
+  server dan targetnya bersama.
+- **Jawaban keliru yang lazim:** "Teks baru, karena JVM membaca `.java`."
+  "Gagalnya baru di server."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Setelah `javac Hello.java`, file apa
