@@ -42,23 +42,26 @@
 - **Pendalaman:** [S] bentuk lain selain piramida (trophy: lebih banyak integration).
   Yang tetap sama: pilih level dari jenis bug.
 
+## Studi kasus (dipakai di halaman materi)
+Tes service (hijau) tidak melihat bentuk JSON. Refactor membuang `@JsonProperty`, respons
+berisi `totalBayar`, aplikasi ponsel membaca `total_bayar`. Tes slice web (`@WebMvcTest`,
+service di-mock) gagal pada `$.total_bayar`, lulus setelah anotasi dipasang lagi. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tiga bug berikut. Untuk tiap bug, pilih level tes paling murah yang
-  pasti menangkapnya, dan jelaskan kenapa level di bawahnya tidak cukup. (a) Diskon
-  10% dihitung dari harga sebelum diskon pertama. (b) Endpoint mengembalikan 200
-  padahal field `email` kosong. (c) Query `findByStatus` memakai kolom yang salah. Lalu:
-  kenapa tes service yang memakai repository palsu tidak menangkap (c)?
-- **Pertanyaan varian:** Tim punya 400 tes integration dan 20 unit test. Build 25 menit.
-  Apa risikonya, dan apa yang kamu geser?
-- **Kriteria tuntas:** (a) unit service, rumus bisnis murni. (b) slice controller,
-  validasi dan kontrak HTTP, service boleh di-mock. (c) slice repository, karena hanya
-  database nyata yang menjalankan SQL. Repository palsu mengembalikan data yang kamu
-  tulis sendiri, jadi query tidak pernah dijalankan. Varian: feedback lambat membuat tes
-  jarang dijalankan dan gagal tak terlokalisasi. Geser bug logika ke unit test, sisakan
-  integration untuk sambungan antar layer.
-- **Jawaban keliru yang lazim:** "Semua bug cukup ditangkap integration test." (Benar
-  tangkapannya, tetapi lambat dan sulit dilacak.) "(c) cukup unit service dengan mock
-  repository."
+- **Pertanyaan:** Pilih level tes paling murah yang pasti menangkap tiap bug ini, dan jelaskan kenapa level
+  yang lebih murah tidak cukup. (a) Dua akun bisa tersimpan dengan nomor HP yang sama. (b) Pesanan
+  tetap tersimpan walau pengurangan stok gagal. (c) Semua tes hijau, tetapi service gagal start di
+  server karena nama environment variable di berkas Compose salah ketik.
+- **Pertanyaan varian:** Rekanmu menguji aturan poin loyalti lewat 30 skenario automation API. Apa yang kamu
+  pindahkan, ke mana, dan apa yang kamu sisakan di level atas?
+- **Kriteria tuntas:** (a) unit repository (slice data): yang dijaga adalah constraint di skema, mock
+  repository tidak punya constraint. (b) integration: transaksi adalah sambungan service dan database,
+  unit service dengan mock tidak punya rollback. (c) automation API atau smoke test terhadap deploy
+  Compose: tes di dalam build memakai konfigurasi tes, bukan berkas Compose itu. Varian: kombinasi
+  aturan pindah ke unit service; sisakan satu atau dua skenario di atas untuk membuktikan sambungan
+  dan kontrak.
+- **Jawaban keliru yang lazim:** "(a) cukup cek di service dengan mock repository." "Semua cukup integration test."
+  (Lambat, sulit dilacak, dan (c) tetap lolos.)
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dua tes memeriksa hal yang sama: total pesanan

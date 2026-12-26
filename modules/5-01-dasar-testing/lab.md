@@ -41,7 +41,7 @@ diskon. `Item` menolak harga negatif dan jumlah nol atau negatif.
 9. **Gaya.** Tiap tes: nama perilaku (bukan `test1`), bagian Given/When/Then terpisah,
    satu perilaku per tes. Tanpa `Thread.sleep`, tanpa `LocalDate.now()`, dan tanpa
    bergantung pada urutan tes. Tulis builder kecil kalau pembuatan `Item` berulang.
-10. **Jalankan** dengan `./mvnw test -Dtest='HitungOrderTest*'` (tanda bintang supaya kelas
+10. **Jalankan** dengan `./mvnw test -Dtest='HitungOrderTest*'` (tanda bintang memastikan kelas
     `@Nested` ikut). Pastikan hijau dan jumlah kasusnya (baris parameter dihitung satu per satu) minimal 12.
     Lalu jalankan: hanya satu kelas dalam, dan hanya satu
     method di dalam kelas dalam (ingat K2).

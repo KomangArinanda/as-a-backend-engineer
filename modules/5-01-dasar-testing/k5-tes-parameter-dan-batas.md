@@ -32,24 +32,25 @@
   di mesin cepat kamu membuang waktu.
 - **Pendalaman:** [S] `@EnumSource`, `@NullAndEmptySource`. [B] property-based test.
 
+## Studi kasus (dipakai di halaman materi)
+Aturan "berat dibulatkan ke atas per kg" ditulis `gram / 1000 + 1`. Tes 500 dan 1500 gram
+hijau. Tes parameter di sekitar batas gagal pada 1000 dan 2000. Perbaikan `(gram + 999) / 1000`. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Aturan: diskon 10% untuk subtotal minimal 1.000.000. Tulis daftar nilai
-  yang kamu uji dan kenapa tiap nilai ada. Lalu: sebuah tes memanggil `LocalDate.now()` di
-  dalam kodenya dan lulus di sore hari, gagal tiap tengah malam. Jelaskan penyebab dan
-  perbaikan yang benar. Satu rekan mengusulkan "ulangi tes tiga kali kalau gagal".
-  Tanggapi.
-- **Pertanyaan varian:** Kenapa `Clock.systemUTC()` yang disuntik ke kode produksi belum
-  cukup, dan apa yang kamu suntikkan di tes?
-- **Kriteria tuntas:** Nilai: 999.999,99 (satu sen di bawah), 1.000.000,00 (tepat di
-  ambang), 1.000.000,01 (satu sen di atas), plus kasus yang bukan ambang (nol, nilai besar)
-  bila relevan. Tiap nilai menjaga satu keputusan `>=` versus `>`. Penyebab flaky: bergantung
-  jam sistem. Perbaikan: kode produksi menerima `Clock`, tes memberi `Clock.fixed`. Retry
-  menutupi bug yang nyata (ada kondisi waktu yang salah) dan membuat suite tak bisa
-  dipercaya. Varian: `Clock.systemUTC()` di produksi memang dipakai nyata, tetapi tes harus
-  mengganti dengan `Clock.fixed` supaya waktunya tetap.
-- **Jawaban keliru yang lazim:** "Atur zona waktu mesin CI." (Menyembunyikan
-  ketergantungan.) "Tes jalan di jam tertentu saja." (Mengelak.) "Tambah `Thread.sleep`
-  sebelum assert." (Tidak ada hubungannya dengan jam.)
+- **Pertanyaan:** (1) Aturan: voucher hanya untuk umur 17 sampai 25, termasuk keduanya. Tulis nilai yang kamu
+  uji dan alasannya. (2) Sebuah tes membuat 100 kode voucher dengan `new Random()` dan sesekali gagal
+  karena dua kode sama. Apa yang kamu lakukan?
+- **Pertanyaan varian:** Server berjalan di UTC, promo berlaku menurut tanggal Jakarta. Kode sudah menerima
+  `Clock`, dan aplikasi menyuntikkan `Clock.systemUTC()`. Pukul 06.00 WIB tanggal 1, tanggal berapa
+  yang dibaca kode? Bagaimana kamu membuktikannya dengan tes dan memperbaikinya?
+- **Kriteria tuntas:** (1) 16, 17, 25, 26: dua sisi tiap ujung; tambahan tengah atau null bila diatur.
+  (2) Beri generator seed atau sumber acak dari luar supaya kegagalan bisa diulang, lalu perbaiki
+  keunikannya di kode (kode ganda adalah bug nyata). Memilih seed yang kebetulan lolos atau retry
+  menyembunyikan bug. Varian: 06.00 WIB = 23.00 UTC hari sebelumnya, jadi terbaca tanggal terakhir
+  bulan lalu. Tes: `Clock.fixed` pada instant 23.00Z dengan zona `Asia/Jakarta` yang diharapkan,
+  dibandingkan perilaku dengan zona UTC. Perbaikan: aplikasi menyuntikkan
+  `Clock.system(ZoneId.of("Asia/Jakarta"))` (atau kode memilih zona itu secara eksplisit).
+- **Jawaban keliru yang lazim:** "Cukup 20 dan 30." "Pakai seed yang tidak pernah bentrok." "Ubah zona waktu server."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Aturan `Langganan`: aktif sampai dan termasuk

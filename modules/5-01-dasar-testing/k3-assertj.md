@@ -30,21 +30,22 @@
 - **Pendalaman:** [S] `usingRecursiveComparison`, `extracting`, `SoftAssertions`. [B]
   assert kustom.
 
+## Studi kasus (dipakai di halaman materi)
+Tes `assertThatThrownBy(...).isInstanceOf(RuntimeException.class)` hijau padahal validasi
+email tidak ada: yang terlempar `NullPointerException`. Assert tipe `IllegalArgumentException`
+plus pesan menjadi merah, lalu hijau setelah validasi ditulis. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tes ini lulus: `assertThat(hitung.total(order));` (tidak ada yang
-  setelahnya). Apa yang dibuktikan tes itu? Lalu: `assertThat(total).isEqualTo(new
-  BigDecimal("200000.00"))` gagal dengan `expected: 200000.00 but was: 200000.0`. Apa
-  penyebabnya, dan assert apa yang kamu pakai untuk uang?
-- **Pertanyaan varian:** Kenapa `assertThat(daftar).isNotEmpty()` itu assert yang lemah
-  untuk menguji method yang seharusnya mengembalikan tiga item?
-- **Kriteria tuntas:** Tidak membuktikan apa pun: tanpa kondisi tidak ada pemeriksaan,
-  tes bisa lulus walau method salah. `isEqualTo` memakai `equals` dan `BigDecimal`
-  membedakan skala (`200000.0` dan `200000.00` tidak `equals`). Pakai
-  `isEqualByComparingTo`, dan pastikan skala hasil memang diatur di kode produksi
-  (bukan disembunyikan oleh assert). Varian: `isNotEmpty` terpenuhi oleh satu atau seratus
-  item, jadi lolos untuk hasil yang salah. Gunakan `hasSize(3)` atau `containsExactly`.
-- **Jawaban keliru yang lazim:** "Ubah ke `assertEquals` supaya gagalnya hilang."
-  (Memindahkan masalah.) "Bandingkan lewat `toString`." (Rapuh.)
+- **Pertanyaan:** `kontakAktif()` harus mengembalikan tepat `ani` lalu `budi`. Tesnya hanya
+  `assertThat(hasil).contains("ani")`. Sebutkan tiga hasil salah yang tetap lulus, dan tulis assert
+  yang menutupnya.
+- **Pertanyaan varian:** `assertThat(harga).isNotEqualTo(new BigDecimal("0.00"))` dipakai untuk memastikan harga
+  bukan nol. Kode mengembalikan `BigDecimal.ZERO`. Lulus atau gagal, dan apa yang kamu pakai?
+- **Kriteria tuntas:** Contoh yang lolos: `budi` hilang, ada orang tambahan, `ani` ganda, urutan terbalik
+  (cukup tiga). Perbaikan: `containsExactly("ani", "budi")`. Varian: lulus, padahal nilainya nol:
+  `equals` menganggap `0` dan `0.00` berbeda karena skala. Pakai `isNotEqualByComparingTo("0")`, atau
+  `isPositive()` bila aturannya harga harus lebih dari nol.
+- **Jawaban keliru yang lazim:** "`contains` sudah memeriksa isi list." "Varian pasti gagal karena nilainya nol."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Tiga tes dalam satu kelas sengaja dikunci

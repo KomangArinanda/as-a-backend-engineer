@@ -33,22 +33,21 @@
 - **Pendalaman:** [S] `@DisplayName` untuk nama panjang berbahasa manusia. [B] Object
   Mother, dan kapan builder tidak cukup.
 
+## Studi kasus (dipakai di halaman materi)
+Nilai bawaan builder `anggota = true` diam-diam menentukan hasil `ongkirDuaKilo` (biaya 0).
+Saat bawaan diubah, tes merah (`expected: 0 but was: 20000`). Perbaikan: keadaan disebut di Given,
+dua tes bernama aturan (`anggotaBebasOngkir`, `bukanAnggotaBayarPerKilo`). Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tes `testTotal` membuat tiga order, memanggil `total` pada masing-masing,
-  dan punya enam assert untuk tiga skenario berbeda. Gagal di assert ke-4. Apa yang tidak
-  kamu ketahui dari kegagalan itu, dan bagaimana kamu memecahnya? Lalu: rekanmu merombak
-  `HitungOrder` (mengganti loop dengan stream). Hasil hitung tetap sama, tetapi tiga tes
-  pecah. Apa yang salah pada tes itu?
-- **Pertanyaan varian:** Kapan assert berganda di satu tes masih masuk akal?
-- **Kriteria tuntas:** Assert 5 dan 6 (dan skenario berikutnya) tidak pernah dijalankan
-  setelah yang ke-4 gagal, dan namanya tidak menunjukkan skenario mana yang rusak. Pecah
-  jadi tiga tes (atau satu tes parameter, K5) dengan nama perilaku. Tes yang pecah karena
-  refactor yang tidak mengubah hasil terikat pada implementasi (memeriksa urutan atau
-  internal), bukan perilaku. Varian: beberapa assert untuk satu perilaku, mis. tipe
-  exception dan pesannya.
-- **Jawaban keliru yang lazim:** "Tambahkan komentar di tiap assert." (Pesan gagal tetap
-  tidak menunjuk skenario.) "Itu bukan masalah, tinggal diperbaiki tesnya setelah
-  refactor." (Itu biaya perawatan yang terus berulang.)
+- **Pertanyaan:** Satu tes mendaftarkan peserta, menegaskan status sukses, lalu mendaftarkan email yang sama
+  lagi dan menegaskan penolakan. Berapa tes yang seharusnya, apa namanya, dan apa Given masing-masing?
+- **Pertanyaan varian:** Dua assert: (1) mock pengirim email dipanggil sekali setelah pendaftaran, (2) helper
+  `rapikanNama` dipanggil dua kali. Mana yang menguji perilaku, mana implementasi?
+- **Kriteria tuntas:** Dua tes, misalnya `pendaftaranBaruDiterima` dan `emailTerdaftarDitolak`. Pendaftaran
+  pertama pada tes kedua adalah Given, bukan sesuatu yang ditegaskan ulang. Varian: (1) perilaku,
+  karena email terlihat dari luar sistem; (2) implementasi, refactor bisa mengubahnya tanpa mengubah
+  hasil.
+- **Jawaban keliru yang lazim:** "Satu tes saja karena satu fitur." "Semua verifikasi pemanggilan itu implementasi."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dua tes di bawah memakai builder. Kalau besok

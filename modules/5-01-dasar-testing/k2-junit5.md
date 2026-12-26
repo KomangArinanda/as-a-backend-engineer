@@ -26,28 +26,29 @@
 - **Salah kaprah umum:** (1) "Tes jalan berurutan dari atas ke bawah." Tidak dijamin
   (dan kebetulan urutannya sama di mesinmu bukan jaminan). (2) "Field di kelas tes
   dipakai bersama." Satu instance baru per method. Yang dipakai bersama hanya `static`.
-  (3) "Tes hijau artinya ada tes yang jalan." Kalau `Tests run: 0`, tidak ada yang
-  dijalankan, dan Maven tetap bisa melaporkan sukses.
+  (3) "Build sukses artinya tesku jalan." Salah ketik nama **method** di `-Dtest` memberi
+  `Tests run: 0` dan tetap sukses (salah nama **kelas** gagal: `No tests matching pattern`). Tanpa
+  `-Dtest`, kelas yang namanya tidak cocok pola surefire (`*Test`, `*Tests`, `Test*`, `*TestCase`)
+  tidak dijalankan tanpa peringatan.
 - **Pendalaman:** [S] `@Disabled`, `@Tag`, `@TempDir`. [B] `@TestInstance(PER_CLASS)`
   dan kenapa jarang perlu.
 
+## Studi kasus (dipakai di halaman materi)
+Kelas tes bernama `StokCek` berisi assert yang pasti gagal, tetapi `./mvnw test` mencetak
+`BUILD SUCCESS` tanpa ringkasan `Tests run`: nama tidak cocok pola surefire. `-Dtest=StokCek`
+menjalankannya dan gagal. Ganti nama jadi `StokTest`. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekanmu menulis dua tes. `tesA` mengisi list `data` (field kelas) dengan
-  tiga item. `tesB` menegaskan `data` berisi tiga item, dan lulus di laptopnya. Di CI
-  `tesB` kadang gagal. Kenapa lulus di laptopnya, dan kenapa itu pertanda salah desain?
-  Lalu: kamu menjalankan `./mvnw test -Dtest='X#salah'` dan hasilnya `Tests run: 0`.
-  Apa dua kemungkinan penyebabnya?
-- **Pertanyaan varian:** Apa bedanya failure dan error di laporan, dan mana yang lebih
-  mungkin berarti kode tesnya sendiri yang rusak?
-- **Kriteria tuntas:** Field instance dibuat ulang per tes, jadi `tesB` tidak mungkin
-  melihat isi dari `tesA` kecuali field-nya `static`. Kalau lulus, itu kebetulan urutan
-  (A sebelum B) dan field `static`. Urutan tidak dijamin, jadi tes saling bergantung itu
-  rapuh. Tiap tes menyiapkan datanya sendiri (`@BeforeEach` atau di dalam tes). `Tests
-  run: 0`: nama kelas atau metode salah, atau method ada di `@Nested` (butuh nama kelas
-  dalam). Varian: failure assert tidak terpenuhi, error exception tak terduga (mis.
-  NPE, sering menandakan tes atau kode tidak siap).
-- **Jawaban keliru yang lazim:** "Pakai `@TestMethodOrder` supaya A selalu duluan."
-  (Menyembunyikan ketergantungan, bukan memperbaikinya.)
+- **Pertanyaan:** Satu kelas berisi lima `@Test`. `@BeforeEach`-nya melempar `IllegalStateException`. Berapa
+  yang tercatat di `Tests run`, `Failures`, dan `Errors`? Apakah badan tes dan `@AfterEach` jalan?
+- **Pertanyaan varian:** Tes `x` gagal karena berkas yang dibacanya tidak ada. Tes `y` gagal karena angka yang
+  dibandingkan salah. Mana failure, mana error? Rekanmu menempel `@Disabled` pada keduanya: apa yang
+  berubah di ringkasan dan di status build?
+- **Kriteria tuntas:** `Tests run: 5, Failures: 0, Errors: 5`. Badan tes tidak jalan; `@AfterEach` tetap jalan
+  lima kali. Sebabnya satu (persiapan), walau lima tes merah. Varian: `x` error (exception tak
+  terduga), `y` failure (assert). Dengan `@Disabled` keduanya masuk `Skipped`, build bisa hijau,
+  tetapi tidak ada yang diperbaiki atau dibuktikan.
+- **Jawaban keliru yang lazim:** "Hanya satu error karena sebabnya satu." "`@Disabled` membereskan tes yang merah."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** `K2Test` punya tiga tes `a`, `b`, `c`. Berapa

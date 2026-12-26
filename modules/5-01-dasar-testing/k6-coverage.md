@@ -27,17 +27,22 @@
   (mengubah kode sengaja, lalu melihat tes yang gagal), yang menjawab pertanyaan "apakah
   tesmu bisa gagal".
 
+## Studi kasus (dipakai di halaman materi)
+`Sapaan.untuk` punya line coverage penuh dari satu tes, tetapi satu cabang tak tercakup:
+`panggilan == null` berujung `NullPointerException`. Tes sisi itu merah, hijau setelah nilai awal
+`"Pelanggan"`. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Laporan menunjukkan `OrderService` 100% line coverage, namun bug
-  diskon lolos ke produksi. Jelaskan dua cara itu bisa terjadi. Lalu: manajer meminta
-  "naikkan coverage jadi 90% minggu ini". Apa yang kamu lakukan, dan apa yang kamu laporkan?
-- **Pertanyaan varian:** Kapan coverage rendah justru informasi yang paling berguna?
-- **Kriteria tuntas:** (1) tes menyentuh baris tapi tidak menegaskan hasilnya (assert
-  lemah atau tidak ada), (2) baris tersentuh tetapi cabang atau nilai batas tidak (hanya
-  satu sisi `if`). Respons: pilih modul berisiko, tulis tes perilaku yang bermakna,
-  laporkan angka disertai apa yang kini terbukti (bukan sekadar angka). Varian: coverage
-  rendah di kode yang berisiko menunjuk celah nyata.
-- **Jawaban keliru yang lazim:** "Tambah tes tanpa assert supaya angka naik."
+- **Pertanyaan:** Sebuah PR hanya menghapus 200 baris kelas data yang tidak pernah disentuh tes. Coverage naik
+  dari 70% ke 78%. Apakah kualitas tes naik? Apa yang kamu tulis di komentar review?
+- **Pertanyaan varian:** Satu tes integration menjalankan alur pesanan dan hanya menegaskan status `200`.
+  Laporan menunjukkan `HargaService` 100% baris dan cabang. Apa yang sudah terbukti tentang
+  `HargaService`, dan apa yang belum?
+- **Kriteria tuntas:** Tidak: tes sama persis, yang mengecil hanya pembaginya. Komentar: angka naik karena
+  kode dihapus, bukan karena ada perilaku baru yang dibuktikan. Varian: terbukti hanya bahwa semua
+  baris dan cabang itu dijalankan tanpa membuat respons selain 200. Nilai harga belum ditegaskan;
+  tulis unit test dengan hasil yang diharapkan.
+- **Jawaban keliru yang lazim:** "Naik 8% berarti lebih aman." "100% berarti harganya benar."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Satu tes tanpa assert apa pun memanggil `total`
@@ -100,4 +105,6 @@
 - **Gerbang 2:** Kalau mentee mengira 0 baris tak tercakup berarti aman: minta ia
   menjalankan `sed -i.bak 's/compareTo(BATAS_5_PERSEN) >= 0/compareTo(BATAS_5_PERSEN) > 0/' src/main/java/lab/idp/toko/HitungOrder.java`,
   mengulang `K6Test` (tetap hijau, coverage tetap penuh), lalu mengembalikannya dengan
-  `mv src/main/java/lab/idp/toko/HitungOrder.java.bak src/main/java/lab/idp/toko/HitungOrder.java`.
+  `cp src/main/java/lab/idp/toko/HitungOrder.java.bak src/main/java/lab/idp/toko/HitungOrder.java`, lalu
+  `rm src/main/java/lab/idp/toko/HitungOrder.java.bak`. Pakai `cp`, bukan `mv`: `mv` membawa waktu ubah
+  yang lama, jadi Maven tidak mengompilasi ulang dan kelas yang bermutasi tetap dipakai.
