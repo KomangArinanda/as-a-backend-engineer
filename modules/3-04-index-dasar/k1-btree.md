@@ -34,21 +34,26 @@
   syarat collation), bukan untuk `LIKE '%abc'` (3-05). [B] Tipe index lain
   (Hash, GIN, BRIN) dan kapan dipakai.
 
+## Fakta tambahan di halaman (hasil percobaan)
+- Primary key tabel lab (2 juta baris) setinggi tiga tingkat (`bt_metap`, `level` 2).
+- Studi kasus halaman: `WHERE trx_code = ...` tanpa index (`Parallel Seq Scan`) lawan
+  `CREATE UNIQUE INDEX` (`Index Scan`, 4 blok, index kurang lebih 60 MB). Buang lagi index itu.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Rekan membuat index di `created_at` dan berkata "semua query
-  yang menyebut `created_at` pasti jadi cepat". Apa yang disimpan index itu,
-  untuk jenis operasi apa ia berguna, dan dua harga yang dia lupa sebut?
-- **Pertanyaan varian:** `ORDER BY created_at DESC LIMIT 5` lambat tanpa index
-  dan cepat dengan index. Kenapa index terurut membantu, padahal query tidak
-  punya `WHERE`?
-- **Kriteria tuntas:** Index menyimpan nilai kolom yang terurut plus penunjuk
-  ke baris di tabel. Berguna untuk `=`, rentang (`<`, `>`, `BETWEEN`), dan
-  `ORDER BY`. Harga: ruang disk dan penulisan yang lebih berat (tiap perubahan ikut
-  memperbarui index). Tidak dijamin dipakai: planner memilih berdasarkan
-  biaya. Varian: nilai sudah terurut, jadi `LIMIT 5` cukup membaca lima entri dari
-  ujung index tanpa mengurutkan seluruh tabel.
-- **Jawaban keliru yang lazim:** "Index menyimpan salinan seluruh tabel."
-  "Index hanya berguna untuk `=`."
+- **Pertanyaan:** Tabel `anggota` punya `PRIMARY KEY (id)` dan `UNIQUE (email)`, belum pernah
+  diberi `CREATE INDEX`. Rekan mau menambah index di `email` supaya login cepat,
+  dan di `tanggal_lahir` supaya daftar "10 anggota tertua" cepat. Nilai tiap
+  usulan, dan ceritakan apa yang terjadi di dalam database.
+- **Pertanyaan varian:** Ada index di `skor`. `ORDER BY skor LIMIT 3` cepat, tetapi
+  `ORDER BY skor % 10 LIMIT 3` tetap lambat. Kenapa?
+- **Kriteria tuntas:** `email` sudah punya B-tree dari `UNIQUE`, jadi index kedua hanya
+  menambah disk dan kerja tulis. Index `tanggal_lahir` berguna: daunnya terurut,
+  cukup baca sepuluh entri dari ujung tanggal terkecil lalu ambil barisnya di
+  heap, tanpa `Sort`; harganya disk dan tulis. Varian: index terurut menurut
+  `skor` seperti tersimpan, bukan menurut hasil hitungan `skor % 10`, jadi semua
+  baris tetap harus dihitung lalu diurutkan.
+- **Jawaban keliru yang lazim:** "Login butuh index baru." "Index di `skor` mempercepat apa
+  saja yang menyebut `skor`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Query "ringkasan 1 jam terakhir" (kurang

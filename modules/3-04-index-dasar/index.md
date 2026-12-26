@@ -97,6 +97,8 @@ dan berisi 2.000.000 baris. Lab di sini berakhir dengan membuang semua index bua
 kamu, dan `review.md` memeriksanya. Hanya `INDEX.md` yang kamu bawa.
 
 ## Catatan mentor
+TODO(verify): cek lima halaman di browser lebar 375px (geser horizontal, terang dan
+gelap, kuis, diagram, Pip). Belum dijalankan karena browser diblokir di sesi agen.
 TODO(mentor): cerita insiden nyata (tabel dengan tujuh index, atau index yang
 dibuat tanpa `CONCURRENTLY` sampai menahan tulis di jam sibuk).
 

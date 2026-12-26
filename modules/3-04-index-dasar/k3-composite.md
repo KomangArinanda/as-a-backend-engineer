@@ -12,7 +12,7 @@
   tiap `a`. Pada versi yang lebih lama, planner lalu memilih `Seq Scan`, atau
   membaca seluruh index. Versi referensi punya **skip scan**: kalau `a` hanya
   punya sedikit nilai berbeda, planner mencari `b` di tiap nilai `a` satu per
-  satu (di plan: `Index Searches` kurang lebih jumlah nilai berbeda + 1). Skip
+  satu (di plan: `Index Searches` naik mengikuti jumlah nilai berbeda). Skip
   scan menolong hanya saat kolom pertama **kardinalitas rendah**. Untuk
   kolom pertama dengan puluhan ribu nilai (mis. `user_id`), ongkosnya terlalu
   besar dan planner kembali ke `Seq Scan`. Aturan urutan tetap berlaku:
@@ -41,24 +41,26 @@
   `(status, created_at)` melayani `WHERE status = X ORDER BY created_at`.
   [B] Index pada ekspresi dan kolom `DESC`.
 
+## Fakta tambahan di halaman (hasil percobaan)
+- Index `(merchant_id)` memaksa `Sort` untuk 20 transaksi terbaru; `(merchant_id,
+  created_at)` menghilangkannya (3.761 blok menjadi 26).
+- `Index Searches` pada skip scan tidak selalu sama dengan jumlah nilai + 1: dengan
+  `(payment_method, user_id)` dan filter `user_id`, tercatat 10 untuk 5 nilai.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tabel punya index `(status, created_at)`. Query A:
-  `WHERE status = 'PENDING' AND created_at >= T`. Query B: `WHERE created_at >= T`.
-  Apa yang terjadi di versi yang lebih lama, apa yang bisa terjadi di versi
-  referensi, dan kenapa hasilnya beda kalau indexnya `(user_id, created_at)`?
-- **Pertanyaan varian:** Kamu harus memilih `(status, created_at)` atau
-  `(created_at, status)` untuk Query A. Mana, dan kenapa selisihnya bisa
-  kecil kalau `status` yang dicari adalah `COMPLETED`?
-- **Kriteria tuntas:** Query A memakai index penuh di kedua versi (equality
-  lalu range, satu rentang rapat). Query B: versi lama tidak bisa memakainya
-  efektif (leftmost prefix), jadi `Seq Scan`. Versi referensi bisa memakai skip
-  scan karena `status` hanya punya sedikit nilai. Untuk `user_id` (puluhan ribu
-  nilai) skip scan terlalu mahal, jadi tetap `Seq Scan`. Varian: `(status,
-  created_at)`: equality dulu, range sesudahnya. Untuk `COMPLETED` (kurang
-  lebih 85 persen baris), `status` hampir tidak menyaring, jadi dua urutan
-  membaca hampir sama banyak entri.
-- **Jawaban keliru yang lazim:** "Urutan kolom tidak berpengaruh, index kan
-  berisi kolom yang sama." "Skip scan menghapus aturan leftmost prefix."
+- **Pertanyaan:** Index `(gedung, lantai, nomor)`; `gedung` hanya punya 4 nilai.
+  Bagaimana index dibaca untuk (A) `gedung = 1 AND lantai = 3`, (B)
+  `gedung = 1 AND nomor = 12`, (C) `lantai = 3`? Mana yang paling rapat?
+- **Pertanyaan varian:** Index `(kelas, nilai)`. Apakah node `Sort` hilang pada
+  `WHERE kelas = 5 AND nilai >= 80 ORDER BY nama`? Kenapa?
+- **Kriteria tuntas:** A paling rapat: dua kolom depan terkunci, satu potongan kecil.
+  B hanya bisa dibatasi ke `gedung = 1`; karena `lantai` dilompati, `nomor`
+  disaring di dalam potongan itu atau dicari per nilai `lantai` (skip scan).
+  C tanpa kolom depan: versi lama tidak bisa memakainya dengan efektif; versi
+  referensi bisa skip scan karena nilai `gedung` sedikit. Varian: tidak hilang,
+  di dalam satu `kelas` entri urut `nilai`, bukan `nama`.
+- **Jawaban keliru yang lazim:** "Semua kolom ada di index, jadi ketiganya sama cepat."
+  "Ada index, jadi tidak perlu `Sort`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dengan hanya `(status, created_at)`,

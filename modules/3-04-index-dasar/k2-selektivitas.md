@@ -39,22 +39,29 @@
   menggeser titik pindah (tabel di SSD dan cache besar membuat `Seq Scan`
   menang lebih lama). [B] BRIN untuk data yang sudah terurut menurut waktu.
 
+## Fakta tambahan di halaman (hasil percobaan)
+- Index di `amount`, batas 4.995.000 / 4.750.000 / 3.500.000 (0,1 / 5 / 30 persen):
+  Bitmap, Bitmap (hampir semua blok), Parallel Seq Scan.
+- Studi kasus halaman: `enable_seqscan = off` pada query 80 persen baris membuat lebih
+  banyak blok dibaca dan lebih lambat.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Query `WHERE created_at >= <40 hari lalu>` memakai `Seq Scan`
-  walau ada index di `created_at`. Rekan menyimpulkan "index kita rusak,
-  mari `REINDEX`". Apa yang kamu jawab, dan bukti apa yang kamu minta?
-- **Pertanyaan varian:** Tim mau index di `status` supaya laporan
-  `status = 'COMPLETED'` cepat. Kenapa ini hampir pasti tidak membantu, dan apa
-  yang kamu ukur sebelum membuatnya?
-- **Kriteria tuntas:** Kondisinya mengambil sebagian besar tabel (kurang lebih
-  40 persen), jadi `Seq Scan` memang lebih murah. Bukti: hitung persentase baris
-  yang cocok, lihat estimasi `rows` di plan, dan bandingkan waktu keduanya
-  (`SET enable_seqscan = off` hanya di sesi lab). `REINDEX` tidak mengubah
-  hitungan itu. Varian: `COMPLETED` kurang lebih 85 persen baris, jadi
-  planner tetap `Seq Scan`. Ukur: persentase baris per nilai (`GROUP BY
-  status`) dan plan sebelum membuat index.
-- **Jawaban keliru yang lazim:** "Tambah index di kolom lain juga." "Naikkan
-  `work_mem`." "Statistik pasti salah" (cek dulu estimasi vs nyata, 3-03 K5).
+- **Pertanyaan:** Dua tabel berisi data sama dan sama-sama punya index di `hari`.
+  Tabel A disimpan urut `hari`, tabel B teracak. Query yang sama mengambil 10
+  persen baris. Di tabel mana index lebih menguntungkan, kenapa, dan angka apa
+  di `pg_stats` yang kamu cek?
+- **Pertanyaan varian:** `status_kirim` hanya punya tiga nilai: `SELESAI` 99,7 persen,
+  `ANTRE` 0,2 persen, `GAGAL` 0,1 persen. Rekan menolak index karena "nilainya
+  cuma tiga". Apa tanggapanmu untuk `WHERE status_kirim = 'GAGAL'` dan untuk
+  `= 'SELESAI'`?
+- **Kriteria tuntas:** Tabel A: baris yang cocok berdekatan, jadi blok yang dibuka kurang
+  lebih sebanding dengan 10 persen. Tabel B: baris cocok tersebar, hampir semua
+  blok harus dibuka. Cek `correlation` (dekat 1 di A, dekat 0 di B). Varian:
+  yang dihitung porsi baris untuk nilai yang dicari, bukan banyaknya nilai.
+  `GAGAL` sangat selektif, index menolong; `SELESAI` hampir seluruh tabel,
+  planner memilih `Seq Scan`. Minta bukti lewat `EXPLAIN`.
+- **Jawaban keliru yang lazim:** "Datanya sama, jadi plan pasti sama." "Kolom dengan
+  sedikit nilai tidak pernah layak di-index."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dengan `idx_created`, untuk rentang

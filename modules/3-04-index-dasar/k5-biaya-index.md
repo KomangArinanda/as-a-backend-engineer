@@ -34,22 +34,29 @@
 - **Pendalaman:** [S] `pg_stat_reset()` dan periode pengamatan. [B] Index
   yang bloat dan `REINDEX CONCURRENTLY`.
 
+## Fakta tambahan di halaman (hasil percobaan)
+- Sisip 50.000 baris: WAL 50.001 catatan tanpa index, 151.525 dengan dua index.
+- Studi kasus halaman: `CREATE INDEX` biasa memegang `ShareLock` dan `INSERT` kena
+  `lock_timeout`; dengan `CONCURRENTLY` `INSERT` lolos.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu menemukan tabel dengan lima index. `pg_stat_user_indexes`
-  menunjukkan dua index dengan `idx_scan = 0`. Apa yang kamu periksa sebelum
-  membuangnya, dan kenapa membuat index baru di produksi dengan `CREATE INDEX`
-  biasa berisiko?
-- **Pertanyaan varian:** `CREATE INDEX CONCURRENTLY` gagal di tengah jalan.
-  Apa yang tertinggal, dan bagaimana kamu mengetahuinya?
-- **Kriteria tuntas:** Periksa: apakah itu `UNIQUE` atau `PRIMARY KEY`, berapa
-  lama statistik dikumpulkan dan apakah mencakup beban puncak (laporan
-  bulanan?), apakah ada query yang hanya jalan sesekali. `CREATE INDEX` biasa
-  menahan penulisan selama pembuatan, pada tabel besar bisa menit. Varian:
-  index berstatus tidak valid (`indisvalid = false`, terlihat di `\d tabel`
-  sebagai `INVALID`), tetap ikut dirawat saat tulis tetapi tidak dipakai.
-  Buang dan ulangi.
-- **Jawaban keliru yang lazim:** "`idx_scan` nol berarti pasti tidak
-  berguna." "`CONCURRENTLY` tidak punya harga."
+- **Pertanyaan:** Ada index `(pelanggan_id)` dan `(pelanggan_id, dibuat)`, keduanya
+  punya `idx_scan` di atas nol. Mana kandidat dibuang, apa yang kamu cek dulu,
+  dan bagaimana melakukannya?
+- **Pertanyaan varian:** Tiap malam 50 juta baris dimuat ke tabel laporan yang selama
+  pemuatan tidak dibaca atau ditulis pihak lain. Tabel punya primary key dan
+  empat index biasa, dan pemuatan terlalu lama. Opsi apa yang kamu punya, dan
+  apa harganya?
+- **Kriteria tuntas:** Kandidat: `(pelanggan_id)`, karena kolom depan composite melayani
+  query yang sama. Cek plan query pemakainya tanpa index itu di salinan atau
+  staging, ukurannya, dan bahwa ia bukan penjaga constraint; simpan DDL, buang
+  dengan `DROP INDEX CONCURRENTLY`. Varian: tiap baris memelihara semua index,
+  jadi buang index biasa sebelum memuat dan bangun lagi sesudahnya (`CREATE
+  INDEX` biasa boleh karena tidak ada penulis lain), pertahankan primary key.
+  Harga: waktu bangun ulang, tabel belum ber-index sampai selesai, dan risiko
+  lupa membangun bila job gagal; ukur total waktunya.
+- **Jawaban keliru yang lazim:** "Dua-duanya dipakai, jadi jangan disentuh." "Index tidak
+  ada hubungannya dengan lama pemuatan."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dari tiga index baru, mana yang
