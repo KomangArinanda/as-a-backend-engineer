@@ -22,7 +22,9 @@
   Kamu juga akan menemukan bahwa kelas `@Configuration` yang punya method `@Bean`
   **tidak berjalan sebagai kelas aslinya**: Spring membuat subkelas
   yang membungkusnya (CGLIB) supaya memanggil method `@Bean` dua kali tetap
-  menghasilkan satu bean. Itu proxy dari 2-02 K7, bukan pengecualian.
+  menghasilkan satu bean. Itu proxy dari 2-02 K7, bukan pengecualian. Penjagaan ini milik
+  `@Configuration`. Lifecycle (`@PostConstruct`, `@PreDestroy`) hanya berlaku untuk objek yang
+  dikelola container.
 - **Analogi:** Singleton itu papan tulis di ruang rapat: semua orang menulis di
   papan yang sama. Aman untuk aturan yang tidak berubah, berbahaya kalau dipakai
   sebagai catatan pribadi. Lifecycle seperti buka dan tutup toko: `@PostConstruct`
@@ -41,24 +43,23 @@
 - **Pendalaman:** [S] `@RequestScope` dan scope web lain, `spring.lifecycle.
   timeout-per-shutdown-phase`. [B] `InitializingBean`, `SmartLifecycle`.
 
+## Studi kasus (dipakai di halaman materi)
+`CatatanAudit` menampung baris di memori dan menulisnya ke `audit.txt` di `@PreDestroy`. Skrip deploy
+memakai `kill -9`: tiga transaksi diterima, `audit.txt` tidak pernah ada (kode keluar 137). Dengan `kill`
+biasa, tiga baris tertulis (kode 143). `kill` biasa belum melindungi dari crash: data yang tidak boleh
+hilang harus ditulis saat diterima. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Sebuah `@Service` punya field `String penggunaAktif` yang diisi di
-  awal method dan dibaca di akhir method. Di laptop tes berhasil, di produksi
-  kadang pengguna A menerima data pengguna B. Jelaskan mekanismenya, dan sebut
-  dua perbaikan yang tampak benar tetapi salah, beserta alasannya.
-- **Pertanyaan varian:** Kamu perlu menyimpan "waktu mulai" yang berbeda per request.
-  Di mana menaruhnya, dan kalau memang butuh objek baru tiap request, bagaimana
-  caranya tanpa merusak singleton?
-- **Kriteria tuntas:** Bean singleton dipakai banyak thread, jadi field itu satu
-  tempat bersama, ditulis dan dibaca bergantian oleh request berbeda (race
-  condition). Salah: `synchronized` (request mengantre, performa jatuh, state masih
-  di tempat salah) dan scope prototype (disuntik sekali ke singleton, tetap satu
-  objek). Benar: pindahkan state ke parameter dan variabel lokal. Varian: variabel
-  lokal, atau kalau perlu objek per request pakai `ObjectProvider` atau scope web
-  (`@RequestScope`), bukan field di singleton.
-- **Jawaban keliru yang lazim:** "Tambahkan `volatile`." (Tidak membuat dua nilai
-  menjadi satu per request.) "Pakai `ThreadLocal`." (Bisa, tetapi memakai alat berat
-  untuk masalah yang selesai dengan variabel lokal.)
+- **Pertanyaan:** `Stempel` berscope prototype. `LayananA` dan `LayananB` (singleton) menerimanya lewat konstruktor,
+  dan masing-masing melayani 1.000 request. Sesudah itu kode lain memanggil
+  `ctx.getBean(Stempel.class)` dua kali. Berapa objek `Stempel` yang pernah dibuat? Jelaskan.
+- **Pertanyaan varian:** `Pengarsip` menulis sisa datanya di `@PreDestroy` lewat `KlienBerkas`, yang menutup koneksinya di
+  `@PreDestroy` miliknya. `Pengarsip` menerima `KlienBerkas` lewat konstruktor. Saat `kill` biasa,
+  apakah koneksinya masih terbuka ketika `Pengarsip` menulis? Kenapa?
+- **Kriteria tuntas:** Empat: satu untuk tiap singleton (disuntik sekali saat singleton dibuat, berapa pun request-nya) dan
+  satu untuk tiap `getBean`. Varian: masih terbuka. Yang bergantung dibuang lebih dulu, jadi
+  `@PreDestroy` `Pengarsip` jalan sebelum milik `KlienBerkas`. Ini tidak berlaku untuk `kill -9`.
+- **Jawaban keliru yang lazim:** "Satu objek per request, jadi 2.002." "Urutan `@PreDestroy` acak."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Mana yang lebih dulu, `@PostConstruct` `Gudang`
