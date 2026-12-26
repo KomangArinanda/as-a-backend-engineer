@@ -2,105 +2,291 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Correlation id lewat header dan MDC · Modul 7-08 · Observability Kafka</title>
+<title>Correlation id lewat header record dan MDC · Modul 7-08 · Observability Kafka</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T07:07:14Z">
+<meta name="generated-at" content="2026-12-26T08:16:41Z">
 <meta name="source-file" content="modules/7-08-observability-kafka/k5-correlation-id-header-mdc.md">
-<meta name="source-sha" content="3165887630">
-<meta name="base-commit" content="b9476eb+uncommitted">
+<meta name="source-sha" content="becfc10516">
+<meta name="base-commit" content="7a9da94+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-08 · Observability Kafka</div>
-<h1>Correlation id lewat header dan MDC</h1>
-<div class="meta">Konsep 5 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>Correlation id lewat header record dan MDC</h1>
+<div class="meta">Konsep 5 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>cara satu id mengikuti event dari request, lewat Kafka, sampai log consumer</li>
-<li>apa itu header record dan MDC, dan kenapa MDC harus dibersihkan</li>
-<li>beda <code>eventId</code> dan <code>correlationId</code></li></ul></div>
+<li>kenapa log producer dan log consumer tidak punya kata yang sama, dan apa yang menghubungkannya</li>
+<li>jalur satu id: request, MDC producer, header record, interceptor, MDC consumer, log</li>
+<li>beda <code>eventId</code> (identitas event) dan <code>correlationId</code> (identitas alur)</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Pelanggan mengeluh order 1042 tidak mendapat konfirmasi. Kamu membuka log API dan log consumer.</p>
-<ol class="pain"><li>Log API menulis "order dibuat".</li><li>Log consumer menulis puluhan baris "proses event" tanpa satu id yang sama.</li><li>Kamu menebak baris mana yang berasal dari request itu.</li></ol>
-<p>Kalau kedua log memuat satu id yang sama, satu <code>grep</code> cukup.</p></div>
+<h2 data-pip="Dua log, nol kata yang sama. Kita cari penghubungnya.">Cerita</h2>
+<div class="story">
+<p>Pelanggan mengirim satu request checkout. Producer menulis event, dan consumer memprosesnya beberapa detik kemudian di proses lain. Support melaporkan satu order bermasalah, dan kamu membuka dua berkas log:</p>
+<ol class="pain">
+<li>Log producer mencatat request dan pengiriman, tetapi tidak menyebut consumer.</li>
+<li>Log consumer mencatat pemrosesan, tetapi tidak menyebut request.</li>
+<li>Tidak ada satu kata yang sama di keduanya selain nama order, dan nama order muncul di banyak request.</li>
+</ol>
+<p>Kita butuh satu id yang lahir di request, ikut dibawa lewat Kafka, dan muncul di log consumer. Di 6-04 kamu sudah memasangnya dalam satu proses lewat MDC. Sekarang kita seberangkan lewat Kafka.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Banyak istilah. Satu yang terpenting: header record bukan payload.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Correlation id</b><span>id satu alur, lahir di request dan dibawa ke semua langkah</span></div>
-<div class="term"><b>Header record</b><span>pasangan nama dan byte di record Kafka, di luar payload</span></div>
-<div class="term"><b>MDC</b><span>peta kunci-nilai per thread yang bisa dicetak di pola log</span></div>
-<div class="term"><b>traceparent</b><span>header standar W3C yang memuat trace id dan span id</span></div>
-<div class="term"><b>RecordInterceptor</b><span>kait di container listener, berjalan sebelum dan sesudah tiap record</span></div></div>
+<div class="term"><b>correlation id</b><span>id yang lahir di request dan dibawa ke semua log dan event turunannya</span></div>
+<div class="term"><b>header record</b><span>pasangan nama dan byte di luar payload, dibawa di record Kafka</span></div>
+<div class="term"><b>MDC</b><span>peta milik satu thread yang dibaca pola log (6-04)</span></div>
+<div class="term"><b>RecordInterceptor</b><span>kait milik container listener, dipanggil di thread consumer sebelum dan sesudah tiap record</span></div>
+<div class="term"><b>traceparent</b><span>header standar W3C: <code>00-&lt;trace-id 32 hex&gt;-&lt;span-id 16 hex&gt;-&lt;flags&gt;</code></span></div>
+<div class="term"><b>eventId</b><span>identitas <b>event</b>, stabil per order. Dipakai dedup di 7-05</span></div>
+<div class="term"><b>correlationId</b><span>identitas <b>alur</b>: satu request. Bisa berasal dari klien</span></div>
+<div class="term"><b>thread</b><span>jalur eksekusi. MDC hanya berlaku di thread yang mengisinya</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Request</b>filter memasang id di MDC</div><div class="ar">→</div><div><b>2. Producer</b>menyalin MDC ke header</div><div class="ar">→</div><div><b>3. Consumer</b>interceptor memasang MDC dari header</div><div class="ar">→</div><div><b>4. Selesai</b>MDC dibersihkan</div></div>
+<h2 data-pip="Satu id menyeberangi tiga tempat. Ikuti langkahnya satu per satu.">Satu id, empat langkah</h2>
+<div class="flow">
+<div><b>1. Filter HTTP</b>baca <code>X-Correlation-Id</code> (atau buat baru), taruh di MDC</div><div class="ar">→</div>
+<div><b>2. Producer</b>ambil dari MDC, taruh di header record</div><div class="ar">→</div>
+<div><b>3. Interceptor</b>baca header, isi MDC consumer</div><div class="ar">→</div>
+<div><b>4. Bersihkan</b>hapus kunci setelah record selesai</div>
+</div>
+<div class="stepper"><div class="lanes"><span class="nk">Producer</span><span class="arrow"></span><span class="ns">Consumer</span></div><ol>
+<li data-a="k" data-s="…">Request masuk dengan <code>X-Correlation-Id: req-pagi-17</code>. Filter menaruhnya di MDC thread request.</li>
+<li data-a="k" data-s="→">Controller memanggil <code>send()</code> di thread yang sama. Kode producer membaca MDC dan menaruh <code>correlation-id</code> dan <code>traceparent</code> di header record.</li>
+<li data-a="k" data-s="→">Record tersimpan di partisi bersama headernya. Payload tidak berubah, jadi kontrak event (7-03) tetap.</li>
+<li data-a="s" data-s="…">Thread consumer menerima record. <code>RecordInterceptor.intercept</code> membaca header dan mengisi MDC thread itu.</li>
+<li data-a="s" data-s="…">Listener berjalan. Setiap baris log di thread ini otomatis memuat <code>cid=req-pagi-17</code> lewat pola log <code>%X{correlationId}</code>.</li>
+<li data-a="s" data-s="…"><code>afterRecord</code> menghapus kunci MDC. Thread itu dipakai ulang untuk record berikutnya, jadi sisa id tidak boleh tertinggal.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Kode inti di lab (<code>Jejak.java</code>) pendek:</p>
+<pre><code>static List&lt;Header&gt; headerKeluar() {
+    String id = MDC.get("correlationId");
+    if (id == null) return List.of();       <span class="c">// tanpa request HTTP: tanpa header</span>
+    String traceparent = "00-" + hex32() + "-" + hex16() + "-01";
+    return List.of(new RecordHeader("correlation-id", id.getBytes(UTF_8)),
+                   new RecordHeader("traceparent", traceparent.getBytes(UTF_8)));
+}</code></pre>
+<p>Header <code>traceparent</code> adalah standar yang dikenal Micrometer Tracing dan OpenTelemetry. Lab menulisnya manual supaya mekanismenya terlihat. Dengan observation menyala dan pustaka tracing terpasang, pasang-lepas header ini dilakukan otomatis (jalur itu ada di K3, Pendalaman).</p>
+<p>Dua catatan yang menentukan keberhasilan. Pertama, MDC tidak menyeberang thread (6-02, 6-04): pekerjaan yang dipindah ke executor atau <code>@Async</code> kehilangan isinya kecuali disalin. Kedua, kunci MDC di kode dan di pola log harus sama persis.</p>
+<aside class="bot"><p><b>Bit:</b> Id dibawa di header record, bukan payload. Kontrak event tidak berubah, dan consumer yang tidak peduli tinggal mengabaikannya.</p></aside>
 
-<h2>Contoh nyata</h2>
-<pre><code>log producer:  INFO [cid=req-abc-123 trace=] ... kirim selesai
-header record: correlation-id:req-abc-123,traceparent:00-41c5f6c3...-44141f4b...-01
-log consumer:  INFO [cid=req-abc-123 trace=41c5f6c3...] ... proses eventId=...
+<h2 data-pip="Sebelum dan sesudah. Bandingkan apa yang terlihat di header dan di log.">Ditelusuri: sebelum dan sesudah Jejak diisi</h2>
+<p>Request dengan <code>X-Correlation-Id: req-abc-123</code> dikirim dua kali berturut-turut. Pola log lab memuat <code>cid</code> dan <code>trace</code>.</p>
+<pre><code><span class="c"># sebelum Jejak diisi (stub)</span>
+header record : <span class="h">__TypeId__</span>:lab.idp.checkout.EventEnvelope
+log producer  : INFO [cid=req-abc-123 trace=]
+log consumer  : INFO [cid= trace=]          <span class="c"># kosong</span>
 
-$ grep req-abc-123 app.log consumer.log   <span class="c"># satu perintah, dua log</span></code></pre>
-<p>MDC hanya hidup di satu thread. Thread consumer dipakai ulang untuk record berikutnya, jadi kunci MDC harus dihapus sesudah tiap record. Kalau tidak, record berikutnya yang tidak punya header ikut membawa id lama.</p>
-<p><code>eventId</code> adalah identitas event (stabil per order, dipakai dedup). <code>correlationId</code> adalah identitas alur satu request.</p>
+<span class="c"># sesudah Jejak diisi, request req-pagi-17</span>
+header record : correlation-id:req-pagi-17,traceparent:00-30c56ec13562425e8b6bc5b7476f7edd-054219ff596a4af7-01,__TypeId__:...
+log consumer  : INFO [cid=req-pagi-17 trace=30c56ec13562425e8b6bc5b7476f7edd]</code></pre>
+<p>Log producer sudah punya id karena filter HTTP mengisi MDC di thread request, tanpa kode Kafka sama sekali. Log consumer kosong karena tidak ada yang memindahkan id itu. Di sisi consumer, <code>trace=</code> berisi 32 karakter hex yang berbeda tiap record, sedangkan <code>cid</code> sama untuk satu request.</p>
+<p>Satu detail kecil: baris log yang dicetak saat <code>KafkaProducer</code> pertama dibuat (di thread request) juga membawa <code>cid</code>. MDC mengikuti thread, bukan kode.</p>
+<div class="box bad"><b>Salah kaprah:</b> "MDC otomatis ikut ke consumer." MDC hidup dalam satu thread di satu proses.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Taruh id di payload saja." Itu mengubah kontrak dan versi event untuk data yang bukan data bisnis.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Trace id dan correlation id sama." Trace id berformat tetap dan dikelola pustaka tracing. Correlation id bebas bentuknya dan bisa dari klien.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Tidak perlu membersihkan MDC, thread-nya selesai." Thread consumer tidak selesai: record berikutnya mewarisi id lama.</div>
+<aside class="bot"><p><b>Bit:</b> <code>correlationId</code> itu identitas alur. <code>eventId</code> identitas event. Keduanya punya tugas berbeda.</p></aside>
 
-<div class="box bad"><b>Salah kaprah:</b> "<code>eventId</code> cukup untuk melacak." Dua request untuk order yang sama punya <code>eventId</code> yang sama.</div>
-<div class="box bad"><b>Salah kaprah:</b> "MDC otomatis ikut ke consumer." MDC tidak menyeberang thread apalagi proses.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Taruh id di payload saja." Itu mengubah kontrak event untuk data yang bukan data bisnis.</div>
+<h2 data-pip="Dua request, satu order. Cari id yang memisahkan keduanya.">Studi kasus: dua request, satu eventId</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Jumat, 16.00.</b> Pelanggan mengirim ulang checkout untuk order <code>o-00001</code> (pagi dan siang). Satu dari dua konfirmasi gagal. Support meminta: <i>"Tunjukkan request mana yang gagal diproses."</i> Kamu punya log producer dan log consumer.</p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>E=$(grep -o 'eventId=[^ ]*' consumer.log | head -1)
+grep "${E#eventId=}" app.log consumer.log</code></pre>
+<p>Tim memakai <code>eventId</code> sebagai kunci pencarian. Dua request, dua event, order sama. Log consumer belum memasang id apa pun dari header.</p>
+<h3>Gejala</h3>
+<ul><li><code>grep</code> mengembalikan dua baris yang tampak sama.</li><li>Log producer punya <code>cid</code> berbeda untuk dua request, tetapi tidak memuat <code>eventId</code>.</li><li>Tidak ada cara memasangkan baris consumer dengan request.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa <code>eventId</code> tidak bisa memisahkan dua request itu?<div class="opts"><button type="button" data-ok="0">Consumer tidak mencetak <code>eventId</code></button><button type="button" data-ok="1"><code>eventId</code> stabil per order, jadi dua request untuk order yang sama memakai <code>eventId</code> yang sama</button><button type="button" data-ok="0"><code>eventId</code> diacak ulang tiap kali dikirim</button></div><p class="why">Lihat dua baris consumer di penyelidikan dan bandingkan nilai <code>eventId</code>-nya.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>consumer.log:
+INFO [cid= trace=] Penerima : proses eventId=b9ad2fbf-fad6-36f7-a1a1-32353e9f0fb1 order=o-00001
+INFO [cid= trace=] Penerima : proses eventId=b9ad2fbf-fad6-36f7-a1a1-32353e9f0fb1 order=o-00001
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Id dibawa lewat header record, bukan payload.</li><li>Consumer memasang id ke MDC sebelum record diproses dan menghapusnya sesudahnya.</li><li>Pola log mencetak MDC, jadi satu grep menunjukkan seluruh perjalanan.</li></ol></div>
+app.log:
+INFO [cid=req-pagi-17 trace=]  KirimController : kirim selesai ... ok=1
+INFO [cid=req-siang-42 trace=] KirimController : kirim selesai ... ok=1</code></pre>
+<p>Dua baris consumer identik, termasuk <code>eventId</code>. Log producer membedakan dua request, tetapi tidak membawa <code>eventId</code> ke consumer.</p>
+<h3>Akar masalah</h3>
+<p><code>eventId</code> diturunkan dari <code>orderId</code>, jadi stabil untuk order yang sama. Ia memang dirancang begitu (dedup, 7-05). Karena itu ia tidak membedakan <b>request</b>. Satu-satunya hal yang membedakan keduanya adalah id alur, dan id itu tidak pernah menyeberang ke consumer.</p>
+<h3>Perbaikan</h3>
+<p>Isi <code>Jejak</code>: header di producer, <code>pasangMdc</code> dan <code>bersihkanMdc</code> di interceptor consumer. Tambahkan <code>%X{correlationId}</code> di pola log.</p>
+<h3>Bukti</h3>
+<pre><code>grep req-pagi-17 app.log consumer.log
+app.log     : INFO [cid=req-pagi-17 trace=]      KirimController : kirim selesai ...
+consumer.log: INFO [cid=req-pagi-17 trace=30c56e...] Penerima : proses eventId=b9ad2fbf-...</code></pre>
+<p>Satu <code>grep</code> pada id request menampilkan baris di kedua berkas. Request <code>req-siang-42</code> punya <code>trace</code> yang berbeda di consumer.</p>
+<h3>Pelajaran</h3>
+<p>Satu id untuk satu tujuan. <code>eventId</code> menjawab "apakah event ini sudah diproses". <code>correlationId</code> menjawab "request mana yang menyebabkan ini". Jangan memakai salah satunya untuk pekerjaan yang lain.</p>
+</div>
 
-<details><summary>Pemanasan kecil</summary><p>Satu request menghasilkan tiga event. Berapa correlation id dan berapa eventId yang kamu harapkan di log consumer?</p></details>
+<aside class="bot"><p><b>Bit:</b> Kalau dua log tidak bisa disatukan lewat satu id, kamu sedang menebak. Id alur membuat <code>grep</code> cukup.</p></aside>
+<h2 data-pip="Sampai di akhir! Empat langkah perjalanan id, sebutkan urutannya.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Id lahir di request (MDC), dibawa di header record Kafka, dan dipasang lagi ke MDC consumer lewat <code>RecordInterceptor</code>.</li>
+<li>Kunci MDC harus sama di kode dan pola log. MDC tidak menyeberang thread, dan harus dibersihkan setelah tiap record.</li>
+<li><code>eventId</code> adalah identitas event, <code>correlationId</code> identitas alur. Dua request untuk satu order punya <code>eventId</code> sama dan <code>correlationId</code> berbeda.</li>
+</ol></div>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita kirim request bernomor id dan lihat apa yang sampai ke consumer. Ada bagian yang kabur? Bilang saja.</div>
+<details><summary>Pemanasan kecil</summary><p>Nomor resi ditempel di dus, dan gudang asal, kurir, serta gudang tujuan mencatat nomor yang sama. Di mana analogi ini berhenti berlaku untuk header Kafka, kalau sebuah sistem di tengah menulis ulang record?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 14.07 WIB · sumber <code>modules/7-08-observability-kafka/k5-correlation-id-header-mdc.md</code> (sha 3165887630) · commit dasar b9476eb (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.16 WIB · sumber <code>modules/7-08-observability-kafka/k5-correlation-id-header-mdc.md</code> (sha becfc10516) · commit dasar 7a9da94 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

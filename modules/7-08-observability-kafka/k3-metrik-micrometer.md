@@ -27,6 +27,10 @@
 - **Contoh konkret:** Hands-on mengatur 400 event berkey sama untuk consumer lambat, lalu membaca lag
   per partisi lewat metrik dan lewat CLI pada waktu yang sama. Angkanya dekat tetapi tidak sama. Setelah
   consumer mengejar, CLI `0` sedangkan metrik masih di nilai puncak.
+- **Fakta percobaan:** consumer macet (jeda 40 detik per record, 50 event berkey sama): `last.poll.seconds.ago`
+  15 lalu 35, `records.lag.max` 30, CLI 50. Setelah consumer mengejar, `records.lag.max` bertahan 252 (CLI `0`),
+  `NaN` setelah kurang lebih 70 detik. `spring.kafka.listener`: `COUNT` 198, `TOTAL_TIME` 9,3 detik, `MAX` 0,06.
+  Mematikan consumer yang sedang tidur di listener menunggu sampai 30 detik (timeout shutdown Spring).
 - **Salah kaprah umum:** (1) "Metrik lag di aplikasi sama dengan lag di CLI." Beda sumber (posisi
   baca versus commit) dan beda waktu (jendela). (2) "Alert dari metrik aplikasi cukup." Consumer yang mati
   tidak mengirim metrik. Alert tidak pernah bunyi karena datanya tidak ada, bukan karena sehat. (3)
@@ -41,13 +45,15 @@
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Dashboard dari `records.lag.max` menunjukkan 0 selama dua jam, tetapi support melaporkan
   event tidak diproses. CLI menunjukkan lag 12.000. Beri dua penjelasan yang berbeda untuk dashboard 0.
-- **Pertanyaan varian:** Lag di CLI sudah 0 sejak dua menit, tetapi `records.lag.max` masih 340.
-  Apakah ada yang salah dengan consumer? Dan kalau consumer dimatikan, apa yang dikatakan dashboard?
+- **Pertanyaan varian:** `kafka.consumer.last.poll.seconds.ago` 600 dan terus naik, `records.lag.max` tetap
+  30, CLI menunjukkan 50 dan tidak berubah. Apakah consumer mati? Apa yang kamu periksa lebih dulu, dan
+  kenapa dua angka lag itu berbeda?
 - **Kriteria tuntas:** (a) Consumer mati atau tidak ter-scrape, jadi tidak ada data (di dashboard
   tampak sebagai 0 atau "tidak ada titik", bukan lag tinggi). (b) Metrik dihitung dari posisi baca, atau
-  jendela waktu, atau group lain dibaca. Varian: tidak, itu jendela waktu (maksimum, bertahan kurang lebih
-  satu menit). Consumer mati: tidak ada metrik sama sekali, jadi alert harus mendeteksi data yang
-  **hilang** (K4), dan sumber broker (CLI atau exporter) harus ikut dipakai.
+  jendela waktu, atau group lain dibaca. Varian: consumer hidup (metriknya masih ada) tetapi tidak memanggil
+  `poll`: satu record diproses sangat lama (7-04, `max.poll.interval.ms`). Periksa thread dump atau log
+  listener. Metrik 30 dari posisi baca (20 dari 50 record sudah diambil), CLI 50 dari commit (belum ada).
+  Alert harus mendeteksi data yang **hilang** (K4) dan memakai sumber broker.
 - **Jawaban keliru yang lazim:** "Metriknya salah" atau "dashboard rusak" tanpa menyebut jendela dan
   ketiadaan data.
 

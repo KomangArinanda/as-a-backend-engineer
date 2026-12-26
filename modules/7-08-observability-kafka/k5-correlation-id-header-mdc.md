@@ -29,6 +29,10 @@
 - **Contoh konkret:** Hands-on mengirim dua event dengan `X-Correlation-Id: req-abc-123`. Sebelum kode
   `Jejak` diisi, log producer memuat `cid=req-abc-123`, header record hanya `__TypeId__`, dan log consumer
   `cid=` kosong. Sesudah diisi (lab), `grep req-abc-123 app.log consumer.log` menampilkan baris kedua berkas.
+- **Fakta percobaan (studi kasus halaman):** dua request (`req-pagi-17`, `req-siang-42`) untuk `jumlah=1`
+  menghasilkan dua record dengan `eventId` yang sama. `grep` `eventId` di log consumer memberi dua baris yang
+  tidak bisa dipasangkan ke request. `grep` `correlationId` memberi pasangan yang benar. Baris log producer
+  yang dicetak saat `KafkaProducer` pertama dibuat (di thread request) juga membawa `cid`.
 - **Salah kaprah umum:** (1) "`eventId` cukup untuk melacak." Ia identik untuk dua request pada order yang
   sama, jadi dua cerita tercampur. (2) "MDC otomatis ikut ke consumer." MDC hidup dalam satu thread.
   (3) "Tidak perlu membersihkan MDC, thread-nya selesai." Thread consumer tidak selesai: record berikutnya

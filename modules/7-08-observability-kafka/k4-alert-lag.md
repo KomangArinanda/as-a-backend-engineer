@@ -26,6 +26,11 @@
   consumer mati (diam), consumer pulih (0), dan grup yang tidak ada. Dua keadaan terakhir sama-sama
   mencetak `0`. Keadaan terakhir adalah consumer yang tidak ada sama sekali, dan itulah yang harus menjadi
   "tidak tahu", bukan "sehat".
+- **Fakta percobaan (studi kasus halaman):** `alert-lag.sh <g> 300 3 4`, 900 event. Consumer mengejar (100 ms
+  per event): `860 -> 800 -> 720`, `PERINGATAN`, kode 2. Consumer hidup tetapi macet (satu record tidur
+  600 detik, belum ada commit, semua `-`): `900 -> 900 -> 900`, `ALERT`, kode 1. Batas yang sama dengan K2:
+  consumer dimatikan dengan sisa backlog kurang lebih 720, `--describe` hanya menampilkan satu partisi, dan skrip
+  mencetak `OK lag=81`, kode 0.
 - **Salah kaprah umum:** (1) "Alert kalau lag lebih dari X sekali ukur." Itu alarm palsu tiap burst.
   (2) "Skrip yang tidak mencetak ALERT berarti sehat." Skrip bisa gagal diam-diam (Break-it 1). (3)
   "Satu ambang untuk semua grup." Kecepatan dan toleransi tiap consumer berbeda. (4) "Alert pada metrik
@@ -39,14 +44,16 @@
 - **Pertanyaan:** Skrip alert mencetak `OK lag=0` selama tiga hari. Pada hari keempat support
   melaporkan 8.000 order belum diproses sejak hari pertama. Beri dua penyebab pada skrip, dan
   satu perubahan pada skrip yang mencegahnya.
-- **Pertanyaan varian:** Lag naik ke 5.000 setiap hari pukul 09.00 saat promo, lalu turun ke 0 dalam
-  10 menit. Bagaimana aturan alert kamu tidak berbunyi tiap pagi, tetapi tetap berbunyi kalau suatu pagi lag
-  tidak turun?
+- **Pertanyaan varian:** Lag 5.000 turun hanya 2 record per menit, dan skrip kamu mencetak `PERINGATAN`
+  (kode `2`, turun). Apakah kode itu benar? Hitung kurang lebih kapan lag habis, dan apa yang kamu ubah
+  pada aturan supaya keadaan ini tidak lolos sebagai "sedang mengejar".
 - **Kriteria tuntas:** Grup tidak terbaca (dihapus, diganti nama, atau offset kadaluarsa) dan skrip
   menyamakan keluaran kosong atau error dengan 0. Atau consumer berjalan di grup lain dari yang
   diperiksa. Atau partisi `-` dihitung 0. Perbaikan: keluaran kosong atau kode keluar non-nol menjadi
-  `TIDAK TAHU`, dengan kode keluar sendiri, dan itu juga dikirim ke pemanggil. Varian: syarat "di atas ambang
-  selama N cek berturut-turut" dan "tidak turun". Burst yang turun sendiri tidak memenuhinya.
+  `TIDAK TAHU`, dengan kode keluar sendiri, dan itu juga dikirim ke pemanggil. Penyebab lain: group `Empty`
+  tidak menampilkan partisi tanpa commit, jadi jumlahnya terlalu kecil (K2). Varian: aturan memang benar
+  (turun), tetapi 5.000 / 2 per menit kurang lebih 42 jam. Tambahkan perkiraan waktu pulih (lag dibagi laju
+  turun) dan beri alert bila melebihi toleransi.
 - **Jawaban keliru yang lazim:** "Naikkan ambang" atau "cek lebih sering" tanpa menyentuh keadaan
   data yang hilang.
 

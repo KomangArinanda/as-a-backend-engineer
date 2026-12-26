@@ -24,6 +24,10 @@
   event tersebar. Satu partisi memegang ratusan lag, dua partisi lain hampir kosong. Lalu consumer
   dimatikan dan 100 event dikirim: group `Empty`, lag di partisi itu diam, `LOG-END-OFFSET` terus naik.
   Partisi yang belum pernah di-commit tidak tampil sama sekali di `--describe`.
+- **Fakta percobaan (studi kasus halaman):** `lab-hot`, 300 event berkey `satu` dan 60 tersebar, jeda 50 ms,
+  empat detik kemudian: partisi 0 `CURRENT` 104, `LOG-END` 313, `LAG` 209, partisi 1 dan 2 `-`. Consumer
+  dimatikan dan 100 event dikirim: `--describe` hanya mencetak partisi 0 (`CURRENT` 144, `LOG-END` 345, `LAG`
+  201), dan angkanya diam. `kafka-get-offsets` memberi 345, 56, 59. Lag sebenarnya 201 + 56 + 59 = 316.
 - **Salah kaprah umum:** (1) "Lihat total lag saja." Total menyembunyikan skew. (2) "Menambah consumer
   menyelesaikan lag di satu partisi." Satu partisi hanya dibaca satu consumer dalam satu group (7-04),
   jadi consumer tambahan tidak membantu hot partition. (3) "Group `Empty` berarti group sudah dihapus."
@@ -39,14 +43,15 @@
 - **Pertanyaan:** Topik 3 partisi, lag per partisi 0, 0, dan 9000, dan total 9000 menurut dashboard yang
   hanya menampilkan total. Consumer group punya 3 member. Apa dugaan pertamamu, dan apa yang kamu cek
   untuk membedakan "key dominan" dari "event macet di partisi itu"?
-- **Pertanyaan varian:** Group `Empty`, lag di `--describe` 245 hanya di partisi 0, padahal producer juga
-  menulis ke partisi 1 dan 2. Apakah lag total 245? Bagaimana kamu menghitung yang sebenarnya?
+- **Pertanyaan varian:** Dua snapshot berselang satu menit untuk topik 3 partisi. Partisi 0: `CURRENT`
+  400 lalu 400, `LOG-END` 500 lalu 500. Partisi 1: `CURRENT` 400 lalu 700, `LOG-END` 500 lalu 800. Lag
+  keduanya 100 di kedua snapshot. Partisi mana yang consumernya tidak bekerja, dan bagaimana kamu tahu?
 - **Kriteria tuntas:** Satu partisi tertinggal: hot partition (satu key dominan, cek distribusi
   `LOG-END-OFFSET` per partisi dan key dari `baca`) atau event macet (cek arah lag: naik terus berarti
   lambat, diam berarti macet atau berhenti, dan `app.log` consumer untuk event yang diulang). Menambah
-  consumer tidak membantu. Varian: tidak, partisi tanpa commit tidak tampil. Bandingkan `LOG-END-OFFSET`
-  tiap partisi (`kafka-get-offsets.sh`) dengan offset commit, dan anggap partisi tanpa commit tertinggal
-  sebesar `LOG-END-OFFSET` (kalau `auto.offset.reset=earliest`).
+  consumer tidak membantu. Varian: partisi 0. Lag yang sama di dua snapshot tidak cukup: yang menentukan
+  adalah `CURRENT` bergerak atau tidak. Partisi 0 punya lag tetapi `CURRENT` diam, jadi consumer tidak
+  memprosesnya. Partisi 1 punya lag yang sama, tetapi `CURRENT` ikut naik: ia mengikuti producer.
 - **Jawaban keliru yang lazim:** "Tambah partisi" atau "tambah consumer" untuk satu partisi yang timpang.
 
 ## Hands-on

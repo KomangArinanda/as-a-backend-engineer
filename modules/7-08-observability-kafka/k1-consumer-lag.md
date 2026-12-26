@@ -22,6 +22,11 @@
 - **Contoh konkret:** Hands-on mengirim 600 event ke topik 3 partisi untuk consumer yang butuh 50 ms per
   event. Lag total mulai kurang lebih 600, turun kurang lebih 20 per detik, dan menjadi `0` setelah
   consumer dipercepat. Group yang baru bergabung dan belum commit apa pun menampilkan `-`, bukan `0`.
+- **Fakta percobaan (studi kasus halaman):** 600 event, consumer 50 ms per event, satu snapshot dua detik
+  kemudian: partisi 0 `CURRENT` 59 (`LAG` 129), partisi 1 `CURRENT` 1 (`LAG` 200), partisi 2 `-` (`LOG-END`
+  211). Penjumlah naif `awk '{s+=$6}'` mencetak 329 (`-` dianggap 0), jumlah benar 540 (`-` memakai `LOG-END`).
+  Pada snapshot yang lebih awal semua partisi bisa `-` (total naif 0). Consumer menghabiskan satu partisi
+  dulu: 15 detik kemudian partisi 0 sudah `0`, partisi 1 dan 2 masih lag.
 - **Salah kaprah umum:** (1) "Lag 0 berarti consumer sehat." Lag 0 juga muncul saat tidak ada trafik
   atau saat group tidak pernah membaca topik yang benar (K4, Break-it 1). (2) "Lag besar berarti
   consumer rusak." Burst trafik membuat lag naik lalu turun sendiri. Yang penting arah dan lamanya.
@@ -75,5 +80,6 @@
   partisi sudah kecil (kurang lebih 25). Sesudah dipercepat dan 20 detik: semua `LAG` `0`.
   `--state` menampilkan `Stable` dan 1 member. Kafka UI menampilkan group, jumlah member, dan lag per
   partisi yang sama dengan CLI (angka bisa berbeda satu atau dua batch karena waktu baca berbeda).
-- **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menunjukkan kenapa `LAG` bukan `0` di tempat yang
-  menampilkan `-`, dan menghitung `LOG-END - CURRENT` dengan tangan untuk satu partisi.
+- **Gerbang 2:** Kalau mentee hanya menyalin: minta ia mengambil satu snapshot saat consumer lambat
+  (partisi campuran), menghitung total lag dengan tangan dari `kafka-get-offsets.sh` dan offset commit,
+  lalu memperkirakan berapa detik sampai total itu habis dari dua snapshot berselang 10 detik.

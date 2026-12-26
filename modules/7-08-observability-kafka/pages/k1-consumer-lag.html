@@ -2,107 +2,297 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Consumer lag · Modul 7-08 · Observability Kafka</title>
+<title>Consumer lag: dua angka, satu selisih · Modul 7-08 · Observability Kafka</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T04:39:31Z">
+<meta name="generated-at" content="2026-12-26T08:16:41Z">
 <meta name="source-file" content="modules/7-08-observability-kafka/k1-consumer-lag.md">
-<meta name="source-sha" content="b74b43933c">
-<meta name="base-commit" content="b480707+uncommitted">
+<meta name="source-sha" content="07a40407ec">
+<meta name="base-commit" content="7a9da94+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-08 · Observability Kafka</div>
-<h1>Consumer lag</h1>
-<div class="meta">Konsep 1 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>Consumer lag: dua angka, satu selisih</h1>
+<div class="meta">Konsep 1 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>apa yang dihitung sebagai consumer lag, dari dua angka mana</li>
-<li>cara membacanya lewat <code>kafka-consumer-groups</code> dan Kafka UI</li>
-<li>kenapa kolomnya kadang berisi <code>-</code> dan kenapa angkanya turun per lompatan</li></ul></div>
+<li>apa yang dihitung sebagai lag, dari dua angka mana, dan di mana angka itu disimpan</li>
+<li>kenapa lag bergerak per commit, bukan per record yang dibaca</li>
+<li>cara membaca keluaran <code>kafka-consumer-groups --describe</code>, termasuk tanda <code>-</code></li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Support bilang konfirmasi order terlambat dua puluh menit. Aplikasi hijau, tidak ada error. Kamu ingin tahu satu hal: consumer tertinggal atau tidak, dan berapa jauh.</p>
-<ol class="pain"><li>Producer terus menulis record ke topik.</li><li>Consumer memproses, tetapi lebih lambat.</li><li>Selisih menumpuk diam-diam, tanpa satu pun error.</li></ol>
-<p>Selisih itu punya nama: consumer lag. Broker sudah menyimpan kedua angkanya.</p></div>
+<h2 data-pip="Dashboard hijau, pelanggan menunggu. Kita cari angka yang jujur.">Cerita</h2>
+<div class="story">
+<p>Tim support bilang konfirmasi order terlambat sekitar dua puluh menit. Kamu membuka dashboard aplikasi:</p>
+<ol class="pain">
+<li>Semua hijau. CPU normal, tidak ada <code>ERROR</code> di log consumer.</li>
+<li>Satu jam kemudian konfirmasi tiba sekaligus, seolah tidak pernah terjadi apa-apa.</li>
+<li>Tidak ada yang bisa menjawab: sejak kapan consumer tertinggal, dan seberapa jauh?</li>
+</ol>
+<p>Aplikasi tidak melaporkan "saya tertinggal", karena ia tidak tahu. Yang tahu adalah broker. Kita akan membaca satu angka di broker yang menjawabnya: <b>consumer lag</b>.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Empat istilah, dua di antaranya angka. Ingat pasangannya.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>LOG-END-OFFSET</b><span>offset record berikutnya yang akan ditulis di partisi</span></div>
-<div class="term"><b>CURRENT-OFFSET</b><span>offset terakhir yang di-commit sebuah consumer group</span></div>
-<div class="term"><b>Lag</b><span>LOG-END-OFFSET dikurangi CURRENT-OFFSET, per partisi</span></div>
-<div class="term"><b>Commit</b><span>consumer mencatat "saya sudah sampai sini" di topik internal broker</span></div>
-<div class="term"><b>Group state</b><span>keadaan group: Stable, Empty (tanpa member), dan lainnya</span></div></div>
+<div class="term"><b>consumer lag</b><span>jumlah record di sebuah partisi yang sudah ditulis tetapi belum di-commit sebuah group</span></div>
+<div class="term"><b>LOG-END-OFFSET</b><span>offset record berikutnya yang akan ditulis di partisi. Naik saat producer menulis</span></div>
+<div class="term"><b>CURRENT-OFFSET</b><span>offset yang sudah di-commit group itu. Naik saat consumer commit</span></div>
+<div class="term"><b>commit</b><span>consumer menyimpan "saya sudah sampai sini" ke Kafka (7-04)</span></div>
+<div class="term"><b>__consumer_offsets</b><span>topik internal Kafka tempat semua commit group disimpan</span></div>
+<div class="term"><b>consumer group</b><span>kumpulan consumer yang berbagi partisi sebuah topik, dengan satu catatan offset bersama (7-04)</span></div>
+<div class="term"><b>snapshot</b><span>satu kali baca lag. Hanya foto sesaat, tanpa arah</span></div>
+<div class="term"><b>state group</b><span><code>Stable</code> (ada member), <code>Empty</code> (tanpa member), <code>PreparingRebalance</code></span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Producer</b>menulis, LOG-END naik</div><div class="ar">→</div><div><b>2. Consumer</b>membaca satu batch dan memprosesnya</div><div class="ar">→</div><div><b>3. Commit</b>CURRENT naik satu lompatan</div><div class="ar">→</div><div><b>4. CLI/UI</b>menghitung selisih</div></div>
+<h2 data-pip="Dua angka, satu selisih. Tapi angka kedua tidak bergerak tiap record.">Dua angka dan satu selisih</h2>
+<p>Rumusnya pendek, dihitung per partisi dan per group:</p>
+<pre><code>LAG = LOG-END-OFFSET - CURRENT-OFFSET</code></pre>
+<p><code>LOG-END-OFFSET</code> sudah ada di broker karena ia posisi tulis partisi. <code>CURRENT-OFFSET</code> juga sudah ada di broker, di <code>__consumer_offsets</code>. Karena itu kamu bisa membaca lag <b>tanpa menambah kode apa pun</b> di aplikasi. Bahkan kalau aplikasinya mati.</p>
+<p>Satu hal yang sering terlewat: <code>CURRENT-OFFSET</code> adalah yang <b>di-commit</b>, bukan yang sudah dibaca. Ikuti satu partisi:</p>
+<div class="stepper"><div class="lanes"><span class="nk">Consumer</span><span class="arrow"></span><span class="ns">Broker</span></div><ol>
+<li data-a="s" data-s="←">Producer menulis ke partisi 0 sampai <code>LOG-END-OFFSET</code> 188. Group belum pernah commit di partisi ini.</li>
+<li data-a="k" data-s="→">Consumer memanggil <code>poll</code> dan menerima satu batch (paling banyak <code>max.poll.records</code>, di lab 20 record).</li>
+<li data-a="k" data-s="…">Consumer memproses batch itu, satu record demi satu. Selama ini <code>CURRENT-OFFSET</code> di broker tidak berubah.</li>
+<li data-a="k" data-s="→">Batch selesai. Consumer commit offset batch itu ke Kafka.</li>
+<li data-a="s" data-s="←">Broker menyimpan commit. Baru sekarang <code>CURRENT-OFFSET</code> naik, dan lag turun sebesar satu batch.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Akibatnya angka lag bergerak <b>melompat per commit</b>. Kalau satu batch besar dan pemrosesannya lambat, lag bisa tampak diam puluhan detik padahal consumer bekerja.</p>
+<aside class="bot"><p><b>Bit:</b> Lag memakai offset yang di-commit, bukan yang dibaca. Itu sebabnya angkanya melompat per batch.</p></aside>
 
-<h2>Contoh nyata</h2>
-<pre><code>lag pemroses
-PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG
-0          30              188             158
-1          26              201             175
-2          35              211             176
-<span class="c"># grup yang belum pernah commit:</span>
-0          <span class="h">-</span>               0               <span class="h">-</span></code></pre>
-<p>Lag memakai offset yang sudah di-commit, bukan yang sudah dibaca. Karena commit terjadi per batch, angkanya melompat per batch. Di Kafka UI, buka menu Consumer Groups lalu group-nya: kolom lag per partisi sama dengan CLI.</p>
-<p>Tanda <code>-</code> berarti belum ada commit di partisi itu. Itu bukan nol.</p>
+<h2 data-pip="Ini keluaran nyata dari lab. Cari partisi mana yang sudah selesai.">Ditelusuri: 600 event, consumer lambat</h2>
+<p>Topik <code>lab-lag</code> punya 3 partisi. Consumer memakai group <code>pemroses</code> dan butuh 50 ms per event. Kita kirim 600 event sekaligus, lalu membaca lag di tiga waktu (kolom disaring dengan <code>awk</code>):</p>
+<pre><code><span class="c"># sebelum ada event, consumer sudah hidup</span>
+PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG
+0 <span class="h">-</span> 0 <span class="h">-</span>
+1 - 0 -
+2 - 0 -
 
-<div class="box bad"><b>Salah kaprah:</b> "Lag 0 berarti consumer sehat." Lag 0 juga muncul saat sepi, atau saat group yang kamu lihat bukan group yang bekerja.</div>
-<div class="box bad"><b>Salah kaprah:</b> "<code>-</code> sama dengan 0." Itu artinya belum commit, lag sebenarnya bisa besar.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Lag mengukur kecepatan." Lag hanya jumlah record. Seribu record bisa satu detik atau satu jam.</div>
+<span class="c"># 5 detik sesudah 600 event masuk</span>
+0 63 188 125
+1 57 201 144
+2 <span class="h">-</span> 211 <span class="h">-</span>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Lag = LOG-END-OFFSET dikurangi offset commit, per partisi per group.</li><li>CLI dan Kafka UI membaca angka yang sama dari broker.</li><li>Yang penting bukan angkanya saja, tetapi arahnya dan lamanya.</li></ol></div>
+<span class="c"># 15 detik kemudian</span>
+0 188 188 0
+1 98 201 103
+2 63 211 148
 
-<details><summary>Pemanasan kecil</summary><p>Consumer sudah membaca 500 record, tetapi baru commit sampai 480. Berapa lag menurut CLI, dan kenapa?</p></details>
+<span class="c"># consumer dipercepat, 20 detik kemudian</span>
+0 188 188 0
+1 201 201 0
+2 211 211 0</code></pre>
+<p>Tiga hal yang bisa kamu baca dari sini:</p>
+<ol>
+<li>Total <code>LOG-END-OFFSET</code> 188 + 201 + 211 = 600. Hash key menyebar event kurang lebih rata.</li>
+<li>Partisi 2 belum punya commit di detik ke-5, jadi <code>CURRENT-OFFSET</code> dan <code>LAG</code> berisi <code>-</code>. Itu bukan 0. Partisi itu punya 211 record menunggu.</li>
+<li>Satu thread listener membaca partisi bergantian. Di detik ke-15 partisi 0 sudah habis, sementara 1 dan 2 masih tertinggal. Lag berbeda antarpartisi walau trafik rata.</li>
+</ol>
+<p>Perintah <code>--state</code> menjawab pertanyaan lain: apakah group punya member.</p>
+<pre><code>GROUP      COORDINATOR (ID)  ASSIGNMENT-STRATEGY  STATE   #MEMBERS
+pemroses   kafka:9092  (1)   range                Stable  1</code></pre>
+<p>Kalau <code>STATE</code> <code>Empty</code>, tidak ada consumer hidup. Offset commit-nya tetap tersimpan, jadi lag tetap bisa dihitung. Kafka UI (menu Consumer Groups) menampilkan angka yang sama dengan CLI. Angkanya bisa berbeda satu atau dua batch karena waktu bacanya berbeda.</p>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita kirim 600 event ke consumer yang lambat dan lihat lag naik lalu turun. Ada bagian yang kabur? Bilang saja.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Lag 0 berarti consumer sehat." Lag 0 juga muncul saat tidak ada trafik, atau saat group membaca topik yang salah.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Lag besar berarti consumer rusak." Burst trafik membuat lag naik lalu turun sendiri. Yang penting arah dan lamanya.</div>
+<div class="box bad"><b>Salah kaprah:</b> "<code>-</code> sama dengan 0." Tanda <code>-</code> berarti belum ada commit di partisi itu. Lag sebenarnya bisa besar.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Lag mengukur waktu." Lag adalah jumlah record. Seribu record bisa berarti satu detik atau satu jam, tergantung kecepatan consumer.</div>
+<aside class="bot"><p><b>Bit:</b> <code>-</code> bukan nol. Itu "belum ada commit", dan lag sebenarnya setidaknya sebesar <code>LOG-END-OFFSET</code> (kalau group membaca dari awal).</p></aside>
+
+<h2 data-pip="Angka total bisa menyesatkan. Baca gejalanya, tebak, baru buka.">Studi kasus: total lag 329</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Selasa, 10.05.</b> Support: <i>"Konfirmasi order lambat lagi."</i> Sesudah deploy, consumer group baru <code>konf2</code> membaca topik berisi 600 event. Dua detik kemudian rekan di tim menjalankan satu baris untuk menjumlahkan lag dan berkata: <i>"Total 329 record, kurang lebih 16 detik kerja. Aman."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>kafka-consumer-groups.sh --describe --group konfirmasi \
+  | awk 'NR&gt;1 &amp;&amp; NF {s += $6} END {print s+0}'    <span class="c"># kolom 6 = LAG</span></code></pre>
+<p>Consumer memproses 50 ms per event dan <code>max.poll.records</code> 20. Topik 3 partisi, belum ada yang menyetel apa pun selain itu.</p>
+<h3>Gejala</h3>
+<ul><li>Skrip mencetak <code>329</code>.</li><li>Consumer memproses kurang lebih 20 record per detik, tetapi 600 event itu tidak habis dalam 16 detik.</li><li>Consumer hidup, <code>STATE</code> <code>Stable</code>.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa 329 lebih kecil dari backlog sebenarnya?<div class="opts"><button type="button" data-ok="0">Kolom <code>LAG</code> memakai satuan detik, bukan record</button><button type="button" data-ok="1">Dua dari tiga partisi belum commit dan berisi <code>-</code>, yang dijumlahkan sebagai 0</button><button type="button" data-ok="0">Kafka hanya menghitung lag untuk satu partisi per group</button></div><p class="why">Lihat kolom <code>LAG</code> per partisi di penyelidikan, dan bandingkan dengan <code>LOG-END-OFFSET</code>.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>GROUP  PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG
+konf2  0          59              188             129
+konf2  1          1               201             200
+konf2  2          <span class="h">-</span>               211             <span class="h">-</span></code></pre>
+<p>129 + 200 = 329. Partisi 2 berisi <code>-</code>, jadi 211 record di partisi itu tidak ikut terhitung. Pembacaan ini satu snapshot, disimpan ke berkas lalu dihitung dua kali dengan rumus berbeda.</p>
+<h3>Akar masalah</h3>
+<p>Skrip menjumlahkan kolom 6 apa adanya. Di <code>awk</code>, teks <code>-</code> bernilai 0, jadi partisi 2 yang punya 211 record menunggu dihitung sebagai nol. Group yang baru bergabung belum punya commit sama sekali sampai batch pertamanya selesai, jadi masalah ini muncul tepat di saat paling kamu butuhkan angka itu: sesudah deploy.</p>
+<h3>Perbaikan</h3>
+<p>Untuk partisi yang <code>LAG</code>-nya <code>-</code>, pakai <code>LOG-END-OFFSET</code> sebagai lag (benar kalau <code>auto.offset.reset=earliest</code>, seperti di lab):</p>
+<pre><code>awk 'NR&gt;1 &amp;&amp; $3 ~ /^[0-9]+$/ {s += ($6 ~ /^[0-9]+$/ ? $6 : $5)} END {print s}'</code></pre>
+<h3>Bukti</h3>
+<pre><code>naif:  329
+benar: 540     <span class="c"># 129 + 200 + 211, dari snapshot yang sama</span></code></pre>
+<p>Selisihnya persis <code>LOG-END-OFFSET</code> partisi 2. Di kasus ini beda 16 detik dan 27 detik kerja. Kalau semua partisi belum commit (group baru saja bergabung), angkanya 0 padahal backlog 600. Angka tepat berubah tiap detik, urutan besarnya tidak.</p>
+<h3>Pelajaran</h3>
+<p>Sebelum menjumlahkan sebuah kolom, tanya dulu: nilai apa saja yang mungkin muncul di kolom itu, dan apa artinya masing-masing? <code>-</code> adalah nilai, bukan 0.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Jumlahkan lag per partisi dari angka yang benar-benar ada. Untuk <code>-</code>, ambil <code>LOG-END-OFFSET</code>.</p></aside>
+<h2 data-pip="Sampai di akhir! Coba sebutkan rumus lag dan arti tanda minus.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Lag adalah <code>LOG-END-OFFSET - CURRENT-OFFSET</code> per partisi per group. Keduanya sudah ada di broker, tanpa kode tambahan.</li>
+<li><code>CURRENT-OFFSET</code> adalah yang di-commit, jadi lag bergerak per batch, bukan per record.</li>
+<li>Tanda <code>-</code> berarti belum ada commit. Ia bukan 0, dan menjumlahkannya sebagai 0 membuat backlog tampak kecil.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Ingat antrean di loket: nomor terakhir yang dicetak mesin dan nomor yang terakhir ditulis petugas di papan. Kalau kamu hanya boleh melihat papan, apa yang kamu tidak tahu tentang loket yang sedang dilayani?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 11.39 WIB · sumber <code>modules/7-08-observability-kafka/k1-consumer-lag.md</code> (sha b74b43933c) · commit dasar b480707 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.16 WIB · sumber <code>modules/7-08-observability-kafka/k1-consumer-lag.md</code> (sha 07a40407ec) · commit dasar 7a9da94 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>
