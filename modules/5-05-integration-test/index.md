@@ -135,6 +135,8 @@ Tabel level (sama di semua modul Track 5), dengan baris yang kita kerjakan di si
 | **Integration (modul ini)** | semua layer, DB nyata | hanya outbound | layer bekerja bersama |
 | Automation API (5-06) | service di Compose, lewat HTTP | tidak ada (atau stub outbound) | rilisan memenuhi kontrak |
 
+Catatan: "outbound" di tabel ini berarti pihak luar HTTP (WireMock di 5-05). Outbound Kafka tidak di-mock di integration test: ia memakai broker nyata (Testcontainers), lihat 7-07.
+
 Tes integrasi yang baik memakai database dan konfigurasi yang sama dengan produksi, hanya
 mengganti pihak luar, menyiapkan datanya sendiri, tidak bergantung pada tes lain, dan menegaskan
 hasil di dua tempat: respons HTTP dan isi database.

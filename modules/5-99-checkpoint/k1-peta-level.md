@@ -36,14 +36,17 @@
   pencarian mengembalikan order milik pelanggan lain karena kondisi `WHERE` salah. Kenapa tes
   service dengan mock repository tidak mungkin melihatnya? (c) Container di Compose memakai
   nilai bawaan karena nama variabel lingkungannya salah ketik. Kenapa tes integration tidak
-  melihatnya?
+  melihatnya? (d) Consumer Kafka memproses satu event dua kali dan efek bisnisnya ganda. Di level
+  mana tesnya, dan apa sinyal selesai yang ditunggu tes (bukan `sleep`)?
 - **Kriteria tuntas:** Service (aturan transisi status, semua yang lain dipalsukan), termurah dan
   menunjuk langsung ke `if` yang salah. Buta: controller (service di-mock), repository (tidak ada
   service). Varian (a): controller, karena pemetaan exception ke status HTTP adalah kontrak HTTP
   dan slice web menjalankannya tanpa database. (b): query hanya dijalankan oleh database nyata,
   jadi repository (slice data). Mock mengembalikan apa pun yang kamu suruh. (c): tes integration
   membaca properti tesnya sendiri, bukan `compose.yaml`, jadi hanya tes yang memanggil
-  artefak yang dirilis (automation API) yang membaca konfigurasi itu.
+  artefak yang dirilis (automation API) yang membaca konfigurasi itu. (d): integration dengan broker
+  nyata (7-07), bukan mock: dedup hidup di database dan transaksi. Tes menunggu offset ter-commit
+  (Awaitility), bukan baris di tabel atau `sleep`.
 - **Jawaban keliru yang lazim:** "Tulis di integration karena pasti kena semuanya."
 
 ## Hands-on

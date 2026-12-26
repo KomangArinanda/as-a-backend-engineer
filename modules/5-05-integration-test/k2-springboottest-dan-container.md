@@ -30,7 +30,9 @@
   port dan berjalan di thread tes, yang berpengaruh ke transaksi (K4). (2) "Tiap kelas
   mendapat konteks baru." Tidak, bila konfigurasinya identik. (3) "Container bersama aman
   karena Testcontainers membersihkannya." Ia hanya dihapus di akhir JVM. Data antar tes
-  urusanmu.
+  urusanmu. (4) "`@ServiceConnection` mengurus semua koneksi." Ia hanya mengganti bean bawaan Boot.
+  Kode yang membaca properti sendiri (mis. `KafkaProperties` untuk producer DLQ) tetap membaca
+  `application.properties` dan butuh `@DynamicPropertySource` (7-07 K2 dan K5).
 - **Pendalaman:** [S] `@TestConfiguration` dengan bean `@ServiceConnection` (pola Initializr).
   [B] Reuse container antar run (`testcontainers.reuse.enable`).
 

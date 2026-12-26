@@ -43,10 +43,10 @@ details{background:var(--card);border:1px solid var(--line);border-radius:8px;pa
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-25T16:59:45Z">
+<meta name="generated-at" content="2026-12-26T06:40:07Z">
 <meta name="source-file" content="modules/5-01-dasar-testing/k5-tes-parameter-dan-batas.md">
-<meta name="source-sha" content="10b3f05fdd">
-<meta name="base-commit" content="fbc2e35+uncommitted">
+<meta name="source-sha" content="24c466b47c">
+<meta name="base-commit" content="5b6eeaa+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,7 +94,7 @@ LocalDate.now(jam)
 
 <span class="c">// tes: jam dibekukan</span>
 Clock.fixed(Instant.parse("2026-12-31T23:59:59Z"), ZoneOffset.UTC)</code></pre>
-<p>Penyebab flaky yang umum: jam sistem, urutan atau data bersama antar tes, <code>Thread.sleep</code> untuk menunggu, dan data acak tanpa seed. Mengulang tes sampai hijau (retry) menyembunyikan bug, bukan memperbaikinya.</p>
+<p>Penyebab flaky yang umum: jam sistem, urutan atau data bersama antar tes, <code>Thread.sleep</code> untuk menunggu, dan data acak tanpa seed. Mengulang tes sampai hijau (retry) menyembunyikan bug, bukan memperbaikinya. Untuk hasil asinkron, tunggu sinyal selesai dengan Awaitility, bukan <code>sleep</code> (praktiknya di 7-07).</p>
 <p>Analogi: menguji pintu otomatis dengan berdiri tepat di batas sensornya, bukan di tengah ruangan. Analogi ini berhenti di sini: sensor tidak punya jam, sedangkan kode kita bisa dibohongi soal jam.</p>
 
 <h2>Salah kaprah</h2>
@@ -116,7 +116,7 @@ Clock.fixed(Instant.parse("2026-12-31T23:59:59Z"), ZoneOffset.UTC)</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabar ke mentor. Kalau ada bagian yang kabur, bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 25 Des 2026, 23.59 WIB · sumber <code>modules/5-01-dasar-testing/k5-tes-parameter-dan-batas.md</code> (sha 10b3f05fdd) · commit dasar fbc2e35 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.40 WIB · sumber <code>modules/5-01-dasar-testing/k5-tes-parameter-dan-batas.md</code> (sha 24c466b47c) · commit dasar 5b6eeaa (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <script>

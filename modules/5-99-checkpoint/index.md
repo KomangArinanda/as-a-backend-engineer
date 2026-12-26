@@ -112,6 +112,8 @@ Peta level (sama di semua modul Track 5) dan aturan pilih singkat:
 | Integration (5-05) | semua layer, DB nyata | hanya outbound | layer bekerja bersama | transaksi, wiring antar layer |
 | Automation API (5-06) | service di Compose, lewat HTTP | tidak ada (atau stub outbound) | rilisan memenuhi kontrak | konfigurasi, image, jaringan |
 
+Catatan: "outbound" di tabel ini berarti pihak luar HTTP (WireMock di 5-05). Outbound Kafka tidak di-mock di integration test: ia memakai broker nyata (Testcontainers), lihat 7-07.
+
 Aturan pilih: tanyakan "apa yang di-mock di level ini, dan apakah bugku hidup di bagian yang di-mock?"
 Kalau ya, tes itu buta. Dari level yang tidak buta, ambil yang termurah. Mock repository tidak menguji SQL.
 

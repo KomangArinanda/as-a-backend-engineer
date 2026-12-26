@@ -43,10 +43,10 @@ details{background:var(--card);border:1px solid var(--line);border-radius:8px;pa
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-25T18:07:16Z">
+<meta name="generated-at" content="2026-12-26T06:40:07Z">
 <meta name="source-file" content="modules/5-05-integration-test/k1-apa-yang-ditangkap.md">
-<meta name="source-sha" content="c0062dddeb">
-<meta name="base-commit" content="b9a63a4+uncommitted">
+<meta name="source-sha" content="278224803f">
+<meta name="base-commit" content="5b6eeaa+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -92,6 +92,7 @@ jdbc.queryForObject("SELECT count(*) FROM orders ...", Integer.class); <span cla
 
 <div class="box bad"><b>Salah kaprah:</b> "Coverage tinggi berarti aplikasi benar." Coverage menghitung baris yang dijalankan, bukan sambungan antar layer.</div>
 <div class="box bad"><b>Salah kaprah:</b> "Mock semua dependensi supaya cepat." Itu unit test dengan nama lain. Di integrasi hanya yang di luar proses kita yang diganti.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Outbound selalu di-mock seperti HTTP." Modul ini memalsukan HTTP dengan WireMock, tetapi outbound Kafka diuji dengan broker nyata (Testcontainers), karena serializer, key, dan error handler ikut terlewati bila broker dipalsukan. Praktiknya di 7-07.</div>
 
 <div class="box good"><b>Rangkuman:</b>
 <ol>
@@ -107,7 +108,7 @@ jdbc.queryForObject("SELECT count(*) FROM orders ...", Integer.class); <span cla
 <div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal, tulis <code>K1Test</code>, dan lihat konteks gagal naik karena satu properti hilang. Ketik kabar ke mentor.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 01.07 WIB · sumber <code>modules/5-05-integration-test/k1-apa-yang-ditangkap.md</code> (sha c0062dddeb) · commit dasar b9a63a4 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.40 WIB · sumber <code>modules/5-05-integration-test/k1-apa-yang-ditangkap.md</code> (sha 278224803f) · commit dasar 5b6eeaa (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <script>

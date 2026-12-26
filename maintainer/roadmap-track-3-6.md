@@ -59,7 +59,7 @@ Konsep inti yang harus dipahami mentee: apa yang diuji di tiap level, apa yang d
 | Unit test service | logika service | repository dan outbound | "rumus dan aturan bisnis benar?" | milidetik |
 | Unit test controller (slice web) | routing, JSON, validasi, error handling | service | "kontrak HTTP benar?" | cepat |
 | Unit test repository (slice data) | query, constraint, mapping, database nyata (container) | tidak ada | "SQL dan skema benar?" | beberapa detik |
-| Integration test | semua layer dan database nyata | hanya outbound (HTTP, Kafka, email) | "layer bekerja bersama?" | puluhan detik |
+| Integration test | semua layer dan database nyata | hanya outbound HTTP (WireMock); Kafka memakai broker nyata, lihat 7-07 | "layer bekerja bersama?" | puluhan detik |
 | Automation API | seluruh service berjalan (Compose), dipanggil lewat HTTP | tidak ada (atau stub outbound) | "service yang dirilis memenuhi kontrak?" | paling lambat |
 
 Aturan pilih: bug logika di service, unit test. Bug kontrak HTTP, slice controller. Bug query, slice
@@ -120,7 +120,6 @@ Total: 36 modul + 5 checkpoint (Track 3 sampai 7).
 3. Tiap modul: skill `new-module`, uji semua perintah lab, `build-lesson`, `lint-module`.
 
 ## Keputusan terbuka
-- Track 5 belum memuat tes Kafka (5-05 hanya WireMock). Modul 7-07 menampungnya. Tinjau Track 5 agar sejalan (tabel level, 5-05, 5-99).
 - ~~Versi PostgreSQL referensi~~: diputuskan 18 (README). Karena punya *skip scan* untuk
   B-tree, jadikan bagian pelajaran 3-04.
 - Modul pertama yang ditulis. Usulan: 3-01.

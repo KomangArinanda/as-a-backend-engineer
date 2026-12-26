@@ -29,6 +29,9 @@
   menggantikan unit test." Tidak: ia lambat dan sulit menunjuk penyebab. Unit test untuk
   aturan bisnis, integrasi untuk sambungan. (3) "Semua dependensi di-mock supaya cepat."
   Itu unit test dengan nama lain. Di integrasi hanya yang **di luar proses kita** yang diganti.
+  (4) "Outbound selalu di-mock seperti HTTP." Tidak: modul ini memalsukan HTTP dengan WireMock,
+  tetapi outbound Kafka diuji dengan broker nyata (Testcontainers), karena yang berisiko ada di
+  serializer, key, dan error handler yang ikut dilewati bila brokernya dipalsukan. Praktiknya di 7-07.
 - **Pendalaman:** [S] Piramida lawan "trophy" (lebih banyak integrasi). [B] Contract test
   untuk outbound (bukan WireMock tulisan tangan).
 

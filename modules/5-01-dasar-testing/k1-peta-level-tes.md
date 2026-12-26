@@ -14,6 +14,8 @@
   | Unit repository (slice data) | query, constraint, DB nyata (container) | tidak ada | SQL dan skema benar? |
   | Integration | semua layer, DB nyata | hanya outbound | layer bekerja bersama? |
   | Automation API | service jalan di Compose, dipanggil via HTTP | tidak ada (atau stub outbound) | rilisan memenuhi kontrak? |
+
+  Catatan: "outbound" di tabel ini berarti pihak luar HTTP (WireMock di 5-05). Outbound Kafka tidak di-mock di integration test: ia memakai broker nyata (Testcontainers), lihat 7-07.
 - **Mekanisme:** Aturan memilih level: tanya "bug macam apa yang ingin saya tangkap?"
   Bug rumus atau aturan di service: unit service. Bug kontrak HTTP (status, bentuk JSON,
   validasi): slice controller. Bug query atau skema: slice repository. Bug sambungan

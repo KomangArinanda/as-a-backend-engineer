@@ -17,7 +17,7 @@
   dengan `Thread.sleep` pada hal yang berjalan di thread lain (balapan waktu), (4)
   data acak tanpa seed. Obatnya, berturut-turut: **inject `Clock`** (di kode produksi
   `LocalDate.now(jam)`, di tes `Clock.fixed(...)`), setiap tes menyiapkan datanya
-  sendiri, sinkronisasi sungguhan (menunggu sinyal selesai, bukan tidur sekian detik), dan seed tetap. **Mengulang tes yang flaky sampai hijau (retry)
+  sendiri, sinkronisasi sungguhan (menunggu sinyal selesai, bukan tidur sekian detik; untuk hasil asinkron pakai Awaitility, praktiknya di 7-07), dan seed tetap. **Mengulang tes yang flaky sampai hijau (retry)
   bukan perbaikan.** Ia menyembunyikan bug, bukan mencabutnya.
 - **Analogi:** Menguji pintu otomatis dengan berdiri tepat di batas sensornya, bukan di
   tengah ruangan. Analogi ini berhenti di sini: sensor tidak punya jam, sedangkan kode

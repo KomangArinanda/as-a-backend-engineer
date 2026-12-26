@@ -30,6 +30,7 @@
   Biasanya ia menunjuk stub yang tidak perlu atau kode yang tidak lagi dipanggil. Hapus stubnya.
   (3) "`verify(x).f(any())` cukup." Ia hanya membuktikan f dipanggil, bukan dengan argumen benar.
 - **Pendalaman:** [S] `@Spy`, `@Captor`, `lenient()` untuk stub bersama di `@BeforeEach`.
+  [S] Hasil asinkron (consumer, tugas latar): tes menunggu dengan Awaitility, bukan `sleep` (7-07).
   [B] `InOrder`, `mockStatic`.
 
 ## Cek pemahaman (gerbang 1)

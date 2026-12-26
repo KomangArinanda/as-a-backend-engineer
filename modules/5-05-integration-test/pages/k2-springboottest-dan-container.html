@@ -43,10 +43,10 @@ details{background:var(--card);border:1px solid var(--line);border-radius:8px;pa
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-25T18:07:16Z">
+<meta name="generated-at" content="2026-12-26T06:40:07Z">
 <meta name="source-file" content="modules/5-05-integration-test/k2-springboottest-dan-container.md">
-<meta name="source-sha" content="f266064a80">
-<meta name="base-commit" content="b9a63a4+uncommitted">
+<meta name="source-sha" content="1f722d0550">
+<meta name="base-commit" content="5b6eeaa+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -98,6 +98,7 @@ abstract class IntegrationTestBase {
 
 <div class="box bad"><b>Salah kaprah:</b> "RANDOM_PORT dan MockMvc sama saja." MockMvc tidak membuka port dan berjalan di thread tes. Itu penting di K4.</div>
 <div class="box bad"><b>Salah kaprah:</b> "Container bersama otomatis bersih." Ia hanya dihapus di akhir. Data antar tes urusanmu.</div>
+<div class="box bad"><b>Salah kaprah:</b> "<code>@ServiceConnection</code> mengurus semua koneksi." Ia hanya mengganti bean bawaan Boot. Kode yang membaca properti sendiri (mis. <code>KafkaProperties</code> untuk producer DLQ) tetap membaca <code>application.properties</code> dan butuh <code>@DynamicPropertySource</code> (7-07 K2 dan K5).</div>
 
 <div class="box good"><b>Rangkuman:</b>
 <ol>
@@ -113,7 +114,7 @@ abstract class IntegrationTestBase {
 <div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal, jalankan <code>K2ATest</code> dan <code>K2BTest</code>, lalu hitung berapa container yang dibuat. Ketik kabar ke mentor.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 01.07 WIB · sumber <code>modules/5-05-integration-test/k2-springboottest-dan-container.md</code> (sha f266064a80) · commit dasar b9a63a4 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 13.40 WIB · sumber <code>modules/5-05-integration-test/k2-springboottest-dan-container.md</code> (sha 1f722d0550) · commit dasar 5b6eeaa (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <script>
