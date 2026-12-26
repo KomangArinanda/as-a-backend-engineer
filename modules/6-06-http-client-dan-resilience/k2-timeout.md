@@ -23,11 +23,12 @@
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Satu request checkout memanggil cek stok (read timeout 2 detik), lalu cek poin (read
   timeout 3 detik), berurutan. Aplikasi mobile yang memanggilmu menyerah sesudah 4 detik. Aman?
-- **Pertanyaan varian:** Satu log berisi connect timeout, satu lagi read timeout. Untuk yang mana kamu masih harus
-  curiga bahwa layanan seberang sudah memproses request?
-- **Kriteria tuntas:** Tidak aman: terburuk kurang lebih 5 detik (keduanya dijumlah), pemanggil sudah pergi
-  padahal server masih bekerja; perkecil atau buat anggaran total di bawah 4 detik. Varian: read
-  timeout. Connect timeout terjadi sebelum request terkirim.
+- **Pertanyaan varian:** Gateway sering butuh 10 detik untuk memproses. Rekanmu menaikkan connect timeout dari
+  `500ms` ke `30s` dan membiarkan read timeout `2s`. Apa akibatnya?
+- **Kriteria tuntas:** Tidak aman: terburuk paling sedikit 5 detik (keduanya dijumlah), pemanggil sudah pergi
+  padahal server masih bekerja; perkecil atau buat anggaran total di bawah 4 detik. Varian: tidak
+  menolong, lama memproses dibatasi read timeout, jadi tetap putus di 2 detik; saat gateway tidak bisa
+  disambung, thread malah bisa tertahan sampai 30 detik.
 - **Jawaban keliru yang lazim:** "Aman, tidak ada satu timeout pun yang lebih dari 4 detik."
 
 ## Hands-on

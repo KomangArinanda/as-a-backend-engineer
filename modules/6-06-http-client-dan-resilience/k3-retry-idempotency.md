@@ -21,11 +21,13 @@
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Key disimpan per order. Order masih `PENDING` dari percobaan senilai 100. Pelanggan lalu
   menambah barang, jadi 150, dan menekan bayar dengan key lama. Apa risikonya, dan apa yang benar?
-- **Pertanyaan varian:** Mana yang aman diulang: `POST` "tambah stok 5" atau `PUT` "stok sekarang 40"? Kenapa?
+- **Pertanyaan varian:** Job mengirim `DELETE /sesi/abc`. Jawabannya hilang, lalu ulangannya dibalas `404`.
+  Apakah operasi ini aman diulang, dan apakah `404` itu berarti gagal?
 - **Kriteria tuntas:** Gateway bisa menolak atau mengembalikan tagihan lama 100 (tergantung gateway), jadi
-  150 tidak boleh dianggap lunas. Pastikan dulu nasib percobaan lama, baru buat tagihan baru dengan
-  key baru. Varian: "stok 40" menghasilkan keadaan sama walau dikirim dua kali; "tambah 5" menambah
-  lagi tiap kali.
+  150 tidak boleh dianggap lunas. Pastikan dulu nasib percobaan lama: kalau 100 sudah terpotong, jangan
+  tagih 150 penuh (tagih selisihnya atau kembalikan dulu yang 100); kalau pasti tidak terpotong, tagih
+  150 dengan key baru. Varian: aman, keadaan akhirnya sama (sesi tidak ada); `404` pada ulangan wajar
+  dan tujuannya sudah tercapai.
 - **Jawaban keliru yang lazim:** "Aman, key-nya sama jadi otomatis tertagih 150."
 
 ## Hands-on

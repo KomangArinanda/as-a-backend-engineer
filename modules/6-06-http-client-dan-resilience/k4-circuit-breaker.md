@@ -20,14 +20,15 @@
   objek itu, dan objek baru mulai dari closed. Saat open, request tidak dikirim sama sekali.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Gateway masih mati dan breaker sedang open. Kamu me-restart aplikasi. Apa yang dialami
-  request-request pertama sesudahnya?
-- **Pertanyaan varian:** Order baru yang belum pernah dikirim ke gateway mendapat `CallNotPermittedException`, order
-  lain mendapat `HttpTimeoutException`. Apa bedanya yang kamu tahu tentang tagihan keduanya?
-- **Kriteria tuntas:** Catatan breaker hilang dan ia closed lagi: request pertama diteruskan, menunggu atau
-  gagal sampai cukup catatan, baru open. Varian: yang pertama tidak pernah dikirim, jadi panggilan
-  itu tidak menagih; yang kedua tidak diketahui.
-- **Jawaban keliru yang lazim:** "Breaker tetap open karena gateway-nya masih mati."
+- **Pertanyaan:** Supaya hemat kode, satu objek breaker dipakai untuk panggilan ke gateway dan ke layanan
+  email. Layanan email mati, gateway sehat. Apa yang bisa terjadi pada pembayaran?
+- **Pertanyaan varian:** Jeda open 5 detik, half-open meloloskan 1 panggilan. Gateway masih mati selama satu
+  menit sesudah breaker open, request masuk terus 100 per detik. Kira-kira berapa yang sampai ke gateway?
+- **Kriteria tuntas:** Kegagalan email masuk catatan yang sama; kalau rasionya melewati ambang, breaker
+  open dan pembayaran ikut ditolak walau gateway sehat. Pakai satu breaker per dependency. Varian: hanya
+  satu percobaan tiap putaran jeda, kurang lebih 12 atau kurang (bukan 6000); percobaan gagal membuka
+  lagi, sisanya ditolak seketika.
+- **Jawaban keliru yang lazim:** "Gateway sehat, jadi pembayaran tidak terpengaruh."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Jendela 4 panggilan, ambang 50%, gateway mati. Dari 8 request,

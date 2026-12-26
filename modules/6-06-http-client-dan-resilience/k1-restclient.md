@@ -26,8 +26,8 @@
 - **Pertanyaan varian:** Bagaimana kalau jawabannya `429` "terlalu banyak request"?
 - **Kriteria tuntas:** Ini salah konfigurasi kita, bukan penolakan pelanggan: jangan simpan ditolak,
   biarkan belum selesai, beri tahu tim; mengulang dengan API key yang sama percuma. Varian: `429`
-  memang 4xx tetapi sementara: boleh diulang sesudah jeda (ikut `Retry-After` kalau ada), dengan
-  syarat K3, dan bukan ditolak.
+  memang 4xx tetapi sementara (yang harus berubah hanya waktu): bukan ditolak, boleh dicoba lagi
+  sesudah jeda.
 - **Jawaban keliru yang lazim:** "Semua 4xx berarti order ditolak."
 
 ## Hands-on

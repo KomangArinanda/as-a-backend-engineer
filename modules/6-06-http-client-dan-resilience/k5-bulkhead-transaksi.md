@@ -19,14 +19,17 @@
   lewat HTTP tetap terjadi, jadi urutan "simpan dulu atau panggil dulu" menentukan sisa kerusakannya.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Aplikasimu berjalan 4 instance, masing-masing `@ConcurrencyLimit(5)` pada panggilan ke
-  mitra. Mitra hanya sanggup 12 panggilan serentak. Apakah batasmu cukup?
-- **Pertanyaan varian:** Pola `PENDING` sudah dipakai. Aplikasi mati tepat sesudah gateway menagih, sebelum transaksi
-  kedua. Apa isi database dan gateway, dan apa yang tidak boleh kamu katakan ke pelanggan?
-- **Kriteria tuntas:** Tidak: tiap instance menghitung sendiri, totalnya bisa 20. Turunkan jatah per
-  instance (12 ÷ 4 = 3) atau batasi di satu tempat bersama. Varian: baris `PENDING`, tagihan ada di
-  gateway; jangan katakan gagal, selesaikan dengan key yang sama atau cek status.
-- **Jawaban keliru yang lazim:** "Batasnya 5, jadi mitra paling banyak menerima 5."
+- **Pertanyaan:** `@ConcurrencyLimit(3)` tanpa `policy`, tiap panggilan ke mitra 2 detik, 12 request datang
+  bersamaan, dan pemanggilmu menyerah sesudah 5 detik. Apa yang terjadi?
+- **Pertanyaan varian:** Pool database 10 koneksi, method `@Transactional` memanggil mitra di tengahnya, masuk
+  2 request per detik. Mitra biasanya menjawab 3 detik, hari ini 8 detik. Apa yang dialami halaman lain
+  yang hanya membaca database?
+- **Kriteria tuntas:** Bawaannya menunggu: selesai per gelombang di detik 2, 4, 6, 8, jadi 6 request
+  terjawab tepat waktu dan 6 lagi ditinggal pemanggil, padahal panggilannya tetap dikirim ke mitra. Kalau
+  tidak boleh antre, pakai `REJECT`. Varian: biasanya kira-kira 6 koneksi tersandera, masih ada sisa; di
+  8 detik butuh 16, pool habis, halaman lain ikut antre atau gagal walau database sehat. Keluarkan
+  panggilan dari transaksi.
+- **Jawaban keliru yang lazim:** "Yang kesembilan dan seterusnya langsung ditolak."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Batas 2, enam request bersamaan: berapa ditolak? Pool 1 koneksi:
