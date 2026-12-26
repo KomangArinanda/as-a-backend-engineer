@@ -62,5 +62,13 @@
   error). Sesudah: `s-2: CANCELLED`. Outbox: `s-1` punya `OrderCreated`, `PaymentCompleted`, `InventoryReserved`; `s-2`
   punya `OrderCreated`, `PaymentFailed`. `pembayaran`: `s-1|PAID`, `s-2|DITOLAK`. `reservasi`: hanya `s-1`. Perintah ini
   butuh `TODO(lab)` di K2 dan K3 sudah terisi.
+- **Fakta tambahan (diverifikasi, slot uji):** Setelah `processed_event` untuk `s-1` dan `s-2`: `g-pay|2`, `g-inv|2`, `g-ord|3`
+  (`g-ord` mencatat tiap event yang ia terima walau tidak mengubah apa-apa). Saga yang macet di tengah: bila `PaymentCompleted`
+  memuat `order_id` (bukan `orderId`), `reservasi` gagal `null value in column "order_id"`, `DefaultErrorHandler` mencoba sepuluh
+  kali lalu mencatat `Backoff ... exhausted for lab-saga-payment-1@0`; order tetap `PENDING`, `pembayaran` `PAID`, `g-inv` tidak
+  muncul di `processed_event`, dan `kafka-consumer-groups --describe --group g-inv` menampilkan `CURRENT-OFFSET -` dan `LAG -`
+  (belum ada offset yang di-commit), bukan angka lag. Memasukkan salinan `PaymentCompleted` yang sudah diperbaiki (`eventId` sama)
+  ke outbox membuat order `CONFIRMED` (grup lain tidak memprosesnya dua kali). Menjalankan ulang aplikasi memunculkan `exhausted`
+  sekali lagi untuk record lama sebelum record baru diproses. Penanganan record gagal: 7-06.
 - **Gerbang 2:** Kalau mentee mengira `s-2` sudah `CANCELLED` tanpa kode: minta ia menunjuk siapa yang mengubah
   status, dan kenapa `PENDING` yang menggantung tidak menimbulkan error.

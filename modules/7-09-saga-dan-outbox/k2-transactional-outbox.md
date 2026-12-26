@@ -28,14 +28,14 @@
   NoSQL perlu transaksi dokumen yang sama, `TODO(verify)`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Developer menulis order dengan `@Transactional`, lalu memanggil `outbox.tulis` dari method lain
-  yang diberi `REQUIRES_NEW` "supaya event pasti tersimpan". Apa yang rusak, dan kejadian apa yang kembali muncul?
+- **Pertanyaan:** Seorang rekan membuat `eventId` di dalam poller, tepat sebelum `send`, bukan saat baris outbox
+  ditulis. Apa yang berubah ketika satu baris terbit dua kali, dan siapa yang menanggung akibatnya?
 - **Pertanyaan varian:** Kafka mati selama satu jam. Apa yang dialami pelanggan saat checkout, dan apa yang
   terjadi pada baris outbox?
-- **Kriteria tuntas:** `REQUIRES_NEW` membuat baris outbox commit lebih dulu atau terpisah dari order: kalau order rollback,
-  event tetap ada (event hantu); jaminan atomik hilang. Outbox harus ikut transaksi yang sama (`REQUIRED`).
-  Varian: checkout tetap sukses, baris menumpuk dengan `sent_at NULL`, dan terbit setelah Kafka pulih (event terlambat,
-  tidak hilang). Perlu alarm untuk umur baris tertua yang belum terkirim.
+- **Kriteria tuntas:** Salinan hasil kirim ulang mendapat `eventId` berbeda, jadi consumer tidak bisa mengenalinya sebagai
+  event yang sama: `processed_event` tidak menahan, efek bisnis jalan dua kali (dua pembayaran). Identitas harus
+  dibuat sekali, saat menulis, dan ikut baris itu selamanya. Varian: checkout tetap sukses, baris menumpuk dengan `sent_at NULL`,
+  dan terbit setelah Kafka pulih (event terlambat, tidak hilang). Perlu alarm untuk umur baris tertua yang belum terkirim.
 - **Jawaban keliru yang lazim:** "Outbox membuat event langsung masuk Kafka."
 
 ## Hands-on
@@ -60,5 +60,12 @@
   `2|b-2|lab-saga-order|OrderCreated|` dengan `sent_at` kosong (`id` mulai dari `2`: sequence tidak ikut rollback, jadi `b-1`
   menghabiskan `1`), event di topik `0` (belum ada poller). Setelah `b-3`
   (JVM mati): order `b-2` dan `b-3`, dan outbox `b-2|t`, `b-3|t` (kedua `sent_at` masih `NULL`). Event tidak hilang walau JVM mati.
+- **Fakta tambahan (diverifikasi, slot uji):** Baris outbox berisi envelope penuh, misalnya `{"eventId":"...","type":
+  "OrderCreated","version":1,"occurredAt":"...","payload":{"customerId":"c-1","orderId":"b-9","totalAmount":50000}}`.
+  Kalau `outbox.tulis` dipanggil SEBELUM transaksi order dibuka (autocommit, mode `luar` buatan penguji), `gagal=true`
+  meninggalkan baris outbox tanpa order: poller menerbitkannya, saga menulis `b-5|PAID` untuk order yang tidak ada.
+  Pemeriksaan: `SELECT o.aggregate_id FROM outbox o LEFT JOIN orders r ON r.order_id = o.aggregate_id WHERE
+  o.event_type='OrderCreated' AND r.order_id IS NULL` menemukannya. Mode `outbox` yang benar dengan `gagal=true` tidak
+  menambah baris outbox maupun pembayaran.
 - **Gerbang 2:** Kalau mentee memprediksi event sudah di topik: minta ia menunjuk kode yang mengirim ke Kafka
   di mode `outbox`. Tidak ada, itu pekerjaan poller (K3).

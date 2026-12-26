@@ -2,102 +2,284 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Poller ganda dan SKIP LOCKED · Modul 7-09 · Saga dan Transactional Outbox</title>
+<title>Poller ganda: SKIP LOCKED dan urutan yang terlepas · Modul 7-09 · Saga dan Transactional Outbox</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T07:06:38Z">
+<meta name="generated-at" content="2026-12-26T08:32:04Z">
 <meta name="source-file" content="modules/7-09-saga-dan-outbox/k4-poller-ganda.md">
-<meta name="source-sha" content="cbbd5729e2">
-<meta name="base-commit" content="b9476eb+uncommitted">
+<meta name="source-sha" content="3344423d85">
+<meta name="base-commit" content="862aa08+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-09 · Saga dan Transactional Outbox</div>
-<h1>Poller ganda dan SKIP LOCKED</h1>
-<div class="meta">Konsep 4 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>Poller ganda: SKIP LOCKED dan urutan yang terlepas</h1>
+<div class="meta">Konsep 4 dari 6 · sekitar 11 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>kenapa dua instance aplikasi berarti dua poller</li>
-<li>apa yang <code>SKIP LOCKED</code> ubah di query</li>
-<li>apa batas cara ini, dan kenapa ada modul penjadwal sendiri</li></ul></div>
+<li>kenapa dua instance aplikasi berarti dua poller yang membaca tabel outbox yang sama</li>
+<li>apa beda tanpa kunci, <code>FOR UPDATE</code>, dan <code>FOR UPDATE SKIP LOCKED</code>, dengan hasil yang diukur</li>
+<li>harga <code>SKIP LOCKED</code>: urutan antar batch tidak terjaga</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Aplikasi dijalankan dua instance supaya tahan gangguan. Kode <code>@Scheduled</code> ikut berjalan di dua-duanya.</p>
-<ol class="pain"><li>Kedua poller membaca tabel outbox pada waktu hampir sama.</li><li>Keduanya melihat baris yang sama belum terkirim.</li><li>Keduanya mengirimnya.</li></ol>
-<p>Cara paling sederhana di database: kunci baris yang sedang dikerjakan.</p></div>
+<h2 data-pip="Satu instance cukup, sampai ada yang menyalakan instance kedua.">Cerita</h2>
+<div class="story">
+<p>Checkout berjalan di satu instance dan poller outbox bekerja sempurna. Lalu traffic naik dan tim menambah instance kedua. Semua kode sama, semua konfigurasi sama.</p>
+<ol class="pain">
+<li>Dashboard Kafka menunjukkan event lebih banyak dari jumlah baris outbox.</li>
+<li>Dari 300 baris, topik berisi 350 sampai 400 event.</li>
+</ol>
+<p><code>@Scheduled</code> berjalan di <b>setiap</b> instance. Dua instance berarti dua poller, dan keduanya membaca tabel yang sama.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Istilah kunci baris sering tidak terlihat. Kita bikin terlihat di percobaan.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>FOR UPDATE</b><span>kunci baris yang dipilih sampai transaksi selesai</span></div>
-<div class="term"><b>SKIP LOCKED</b><span>lewati baris yang sedang dikunci orang lain, ambil baris lain</span></div>
-<div class="term"><b>Head-of-line</b><span>satu hal di depan antrean menahan semua yang di belakang</span></div></div>
+<div class="term"><b>instance</b><span>satu salinan aplikasi yang berjalan (satu proses atau satu container)</span></div>
+<div class="term"><b>race condition</b><span>hasil yang bergantung pada siapa yang lebih cepat di antara dua proses</span></div>
+<div class="term"><b>row lock</b><span>kunci pada baris tertentu, ditahan sampai transaksi selesai</span></div>
+<div class="term"><b><code>FOR UPDATE</code></b><span>klausa <code>SELECT</code> yang mengunci baris yang dipilih</span></div>
+<div class="term"><b><code>SKIP LOCKED</code></b><span>tambahan yang membuat <code>SELECT</code> melewati baris yang sedang dikunci transaksi lain</span></div>
+<div class="term"><b>ShedLock</b><span>pustaka yang membuat hanya satu instance menjalankan job terjadwal (6-05 K5)</span></div>
+<div class="term"><b>urutan antar batch</b><span>apakah batch yang berisi baris lebih lama selalu terbit sebelum batch yang lebih baru</span></div>
+</div>
+<p>Rujukan: <code>@Scheduled</code> dan ShedLock sudah dibahas di 6-05. Di sini kita pakai satu alternatif lain, kunci baris di database, dan membandingkannya.</p>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>Poller A</b>mengunci baris 1 sampai 50</div><div class="ar">→</div><div><b>Poller B</b>melewati yang terkunci</div><div class="ar">→</div><div><b>Poller B</b>mengambil baris 51 sampai 100</div></div>
+<h2 data-pip="Dua poller membaca baris yang sama kalau tidak ada yang mengunci. Ikuti satu putaran.">Apa yang terjadi tanpa koordinasi</h2>
+<p>Query poller membaca <code>WHERE sent_at IS NULL ORDER BY id LIMIT n</code>. Tanpa kunci, dua transaksi melihat baris yang sama selama belum ada yang commit penandaan:</p>
+<div class="stepper"><div class="lanes"><span class="nk">Poller A</span><span class="arrow"></span><span class="ns">Poller B</span></div><ol>
+<li data-a="k" data-s="→">A: <code>SELECT ... LIMIT 50</code> mendapat baris 1-50. Tidak ada kunci.</li>
+<li data-a="s" data-s="←">B: <code>SELECT ... LIMIT 50</code>, beberapa milidetik kemudian. A belum commit, jadi 1-50 masih <code>NULL</code>. B mendapat baris yang sama.</li>
+<li data-a="k" data-s="!">A mengirim 50 event ke Kafka.</li>
+<li data-a="s" data-s="!">B mengirim 50 event yang sama ke Kafka.</li>
+<li data-a="k" data-s="!">A dan B masing-masing menandai dan commit. Hasil: 100 event untuk 50 baris.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Ini bukan kerusakan outbox. Itu at-least-once (K3) dengan peluang ganda yang jauh lebih besar. Hanya consumer idempoten yang bisa menahannya.</p>
+<aside class="bot"><p><b>Bit:</b> <code>@Scheduled</code> jalan di semua instance. Menambah instance menambah poller.</p></aside>
 
-<h2>Contoh nyata</h2>
-<pre><code>300 baris, dua instance, batch 50
-lock=skip    300 event      (benar dan paralel)
-lock=tunggu  300 event      (benar, tetapi bergantian)
-lock=tidak   lebih dari 300 (ganda)</code></pre>
-<p>Tanpa kunci apa pun, kedua poller mengambil baris yang sama. Dengan <code>FOR UPDATE</code> saja, poller kedua menunggu poller pertama selesai, lalu melewati baris yang sudah ditandai. Hasilnya benar tetapi serial. <code>SKIP LOCKED</code> membuatnya benar dan paralel.</p>
-<p>Harganya: baris yang dilewati diambil putaran berikutnya oleh siapa pun yang bebas, jadi urutan antar batch tidak lagi terjamin. Cara lain: satu poller aktif lewat ShedLock (6-05 K5). Ia membuat satu poller jalan sekaligus, tetapi kuncinya bisa habis, jadi consumer tetap harus idempotent. Lab ini memakai <code>SKIP LOCKED</code> dan tidak memasang ShedLock.</p>
+<h2 data-pip="Tiga cara mengambil baris: lihat hasil dua sesi psql sebelum membaca penjelasannya.">Tiga cara mengambil baris</h2>
+<p>Sesi A mengunci tiga baris pertama dan menahannya enam detik. Sesi B menjalankan query yang sama dengan tiga variasi (A tidak menandai baris di percobaan ini, supaya yang terlihat hanya soal kunci):</p>
+<pre><code>Q="SELECT id FROM outbox WHERE sent_at IS NULL ORDER BY id LIMIT 3"
+<span class="c"># sesi A:</span> BEGIN; $Q FOR UPDATE SKIP LOCKED; SELECT pg_sleep(6); COMMIT      <span class="c"># mendapat 1 2 3</span>
 
-<div class="box bad"><b>Salah kaprah:</b> "<code>@Scheduled</code> hanya jalan di satu instance." Ia jalan di semua.</div>
-<div class="box bad"><b>Salah kaprah:</b> "<code>SKIP LOCKED</code> menjaga urutan." Ia justru melepasnya antar batch.</div>
+B: $Q FOR UPDATE SKIP LOCKED     -&gt; <span class="h">4 5 6</span>           <span class="c"># melewati yang dikunci A</span>
+B: $Q                            -&gt; <span class="h">1 2 3</span>           <span class="c"># tanpa kunci: baris yang sama dengan A</span>
+B: $Q FOR UPDATE                 -&gt; <span class="h">1 2 3</span>           <span class="c"># menunggu A selesai, kurang lebih 4 detik</span></code></pre>
+<table>
+<tr><th>Query</th><th>Poller kedua</th><th>Akibat</th></tr>
+<tr><td>tanpa kunci</td><td>mendapat baris yang sama</td><td>ganda</td></tr>
+<tr><td><code>FOR UPDATE</code></td><td>menunggu poller pertama selesai, lalu menilai ulang kondisinya</td><td>benar, tetapi bergantian</td></tr>
+<tr><td><code>FOR UPDATE SKIP LOCKED</code></td><td>langsung mengambil baris lain</td><td>benar dan paralel</td></tr>
+</table>
+<p>Pada <code>FOR UPDATE</code> saja, B menunggu A. Kalau A lambat karena broker, B ikut tertahan. Pada <code>SKIP LOCKED</code>, B tidak menunggu. Baris yang dilewati tidak hilang: putaran berikutnya mengambilnya.</p>
+<p>Percobaan lab, 300 baris, dua instance (58281 dan 58282), batch 50, jeda 20 ms:</p>
+<pre><code>lock=skip   event di topik=<span class="h">300</span> dari 300, belum terkirim=0
+lock=tidak  event di topik=<span class="h">350</span> dari 300, belum terkirim=0   <span class="c"># 350 sampai 400 di run lain</span>
+lock=tunggu event di topik=300 dari 300, belum terkirim=0</code></pre>
+<aside class="bot"><p><b>Bit:</b> <code>SKIP LOCKED</code> membuat poller paralel dan benar per baris. Ia tidak menjanjikan apa pun soal urutan.</p></aside>
+<p>Alternatif lain: satu poller aktif lewat ShedLock (6-05 K5). Satu baris tabel <code>shedlock</code> jadi kunci, dan instance lain melewati putaran. Urutan lebih terjaga, tetapi kunci bisa habis (<code>lockAtMostFor</code>) dan tidak menjamin tepat sekali (6-05 K6). Consumer tetap harus idempoten.</p>
+<div class="box bad"><b>Salah kaprah:</b> "<code>@Scheduled</code> otomatis hanya jalan di satu instance." Ia jalan di semua.</div>
 <div class="box bad"><b>Salah kaprah:</b> "Naikkan jeda poller supaya tidak bentrok." Itu hanya mengurangi peluang.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Dua instance berarti dua kali lebih cepat." Kunci database dan kecepatan broker tetap menjadi batas.</div>
+<div class="box good"><b>Benar:</b> kunci baris yang kamu ambil (<code>SKIP LOCKED</code>), atau pastikan satu poller aktif. Dan tetap buat consumer idempoten.</div>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Dua instance berarti dua poller.</li><li><code>FOR UPDATE SKIP LOCKED</code> membagi baris tanpa ganda.</li><li>Urutan antar batch tidak terjamin: satu poller atau urutan di consumer.</li></ol></div>
+<h2 data-pip="Ganda sudah teratasi, tetapi urutan event satu order berantakan. Cari penyebabnya.">Studi kasus: seq 18 terbit sebelum seq 2</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Selasa, 10.45.</b> Tim inventory: <i>"Setelah checkout jalan di dua instance, event <code>OrderUpdated</code> untuk order yang sama kadang tiba terbalik. Stok terhitung dengan data lama. Jumlah event pas dan tidak ada ganda, sudah kami cek."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>SELECT id, aggregate_id, topic, payload FROM outbox
+WHERE sent_at IS NULL ORDER BY id LIMIT :n FOR UPDATE SKIP LOCKED</code></pre>
+<p>Dua instance, batch 50, jeda 20 ms. Beban: 3 order, masing-masing 1000 event <code>OrderUpdated</code> dengan <code>seq</code> 1 sampai 1000, ditulis bergantian (3000 baris). Kunci pesan sudah benar: <code>aggregate_id</code>.</p>
+<h3>Gejala</h3>
+<ul><li>Topik berisi 3000 event, tidak lebih.</li><li>Tiap order ada di satu partisi, jadi kunci sudah benar.</li><li>Dengan satu instance, tidak ada masalah.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kunci benar, tidak ada ganda, satu partisi per order. Kenapa urutan <code>seq</code> bisa terbalik?<div class="opts"><button type="button" data-ok="0">Kafka mengacak urutan dalam satu partisi saat beban tinggi</button><button type="button" data-ok="1">Dua poller menerbitkan dua batch berbeda secara paralel, dan batch yang lebih baru kadang sampai ke Kafka lebih dulu</button><button type="button" data-ok="0"><code>ORDER BY id</code> tidak berlaku bersama <code>SKIP LOCKED</code></button></div><p class="why">Untuk pilihan terakhir, lihat batch tiap poller: urutannya benar di dalam batch. Pertanyaannya: apa yang mengatur urutan antar dua batch?</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Hitung event yang <code>seq</code>-nya tidak lebih besar daripada event sebelumnya untuk order yang sama, sambil membaca topik apa adanya:</p>
+<pre><code>poller=1 lock=skip:   event=3000 tidak_naik=<span class="h">0</span> dari 3000
+poller=2 lock=skip:   event=3000 tidak_naik=<span class="h">1293</span> dari 3000      <span class="c"># 1200 sampai 1300 di run lain</span>
+poller=2 lock=tunggu: event=3000 tidak_naik=0 dari 3000
 
-<details><summary>Pemanasan kecil</summary><p>Kalau satu baris selalu gagal dikirim, apa yang terjadi pada baris di belakangnya? Apa yang kamu perlu tahu dari modul ini untuk menjawabnya?</p></details>
+$ <span class="c"># urutan baca o-1, di partisi yang sama</span>
+o-1 p0 seq18
+o-1 p0 seq2
+o-1 p0 seq19
+o-1 p0 seq3</code></pre>
+<p>Event <code>seq18</code> ada di partisi 0 <b>sebelum</b> <code>seq2</code>. Ini tertulis begitu di log topik, jadi consumer paling baik pun akan membacanya terbalik.</p>
+<h3>Akar masalah</h3>
+<p>Tiga order bergantian berarti satu batch 50 baris memuat kurang lebih 17 event pertama tiap order, dan batch berikutnya (id 51-100) memuat <code>seq</code> sesudahnya. Poller A mengunci batch pertama, B melewatinya dan mengunci batch kedua, lalu keduanya mengirim secara paralel. Polanya terlihat di log topik: <code>seq18, seq2, seq19, seq3</code> bergantian, tanda dua pengirim yang berjalan bersamaan. Ini kesimpulan dari tiga hasil di atas (satu poller dan <code>tunggu</code> bersih, dua <code>skip</code> tidak). Saya tidak melacak tiap batch satu per satu. <code>SKIP LOCKED</code> memberi B pekerjaan tanpa menunggu, dan itulah yang melepas urutan antar batch.</p>
+<h3>Perbaikan</h3>
+<p>Dua pilihan, dengan harga berbeda. <b>Satu</b>: jalankan poller bergantian dengan <code>FOR UPDATE</code> saja, atau satu poller aktif lewat ShedLock. Urutan terjaga, paralelisme hilang. <b>Dua</b>: tetap paralel, tetapi consumer menolak event yang lebih tua daripada yang sudah ia lihat, dengan nomor versi agregat di payload ([B] di K5). Di lab kita ukur pilihan pertama:</p>
+<h3>Bukti</h3>
+<pre><code>poller=2 lock=tunggu: event=3000 tidak_naik=<span class="h">0</span> dari 3000</code></pre>
+<p>Dua instance tetap hidup (satu menunggu yang lain), dan 3000 event terbit dengan <code>seq</code> naik untuk tiap order.</p>
+<h3>Pelajaran</h3>
+<p>Mengatasi ganda dan menjaga urutan adalah dua masalah berbeda. <code>SKIP LOCKED</code> memecahkan yang pertama dan memperburuk yang kedua. Pilih koordinasi poller berdasarkan apa yang paling kamu butuhkan: kalau urutan per agregat penting, kamu butuh satu poller pada satu waktu, atau consumer yang membaca versi.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Kunci pesan menjaga urutan di dalam partisi. Urutan masuk ke partisi ditentukan oleh siapa yang mengirim lebih dulu.</p></aside>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita jalankan dua instance dan hitung event di topik. Ada bagian yang kabur? Bilang saja.</div>
+<h2 data-pip="Kamu sudah melewati bagian yang paling teknis. Coba sebutkan tiga poinnya.">Rangkuman</h2>
+<div class="box good"><ol>
+<li><code>@Scheduled</code> jalan di tiap instance. Poller ganda tanpa kunci menerbitkan baris yang sama berkali-kali.</li>
+<li><code>FOR UPDATE SKIP LOCKED</code> membuat poller paralel dan benar per baris. <code>FOR UPDATE</code> saja benar tetapi bergantian.</li>
+<li><code>SKIP LOCKED</code> melepas urutan antar batch. Untuk urutan ketat, pakai satu poller aktif atau cek versi di consumer.</li>
+</ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Dua kasir mengambil nota dari satu tumpukan. Satu cara: kasir kedua menunggu sampai yang pertama selesai. Cara lain: kasir kedua langsung mengambil nota berikutnya. Mana yang lebih cepat, dan mana yang bisa membuat nota nomor 18 dicetak sebelum nomor 2?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 14.06 WIB · sumber <code>modules/7-09-saga-dan-outbox/k4-poller-ganda.md</code> (sha cbbd5729e2) · commit dasar b9476eb (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.32 WIB · sumber <code>modules/7-09-saga-dan-outbox/k4-poller-ganda.md</code> (sha 3344423d85) · commit dasar 862aa08 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

@@ -28,15 +28,16 @@
   [B] Nomor versi agregat di payload supaya consumer menolak event yang lebih tua dari yang sudah ia lihat.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Event `OrderCreated` dan `OrderCancelled` untuk order yang sama sampai ke consumer terbalik.
-  Sebutkan tiga tempat di jalur outbox sampai consumer yang bisa menyebabkannya.
+- **Pertanyaan:** Topik `order-events` punya 6 partisi dan poller memakai `customerId` sebagai kunci pesan. Satu pelanggan
+  membuat dua order hampir bersamaan. Apakah urutan event di dalam satu order terjamin? Apakah urutan antar dua order
+  pelanggan itu terjamin? Apa harga memilih `customerId` dan bukan `orderId`?
 - **Pertanyaan varian:** Tim menambah partisi topik dari 3 ke 6 di tengah hari. Apa yang terjadi pada urutan event
   order yang sedang berjalan, walau kuncinya benar?
-- **Kriteria tuntas:** (1) Kunci pesan bukan `aggregateId` (null, acak, atau id baris), sehingga event tersebar di
-  partisi; (2) poller ganda atau urutan baca tidak `ORDER BY id`, atau pengiriman paralel tanpa idempotent producer
-  dan menunggu ack; (3) consumer memproses satu partisi dengan banyak thread (7-04). Varian: pemetaan kunci ke partisi
-  berubah, event lama dan baru satu order bisa ada di partisi berbeda, urutan antar keduanya tidak terjamin
-  (jalan keluar: topik baru, atau versi agregat di consumer).
+- **Kriteria tuntas:** (1) Semua event satu pelanggan masuk satu partisi, jadi urutan event satu order terjamin (dengan syarat
+  poller tunggal atau urutan terjaga, K4). (2) Urutan dua order milik pelanggan yang sama juga terjaga, urutan antar
+  pelanggan berbeda tidak ada. (3) Harga: pelanggan besar menjadi partisi panas, dan urutan antar order yang sebenarnya
+  tidak perlu ikut dipaksa. Varian: pemetaan kunci ke partisi berubah, event lama dan baru satu order bisa ada di partisi
+  berbeda, urutan antar keduanya tidak terjamin (jalan keluar: topik baru, atau versi agregat di consumer).
 - **Jawaban keliru yang lazim:** "Tambah `ORDER BY created_at`." (waktu tidak menjamin dan tidak mengubah partisi)
 
 ## Hands-on
@@ -58,6 +59,12 @@
   (misalnya `o-1 p0 seq1` ... `o-3 p1 seq5`; nomor partisi bisa berbeda). Hitungan partisi per order: `1` untuk ketiganya.
   Dengan kunci `id`: lebih dari `1` untuk sebagian besar order, di referensi `3`, `3`, `2` (event satu order tersebar). Perintah ini butuh
   `TODO(lab)` penandaan (K3) sudah terisi.
+- **Fakta tambahan (diverifikasi, slot uji):** Kunci `null` (`--lab.kunci=null`), 3 order: dengan 5 event tiap order (15 event) semua event
+  masuk satu partisi (offset akhir `0 0 15`), jadi tiap order "satu partisi" dan urut: kelihatan aman di dev. Dengan 1000 event tiap order
+  (3000 event), tiap order tersebar di 3 partisi (offset akhir kurang lebih `1120 701 1179`), tanpa error. Kunci agregat, 3000
+  event: tiap order 1 partisi, `seq` naik semua (offset `2000 1000 0`). Alasan: producer memilih satu partisi dan menggantinya
+  saat batch berpindah (sticky partitioning), jadi pada beban kecil semua event menempel ke satu partisi. TODO(verify): perilaku
+  persis partitioner bawaan pada versi referensi.
 - **Gerbang 2:** Kalau mentee menjawab "tetap berurutan karena poller berurutan": minta ia membaca `urutan lab-urut-id`
   dan menunjuk dua event satu order di partisi berbeda, lalu menjelaskan siapa yang menentukan urutan antar partisi
   saat consumer membaca.

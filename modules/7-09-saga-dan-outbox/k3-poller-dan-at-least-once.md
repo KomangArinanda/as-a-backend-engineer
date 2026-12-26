@@ -32,12 +32,13 @@
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Poller mengirim lima baris, lalu aplikasi mati sebelum menandai kelimanya. Apa yang terjadi
   saat aplikasi hidup lagi, dan apa yang harus benar di consumer?
-- **Pertanyaan varian:** Seorang rekan membalik urutan: tandai dulu, baru kirim, "supaya tidak pernah ganda".
-  Apa yang kamu jawab, dan kejadian apa yang kembali muncul?
+- **Pertanyaan varian:** Tim mengganti penandaan dengan `DELETE FROM outbox WHERE id = :id` sesudah `send`, "supaya
+  tabel tidak membengkak". Apa yang tetap sama, apa yang hilang, dan apa yang kamu pasang sebagai gantinya?
 - **Kriteria tuntas:** Kelima baris masih `NULL`, terbit lagi seluruhnya: lima event ganda dengan `eventId` sama. Consumer
-  harus membuang ganda lewat `processed_event` dalam transaksi yang sama dengan efek (7-05). Varian: tandai-dulu
-  menukar ganda dengan hilang (crash sesudah menandai, sebelum kirim: event tidak pernah terbit), yang lebih buruk
-  daripada ganda karena ganda bisa ditahan, hilang tidak.
+  harus membuang ganda lewat `processed_event` dalam transaksi yang sama dengan efek (7-05). Varian: ganda tetap mungkin
+  (crash sebelum commit membatalkan `DELETE`), tabel tidak membengkak, tetapi jejak audit hilang (tidak bisa menghitung
+  umur kirim atau memeriksa apa yang pernah terbit). Gantinya: tandai dulu `sent_at`, lalu hapus baris tua oleh
+  pekerjaan retensi terpisah.
 - **Jawaban keliru yang lazim:** "Pakai `acks=all` supaya tidak ganda."
 
 ## Hands-on
@@ -63,5 +64,10 @@
 - **Hasil diharapkan:** Tanpa penandaan: kurang lebih 9 event di topik (naik tiap 500 ms selama poller hidup, jadi angkamu bisa berbeda), `sent_at`
   kosong. Dengan penandaan: `1` event, `1|t`. Dengan satu kegagalan menandai: `2` event, `gagal menandai` muncul
   sekali di `app.log` (baris `ERROR` dengan stack trace dari `@Scheduled`; poller tetap hidup), lalu `1|t`.
+- **Fakta tambahan (diverifikasi, slot uji):** Tanpa penandaan, tiga detik poller menerbitkan 8 salinan (kurang lebih). Urutan
+  terbalik (tandai di transaksi sendiri, `send` sesudahnya) dengan broker mati 8 detik dan `max.block.ms=3000`: `send`
+  gagal `TimeoutException: Topic ... not present in metadata after 3000 ms`, baris sudah `sent_at`, dan sesudah broker
+  hidup lagi topik tetap 0 event. Urutan benar pada keadaan yang sama: baris menunggu, topik berisi 1 event sesudah broker
+  hidup lagi.
 - **Gerbang 2:** Kalau mentee memprediksi `1` di percobaan ketiga: minta ia menunjuk di `kirimBatch` baris yang
   sudah berhasil sebelum exception, dan menjelaskan kenapa rollback tidak menarik pesan dari Kafka.

@@ -27,17 +27,17 @@
   menunggu broker. [B] Two-phase commit (XA) secara teori menyatukan keduanya, jarang dipakai dengan Kafka.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Method `pesan` menyimpan order, lalu memanggil `send`, lalu return. Sebutkan dua kejadian
-  berbeda yang masing-masing membuat database dan Kafka tidak sepakat, dan apa yang dilihat layanan pembayaran
-  pada tiap kejadian.
-- **Pertanyaan varian:** Tim memindahkan `send` ke `@TransactionalEventListener(AFTER_COMMIT)` dan menambah
-  retry tiga kali. Kejadian mana yang sudah teratasi, dan mana yang belum?
-- **Kriteria tuntas:** (1) `send` sebelum commit lalu exception atau commit gagal: Kafka punya event, database
-  tidak ada order; pembayaran memproses order hantu. (2) Commit lalu proses mati sebelum `send`: order ada,
-  event tidak ada; pembayaran tidak pernah tahu. (3) Varian: after-commit menghilangkan kejadian pertama,
-  tetapi kejadian kedua tetap ada karena retry tidak selamat dari proses yang mati, dan tidak ada tempat
-  durable yang mencatat "event ini belum terkirim".
-- **Jawaban keliru yang lazim:** "Taruh `send` di `finally`." (mengirim juga saat rollback)
+- **Pertanyaan:** Rekan menambah `@Retryable` tiga kali pada seluruh method `pesan` (mode `langsung`: `send` di dalam
+  transaksi). Percobaan pertama gagal di commit, percobaan kedua sukses. Apa isi database dan topik sesudahnya, dan
+  apa yang dilakukan layanan pembayaran?
+- **Pertanyaan varian:** Method `pesan` tidak menulis ke Kafka, tetapi memanggil layanan HTTP `notifikasi` sesudah
+  commit. Apakah masalah K1 berlaku, dan bagian mana dari K1 yang khusus Kafka dan tidak ikut berlaku?
+- **Kriteria tuntas:** (1) Satu order, dua event di topik dengan `eventId` berbeda (setiap percobaan membuat `eventId`
+  baru): retry mengubah event hantu menjadi event ganda; pembayaran menagih dua kali kalau consumer tidak membuang
+  salinan (lab: dua baris `d-5|PAID`). (2) Varian: berlaku, karena dua sistem tanpa transaksi bersama
+  selalu punya jendela commit lalu mati sebelum panggilan kedua, dan panggilan HTTP juga tidak meninggalkan catatan
+  durable. Yang khusus Kafka: `acks`, idempotent producer, dan perilaku `Future` (7-03).
+- **Jawaban keliru yang lazim:** "Retry membereskan event hantu." (ia menggandakannya); "Taruh `send` di `finally`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Mode `langsung` dengan `gagal=true`: ada order di database? ada event di
@@ -57,5 +57,10 @@
 - **Hasil diharapkan:** Baris pertama `galat IllegalStateException: commit dibatalkan`, lalu `order: TIDAK ADA   event di
   topik: 1` (event hantu untuk `d-1`). Panggilan kedua tidak mengembalikan apa pun (JVM mati, `curl` diam).
   `pm` mencetak `d-2|PENDING` dan topik tetap `1`: order `d-2` ada, event-nya tidak pernah terbit.
+- **Fakta tambahan (diverifikasi, slot uji):** Dengan `--lab.saga=true`, `d-1` mode `langsung` + `gagal=true`
+  menghasilkan baris `pembayaran` `d-1|PAID` padahal `/order/d-1` menjawab `TIDAK ADA`. Mode `setelah` + `gagal=true`:
+  tidak ada event dan tidak ada pembayaran. Mode `setelah` + `crash=true`, sesudah aplikasi hidup lagi: `d-2|PENDING`
+  tanpa event dan tanpa pembayaran, tidak ada yang berubah sendiri. Mode `langsung` dua kali untuk id yang sama
+  (gagal lalu sukses): satu order, dua event, dua baris `pembayaran`.
 - **Gerbang 2:** Kalau mentee memprediksi `d-1` ada di database: minta ia membaca `OrderService.pesan` dan
   menunjuk baris `send` dan baris yang melempar exception, lalu menjelaskan siapa yang membatalkan yang mana.

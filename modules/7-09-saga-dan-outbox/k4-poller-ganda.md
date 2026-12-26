@@ -32,12 +32,14 @@
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Aplikasi punya tiga instance dan satu poller per instance tanpa `FOR UPDATE`. Satu order
   menghasilkan satu baris outbox. Berapa event yang bisa terbit, dan apa yang kamu ubah di query?
-- **Pertanyaan varian:** Dengan `SKIP LOCKED`, dua event untuk order yang sama ada di batch berbeda dan diambil
-  dua poller berbeda. Apa risikonya untuk urutan, dan apa yang mengatasinya?
+- **Pertanyaan varian:** Tim memilih ShedLock (6-05 K5) dengan `lockAtMostFor` 30 detik, jadi hanya satu poller aktif.
+  Instance pemegang kunci mati di tengah putaran. Apa yang terjadi pada baris batch itu, dan apa harganya untuk
+  latensi dan untuk consumer?
 - **Kriteria tuntas:** Sampai tiga salinan (kisaran satu sampai tiga, tergantung waktu): tambah `FOR UPDATE SKIP LOCKED`
   di query yang membaca dan menandai dalam satu transaksi, atau pastikan hanya satu poller aktif. Consumer tetap
-  harus idempotent. Varian: event kedua bisa terbit lebih dulu dari yang pertama; atasi dengan satu poller (urutan
-  ketat), atau menjaga urutan per agregat di sisi consumer/versi event (K5).
+  harus idempotent. Varian: transaksi putaran itu rollback, jadi baris kembali `NULL`; event yang sempat terbit sebelum
+  mati menjadi ganda (consumer idempoten menahannya); instance lain baru bisa mengambil alih setelah kunci lepas
+  (sampai 30 detik), jadi event tertunda selama itu.
 - **Jawaban keliru yang lazim:** "Naikkan jeda poller supaya tidak bentrok." (hanya mengurangi peluang)
 
 ## Hands-on
@@ -59,5 +61,10 @@
   ```
 - **Hasil diharapkan:** `lock=skip` `300`, `lock=tidak` lebih dari `300` (di referensi 350 sampai 500; angkanya berubah tiap
   run), `lock=tunggu` `300`. Belum terkirim `0` di ketiganya. Perintah ini butuh `TODO(lab)` penandaan di K3 sudah terisi.
+- **Fakta tambahan (diverifikasi, slot uji):** Dua sesi `psql`: sesi A `BEGIN; ... LIMIT 3 FOR UPDATE SKIP LOCKED` menahan `id` 1-3.
+  Sesi B dengan `SKIP LOCKED` mendapat `4 5 6`; tanpa `FOR UPDATE` mendapat `1 2 3` (itu sebabnya ganda); dengan `FOR UPDATE`
+  saja menunggu sampai A selesai (di percobaan kurang lebih 4 detik). Urutan: `/urut?agregat=3&per=1000` (3000 baris), batch 50,
+  jeda 20 ms. Satu poller `skip`: 0 event yang `seq`-nya tidak naik. Dua poller `skip`: kurang lebih 1200 sampai 1300 dari
+  3000, dan di partisi yang sama `o-1` terbit `seq18` sebelum `seq2`. Dua poller `tunggu`: 0. Topik 3000 event di semua kasus.
 - **Gerbang 2:** Kalau mentee heran `lock=tunggu` juga benar: minta ia menjelaskan apa yang dilakukan poller kedua saat
   menunggu kunci, dan kenapa baris yang sudah ditandai tidak diambil lagi.
