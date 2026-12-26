@@ -28,6 +28,12 @@
 | Dua instance, atau restart | kerja ganda, kerja hilang | 6-02, 6-05 |
 | Insiden jam 3 pagi | rahasia di log, endpoint terbuka, probe yang menyesatkan | 6-04 |
 
+## Catatan halaman (untuk mentor)
+`pages/k1-tinjauan-kesiapan.html` sengaja hanya mengajarkan cara kerja: janji, bukti,
+pertimbangan prioritas, dan keputusan, dengan contoh di domain lain. Lima pertanyaan, arti
+tiap tingkat prioritas, dan Hands-on tidak ada di halaman karena ini ujian. Jangan menambah
+atau membacakannya sebagai petunjuk sebelum gerbang 1 dijawab.
+
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Peninjau menemukan: log memuat nomor kartu, cron tanpa zona, dan panggilan
   HTTP tanpa timeout di dalam transaksi. Urutkan prioritasnya dan sebutkan satu bukti untuk
