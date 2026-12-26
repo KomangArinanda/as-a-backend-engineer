@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>{{TITLE}}</title>
@@ -136,7 +137,7 @@ var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=nu
 var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
 // cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
 var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
-function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},6000)}
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
 function message(h,i){if(h.dataset.pip)return h.dataset.pip;
   var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
 var heads=$('main h2');

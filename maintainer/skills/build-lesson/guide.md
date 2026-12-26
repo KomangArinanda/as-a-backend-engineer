@@ -1,4 +1,4 @@
-# Panduan halaman materi untuk pemula
+# Panduan halaman materi untuk pemula (template v2)
 
 Pembaca: orang yang belum pernah mendengar topiknya. Jangan mengandaikan apa pun.
 
