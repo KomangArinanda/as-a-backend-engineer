@@ -1,0 +1,21 @@
+name: idp-lab-6-99
+
+services:
+  db:
+    image: postgres:${PG_TAG}
+    environment:
+      POSTGRES_USER: idp
+      POSTGRES_DB: idpspring
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:56619:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U idp -d idpspring -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  dbdata:

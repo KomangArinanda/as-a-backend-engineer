@@ -87,7 +87,7 @@ repository tidak menguji SQL, jadi "unit test repository" memakai database nyata
 | 6-04 | Observability: Actuator, healthcheck Compose, MDC, metrics Micrometer dan alert | 4.10, 4.18 | draft |
 | 6-05 | Scheduler: `@Scheduled`, cron, zona waktu, job ganda multi-instance (ShedLock), idempotency | - | draft |
 | 6-06 | Outbound HTTP dan resilience: `RestClient`, timeout, retry, circuit breaker | - | draft |
-| 6-99 | Checkpoint (lab 4.20, ADR kesiapan produksi) | 4.20 | todo |
+| 6-99 | Checkpoint (lab 4.20, ADR kesiapan produksi) | 4.20 | draft |
 
 ## Track 7. Event-Driven dengan Kafka (Week 6)
 
