@@ -29,7 +29,7 @@ session`), 1 `select`; dengan query `join fetch` dan `false`: `200`, 1 `select`.
 - **Pertanyaan:** open-in-view mati. Service `@Transactional(readOnly = true)` mengembalikan
   `List<Order>` dari `findAll()`, lalu controller menyusun teks berisi nama pelanggan. Apa
   yang terjadi, dan di mana kamu memperbaikinya?
-- **Pertanyaan varian:** Test endpoint yang diberi `@Transactional` hijau, tetapi di produksi (open-in-view
+- **Pertanyaan varian:** Test MockMvc (request jalan di thread tes) yang diberi `@Transactional` hijau, tetapi di produksi (open-in-view
   mati) endpoint itu melempar `LazyInitializationException`. Kenapa bisa beda?
 - **Kriteria tuntas:** `LazyInitializationException`: transaksi selesai saat service kembali, anotasi saja
   tidak memuat relasi. Perbaiki di service atau repository (`join fetch`, graph, atau ubah ke

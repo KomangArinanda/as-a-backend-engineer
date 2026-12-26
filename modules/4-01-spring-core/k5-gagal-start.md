@@ -3,7 +3,8 @@
 ## Penjelasan (sumber kebenaran untuk Langkah 3a)
 - **Inti:** Container memeriksa semua sambungan **saat start**, bukan saat request
   pertama. Kalau satu saja tidak bisa dipenuhi, aplikasi tidak jalan. Itu **fail-fast**
-  dan itu kabar baik: bug sambungan ketahuan di rilis, bukan di tengah malam. Boot
+  dan itu kabar baik: bug sambungan ketahuan di rilis, bukan di tengah malam. Start berhenti
+  pada kegagalan yang ditemuinya, jadi sambungan sesudahnya belum tentu sudah diperiksa. Boot
   membungkus error itu dalam laporan `APPLICATION FAILED TO START` dengan dua
   bagian: **Description** (apa yang rusak, sebut bean dan parameter mana) dan
   **Action** (saran perbaikan). Tiga pesan paling umum, dan satu penyebab tiap pesan:

@@ -31,13 +31,14 @@ hanya `order_no` dan `full_name`. Cerita laporannya rekaan. `sum` tanpa baris an
 - **Pertanyaan:** Layar daftar 200 order butuh nomor order, nama pelanggan, dan total belanja yang
   dihitung dari item (`quantity * unitPrice`). Order tanpa item tetap muncul dengan total 0.
   Gambarkan querynya. Berapa entity yang dimuat?
-- **Pertanyaan varian:** Endpoint sudah memakai proyeksi datar, `SQL=1` dan `entity=0`, tetapi tetap 2 detik.
-  Apa langkah berikutmu, dan apa yang kamu cari?
+- **Pertanyaan varian:** Query total itu kemudian diberi `left join o.pembayaran p` dan `sum(p.jumlah)` di
+  sebelah total belanja. Order dengan 3 item dan 2 pembayaran: angka apa yang keluar, dan apa
+  perbaikanmu?
 - **Kriteria tuntas:** Constructor expression, `left join` ke item, `coalesce(sum(...), 0)`, `group by` per
-  order, satu baris per order, `entity=0`. Varian: ambil SQL dari log, `EXPLAIN (ANALYZE,
-  BUFFERS)`, cari scan besar, baris yang dibuang, atau sort mahal; proyeksi tidak mengurangi
-  kerja scan dan join.
-- **Jawaban keliru yang lazim:** "Proyeksi sudah pasti optimal." "Pakai cache."
+  order, satu baris per order, `entity=0`. Varian: dua koleksi saling mengalikan (6 baris), jadi total
+  belanja terhitung 2 kali dan total bayar 3 kali. Hitung salah satu terpisah (query kedua atau
+  subquery), lalu buktikan dengan angka di database.
+- **Jawaban keliru yang lazim:** "Proyeksi sudah pasti optimal." "Pakai `distinct`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa SQL dan entity tiap gaya? Kolom apa saja

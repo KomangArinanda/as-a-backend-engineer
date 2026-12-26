@@ -41,18 +41,19 @@
   tidak memuat nilai.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Di repo ada `.env` yang sempat ter-commit bulan lalu. Rekanmu sudah menjalankan
-  `git rm --cached .env`, menambahnya ke `.gitignore`, commit, dan berkata "sudah aman".
-  Kontraktor yang punya klon repo baru selesai kontraknya. Nilai klaim itu dan urutkan
-  tindakanmu.
+- **Pertanyaan:** Untuk minta bantuan, rekanmu menempel keluaran `docker compose config` produksi ke chat tim
+  yang juga berisi tamu vendor, lalu menghapus pesannya lima menit kemudian: "belum ada yang baca".
+  Layanan tidak boleh berhenti. Nilai klaim itu dan urutkan tindakanmu.
 - **Pertanyaan varian:** `record Koneksi(String url, Akun akun, String token)` tanpa override `toString()`, sedangkan
   `Akun` sudah menyamarkan sandinya. Apa yang dicetak `log.info("{}", koneksi)`, dan apa yang
   kamu ubah?
-- **Kriteria tuntas:** Belum aman: berkas berhenti dilacak, tetapi commit lama dan klon masih menyimpan nilainya.
-  Rotasi **semua** nilai di `.env` itu (cabut lama, terbitkan baru), isi yang baru di server
-  lewat env var, baru pertimbangkan membersihkan riwayat. Varian: `url`, `Akun` tersamar, dan
+- **Kriteria tuntas:** Anggap bocor: tidak bisa dibuktikan belum dibaca atau disalin. Daftar **semua** secret
+  yang tercetak, terbitkan yang baru selagi yang lama masih aktif (bila penyedia mengizinkan), isi di
+  server lewat env var, mulai ulang, baru cabut yang lama secepatnya. Lalu cegah: baca dan samarkan
+  keluaran alat sebelum dibagikan.
+Varian: `url`, `Akun` tersamar, dan
   `token` **utuh**. Override `toString()` di `Koneksi` juga, atau jangan catat objeknya.
-- **Jawaban keliru yang lazim:** "Sudah masuk `.gitignore`, riwayatnya ikut bersih." "`Akun` sudah aman, jadi `Koneksi`
+- **Jawaban keliru yang lazim:** "Pesannya sudah dihapus, jadi aman." "`Akun` sudah aman, jadi `Koneksi`
   juga aman."
 
 ## Hands-on

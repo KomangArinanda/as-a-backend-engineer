@@ -44,15 +44,18 @@ berlabel `@Primary`. Start normal, OTP terkirim lewat email (`EMAIL: 123456`). S
 `copyableAnnotations` dan `clean compile`: `SMS: 123456`. Cerita laporannya rekaan.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `LayananKirim` memakai `@RequiredArgsConstructor` dengan dua field `final`. Rekanmu menambah
-  `private final Clock jam;`. Berkas tes yang berisi `new LayananKirim(a, b)` sekarang gagal kompilasi,
-  padahal tidak ada konstruktor yang diubah di sumber. Jelaskan, dan sebut cara melihat buktinya.
+- **Pertanyaan:** `AlamatSurat` (bukan bean) memakai `@RequiredArgsConstructor` dan `@Getter` dengan
+  `private final String pengirim;` lalu `private final String balasan;`. Rekanmu merapikan urutan field menurut
+  abjad. Semua kompilasi lulus, tetapi surat kini terkirim dari alamat balasan. Jelaskan, dan bagaimana
+  ini bisa tertangkap?
 - **Pertanyaan varian:** Di `@Service` ber-`@RequiredArgsConstructor` ada `private int batasPerHari;` (lupa `final`). Apa yang
   terjadi saat start, dan saat field itu dipakai?
-- **Kriteria tuntas:** Lombok membuat ulang konstruktor saat kompilasi dari semua field `final`, jadi sekarang minta tiga
-  parameter. Bukti: `javap -p` pada kelas hasil kompilasi. Varian: start normal, field tidak ikut
-  konstruktor, nilainya tetap `0` dan tidak ada NPE, jadi salahnya diam-diam.
-- **Jawaban keliru yang lazim:** "Spring yang mengubah konstruktornya." "Akan NPE." (`int` tidak bisa `null`.)
+- **Kriteria tuntas:** Urutan parameter konstruktor buatan mengikuti urutan field, jadi ikut berubah. Kedua
+  tipenya sama, sehingga `new AlamatSurat(a, b)` tetap lulus kompilasi dengan arti tertukar. Tangkap dengan
+  tes yang memeriksa nilai tiap getter (`javap -p` hanya menampilkan tipe), atau tulis konstruktor
+  atau pabrik bernama sendiri. Varian: start normal, field tidak ikut konstruktor, nilainya tetap `0`
+  dan tidak ada NPE, jadi salahnya diam-diam.
+- **Jawaban keliru yang lazim:** "Lombok mencocokkan berdasarkan nama field." "Akan NPE." (`int` tidak bisa `null`.)
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Method apa saja yang akan dicetak `javap -p` untuk

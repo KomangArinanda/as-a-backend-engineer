@@ -32,17 +32,19 @@
   [B] query cache, cache terdistribusi, `@Cacheable` dan `ENABLE_SELECTIVE`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tim ingin meng-cache `Order` di L2 (TTL 10 menit, dua instance) karena sering
-  dibaca. `status` order dipakai untuk memutuskan boleh bayar atau tidak. Apa skenario
-  terburuknya, dan apa saranmu?
+- **Pertanyaan:** Rekanmu: "`Order` aman di L2. Instance cuma satu dan semua perubahan status lewat
+  Hibernate." `status` dipakai memutuskan boleh bayar. Dua hal akan terjadi: tim ops sesekali
+  membetulkan status lewat `psql`, dan rilis bergulir menjalankan instance lama dan baru bersamaan
+  beberapa menit. Apa yang bisa terjadi di tiap kejadian, dan apa saranmu?
 - **Pertanyaan varian:** Dengan L2 menyala, dua transaksi memanggil `find(Customer.class, 1L)`
   dan yang kedua tanpa SQL. Apakah kedua objeknya `==`?
-- **Kriteria tuntas:** Order dibayar lewat A, B masih menyajikan `PENDING` sampai TTL habis,
-  sehingga bisa dibayar dua kali. Saran: jangan cache entity yang jadi dasar keputusan uang;
-  baca dari database (dengan kunci atau `@Version`), cache hanya data rujukan. TTL pendek
-  hanya mengecilkan jendelanya. Varian: tidak (`false`): tiap persistence context membuat
+- **Kriteria tuntas:** `psql`: entri lama tidak dibatalkan, order disajikan dengan status lama sampai TTL
+  atau restart. Rilis bergulir: sesaat ada dua cache, tulisan lewat satu instance tidak membatalkan
+  cache yang lain, sehingga order bisa dibayar dua kali. Saran: jangan cache entity dasar keputusan
+  uang; baca dari database (kunci atau `@Version`). TTL pendek hanya mengecilkan jendelanya.
+Varian: tidak (`false`): tiap persistence context membuat
   objeknya sendiri dari data di L2.
-- **Jawaban keliru yang lazim:** "TTL sudah membuatnya aman." "Tanpa SQL berarti objeknya sama."
+- **Jawaban keliru yang lazim:** "Satu instance berarti selalu konsisten." "TTL sudah membuatnya aman." "Tanpa SQL berarti objeknya sama."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berapa SQL untuk dua `find` di dua transaksi (di K2 hasilnya

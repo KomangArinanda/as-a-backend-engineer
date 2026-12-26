@@ -27,12 +27,13 @@ pemakainya membaca `getOrder().getCustomer()`: `SQL=51`, `entity=225`. Dengan
 - **Pertanyaan:** `findAll` di `OrderRepository` diberi `@EntityGraph(attributePaths = {"customer",
   "items"})` demi layar daftar. Besoknya layar yang hanya menampilkan **banyaknya** order
   (`findAll().size()`) jadi berat, padahal `SQL=1`. Kenapa, dan apa perbaikanmu?
-- **Pertanyaan varian:** Kamu butuh order `PAID` beserta itemnya, dan order tanpa item **tidak boleh** muncul.
-  `@EntityGraph` atau `@Query`? Kenapa?
+- **Pertanyaan varian:** 16 order `PAID` milik 4 pelanggan. `findByStatus` diberi
+  `@EntityGraph(attributePaths = "items")`, lalu pemakainya membaca nama pelanggan dan jumlah item tiap
+  order. Berapa statement, dan apakah order tanpa item masih muncul?
 - **Kriteria tuntas:** Graph memuat customer dan item yang tidak dipakai (banyak baris dan entity); jumlah
   statement bukan satu-satunya biaya. Perbaikan: method terpisah bergraph untuk layar daftar,
-  sehingga layar jumlah tidak memuat relasi (`count()` lebih baik lagi). Varian: `@Query` dengan `join fetch` (inner), karena graph
-  memakai `left join` untuk `items`.
+  sehingga layar jumlah tidak memuat relasi (`count()` lebih baik lagi). Varian: 5 (1 query order beserta item, lalu satu per pelanggan berbeda); order tanpa item
+  tetap muncul karena graph memakai `left join` untuk `items`.
 - **Jawaban keliru yang lazim:** "`SQL=1` berarti sudah optimal." "Jadikan EAGER saja."
 
 ## Hands-on

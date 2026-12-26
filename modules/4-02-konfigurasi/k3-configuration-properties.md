@@ -43,19 +43,19 @@
   memang aman (TODO(verify): belum dijalankan di modul ini). [B] Binding ke `List` dan `Map`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `record EksporProperties(@NotBlank String folder, int batas)` sudah bertanda `@Validated`,
-  terdaftar, dan starter validation ada. YAML berisi `folder: ${EKSPOR_FOLDER}`, tanpa kunci
+- **Pertanyaan:** `record EksporProperties(@NotBlank String tujuan, @NotNull int batas)` sudah `@Validated`,
+  terdaftar, dan starter validation ada. YAML berisi `tujuan: sftp://${EKSPOR_HOST:}/masuk`, tanpa kunci
   `batas`, dan variabelnya belum disetel. Aplikasi start atau tidak? Apa isi kedua field, dan
   apa yang kamu ubah supaya salah setel ketahuan saat start?
 - **Pertanyaan varian:** Kelas properti dipindah ke package di luar package kelas aplikasi, yang memakai
   `@ConfigurationPropertiesScan` tanpa argumen. Sebuah service memintanya lewat constructor.
   Apa yang terjadi, dan sebutkan dua perbaikan.
-- **Kriteria tuntas:** Start berhasil. `folder` berisi teks `${EKSPOR_FOLDER}` (tidak kosong, lolos `@NotBlank`),
-  `batas` 0 (tanpa constraint). Perbaikan: `${EKSPOR_FOLDER:}` dan `@Min(1)` pada `batas`.
+- **Kriteria tuntas:** Start berhasil. `tujuan` berisi `sftp:///masuk` (bawaan kosong menempel di teks lain,
+  jadi tidak blank), `batas` 0 (`int` tidak pernah `null`). Perbaikan: host jadi field sendiri
+  ber-`@NotBlank` (atau `@Pattern` yang mewajibkan host) dan `@Min(1)` pada `batas`.
   Varian: kelas tidak terpindai, start gagal dengan "required a bean of type ... could not be
-  found". Perbaikan: `@EnableConfigurationProperties(Kelas.class)`, atau beri `basePackages`
-  pada scan, atau pindahkan kelasnya ke bawah package aplikasi.
-- **Jawaban keliru yang lazim:** "Placeholder yang tidak ketemu pasti error." "`int` yang kosong membuat start gagal."
+  found". Perbaikan: `@EnableConfigurationProperties(Kelas.class)`, `basePackages` pada scan, atau pindahkan kelasnya.
+- **Jawaban keliru yang lazim:** "`${...:}` selalu membuat field kosong." "`@NotNull` menolak angka yang tidak diisi."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Untuk skenario `daftar` dengan nilai benar, kosong,

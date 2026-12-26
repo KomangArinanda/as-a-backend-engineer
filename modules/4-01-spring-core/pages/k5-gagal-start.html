@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T06:46:33Z">
+<meta name="generated-at" content="2026-12-26T07:44:31Z">
 <meta name="source-file" content="modules/4-01-spring-core/k5-gagal-start.md">
-<meta name="source-sha" content="a01b739565">
-<meta name="base-commit" content="5617cbd+uncommitted">
+<meta name="source-sha" content="e89169e69c">
+<meta name="base-commit" content="ea9d224+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -123,7 +123,7 @@ td,th,code{overflow-wrap:anywhere}
 </div>
 
 <h2 data-pip="Kenapa gagal di awal justru enak? Pikirkan jam 2 pagi.">Teori: kenapa gagal saat start</h2>
-<p>Saat start, container membuat bean singleton dan memeriksa semua sambungannya. Kalau satu saja tidak bisa dipenuhi, aplikasi tidak jalan. Itu kabar baik: kesalahan sambungan ketahuan saat rilis, di depan orang yang merilis, bukan saat request pertama di tengah malam.</p>
+<p>Saat start, container membuat bean singleton dan memeriksa semua sambungannya. Kalau satu saja tidak bisa dipenuhi, aplikasi tidak jalan. Itu kabar baik: kesalahan sambungan ketahuan saat rilis, di depan orang yang merilis, bukan saat request pertama di tengah malam. Start berhenti pada kegagalan yang ditemuinya, jadi sambungan sesudahnya belum tentu sudah diperiksa.</p>
 <p>Yang tidak diperiksa: logika kode, dan hal yang baru terjadi saat request datang. Start yang mulus bukan jaminan aplikasinya benar.</p>
 
 <h2 data-pip="Empat langkah membaca. Jangan lompat ke Action.">Cara membaca, langkah demi langkah</h2>
@@ -236,7 +236,7 @@ START BERHASIL</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Sesudah itu kamu memicu tiga kegagalan dengan sengaja dan membaca pesannya satu per satu.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 14.46 CST · sumber <code>modules/4-01-spring-core/k5-gagal-start.md</code> (sha a01b739565) · commit dasar 5617cbd (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.44 CST · sumber <code>modules/4-01-spring-core/k5-gagal-start.md</code> (sha e89169e69c) · commit dasar ea9d224 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

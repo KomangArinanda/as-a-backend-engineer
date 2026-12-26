@@ -23,16 +23,20 @@
 - **Pendalaman:** [B] package per fitur dibanding per layer, dan arsitektur hexagonal.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Aturan perpustakaan: satu anggota maksimal meminjam tiga buku. Rekanmu menaruh `if`
-  itu di controller web. Bulan depan ada mesin pinjam mandiri yang mengirim permintaan lewat antrean
-  pesan. Apa yang terjadi, dan apa yang kamu pindahkan ke mana?
+- **Pertanyaan:** Aturan perpustakaan: maksimal tiga buku per anggota. Controller memanggil
+  `service.jumlahPinjaman(id)`, dan kalau hasilnya di bawah tiga memanggil `service.pinjam(id, buku)`.
+  Kedua method service `@Transactional`, controller tidak menyentuh repository, dan tes arsitektur hijau.
+  Apa yang masih salah, dan apa yang kamu pindahkan?
 - **Pertanyaan varian:** Rekanmu memberi `@Transactional` pada dua method repository terpisah, lalu memanggil keduanya
   berurutan dari method service tanpa anotasi. "Sudah aman, dua-duanya transaksional." Benar?
-- **Kriteria tuntas:** Jalur mesin tidak lewat controller, jadi aturannya tidak berlaku; pindahkan ke service yang
-  dipanggil kedua pintu, adapter tiap pintu hanya menerjemahkan hasilnya. Varian: tidak; itu dua
+- **Kriteria tuntas:** Aturannya tetap tinggal di web: pintu lain yang memanggil `pinjam` melewatinya. Cek
+  dan simpan juga berada di dua transaksi terpisah. Pindahkan cek ke dalam `pinjam` yang
+  `@Transactional`, controller hanya menerjemahkan hasilnya (bonus: transaksi saja belum menahan dua
+  permintaan bersamaan).
+Varian: tidak; itu dua
   transaksi, yang pertama sudah commit saat yang kedua gagal. Pasang `@Transactional` di method
   service yang memanggil keduanya.
-- **Jawaban keliru yang lazim:** "Salin saja `if`-nya ke consumer antrean."
+- **Jawaban keliru yang lazim:** "Controller tidak memanggil repository, jadi layering-nya sudah benar."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Sebelum membuka berkasnya: berapa jenis tanggung jawab yang

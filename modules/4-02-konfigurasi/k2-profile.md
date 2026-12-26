@@ -41,14 +41,14 @@
   dan `folder: /data/malam`. Server menyetel `SPRING_PROFILES_ACTIVE=malam`, dan perintahnya
   memakai `--spring.profiles.active=uat,malam`. Berapa `batas` dan `folder`? Bagaimana kalau
   urutannya `malam,uat`?
-- **Pertanyaan varian:** Rekanmu menaruh alamat tiruan di `application-default.yml` supaya laptop tidak menyentuh
-  layanan asli. Apakah alamat itu dipakai di server dengan profile `uat`? Di server yang lupa
-  menyetel profile?
+- **Pertanyaan varian:** `application.yml` berisi alamat penyedia asli, `application-default.yml` alamat tiruan.
+  Di laptop, rekanmu menambah `--spring.profiles.active=rinci` (tidak ada `application-rinci.yml`)
+  hanya untuk menyalakan sebuah bean ber-`@Profile`. Ke alamat mana request laptopnya sekarang pergi?
 - **Kriteria tuntas:** Argumen menang atas variabel lingkungan, jadi daftar profile diambil dari argumen.
   `uat,malam`: `batas` 2000, `folder` `/data/malam`. `malam,uat`: `batas` 500 (uat terakhir),
-  `folder` tetap `/data/malam` karena uat tidak menulisnya. Varian: di `uat` tidak dimuat,
-  nilai dari dasar atau `application-uat.yml`. Di server tanpa profile ia dimuat, jadi server
-  itu diam-diam memakai alamat tiruan.
+  `folder` tetap `/data/malam` karena uat tidak menulisnya. Varian: ke alamat asli. Profile
+  `rinci` aktif walau tanpa berkas, jadi `application-default.yml` tidak dimuat dan yang tersisa
+  nilai dasar. Laptop itu kini memanggil layanan sungguhan.
 - **Jawaban keliru yang lazim:** "Variabel lingkungan dan argumen digabung." "Hanya berkas profile terakhir yang dimuat."
   "Berkas default selalu dimuat."
 

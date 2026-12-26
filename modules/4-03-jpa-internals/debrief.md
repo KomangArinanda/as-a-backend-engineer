@@ -10,27 +10,21 @@
 4. Siapa pemilik relasi dua arah, dan kenapa `@Data` pada entity berbahaya?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Service pesanan dengan Spring Data JPA punya dua keluhan setelah rilis.
-  Pertama, endpoint 'ubah alamat pengiriman' mengembalikan sukses, tetapi database tidak
-  berubah. Metodenya memanggil `repo.findById`, mengubah field, dan sebuah rekan menambahkan
-  `em.clear()` sesudah 'pembersihan memori'. Tidak ada error di log. Kedua, halaman daftar
-  pesanan menjadi lambat sesudah data tumbuh, dan satu laporan melempar
-  `LazyInitializationException` hanya di produksi, tidak di tes lokal." Jelaskan kemungkinan
-  penyebab tiap masalah, bukti yang kamu kumpulkan (dengan perintah atau log, bukan tebakan),
-  perbaikan yang benar, dan apa yang kamu ubah di tim supaya tidak terulang.
-- **Kriteria tuntas:** (1) Perubahan hilang: entity detached atau transaksi tidak ada,
-  atau `clear` sebelum flush, jadi dirty checking tidak melihatnya. Bukti: nyalakan log SQL,
-  cari `update` yang tidak ada setelah `select`, cek isi database sesudah transaksi.
-  Perbaikan: `@Transactional` di service, flush sebelum `clear` atau buang `clear`, atau
-  `merge` untuk entity detached. (2) Lambat: N+1 (1 query induk, N query anak). Bukti:
-  hitung baris `select` di log atau statistik Hibernate (`generate_statistics`),
-  bandingkan dengan jumlah baris. Perbaikan: query yang membawa relasi yang dibutuhkan
-  (`JOIN FETCH` atau `@EntityGraph`, 4-04), atau proyeksi. Bukan EAGER di semua relasi.
-  (3) `LazyInitializationException`: koleksi LAZY dibaca di luar transaksi. "Hanya di
-  produksi" bisa karena tes lokal memanggilnya di dalam transaksi tes, atau
-  `open-in-view` menutupinya di satu jalur tetapi tidak di jalur lain (TODO(verify)).
-  Perbaikan: batas transaksi di service, bukan di pemanggil. (4) Pencegahan tim: log SQL
-  dan hitungan statement di tes, review untuk `clear`, `detach`, dan `@Data` di entity,
-  aturan "tanpa EAGER" tanpa alasan tertulis, dan Flyway untuk skema (4-05).
-  Bonus: menyebut cache level-2 dan bahayanya, serta `@Version` untuk perubahan bersamaan.
-  TODO(mentor): menyebut batas modul ini dengan 4-04 (N+1) dan 4-08 (transaksi).
+- **Skenario:** "Aplikasi keanggotaan (Spring Data JPA) punya tiga keluhan. (a) Fitur 'tambah catatan'
+  sukses, tetapi catatan baru tidak muncul di halaman anggota; kodenya
+  `member.getNotes().add(new Note(teks))` di dalam `@Transactional`, relasinya cascade dan kolom
+  `member_id` boleh kosong. (b) Di server uji yang log-nya `DEBUG`, satu job gagal dengan
+  `LazyInitializationException` pada baris `log.debug("proses {}", member)`; di produksi tidak.
+  `Member` ber-`@Data`. (c) 'Simpan profil' memanggil `em.merge` pada objek yang disimpan di sesi
+  sejak 10 menit lalu sesudah mengganti alamatnya; nomor telepon yang diubah admin di sela itu
+  kembali ke nomor lama." Untuk tiap keluhan: penyebab, bukti dari log atau database, perbaikan,
+  dan apa yang kamu ubah di tim.
+- **Kriteria tuntas:** (a) Hanya sisi `mappedBy` yang diisi, sisi pemilik kosong, jadi `member_id`
+  `NULL` tanpa error. Bukti: parameter `insert` atau baris di tabel. Perbaikan: `addNote` mengisi dua
+  sisi; `optional = false` dan `NOT NULL` sebagai pagar. (b) `toString` buatan `@Data` menyentuh
+  koleksi LAZY pada objek detached, dan baru dipanggil saat `DEBUG` aktif. Perbaikan: buang `@Data`,
+  relasi tidak ikut `toString`, catat id saja. (c) `merge` menyalin **seluruh** isi objek lama,
+  termasuk telepon basi. Bukti: `update` memuat semua kolom dengan nilai lama. Perbaikan: muat entity
+  managed di transaksi dan set hanya field yang diubah (bonus: `@Version`). (4) Pencegahan tim: tes
+  yang membaca database sesudah transaksi, review untuk `@Data` dan entity yang disimpan di luar
+  transaksi. TODO(mentor): bobot tiap poin dan batas "cukup".

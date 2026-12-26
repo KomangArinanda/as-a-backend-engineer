@@ -20,6 +20,6 @@
   termasuk saat alamat diubah; backfill di luar Flyway per potongan, idempoten, tidak menimpa data
   yang lebih baru; cocokkan data; pindahkan pembacaan; berhenti menulis kolom lama (lepas
   `NOT NULL` dulu kalau ada); hapus di rilis belakangan. (3) Pantau jumlah pelanggan yang belum
-  atau tidak cocok, lock, umur transaksi, keterlambatan replika. (4) Gagal: hentikan backfill,
+  atau tidak cocok, lock, umur transaksi, keterlambatan replika (kalau ada). (4) Gagal: hentikan backfill,
   roll forward; rollback aplikasi aman selama kolom lama masih ditulis. TODO(mentor): bobot tiap
   poin dan batas "cukup".

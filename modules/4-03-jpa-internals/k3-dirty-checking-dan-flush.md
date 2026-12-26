@@ -40,14 +40,14 @@
 - **Pertanyaan:** Dalam satu transaksi: muat customer 1 (nama `Pelanggan 1`), ubah jadi `X`,
   panggil `em.flush()`, ubah kembali jadi `Pelanggan 1`, commit. Berapa `UPDATE`, dan apa isi
   akhirnya? Bagaimana kalau baris `flush` dihapus?
-- **Pertanyaan varian:** Kode hanya mengubah nama, tetapi log `UPDATE` juga menyebut `email`.
-  Kenapa, dan dalam keadaan apa itu bisa merugikan?
+- **Pertanyaan varian:** Sebuah service menyimpan `Customer` hasil transaksi pertama di field sebagai "cache".
+  Method `@Transactional` berikutnya memanggil `findById` untuk id yang sama, lalu memanggil setter
+  pada objek **dari field**. `UPDATE` apa yang keluar saat commit, dan kenapa?
 - **Kriteria tuntas:** Dengan flush: dua `UPDATE`, isi akhir `Pelanggan 1`, karena salinan
   pembanding diperbarui saat flush pertama. Tanpa flush: nol `UPDATE`, karena saat commit
-  objek sama dengan salinan awal. Varian: bawaan Hibernate menulis semua kolom. Kalau transaksi
-  lain mengubah `email` dan commit di antara muat dan flush kita, nilai lama kita menimpanya.
-  Obatnya `@Version` atau `@DynamicUpdate` (yang hanya mengecilkan peluang untuk kolom berbeda).
-- **Jawaban keliru yang lazim:** "Setiap setter menghasilkan satu `UPDATE`." "Dengan flush,
+    objek sama dengan salinan awal. Varian: tidak ada. Objek di field detached (persistence context-nya
+  sudah selesai), sedangkan objek managed hasil `findById` tidak diubah. Tidak ada error.
+- **Jawaban keliru yang lazim:** "Setiap setter menghasilkan satu `UPDATE`." "Id-nya sama, jadi ikut tersimpan." "Dengan flush,
   `UPDATE` kedua tidak perlu karena nilainya sama dengan saat dimuat."
 
 ## Hands-on

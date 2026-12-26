@@ -21,20 +21,23 @@
   pendek. [B] dual write dan backfill bertahap.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `orders.status` (teks `PENDING` atau `PAID`, `NOT NULL`) mau diganti kolom
-  boolean `is_paid`. Saat deploy dua versi aplikasi hidup bersamaan, dan aplikasi harus bisa
-  di-rollback satu rilis. Susun rilis demi rilis. Kapan kedua kolom bisa tidak sinkron?
+- **Pertanyaan:** `customers.phone_number` (boleh kosong, sudah ada nilai kembar) diminta jadi wajib dan unik.
+  Kode yang sedang jalan bisa mendaftar tanpa nomor dan tidak memeriksa kembar. Deploy bergulir, dan
+  aplikasi harus bisa di-rollback satu rilis. Susun rilis demi rilis. Apa yang patah kalau aturan
+  ketatnya dipasang di rilis pertama?
 - **Pertanyaan varian:** Rekan menulis `ALTER TABLE orders ADD COLUMN source VARCHAR(10) NOT NULL
   DEFAULT 'WEB'` untuk tabel yang berisi. Apakah migrasinya lolos? Apakah `INSERT` kode lama tetap
   jalan? Kapan cara ini tetap salah?
-- **Kriteria tuntas:** (1) Tambah `is_paid` boleh kosong. (2) Kode menulis keduanya, masih membaca
-  `status`. (3) Sesudah tidak ada instance yang hanya menulis `status`, backfill semua baris yang
-  kosong **atau tidak cocok**, aman diulang. (4) Pindah membaca ke `is_paid`, tetap menulis
-  keduanya. (5) Lepas `NOT NULL` di `status`, baru berhenti menulisnya, lalu hapus di rilis
-  berikutnya. Tidak sinkron: instance lama mengubah `status` tanpa menyentuh `is_paid`. Varian:
+- **Kriteria tuntas:** Rilis pertama di skema: migrasi gagal karena data kosong atau kembar, dan sesudah
+  data bersih pun `INSERT` kode lama tanpa nomor atau dengan nomor kembar ditolak. Urutannya: (1) kode
+  mewajibkan nomor dan menolak kembar, skema tetap. (2) Sesudah tidak ada instance lama: bereskan data
+  lama dengan aturan yang disepakati pemilik data, idempoten, lalu hitung sisa kosong dan kembar = 0.
+  (3) Di rilis berikutnya pasang `NOT NULL` dan index unik (tabel sibuk: `CONCURRENTLY`); rollback
+  satu rilis tetap aman karena kode sebelumnya sudah memenuhi aturan. Pemeriksaan di kode saja masih
+  bisa kalah balapan, jadi kembar dicek lagi tepat sebelum index dibuat. Varian:
   lolos, baris lama dan `INSERT` lama mendapat `'WEB'`. Salah kalau `'WEB'` tidak benar untuk
   baris lama atau untuk penulis lama (data jadi bohong).
-- **Jawaban keliru yang lazim:** "`RENAME` atau ganti tipe langsung saja, cepat kok."
+- **Jawaban keliru yang lazim:** "Isi dulu yang kosong, lalu pasang semua aturan dalam rilis yang sama."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Di tabel berisi dua baris, mana yang gagal: kolom nullable,
