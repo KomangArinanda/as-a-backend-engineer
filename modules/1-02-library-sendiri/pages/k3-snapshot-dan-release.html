@@ -2,121 +2,301 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>SNAPSHOT dan release dalam praktik · Modul 1-02 · Konsep 3 dari 3</title>
+<title>SNAPSHOT dan release dalam praktik · Modul 1-02 · Membuat dan memakai library sendiri</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T04:08:20Z">
+<meta name="generated-at" content="2026-12-26T03:26:04Z">
 <meta name="source-file" content="modules/1-02-library-sendiri/k3-snapshot-dan-release.md">
-<meta name="source-sha" content="727450a013">
-<meta name="base-commit" content="a342afb+uncommitted">
+<meta name="source-sha" content="3ee767d18d">
+<meta name="base-commit" content="2fa5d1e+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
-<div class="kicker">Modul 1-02 · Konsep 3 dari 3</div>
+<div class="kicker">Modul 1-02 · Membuat dan memakai library sendiri</div>
 <h1>SNAPSHOT dan release dalam praktik</h1>
-<div class="meta">sekitar 8 menit baca</div>
+<div class="meta">Konsep 3 dari 3 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>apa beda <b>SNAPSHOT</b> dan <b>release</b> dalam praktik,</li>
-<li>kenapa versi release tidak boleh ditimpa,</li>
-<li>cara memilih nomor versi berikutnya.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa beda <b>SNAPSHOT</b> dan <b>release</b>, dan bagaimana Maven memperlakukannya</li>
+<li>apa yang terjadi kalau sebuah release ditimpa</li>
+<li>cara memilih nomor versi berikutnya</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="&quot;Versinya sama kok&quot;. Kalimat ini sering jadi awal malam yang panjang.">Cerita</h2>
 <div class="story">
-<p>Library versi <code>1.0.0</code> dipakai tiga project. Kamu menemukan bug kecil dan, supaya cepat, menimpa <code>1.0.0</code> dengan isi yang sudah diperbaiki. Project A memakai isi baru, project B masih menyimpan isi lama di cache-nya. Keduanya menyebut versi yang sama, tetapi perilakunya berbeda, dan tidak ada yang bisa menebak kenapa.</p>
+<p>Library versi <code>1.0.0</code> dipakai tiga project. Kamu menemukan bug kecil.</p>
+<p>Supaya cepat, kamu perbaiki lalu terbitkan lagi sebagai <code>1.0.0</code>. Tidak ada yang perlu mengubah pom. Praktis, bukan?</p>
+<ol class="pain">
+<li>Project A memakai isi baru.</li>
+<li>Project B masih menyimpan isi lama di komputernya.</li>
+<li>Keduanya menyebut versi yang sama, tetapi perilakunya beda.</li>
+</ol>
+<p>Nomor versi seharusnya menjawab "isi yang mana?". Konsep ini tentang menjaga jawaban itu tetap benar.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="SNAPSHOT dan release: dua janji yang berbeda. Kenali dulu namanya.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>SNAPSHOT</b><span>Versi yang masih dikerjakan. Isinya boleh berubah.</span></div>
-<div class="term"><b>Release</b><span>Versi tanpa <code>-SNAPSHOT</code>. Dianggap tetap selamanya.</span></div>
-<div class="term"><b>MAJOR.MINOR.PATCH</b><span>Kesepakatan penomoran versi (semantic versioning).</span></div>
+<div class="term"><b>Versi</b><span>bagian V dari GAV; membedakan isi library dari waktu ke waktu</span></div>
+<div class="term"><b>SNAPSHOT</b><span>versi berakhiran <code>-SNAPSHOT</code>: masih dikerjakan, isinya boleh berubah</span></div>
+<div class="term"><b>Release</b><span>versi tanpa akhiran itu: dianggap tidak berubah setelah diterbitkan</span></div>
+<div class="term"><b>Terbitkan (deploy)</b><span>mengirim library ke gudang yang dipakai orang lain</span></div>
+<div class="term"><b>Semantic versioning</b><span>kesepakatan makna angka <code>MAJOR.MINOR.PATCH</code></span></div>
+<div class="term"><b>Kompatibel</b><span>kode pemakai lama tetap jalan tanpa diubah</span></div>
+<div class="term"><b>Cache</b><span>salinan di gudang lokal supaya tidak perlu diambil lagi</span></div>
+<div class="term"><b>-U</b><span>opsi Maven: periksa ulang pembaruan sekarang, jangan tunggu jadwal</span></div>
 </div>
 
-<h2>Dua jenis versi</h2>
+<h2 data-pip="Satu akhiran kecil mengubah cara Maven bersikap. Perhatikan kenapa.">Dua jenis versi, dua janji</h2>
 <table>
-<tr><th></th><th>SNAPSHOT (<code>1.0.0-SNAPSHOT</code>)</th><th>Release (<code>1.0.0</code>)</th></tr>
-<tr><td>Isi</td><td>Boleh berubah dengan nomor sama</td><td>Tidak boleh berubah</td></tr>
-<tr><td>Dipakai untuk</td><td>Pengembangan</td><td>Dibagikan dan dipakai produksi</td></tr>
-<tr><td>Ada perbaikan</td><td>Install ulang saja</td><td>Terbitkan nomor baru</td></tr>
+<tr><th></th><th>SNAPSHOT</th><th>Release</th></tr>
+<tr><td>Contoh</td><td><code>1.0.0-SNAPSHOT</code></td><td><code>1.0.0</code></td></tr>
+<tr><td>Janji ke pemakai</td><td>"masih bisa berubah"</td><td>"isinya sudah tetap"</td></tr>
+<tr><td>Ada perbaikan</td><td>pasang ulang, nomor sama</td><td>terbitkan nomor baru</td></tr>
+<tr><td>Dari gudang remote</td><td>diperiksa lagi secara berkala</td><td>diambil sekali, lalu disimpan</td></tr>
+<tr><td>Cocok untuk</td><td>pengembangan</td><td>dibagikan dan dipakai produksi</td></tr>
 </table>
-<p>Maven menganggap release itu tetap, jadi ia tidak memeriksa ulang isinya. Karena itu menimpa release adalah sumber bug yang sulit dilacak.</p>
+<p>Kenapa Maven tidak memeriksa ulang release? Karena janjinya "tetap". Kalau tetap, bertanya lagi hanya membuang waktu dan jaringan. Semua keanehan saat release ditimpa berasal dari janji yang dilanggar ini.</p>
+<p>Analoginya: SNAPSHOT itu draf di meja editor, release itu buku yang sudah dicetak. Salah ketik di buku beredar diperbaiki lewat cetakan baru. Analoginya berhenti di sini: dua buku beda cetakan kelihatan bedanya, sedangkan dua jar bernama sama tidak.</p>
+<aside class="bot"><p><b>Bit:</b> Release itu janji. Maven percaya, jadi ia tidak mengecek lagi.</p></aside>
 
-<h2>Memilih nomor berikutnya</h2>
+<h2 data-pip="Ganti isi tanpa ganti nomor. Tebak kapan konsumen merasakannya.">Ditelusuri: SNAPSHOT yang berubah</h2>
+<p>Di satu komputer, <code>catalog-service</code> memakai <code>greeting-lib</code> <code>1.0.0-SNAPSHOT</code>. Teks di <code>Greeter</code> diganti dari "Halo" ke "Hai". Nomor versi tidak disentuh.</p>
 <table>
-<tr><th>Perubahanmu</th><th>Naikkan</th><th>Contoh</th></tr>
-<tr><td>Perbaikan bug</td><td>PATCH</td><td><code>1.0.0</code> → <code>1.0.1</code></td></tr>
-<tr><td>Fitur baru, kode lama tetap jalan</td><td>MINOR</td><td><code>1.0.1</code> → <code>1.1.0</code></td></tr>
-<tr><td>Perubahan yang merusak pemakai lama</td><td>MAJOR</td><td><code>1.1.0</code> → <code>2.0.0</code></td></tr>
+<tr><th>Keadaan</th><th>Program di catalog-service</th></tr>
+<tr><td>Library sudah diubah dan di-<code>install</code>, konsumen belum dibangun ulang</td><td><code>Halo, Dina!</code></td></tr>
+<tr><td>Konsumen dibangun ulang, pom tidak diubah</td><td><code>Hai, Dina!</code></td></tr>
 </table>
+<p>Fat jar membawa salinan library saat ia dibangun. Jadi isi baru baru terasa pada build berikutnya, dan pom tidak perlu diubah.</p>
+<p>Isi gudang juga bisa dicoba langsung tanpa project:</p>
+<pre><code>$ echo 'System.out.println(id.lab.greeting.Greeter.greet("Dina"));' \
+    | jshell --class-path ~/.m2/repository/id/lab/greeting-lib/1.0.0-SNAPSHOT/greeting-lib-1.0.0-SNAPSHOT.jar
+jshell&gt; Hai, Dina!</code></pre>
+<p>Enak saat masih mengutak-atik. Berbahaya kalau dipakai produksi: build minggu depan bisa berisi kode yang belum pernah kamu uji.</p>
 
-<h2>Contoh: dari SNAPSHOT ke release</h2>
-<pre><code>cd ~/labs/greeting-lib
-<span class="c"># 1. ubah isi Greeter, lalu pasang ulang (versi tetap SNAPSHOT)</span>
-./mvnw -q install
-<span class="c"># 2. siap dibagikan: ubah &lt;version&gt; jadi 1.1.0 di pom, install</span>
-./mvnw -q install
-<span class="c"># 3. di project pemakai, ubah versi dependency jadi 1.1.0</span>
-./mvnw dependency:tree | grep greeting-lib</code></pre>
+<h2 data-pip="Tiga angka, tiga pesan untuk pemakaimu. Baca dari sudut pandang mereka.">Memilih nomor berikutnya</h2>
+<p>Angka <code>MAJOR.MINOR.PATCH</code> adalah pesan ke pemakai: seberapa hati-hati mereka harus naik versi.</p>
+<table>
+<tr><th>Perubahanmu</th><th>Naikkan</th><th>Contoh</th><th>Pesan ke pemakai</th></tr>
+<tr><td>Perbaikan bug</td><td>PATCH</td><td><code>2.3.1</code> → <code>2.3.2</code></td><td>naik saja</td></tr>
+<tr><td>Fitur baru, yang lama tetap jalan</td><td>MINOR</td><td><code>2.3.2</code> → <code>2.4.0</code></td><td>aman, ada yang baru</td></tr>
+<tr><td>Kode pemakai lama bisa rusak</td><td>MAJOR</td><td><code>2.4.0</code> → <code>3.0.0</code></td><td>baca catatan dulu</td></tr>
+</table>
+<p>Saat MINOR naik, PATCH kembali ke 0. Saat MAJOR naik, keduanya kembali ke 0.</p>
+<p>Ini kesepakatan antar manusia. Maven tidak memeriksa apakah PATCH-mu benar hanya perbaikan. Kalau angkanya bohong, pemakai yang menanggung akibatnya.</p>
+<p>Siklus yang lazim:</p>
+<div class="flow">
+<div><b>1. Kerjakan</b><code>1.2.0-SNAPSHOT</code>, pasang berkali-kali</div><div class="ar">→</div>
+<div><b>2. Terbitkan</b>ubah pom jadi <code>1.2.0</code></div><div class="ar">→</div>
+<div><b>3. Lanjut</b>pom jadi <code>1.3.0-SNAPSHOT</code></div>
+</div>
+<p>Pemakai naik versi dengan mengubah <code>&lt;version&gt;</code> di pom mereka. Perubahan itu tercatat di git, jadi kelihatan kapan dan siapa yang menaikkan.</p>
+<aside class="bot"><p><b>Bit:</b> Nomor versi itu pesan ke pemakai. Pilih angkanya dari sudut pandang mereka.</p></aside>
 
-<div class="box bad"><b>Salah kaprah:</b> "Menimpa versi yang sama itu praktis." Itu justru bahaya. "SNAPSHOT cocok untuk produksi." Isinya bisa berubah kapan saja, jadi jangan.</div>
+<h2 data-pip="Godaan &quot;timpa saja&quot; itu nyata. Sebentar lagi kamu lihat harganya.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> menimpa release yang sudah dibagikan. Dua komputer punya isi berbeda di bawah satu nomor.</div>
+<div class="box good"><b>Benar:</b> biarkan yang lama apa adanya, terbitkan nomor baru, lalu pemakai menaikkan dependency.</div>
+<div class="box bad"><b>Salah:</b> "SNAPSHOT saja untuk produksi, biar selalu terbaru." Isinya bisa berubah tanpa ada yang menyetujui.</div>
+<div class="box bad"><b>Salah:</b> memilih angka sesuka hati. Pemakai tidak bisa menebak risikonya.</div>
 
-<div class="box good"><b>Rangkuman:</b><ol>
+<h2 data-pip="Dua komputer, satu nomor versi, dua hasil. Ayo bongkar.">Studi kasus: versi sama, sapaan beda</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 14.00.</b> Rekanmu: <i>"Di server build keluar 'Hai'. Di laptopku 'Halo'. Padahal kami sama-sama pakai greeting-lib 1.0.0."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Tim punya satu gudang bersama (cara membuatnya ada di modul 1-03). Kedua konsumen menulis:</p>
+<pre><code>&lt;artifactId&gt;greeting-lib&lt;/artifactId&gt;
+&lt;version&gt;1.0.0&lt;/version&gt;</code></pre>
+<p>Riwayatnya: <code>1.0.0</code> diterbitkan dengan teks "Halo". Laptop rekan membangun dan menyimpannya. Belakangan teksnya diganti dan diterbitkan lagi, masih sebagai <code>1.0.0</code>. Server build baru membangun sesudah itu.</p>
+<h3>Gejala</h3>
+<ul><li>Server build mencetak <code>Hai, Dina!</code>, laptop mencetak <code>Halo, Dina!</code>.</li><li><code>dependency:tree</code> di keduanya sama persis: <code>id.lab:greeting-lib:jar:1.0.0:compile</code>.</li><li>Rekanmu menjalankan ulang dengan <code>-U</code>. Tetap "Halo".</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa <code>-U</code> tidak menolong?<div class="opts"><button type="button" data-ok="0">Gudang bersama belum menyimpan isi baru</button><button type="button" data-ok="1">Release yang sudah ada di lokal tidak diambil ulang</button><button type="button" data-ok="0">Rekanmu lupa clean</button></div><p class="why">Server build mendapat "Hai", jadi gudang sudah berisi isi baru. <code>clean</code> hanya menghapus <code>target/</code>, bukan gudang lokal.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Bandingkan sidik jar di dua gudang lokal:</p>
+<pre><code><span class="c"># sha256sum greeting-lib-1.0.0.jar</span>
+bcf6fda7e7ee  laptop
+8abace666cb7  server build</code></pre>
+<p>Namanya sama, isinya beda.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Gudang bersama</span><span class="arrow"></span><span class="ns">Komputer</span></div><ol>
+<li data-a="k" data-s="→">1.0.0 ("Halo") diterbitkan. Laptop membangun dan menyimpan salinannya.</li>
+<li data-a="k" data-s="·">1.0.0 ditimpa dengan "Hai". Gudang berbentuk folder ini menerimanya tanpa protes.</li>
+<li data-a="k" data-s="→">Server build belum punya salinan, jadi mengambil isi sekarang: "Hai".</li>
+<li data-a="s" data-s="✕">Laptop sudah punya 1.0.0. Ia tidak bertanya lagi, juga dengan -U.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<h3>Akar masalah</h3>
+<p>Release ditimpa. Maven menganggap <code>1.0.0</code> tetap, jadi tiap komputer menyimpan isi yang kebetulan pertama kali ia ambil.</p>
+<h3>Perbaikan</h3>
+<p>Terbitkan isi yang benar sebagai <code>1.0.1</code>, lalu naikkan dependency di konsumen. Jangan menyuruh orang menghapus cache satu per satu: komputer yang terlewat tetap salah, dan tidak ada yang tahu.</p>
+<h3>Bukti</h3>
+<table><tr><th>Sesudah naik ke 1.0.1</th><th>Laptop</th><th>Server build</th></tr>
+<tr><td>Keluaran</td><td><code>Hai, Dina!</code></td><td><code>Hai, Dina!</code></td></tr>
+<tr><td>Sidik jar</td><td><code>b07a83bfb913</code></td><td><code>b07a83bfb913</code></td></tr></table>
+<h3>Pelajaran</h3>
+<p>Kalau versi sama tetapi perilaku beda, bandingkan isi jar-nya. Dan jangan pernah membuat keadaan itu: sekali release keluar, nomornya sudah terpakai.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Salah di release? Maju ke nomor baru. Jangan menimpa yang lama.</p></aside>
+
+<h2 data-pip="Sampai juga! Nomor versi sekarang punya arti buatmu.">Rangkuman</h2>
+<div class="box good"><ol>
 <li>SNAPSHOT untuk yang masih dikerjakan, release untuk yang dibagikan.</li>
-<li>Release tidak pernah ditimpa. Ada perbaikan, terbitkan nomor baru.</li>
-<li>Pilih PATCH, MINOR, atau MAJOR sesuai dampak ke pemakai.</li></ol></div>
+<li>Release tidak ditimpa. Komputer yang sudah menyimpannya tidak akan mengambil ulang.</li>
+<li>PATCH, MINOR, atau MAJOR dipilih menurut dampaknya ke pemakai.</li>
+</ol></div>
 
-<details><summary>Pemanasan kecil</summary><p>Kamu menambah satu method baru tanpa mengubah yang lama. Nomor mana yang kamu naikkan?</p></details>
+<details><summary>Pemanasan kecil</summary><p>Library apa yang pernah membuatmu waswas saat menaikkan versinya? Angka mana yang waktu itu berubah?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan ketik kabarmu ke mentor. Ada bagian yang kabur? Bilang saja.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 11.08 WIB · sumber <code>modules/1-02-library-sendiri/k3-snapshot-dan-release.md</code> (sha 727450a013) · commit dasar a342afb (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 11.26 CST · sumber <code>modules/1-02-library-sendiri/k3-snapshot-dan-release.md</code> (sha 3ee767d18d) · commit dasar 2fa5d1e (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

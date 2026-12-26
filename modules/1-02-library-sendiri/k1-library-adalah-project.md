@@ -9,6 +9,12 @@
   kelas di path paket, misalnya `id/lab/greeting/Greeter.class`. Plugin Spring Boot
   (`repackage`) justru memindahkan kelas ke `BOOT-INF/classes`, jadi jar hasilnya tidak bisa
   dipakai sebagai dependency. Karena itu library **tidak memakai** plugin Boot.
+- **Urutan:** compile, lalu jar. Aplikasi Boot menambah satu langkah, `repackage`: jar
+  awal disimpan sebagai `*.jar.original`. `java -jar` pada jar library menjawab
+  `no main manifest attribute`, dan itu wajar.
+- **Kalau plugin Boot terbawa:** tanpa `main`, build gagal dengan `Unable to find main
+  class`. Dengan `main`, build sukses tetapi konsumen gagal compile
+  (`package ... does not exist`).
 - **Analogi:** library itu komponen (mur dan baut) yang dijual terpisah. Aplikasi itu
   produk jadi. Produk jadi tidak bisa dipasang sebagai komponen di produk lain.
 - **Contoh konkret:** `greeting-lib` dengan satu kelas `Greeter` dan satu method `greet`.
@@ -19,15 +25,17 @@
   `source` dan `target`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kamu menambahkan `spring-boot-maven-plugin` ke project library, lalu
-  project lain memakainya sebagai dependency dan tidak menemukan kelas-kelasnya. Kenapa?
-- **Pertanyaan varian:** Kenapa sebuah library sebaiknya tidak mengemas semua
-  dependency-nya ke dalam jar-nya sendiri?
-- **Kriteria tuntas:** Plugin Boot membungkus ulang jar sehingga kelas aplikasi ada di
-  `BOOT-INF/classes`, yang tidak dibaca classloader biasa saat jar dipakai sebagai dependency.
-  Library harus jar biasa. Varian: konsumen sudah mengelola dependency lewat transitive,
-  mengemas ulang menyebabkan duplikasi dan konflik versi.
-- **Jawaban keliru yang lazim:** "Karena library harus kecil." (ukuran bukan penyebab utama)
+- **Pertanyaan:** `greeting-lib` mulai memakai sebuah library pengolah teks. Rekanmu
+  menulis dependency itu di pom library dengan scope `provided`. Build library dan build
+  `catalog-service` sukses, tetapi program gagal saat memanggil `greet`. Kenapa?
+- **Pertanyaan varian:** `greeting-lib` mau dipakai program Java biasa yang tidak memakai
+  Spring Boot sama sekali. Bisa atau tidak, dan apa yang membuatmu yakin?
+- **Kriteria tuntas:** Scope `provided` berarti "dipakai saat compile, disediakan oleh
+  lingkungan jalan", sehingga tidak diwariskan secara transitive. Jar library tidak membawa
+  library itu, jadi konsumen tidak mendapatkannya (`NoClassDefFoundError`). Perbaikannya
+  scope `compile` (bawaan). Varian: bisa, karena hasilnya jar biasa berisi kelas di akar
+  dan pom-nya tidak meminta Spring Boot.
+- **Jawaban keliru yang lazim:** "Jar library seharusnya membawa library itu di dalamnya."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Setelah `package`, di path mana kelas `Greeter`
@@ -64,8 +72,7 @@
   ls -l target/*.jar
   unzip -l target/greeting-lib-1.0.0-SNAPSHOT.jar | grep Greeter
   ```
-- **Hasil diharapkan:** TODO(verify): belum dijalankan. Satu jar kecil (puluhan KB atau kurang)
-  di `target/`. `Greeter.class` berada di `id/lab/greeting/` langsung di akar jar, **bukan**
+- **Hasil diharapkan:** Satu jar kecil (kurang lebih 2 KB) di `target/`. `Greeter.class` berada di `id/lab/greeting/` langsung di akar jar, **bukan**
   di `BOOT-INF/classes`.
 - **Gerbang 2:** Jelaskan kenapa jar ini jauh lebih kecil dari jar `catalog-service`, dan
   kenapa letak `Greeter.class` berbeda.

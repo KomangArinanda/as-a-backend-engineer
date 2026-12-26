@@ -11,8 +11,9 @@ Pastikan tugas mandiri sudah lolos review hasil.
   sed -i.bak 's#<version>1.1.0</version>#<version>1.2.0</version>#' pom.xml
   ./mvnw clean package
   ```
-- **Gejala:** `BUILD FAILURE`, "Could not resolve dependencies" atau "Could not find artifact"
-  yang menyebut `id.lab:greeting-lib:jar:1.2.0`. TODO(verify): teks pasti.
+- **Gejala:** `BUILD FAILURE`, "Could not resolve dependencies" dan "Could not find artifact
+  id.lab:greeting-lib:jar:1.2.0 in central". Sesudahnya folder `1.2.0` muncul di repository
+  lokal, isinya hanya berkas `*.lastUpdated` (catatan gagal), bukan jar.
 - **Petunjuk 1 (penuntun):** Artifact dengan versi berapa yang dicari, dan di mana Maven mencarinya?
 - **Petunjuk 2 (arah):** Lihat isi `~/.m2/repository/id/lab/greeting-lib/`. Versi apa saja
   yang benar-benar ada?
@@ -30,7 +31,7 @@ Pastikan tugas mandiri sudah lolos review hasil.
   cd ~/labs/catalog-service && ./mvnw clean package
   ```
 - **Gejala:** `BUILD FAILURE` karena `greeting-lib` tidak ditemukan, padahal tidak ada yang
-  diubah di project. TODO(verify): teks pasti.
+  diubah di project ("Could not find artifact id.lab:greeting-lib:jar:1.1.0 in central").
 - **Petunjuk 1 (penuntun):** Apa yang berbeda antara kondisi sekarang dan kondisi 5 menit lalu
   saat build masih berhasil?
 - **Petunjuk 2 (arah):** Cek `ls ~/.m2/repository/id/`. Apa yang hilang, dan siapa yang
@@ -39,5 +40,7 @@ Pastikan tugas mandiri sudah lolos review hasil.
   salinan itu, tidak ada yang bisa menyediakannya.
 - **Perbaikan benar:** Di dunia nyata: terbitkan library ke repository yang bisa diakses
   semua pemakai (modul 1-03). Di lab: pulihkan folder.
-- **Pemulihan lab:** `mv ~/.m2/repository/id/lab.bak ~/.m2/repository/id/lab`
+- **Pemulihan lab:** build yang gagal membuat folder `id/lab` baru berisi catatan gagal,
+  jadi singkirkan dulu, baru kembalikan yang asli:
+  `mv ~/.m2/repository/id/lab ~/.m2/repository/id/lab.gagal && mv ~/.m2/repository/id/lab.bak ~/.m2/repository/id/lab`
 - **Pertanyaan pencegahan:** "Kalau timmu ada 5 orang, bagaimana semua bisa memakai library ini?"
