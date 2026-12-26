@@ -2,163 +2,344 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Spring Boot di pom.xml: parent, starter, dan plugin · Modul 1-01 · Maven dan Spring Boot</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T03:54:44Z">
+<meta name="generated-at" content="2026-12-26T03:28:35Z">
 <meta name="source-file" content="modules/1-01-maven-spring-boot/k3-parent-starter-plugin.md">
-<meta name="source-sha" content="693933da15">
-<meta name="base-commit" content="a342afb+uncommitted">
+<meta name="source-sha" content="60b90a6282">
+<meta name="base-commit" content="cde53dc+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 1-01 · Maven dan Spring Boot</div>
 <h1>Spring Boot di pom.xml: parent, starter, dan plugin</h1>
 <div class="meta">Konsep 3 dari 4 · sekitar 11 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>tiga potongan Spring Boot di <code>pom.xml</code>: parent, starter, dan plugin,</li>
-<li>kenapa dependency Spring Boot ditulis tanpa nomor versi,</li>
-<li>kenapa hasil build berupa satu file yang bisa langsung dijalankan.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>tiga potongan Spring Boot di <code>pom.xml</code>: parent, starter, plugin</li>
+<li>kenapa dependency Boot ditulis tanpa versi</li>
+<li>bagaimana satu file jar bisa jalan sendiri dengan <code>java -jar</code></li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Tiga masalah, tiga potongan kecil. Kita pasangkan.">Cerita</h2>
 <div class="story">
-<p>Kamu sudah tahu Maven mengurus library. Sekarang kamu mau membuat aplikasi web memakai Spring Boot. Masalah baru muncul:</p>
+<p>Maven sudah bisa mengunduh library. Sekarang kamu mau membuat aplikasi web dengan <b>Spring Boot</b>, framework Java yang berjalan saat aplikasi hidup. Muncul tiga masalah:</p>
 <ol class="pain">
-<li>Spring Boot terdiri dari puluhan library. Versi mana yang cocok satu sama lain?</li>
-<li>Kamu harus tahu library mana saja yang dibutuhkan untuk web, untuk monitoring, untuk test.</li>
-<li>Setelah dikemas, hasilnya jar yang hanya berisi kodemu. Untuk menjalankannya, server butuh semua library itu juga.</li>
+<li>Ada puluhan library. Versi mana yang cocok satu sama lain?</li>
+<li>Library apa saja yang perlu untuk web, untuk health check, untuk test?</li>
+<li>Jar hasil kompilasi hanya berisi kodemu. Di server, library-nya dari mana?</li>
 </ol>
-<p>Spring Boot menjawab ketiganya lewat tiga potongan kecil di <code>pom.xml</code>. Mari kita lihat satu per satu.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Parent, starter, plugin. Tiga kata itu kunci halaman ini.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Parent</b><span>Project induk yang diwarisi <code>pom.xml</code> kamu: membawa daftar versi dan pengaturan default.</span></div>
-<div class="term"><b>Dependency management</b><span>Daftar versi library yang sudah teruji cocok satu sama lain.</span></div>
-<div class="term"><b>Starter</b><span>Satu dependency yang membawa sepaket library untuk satu kebutuhan (web, monitoring, test).</span></div>
-<div class="term"><b>Plugin</b><span>Alat tambahan untuk Maven. Di sini: yang mengemas aplikasi.</span></div>
-<div class="term"><b>Fat jar</b><span>Satu file <code>.jar</code> yang berisi kodemu <em>dan</em> semua library-nya, siap dijalankan.</span></div>
+<div class="term"><b>parent</b><span>pom induk yang diwarisi <code>pom.xml</code> kamu</span></div>
+<div class="term"><b>dependency management</b><span>daftar "kalau library ini dipakai, pakai versi ini"</span></div>
+<div class="term"><b>starter</b><span>satu dependency yang membawa paket library untuk satu kebutuhan</span></div>
+<div class="term"><b>plugin</b><span>alat yang dipakai Maven untuk bekerja</span></div>
+<div class="term"><b>fat jar</b><span>jar berisi kodemu, semua library, dan peluncurnya</span></div>
+<div class="term"><b>repackage</b><span>membungkus ulang jar biasa menjadi fat jar</span></div>
+<div class="term"><b>manifest</b><span>berkas <code>META-INF/MANIFEST.MF</code>: label yang dibaca Java dari dalam jar</span></div>
+<div class="term"><b>effective pom</b><span><code>pom.xml</code> sesudah digabung dengan warisan parent</span></div>
 </div>
 
-<h2>Potongan 1: parent</h2>
+<h2 data-pip="Tiga potongan, masing-masing beberapa baris saja.">Wujudnya di pom.xml</h2>
+<h3>Parent: versi dan default</h3>
 <pre><code>&lt;parent&gt;
   &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
   &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
-  &lt;version&gt;...&lt;/version&gt;      <span class="c">&lt;!-- satu-satunya versi Spring Boot yang kamu tulis --&gt;</span>
+  &lt;version&gt;&lt;versi&gt;&lt;/version&gt;
 &lt;/parent&gt;</code></pre>
-<p>Parent ini seperti <b>paket bahan dengan takaran yang sudah diuji cocok</b>. Ia membawa daftar versi ratusan library. Karena itu, di bagian lain kamu cukup menulis nama library, tanpa versi. Parent juga mengatur default lain, misalnya properti <code>java.version</code> diteruskan ke compiler.</p>
-
-<h2>Potongan 2: starter</h2>
+<p>Parent membawa daftar versi library yang sudah diuji cocok, plus pengaturan plugin. Ia juga meneruskan properti <code>java.version</code> ke kompiler. Jadi kamu menulis satu versi Boot, dan versi lainnya mengikuti.</p>
+<h3>Starter: paket per kebutuhan</h3>
 <pre><code>&lt;dependency&gt;
   &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
-  &lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;   <span class="c">&lt;!-- tidak ada &lt;version&gt; --&gt;</span>
+  &lt;artifactId&gt;spring-boot-starter-webmvc&lt;/artifactId&gt;   <span class="c">&lt;!-- tanpa version --&gt;</span>
 &lt;/dependency&gt;</code></pre>
-<p>Starter adalah <b>paket per kebutuhan</b>. Satu baris, dan semua library yang biasanya dibutuhkan untuk hal itu ikut datang (kamu sudah tahu caranya: transitive). Server web yang menjalankan aplikasimu pun hanyalah library yang dibawa starter web, bukan sihir.</p>
-<div class="box bad"><b>Catatan:</b> nama starter bisa berubah antar versi Spring Boot. Di generator terbaru, starter web bernama <code>spring-boot-starter-webmvc</code>. Di versi lebih lama, <code>spring-boot-starter-web</code>. Selalu baca <code>pom.xml</code> hasil generate, jangan menebak.</div>
+<p>Starter web ini membawa antara lain Spring MVC, pengolah JSON, dan server web Tomcat. Tomcat hanyalah library, bukan program yang kamu pasang terpisah. Nama starter bisa berubah antar versi Boot (dulu <code>spring-boot-starter-web</code>), jadi baca <code>pom.xml</code> hasil generator.</p>
+<h3>Plugin: pengemas</h3>
+<pre><code>&lt;build&gt;&lt;plugins&gt;
+  &lt;plugin&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+  &lt;/plugin&gt;
+&lt;/plugins&gt;&lt;/build&gt;</code></pre>
+<p>Tiga baris ini mengaktifkan pengemasan fat jar. Detail pengaturannya sudah disiapkan parent.</p>
+<p><b>Analogi:</b> parent itu resep dengan takaran yang sudah diuji, starter itu paket bumbu, plugin itu kotak bekal. Analogi ini berhenti di takaran: kamu tetap bisa mengganti versi tertentu, dan setelah itu kecocokannya jadi tanggung jawabmu.</p>
 
-<h2>Potongan 3: plugin pengemas</h2>
-<pre><code>&lt;plugin&gt;
-  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
-  &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
-&lt;/plugin&gt;</code></pre>
-<p>Tanpa plugin ini, hasil <code>package</code> adalah <b>jar biasa</b> yang hanya berisi kelas kamu. Dengan plugin ini, jar tadi dibungkus ulang (<em>repackage</em>) bersama semua library, menjadi fat jar yang bisa dijalankan dengan <code>java -jar</code>.</p>
+<h2 data-pip="Penasaran apa saja yang diam-diam diwariskan? Lihat angkanya.">Apa yang diwariskan parent</h2>
+<pre><code>$ ./mvnw help:effective-pom -Doutput=effective.xml
+$ wc -l pom.xml effective.xml
+     63 pom.xml
+  10604 effective.xml</code></pre>
+<p>Sebagian besar tambahan itu daftar versi. Daftar ini tidak menambah library apa pun. Ia baru berlaku kalau library-nya memang dipakai.</p>
+<p>Daftar itu juga berlaku untuk library yang datang secara transitive. Di percobaan, <code>commons-text</code> ditambahkan ke <code>catalog-service</code>. Ia meminta <code>commons-lang3</code> 3.12.0, tetapi pohonnya berkata:</p>
+<pre><code>\- org.apache.commons:commons-text:jar:1.10.0:compile
+   \- org.apache.commons:commons-lang3:jar:<span class="h">3.21.0</span>:compile (version managed from 3.12.0)</code></pre>
+<p>Kenapa begitu? Daftar parent sudah menyebut <code>commons-lang3</code>, jadi permintaan dari jalur transitive diganti dengan versi di daftar.</p>
+
+<aside class="bot"><p><b>Bit:</b> Dependency management hanya menentukan versi. Ia tidak menambah library sendiri.</p></aside>
+
+<h2 data-pip="Dua urutan yang tak terlihat: saat mengemas, lalu saat dijalankan.">Urutan kejadian: dari kode sampai jalan</h2>
 <div class="flow">
-<div><b>Jar biasa</b>hanya kelas milikmu</div><div class="ar">→</div>
-<div><b>repackage</b>oleh plugin Spring Boot</div><div class="ar">→</div>
-<div><b>Fat jar</b>kelasmu + semua library + peluncur</div>
+<div><b>1. Kompilasi</b>kode jadi file <code>.class</code></div><div class="ar">→</div>
+<div><b>2. jar</b>jar biasa, hanya kelasmu</div><div class="ar">→</div>
+<div><b>3. repackage</b>tambah library dan peluncur</div>
 </div>
-<p>Jar asli tidak dibuang. Ia disimpan di sebelahnya dengan akhiran <code>.original</code>, dan ukurannya jauh lebih kecil.</p>
+<p>Kenapa dua tahap? Plugin jar milik Maven tidak tahu apa-apa soal Spring Boot. Plugin Boot mengambil hasilnya lalu membungkus ulang. Jar asli disimpan dengan akhiran <code>.original</code>.</p>
+<pre><code>catalog-service-0.0.1-SNAPSHOT.jar
+├── META-INF/MANIFEST.MF
+├── org/springframework/boot/loader/   <span class="c">← peluncur</span>
+└── BOOT-INF/
+    ├── classes/   <span class="c">← kelas dan konfigurasi milikmu</span>
+    └── lib/       <span class="c">← 42 file .jar library</span></code></pre>
+<pre><code>Main-Class: org.springframework.boot.loader.launch.JarLauncher
+Start-Class: id.lab.catalog_service.CatalogServiceApplication</code></pre>
+<div class="stepper"><div class="lanes"><span class="nk">java</span><span class="arrow"></span><span class="ns">Isi jar</span></div><ol>
+<li data-a="k" data-s="→">Kamu mengetik <code>java -jar</code>. Java membuka manifest di dalam jar.</li>
+<li data-a="s" data-s="←">Manifest memberi <code>Main-Class</code>: peluncur milik Spring Boot.</li>
+<li data-a="k" data-s="→">Peluncur menyusun classpath dari <code>BOOT-INF/classes</code> dan <code>BOOT-INF/lib</code>. Java biasa tidak bisa membaca jar di dalam jar.</li>
+<li data-a="s" data-s="←">Peluncur memanggil <code>Start-Class</code>: kelas aplikasimu.</li>
+<li data-a="k" data-s="✓">Spring Boot menyala, Tomcat di dalamnya mulai menerima request.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
 
-<h2>Dua cara menjalankan aplikasi</h2>
+<aside class="bot"><p><b>Bit:</b> Jar itu cuma zip. Ragu soal isinya? Buka dengan unzip -l.</p></aside>
+
+<h2 data-pip="Kodenya sama. Yang beda cuma cara mengemas dan menjalankan.">Ditelusuri: satu aplikasi, tiga keadaan</h2>
+<h3>1. Dijalankan dari kode sumber</h3>
+<pre><code>$ ./mvnw spring-boot:run
+... Starting CatalogServiceApplication ... (.../target/classes started by ...)
+... Tomcat started on port 18101 (http) with context path '/'</code></pre>
+<p>Kelas dibaca langsung dari <code>target/classes</code>, library dari <code>~/.m2</code>. Cocok saat mengembangkan. Port 18101 dipakai di mesin uji; bawaannya 8080.</p>
+<h3>2. Dikemas, lalu dijalankan</h3>
+<pre><code>$ ls -lh target/*.jar*
+22M  catalog-service-0.0.1-SNAPSHOT.jar
+2.7K catalog-service-0.0.1-SNAPSHOT.jar.original
+$ java -jar target/catalog-service-0.0.1-SNAPSHOT.jar --server.address=127.0.0.1 --server.port=18101
+$ curl -s localhost:18101/actuator/health   <span class="c"># di terminal lain</span>
+{"groups":["liveness","readiness"],"status":"UP"}</code></pre>
+<p>Semua ada di satu file. Server hanya butuh Java.</p>
+<h3>3. Hanya jar asli</h3>
+<p>File <code>.original</code> 2,7 KB berisi satu kelas dan konfigurasimu. Ia artifact Maven biasa: berguna sebagai library, tetapi tidak membawa apa pun untuk dijalankan sendiri.</p>
 <table>
-<tr><th>Perintah</th><th>Menjalankan</th><th>Dipakai untuk</th></tr>
-<tr><td><code>./mvnw spring-boot:run</code></td><td>langsung dari kode sumber</td><td>mengembangkan: ubah kode, jalankan, lihat hasilnya</td></tr>
-<tr><td><code>java -jar target/&lt;nama&gt;.jar</code></td><td>hasil kemasan (fat jar)</td><td>meniru apa yang akan jalan di server</td></tr>
+<tr><th></th><th>Maven</th><th>Spring Boot</th></tr>
+<tr><td>Bekerja</td><td>saat build</td><td>saat aplikasi hidup</td></tr>
+<tr><td>Tugas</td><td>unduh, kompilasi, test, kemas</td><td>menjalankan aplikasi web</td></tr>
 </table>
 
-<h2>Mengintip isi jar</h2>
-<p>File <code>.jar</code> sebenarnya hanya file zip. Kamu bisa melihat isinya tanpa menjalankan apa pun:</p>
-<pre><code>unzip -l target/catalog-service-*.jar | grep BOOT-INF/lib | head</code></pre>
-<p>Di dalam fat jar ada dua tempat penting: <code>BOOT-INF/classes/</code> berisi kode milikmu, dan <code>BOOT-INF/lib/</code> berisi semua library. Kalau suatu library "ada di pohon dependency tapi tidak ada di server", kamu bisa mengeceknya di sini.</p>
+<h2 data-pip="Dua nama yang sering tertukar. Pisahkan tugasnya.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Maven dan Spring Boot itu hal yang sama."</div>
+<div class="box good"><b>Benar:</b> Maven membangun. Spring Boot berjalan saat aplikasi hidup. Mereka bertemu di <code>pom.xml</code>.</div>
+<div class="box bad"><b>Salah:</b> "Maven mengambil versi terbaru otomatis."</div>
+<div class="box good"><b>Benar:</b> versinya datang dari parent atau dari yang kamu tulis.</div>
+<div class="box bad"><b>Salah:</b> "Server harus dipasang Tomcat dulu."</div>
+<div class="box good"><b>Benar:</b> Tomcat sudah ada di dalam fat jar.</div>
 
-<h2>Mengintip apa yang diwariskan parent</h2>
-<p>Parent mengatur banyak hal yang tidak tertulis di <code>pom.xml</code> kamu. Untuk melihatnya, minta Maven menampilkan <b>effective pom</b>, yaitu <code>pom.xml</code> hasil gabungan setelah parent ikut dihitung:</p>
-<pre><code>./mvnw help:effective-pom</code></pre>
-<p>Hasilnya jauh lebih panjang dari <code>pom.xml</code> aslimu. Semua tambahan itu adalah warisan dari parent: daftar versi, pengaturan plugin, dan default lainnya.</p>
+<h2 data-pip="Build hijau tetapi jar mati. Cari bedanya.">Studi kasus: build sukses, aplikasi tidak mau jalan</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 17.10.</b> Tim operasi: <i>"Jar terbaru tidak bisa dinyalakan. Padahal build-nya hijau."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Perubahan terakhir: seseorang "merapikan" <code>pom.xml</code> dan menghapus seluruh blok <code>&lt;build&gt;</code> karena mengira itu boilerplate. Parent dan starter masih utuh.</p>
+<pre><code>  &lt;/dependencies&gt;
+&lt;/project&gt;      <span class="c">&lt;!-- blok build sudah tidak ada --&gt;</span></code></pre>
+<h3>Gejala</h3>
+<pre><code>$ ./mvnw clean package
+[INFO] BUILD SUCCESS
+$ java -jar target/catalog-service-0.0.1-SNAPSHOT.jar
+no main manifest attribute, in target/catalog-service-0.0.1-SNAPSHOT.jar</code></pre>
+<ul><li>Semua test lulus.</li><li>Ukuran jar hanya sekitar 2,7 KB, biasanya 22 MB.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> apa penyebabnya?<div class="opts"><button type="button" data-ok="0">Versi Java di server salah</button><button type="button" data-ok="1">Jar tidak pernah dibungkus ulang</button><button type="button" data-ok="0">Kelas aplikasi terhapus</button></div><p class="why">Ukurannya turun drastis dan manifest tidak punya kelas utama: tahap repackage tidak terjadi.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>$ unzip -p target/*.jar META-INF/MANIFEST.MF
+Manifest-Version: 1.0
+Created-By: Maven JAR Plugin &lt;versi&gt;
+...                     <span class="c"># tidak ada Main-Class</span></code></pre>
+<p><code>unzip -l</code> hanya menunjukkan kelas dan konfigurasi, tanpa <code>BOOT-INF/</code>. Log build berakhir di <code>--- jar:...:jar</code>, tanpa baris <code>spring-boot:...:repackage</code>.</p>
+<h3>Akar masalah</h3>
+<p>Tanpa plugin Boot di <code>pom.xml</code>, pengaturan repackage dari parent tidak pernah aktif. Maven tetap sukses karena membuat jar biasa memang tugas yang sah.</p>
+<h3>Perbaikan</h3>
+<pre><code>&lt;build&gt;&lt;plugins&gt;
+  &lt;plugin&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+  &lt;/plugin&gt;
+&lt;/plugins&gt;&lt;/build&gt;</code></pre>
+<h3>Bukti</h3>
+<pre><code>[INFO] --- jar:&lt;versi&gt;:jar (default-jar) @ catalog-service ---
+[INFO] --- spring-boot:&lt;versi&gt;:repackage (repackage) @ catalog-service ---
+[INFO] BUILD SUCCESS
+$ curl -s localhost:18101/actuator/health
+{"groups":["liveness","readiness"],"status":"UP"}</code></pre>
+<h3>Pelajaran</h3>
+<p>Build hijau berarti Maven mengerjakan yang diminta, bukan berarti hasilnya bisa dijalankan. Sebelum mengirim, nyalakan jar-nya sekali.</p>
+</div>
 
-<h2>Jadi, siapa mengerjakan apa?</h2>
-<table>
-<tr><th></th><th>Kapan bekerja</th><th>Tugasnya</th></tr>
-<tr><td><b>Maven</b></td><td>saat <em>build</em></td><td>mengunduh, mengompilasi, menguji, mengemas</td></tr>
-<tr><td><b>Spring Boot</b></td><td>saat aplikasi <em>hidup</em></td><td>framework yang menjalankan aplikasimu</td></tr>
-</table>
-<p>Keduanya bertemu di <code>pom.xml</code>: parent dan starter menentukan <em>apa</em> dan <em>versi berapa</em>, plugin menentukan <em>bagaimana</em> hasilnya dikemas.</p>
+<aside class="bot"><p><b>Bit:</b> Jar mendadak mungil? Cari baris repackage di log build.</p></aside>
 
-<h2>Salah kaprah yang sering terjadi</h2>
-<div class="box bad"><b>"Maven dan Spring Boot itu hal yang sama."</b> Beda. Maven membangun, Spring Boot berjalan saat aplikasi hidup.</div>
-<div class="box bad"><b>"<code>package</code> selalu menghasilkan jar yang bisa langsung dijalankan."</b> Hanya kalau ada plugin pengemas Spring Boot. Tanpa itu, jar-nya tidak berisi library.</div>
-<div class="box bad"><b>"Maven mengambil versi terbaru otomatis."</b> Versinya ditentukan parent, bukan "yang terbaru".</div>
-
-<h2>Rangkuman</h2>
-<div class="box good"><ol style="margin:0;padding-left:1.2em">
-<li><b>Parent</b> menentukan versi library dan default pengaturan, jadi dependency Spring Boot ditulis tanpa versi.</li>
-<li><b>Starter</b> membawa sepaket library untuk satu kebutuhan lewat satu baris.</li>
-<li><b>Plugin Spring Boot</b> mengubah jar biasa menjadi fat jar yang siap dijalankan.</li>
+<h2 data-pip="Sampai juga! Tiga potongan tadi sekarang jelas tugasnya.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Parent mengatur versi dan default, jadi dependency Boot ditulis tanpa versi.</li>
+<li>Starter membawa paket library untuk satu kebutuhan.</li>
+<li>Plugin Boot membungkus ulang jar biasa menjadi fat jar yang jalan dengan <code>java -jar</code>.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil (tanpa kunci jawaban, cukup dipikirkan)</summary>
-<p>Dari tiga potongan tadi (parent, starter, plugin), mana yang baru bekerja di akhir proses, saat aplikasi dikemas, dan bukan saat kompilasi?</p></details>
+<details><summary>Pemanasan kecil</summary><p>Aplikasi apa yang pernah kamu pasang yang minta kamu memasang banyak hal lain dulu? Bandingkan dengan satu file jar.</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari saya. Saya akan tanya beberapa hal untuk memastikan kamu paham, baru setelah itu kita praktik. Ada bagian yang masih kabur? Bilang saja, nanti saya jelaskan dengan cara lain.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari saya. Saya akan tanya beberapa hal, lalu kita praktik. Ada bagian yang masih kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 10.54 WIB · sumber <code>modules/1-01-maven-spring-boot/k3-parent-starter-plugin.md</code> (sha 693933da15) · commit dasar a342afb (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 11.28 CST · sumber <code>modules/1-01-maven-spring-boot/k3-parent-starter-plugin.md</code> (sha 60b90a6282) · commit dasar cde53dc (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

@@ -2,163 +2,341 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Maven: Tukang Rakit Project Java-mu · Modul 1-01 · Konsep 1</title>
+<title>Maven: tukang rakit project Java-mu · Modul 1-01 · Maven dan Spring Boot</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-21T03:54:44Z">
+<meta name="generated-at" content="2026-12-26T03:28:35Z">
 <meta name="source-file" content="modules/1-01-maven-spring-boot/k1-maven-dan-pom.md">
-<meta name="source-sha" content="39ec831f44">
-<meta name="base-commit" content="a342afb+uncommitted">
+<meta name="source-sha" content="d7cdc17f5a">
+<meta name="base-commit" content="cde53dc+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 1-01 · Maven dan Spring Boot</div>
 <h1>Maven: tukang rakit project Java-mu</h1>
-<div class="meta">Konsep 1 dari 4 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 4 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
-
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b>
-<ul>
-<li>masalah apa yang diselesaikan Maven, dan kenapa hampir semua project Java memakainya,</li>
-<li>apa isi <code>pom.xml</code> dan apa arti tiga huruf <b>GAV</b>,</li>
-<li>kenapa ada file <code>mvnw</code> dan apa bedanya dengan Maven biasa.</li>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>apa yang Maven baca, apa yang ia kerjakan, dan apa yang ia hasilkan</li>
+<li>berkas mana yang sumber, mana yang boleh dibuat ulang</li>
+<li>bagaimana <code>mvnw</code> membuat semua orang memakai Maven yang sama</li>
 </ul></div>
 
-<h2>Mulai dari cerita</h2>
+<h2 data-pip="Pernah dengar &quot;di laptopku jalan&quot;? Di sini awal ceritanya.">Cerita</h2>
 <div class="story">
-<p>Bayangkan kamu menulis aplikasi Java kecil yang bisa menerima request dari browser. Kodemu cuma beberapa file. Tapi aplikasi itu butuh <b>library</b>: kode orang lain yang sudah jadi, misalnya untuk menjalankan web server. Tanpa alat bantu, ini yang harus kamu kerjakan sendiri:</p>
+<p>Kamu menulis aplikasi Java kecil yang menerima request dari browser. Kodemu cuma beberapa file, tetapi ia butuh <b>library</b>, kode orang lain yang sudah jadi. Tanpa alat bantu, ini kerjaanmu:</p>
 <ol class="pain">
-<li>Cari library di internet, unduh file <code>.jar</code>-nya satu per satu.</li>
-<li>Ternyata library itu butuh library lain. Cari dan unduh juga. Lalu library lain lagi.</li>
-<li>Tulis perintah kompilasi panjang yang menyebut <b>semua</b> file <code>.jar</code> itu satu per satu.</li>
-<li>Jalankan pengujian dengan tangan.</li>
-<li>Gabungkan semuanya menjadi satu file yang bisa dikirim ke server.</li>
-<li>Temanmu minta "versi yang sama persis dengan punyamu". Kamu kirim folder berisi puluhan file <code>.jar</code> lewat chat.</li>
+<li>Unduh file <code>.jar</code> library satu per satu, lalu cari juga library yang dibutuhkan library itu.</li>
+<li>Tulis perintah kompilasi panjang yang menyebut semua <code>.jar</code> tadi.</li>
+<li>Jalankan test, lalu gabungkan hasilnya jadi satu file untuk dikirim ke server.</li>
+<li>Jelaskan ke temanmu cara mengulang semua itu persis sama di komputernya.</li>
 </ol>
-<p>Capek, dan gampang salah. <b>Maven adalah alat yang mengerjakan semua langkah itu untuk kamu</b>, berdasarkan satu berkas catatan: <code>pom.xml</code>.</p>
+<p><b>Maven</b> mengerjakan semua langkah itu berdasarkan satu catatan: <code>pom.xml</code>.</p>
 </div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Enam istilah saja. Nanti semuanya muncul lagi di contoh.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Build</b><span>Mengubah kode sumber menjadi sesuatu yang bisa dijalankan: mengompilasi, menguji, lalu mengemas.</span></div>
-<div class="term"><b>Library / dependency</b><span>Kode orang lain yang kamu pakai. "Dependency" berarti project-mu bergantung padanya.</span></div>
-<div class="term"><b>Artifact</b><span>Hasil sebuah build, biasanya file <code>.jar</code>. Library pun adalah artifact.</span></div>
-<div class="term"><b>Repository</b><span>Gudang tempat artifact disimpan. Yang publik dan terbesar: Maven Central.</span></div>
-<div class="term"><b>pom.xml</b><span>"Project Object Model": berkas yang mendeskripsikan project-mu untuk Maven.</span></div>
-<div class="term"><b>GAV</b><span>Tiga data pengenal sebuah artifact: Group, Artifact, Version.</span></div>
+<div class="term"><b>build</b><span>mengubah kode sumber menjadi hasil siap pakai: kompilasi, test, kemas</span></div>
+<div class="term"><b>dependency</b><span>library yang dibutuhkan project kamu</span></div>
+<div class="term"><b>artifact</b><span>hasil sebuah build, biasanya file <code>.jar</code>. Library juga artifact</span></div>
+<div class="term"><b>repository</b><span>gudang artifact. Yang publik dan terbesar: Maven Central</span></div>
+<div class="term"><b>pom.xml</b><span><i>Project Object Model</i>: deskripsi project untuk Maven</span></div>
+<div class="term"><b>GAV</b><span><code>groupId</code>, <code>artifactId</code>, <code>version</code>: tiga data pengenal artifact</span></div>
+<div class="term"><b>Maven Wrapper</b><span>skrip <code>mvnw</code> dan folder <code>.mvn/</code> yang menentukan versi Maven project</span></div>
+<div class="term"><b>cache</b><span>salinan yang disimpan supaya tidak perlu diunduh lagi</span></div>
 </div>
 
-<h2>Cara kerja Maven dalam 4 langkah</h2>
-<div class="flow">
-<div><b>1. Kamu menulis</b>pom.xml: "project-ku apa, butuh apa"</div><div class="ar">→</div>
-<div><b>2. Maven membaca</b>dan mengunduh library yang belum ada</div><div class="ar">→</div>
-<div><b>3. Maven membangun</b>dengan urutan baku: kompilasi, uji, kemas</div><div class="ar">→</div>
-<div><b>4. Hasilnya</b>muncul di folder <code>target/</code></div>
-</div>
-<p>Kamu tidak perlu menulis perintah kompilasi yang panjang. Cukup deskripsikan project kamu, Maven yang tahu urutannya. Pendekatan ini namanya <b>convention over configuration</b>: selama kamu mengikuti kebiasaan yang sudah disepakati, hampir tidak ada yang perlu diatur.</p>
+<h2 data-pip="Buka berkasnya pelan-pelan. Sebagian besar isinya cuma identitas dan daftar.">Wujudnya: pom.xml</h2>
+<p>Ini potongan <code>pom.xml</code> <code>catalog-service</code> hasil generator, service yang tumbuh sepanjang program:</p>
+<pre><code>&lt;project ...&gt;
+  &lt;parent&gt; ... spring-boot-starter-parent ... &lt;/parent&gt;  <span class="c">&lt;!-- konsep 3 --&gt;</span>
 
-<h2>Isi pom.xml, baris per baris</h2>
-<p>Ini kerangka <code>pom.xml</code> milik <code>catalog-service</code>, service yang akan kamu bangun di modul ini (sudah disederhanakan):</p>
-<pre><code>&lt;project&gt;
-  &lt;groupId&gt;id.lab&lt;/groupId&gt;                 <span class="c">&lt;!-- G: pemilik (organisasi) --&gt;</span>
-  &lt;artifactId&gt;catalog-service&lt;/artifactId&gt;  <span class="c">&lt;!-- A: nama project ini --&gt;</span>
-  &lt;version&gt;0.0.1-SNAPSHOT&lt;/version&gt;         <span class="c">&lt;!-- V: versi project ini --&gt;</span>
+  &lt;groupId&gt;id.lab&lt;/groupId&gt;                  <span class="c">&lt;!-- G: pemilik --&gt;</span>
+  &lt;artifactId&gt;catalog-service&lt;/artifactId&gt;   <span class="c">&lt;!-- A: nama project --&gt;</span>
+  &lt;version&gt;0.0.1-SNAPSHOT&lt;/version&gt;          <span class="c">&lt;!-- V: versi project --&gt;</span>
 
-  &lt;dependencies&gt;                            <span class="c">&lt;!-- daftar belanja library --&gt;</span>
-    ...
-  &lt;/dependencies&gt;
+  &lt;properties&gt;&lt;java.version&gt;&lt;versi&gt;&lt;/java.version&gt;&lt;/properties&gt;
+  &lt;dependencies&gt; ... &lt;/dependencies&gt;          <span class="c">&lt;!-- konsep 2 --&gt;</span>
+  &lt;build&gt;&lt;plugins&gt; ... &lt;/plugins&gt;&lt;/build&gt;   <span class="c">&lt;!-- konsep 3 dan 4 --&gt;</span>
 &lt;/project&gt;</code></pre>
-<p><b>GAV itu seperti alamat lengkap.</b> Group = nama kompleks, Artifact = nomor rumah, Version = kondisi rumah saat itu. Dengan ketiganya, Maven bisa menemukan <em>satu</em> artifact yang tepat di antara jutaan lainnya, di mana pun artifact itu berada. Arti angka seperti <code>0.0.1-SNAPSHOT</code> kita bahas di konsep 2.</p>
-
-<h2>Folder project: semua sudah ada tempatnya</h2>
+<p><b>GAV itu alamat lengkap.</b> Group mirip nama kompleks, artifact mirip nomor rumah, version mirip tahun renovasinya. Dengan ketiganya, Maven menemukan satu artifact yang tepat. Analogi ini berhenti di sini: dua rumah beda versi bisa dipakai berdampingan, sedangkan satu aplikasi biasanya hanya memakai satu versi dari sebuah library.</p>
+<p>Perhatikan yang <b>tidak</b> ada: lokasi kode, perintah kompilasi, urutan langkah. Maven memakai <b>convention over configuration</b>: selama kamu mengikuti kebiasaan baku, kamu tidak perlu menulisnya.</p>
 <pre><code>catalog-service/
-├── pom.xml                 <span class="c">← catatan project (kamu yang menulis)</span>
-├── mvnw, mvnw.cmd, .mvn/   <span class="c">← Maven Wrapper (dijelaskan di bawah)</span>
-├── src/
-│   ├── main/java/          <span class="c">← kode aplikasi</span>
-│   ├── main/resources/     <span class="c">← file konfigurasi</span>
-│   └── test/java/          <span class="c">← kode pengujian</span>
-└── target/                 <span class="c">← hasil build (muncul setelah build)</span></code></pre>
-<p>Karena Maven punya kebiasaan baku, kamu tidak perlu memberi tahu di mana kodemu. Dia sudah tahu harus mencarinya di <code>src/main/java</code>.</p>
+├── pom.xml              <span class="c">← deskripsi project</span>
+├── mvnw, mvnw.cmd, .mvn/  <span class="c">← Maven Wrapper</span>
+├── src/main/java/       <span class="c">← kode aplikasi</span>
+├── src/main/resources/  <span class="c">← konfigurasi, mis. application.properties</span>
+├── src/test/java/       <span class="c">← kode test</span>
+└── target/              <span class="c">← hasil build, baru ada sesudah build</span></code></pre>
 
-<h3>Mana yang disimpan di Git, mana yang boleh dihapus?</h3>
+<aside class="bot"><p><b>Bit:</b> pom.xml cukup menulis yang khas project ini. Sisanya sudah diatur kebiasaan baku.</p></aside>
+
+<h2 data-pip="Ini alur utamanya. Setiap panah punya alasan.">Urutan kejadian saat build</h2>
+<div class="flow">
+<div><b>1. Baca</b><code>pom.xml</code>: project apa, butuh apa</div><div class="ar">→</div>
+<div><b>2. Lengkapi</b>unduh yang belum ada di <code>~/.m2</code></div><div class="ar">→</div>
+<div><b>3. Bangun</b>kompilasi, test, kemas</div><div class="ar">→</div>
+<div><b>4. Simpan</b>hasilnya di <code>target/</code></div>
+</div>
+<p>Kenapa membaca dulu? Karena dari <code>pom.xml</code> Maven tahu apa yang harus diambil. Kenapa melengkapi sebelum membangun? Karena kompiler butuh library itu untuk memahami kodemu. Kenapa hasilnya dipisah di <code>target/</code>? Supaya sumber dan hasil tidak tercampur, dan hasil bisa dibuang kapan saja.</p>
 <table>
-<tr><th>Berkas / folder</th><th>Jenis</th><th>Kalau dihapus?</th></tr>
-<tr><td><code>pom.xml</code>, <code>src/</code></td><td><b>Sumber</b> (disimpan di Git)</td><td>Pekerjaanmu hilang. Jangan.</td></tr>
-<tr><td><code>target/</code></td><td><b>Hasil</b> build</td><td>Aman. Maven membuatnya lagi.</td></tr>
-<tr><td><code>~/.m2/repository</code></td><td><b>Cache</b> library unduhan</td><td>Aman. Maven mengunduh ulang (butuh internet).</td></tr>
+<tr><th>Berkas / folder</th><th>Jenis</th><th>Masuk Git?</th></tr>
+<tr><td><code>pom.xml</code>, <code>src/</code></td><td><b>sumber</b>: kamu yang menulis</td><td>ya</td></tr>
+<tr><td><code>mvnw</code>, <code>.mvn/</code></td><td><b>sumber</b>: bagian dari project</td><td>ya</td></tr>
+<tr><td><code>target/</code></td><td><b>hasil</b> build</td><td>tidak</td></tr>
+<tr><td><code>~/.m2/repository</code></td><td><b>cache</b> unduhan, di luar project</td><td>tidak</td></tr>
 </table>
 
-<h2>Maven Wrapper: supaya "di laptopku jalan" tidak terjadi</h2>
-<div class="box bad"><b>Masalah:</b> kamu memakai Maven versi lama, temanmu versi baru. Project yang sama bisa menghasilkan build yang berbeda, atau gagal di salah satunya.</div>
-<div class="box good"><b>Solusi:</b> project membawa catatan "pakai Maven versi ini" di folder <code>.mvn/</code>, plus skrip kecil <code>mvnw</code>. Saat dijalankan, <code>mvnw</code> mengunduh Maven yang diminta project, lalu memakainya. Semua orang memakai Maven yang sama, <b>tanpa perlu memasang Maven sendiri</b>.</div>
-<p>Contoh nyata. Di mesin yang belum punya Maven, perintah ini tetap berhasil:</p>
-<pre><code>./mvnw -v
-<span class="c"># Apache Maven &lt;versi&gt; ...</span>
-<span class="c"># Java version: &lt;versi&gt;, vendor: ...</span></code></pre>
-<p>Pertama kali dijalankan, dia mengunduh Maven dulu (beberapa detik). Setelah itu langsung jalan.</p>
+<h2 data-pip="Wrapper itu cuma skrip dan satu berkas setelan. Tekan &quot;Lanjut&quot; pelan-pelan.">Maven Wrapper: siapa yang menyediakan Maven?</h2>
+<p>Maven versi berbeda bisa membangun project yang sama dengan cara berbeda. Meminta semua orang memasang versi yang sama lewat chat gampang gagal. Jadi project menuliskannya sendiri:</p>
+<pre><code><span class="c"># .mvn/wrapper/maven-wrapper.properties</span>
+distributionType=only-script
+distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/&lt;versi&gt;/apache-maven-&lt;versi&gt;-bin.zip</code></pre>
+<div class="stepper"><div class="lanes"><span class="nk">Komputermu</span><span class="arrow"></span><span class="ns">Gudang</span></div><ol>
+<li data-a="k" data-s="→">Kamu mengetik <code>./mvnw clean package</code>. Yang jalan skrip <code>mvnw</code>, belum Maven.</li>
+<li data-a="k" data-s="↻">Skrip membaca <code>distributionUrl</code>: versi Maven mana yang diminta project.</li>
+<li data-a="s" data-s="←">Kalau versi itu belum ada di <code>~/.m2/wrapper/dists</code>, skrip mengunduhnya.</li>
+<li data-a="k" data-s="→">Skrip menyerahkan perintahmu ke Maven tersebut.</li>
+<li data-a="s" data-s="←">Maven membaca <code>pom.xml</code> dan mengunduh dependency serta plugin yang belum ada.</li>
+<li data-a="k" data-s="✓">Maven membangun dan menulis hasil ke <code>target/</code>.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Kamu tetap butuh <b>JDK</b> yang terpasang. Maven sendiri berjalan di atas Java, dan kompilasinya memakai JDK itu.</p>
+<p>Di mesin uji ada dua Maven. Lihat bedanya:</p>
+<pre><code>$ mvn -v          <span class="c"># dari package manager sistem</span>
+Apache Maven &lt;versi lama&gt;
+$ ./mvnw -v       <span class="c"># dari wrapper project</span>
+Apache Maven &lt;versi lain, sesuai distributionUrl&gt;</code></pre>
 
-<h2>Salah kaprah yang sering terjadi</h2>
-<div class="box bad"><b>"Maven itu tempat menyimpan library."</b> Itu baru sebagian kecil kerjanya. Maven adalah alat <em>build</em>: dia mengunduh, mengompilasi, menguji, dan mengemas.</div>
-<div class="box bad"><b>"Maven dari package manager (apt/brew) sama saja dengan mvnw."</b> Versi dari package manager ditentukan sistem operasi kamu. Versi mvnw ditentukan project, jadi lebih bisa diandalkan.</div>
-<div class="box bad"><b>"Folder target/ harus ikut di-commit."</b> Itu hasil build. Siapa pun bisa membuatnya lagi dari sumbernya.</div>
+<aside class="bot"><p><b>Bit:</b> Biasakan ./mvnw, bukan mvn. Versinya ikut project, bukan ikut komputer.</p></aside>
 
-<h2>Rangkuman</h2>
-<div class="box good"><ol style="margin:0;padding-left:1.2em">
-<li>Maven membangun project Java berdasarkan <code>pom.xml</code>: mengunduh library, mengompilasi, menguji, mengemas.</li>
-<li><code>pom.xml</code> dan <code>src/</code> adalah <b>sumber</b>. <code>target/</code> dan <code>~/.m2</code> adalah <b>hasil dan cache</b> yang bisa dibuat ulang.</li>
-<li><code>mvnw</code> mengunci versi Maven per project, supaya hasil build sama di komputer siapa pun.</li>
+<h2 data-pip="Project-nya sama terus. Perhatikan yang berubah: apa yang sudah ada di komputer.">Ditelusuri: satu project, tiga keadaan</h2>
+<p><code>catalog-service</code> yang sama, dibangun dengan <code>./mvnw clean package</code>. Angkanya dari mesin uji; di komputermu bisa berbeda.</p>
+<h3>1. Gudang lokal masih kosong</h3>
+<pre><code>Downloaded from central: ...   <span class="c"># 490 baris seperti ini</span>
+[INFO] BUILD SUCCESS
+[INFO] Total time:  24.440 s
+$ du -sh &lt;gudang lokal&gt;
+75M</code></pre>
+<p>Project sekecil ini tetap butuh banyak berkas: library aplikasi, library test, dan plugin yang dipakai Maven untuk bekerja.</p>
+<h3>2. Dibangun lagi, gudang sudah terisi</h3>
+<pre><code><span class="c"># tidak ada baris "Downloaded from"</span>
+[INFO] BUILD SUCCESS</code></pre>
+<p><code>clean</code> menghapus <code>target/</code>, jadi semua hasil dibuat lagi. Unduhan tidak diulang karena cache ada di luar <code>target/</code>.</p>
+<h3>3. Tanpa internet (<code>-o</code>, <i>offline</i>) dan gudang kosong</h3>
+<pre><code>[ERROR] Non-resolvable parent POM ... spring-boot-starter-parent:pom:&lt;versi&gt; (absent):
+        Cannot access central ... in offline mode
+<span class="c"># (dipotong)</span></code></pre>
+<p>Maven berhenti di berkas pertama yang ia butuhkan. <code>pom.xml</code> hanya menyebut <em>apa</em> yang dibutuhkan, bukan membawanya. Dengan gudang yang sudah terisi, build <code>-o</code> yang sama berhasil.</p>
+
+<h2 data-pip="Kalau pernah mengira salah satunya, wajar. Sekarang kamu punya alasannya.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Maven itu tempat menyimpan library." Penyimpanan hanya sebagian kecil.</div>
+<div class="box good"><b>Benar:</b> Maven itu alat build. Ia mengunduh, mengompilasi, menguji, dan mengemas. Gudangnya adalah repository.</div>
+<div class="box bad"><b>Salah:</b> "Maven dari <code>apt</code> atau <code>brew</code> sama saja dengan <code>mvnw</code>."</div>
+<div class="box good"><b>Benar:</b> versi dari package manager ditentukan sistem operasi. Versi <code>mvnw</code> ditentukan project.</div>
+<div class="box bad"><b>Salah:</b> "<code>target/</code> harus di-commit supaya tidak hilang."</div>
+<div class="box good"><b>Benar:</b> commit sumbernya. Hasil bisa dibuat ulang kapan saja.</div>
+
+<h2 data-pip="Jadi detektif sebentar. Baca pesan errornya kata per kata.">Studi kasus: wrapper yang hilang di server</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Senin pagi.</b> Rekanmu: <i>"Project-nya jalan di laptopku. Baru di-clone ke server, <code>./mvnw</code> langsung mati."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Minggu lalu ia "merapikan" <code>.gitignore</code> supaya file tersembunyi dari editor tidak ikut ter-commit:</p>
+<pre><code><span class="c"># baris tambahan di akhir .gitignore</span>
+.*
+!.gitignore</code></pre>
+<h3>Gejala</h3>
+<pre><code>$ ./mvnw -v
+./mvnw: 112: cannot open ./.mvn/wrapper/maven-wrapper.properties: No such file</code></pre>
+<ul><li>Di laptop rekanmu perintah yang sama berhasil.</li><li><code>pom.xml</code>, <code>mvnw</code>, dan <code>src/</code> ada di server.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> apa penyebabnya?<div class="opts"><button type="button" data-ok="0">Server belum dipasang Maven</button><button type="button" data-ok="1">Folder .mvn/ tidak pernah ikut ke Git</button><button type="button" data-ok="0">Internet server diblokir</button></div><p class="why">Pesan errornya menyebut satu berkas lokal yang tidak ada. Skrip gagal sebelum sempat mengunduh apa pun.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Di laptop asal, tanyakan ke Git kenapa berkas itu diabaikan:</p>
+<pre><code>$ git check-ignore -v .mvn/wrapper/maven-wrapper.properties
+.gitignore:35:.*	.mvn/wrapper/maven-wrapper.properties</code></pre>
+<p>Artinya: baris 35 di <code>.gitignore</code>, pola <code>.*</code>, menyingkirkannya.</p>
+<h3>Akar masalah</h3>
+<p>Nama <code>.mvn</code> diawali titik, jadi pola <code>.*</code> ikut menangkapnya. Di laptop, folder itu tetap ada di disk, sehingga semua tampak normal. Hasil clone hanya berisi yang dikenal Git.</p>
+<h3>Perbaikan</h3>
+<pre><code>.*
+!.gitignore
+!.mvn/</code></pre>
+<p>Lalu commit folder <code>.mvn/</code>. Lebih rapi lagi, abaikan hanya nama berkas yang memang mau disingkirkan.</p>
+<h3>Bukti</h3>
+<pre><code>$ git ls-files --others --exclude-standard
+.gitignore
+<span class="h">.mvn/wrapper/maven-wrapper.properties</span>
+mvnw
+...</code></pre>
+<p>Salinan yang hanya berisi berkas dari daftar itu menjawab <code>./mvnw -v</code> dengan <code>Apache Maven &lt;versi&gt;</code>, dan <code>clean package</code> berakhir <code>BUILD SUCCESS</code>.</p>
+<h3>Pelajaran</h3>
+<p>Wrapper adalah bagian dari sumber. Kalau sesuatu jalan di laptop tetapi tidak di hasil clone, periksa berkas apa yang sebenarnya masuk Git.</p>
+</div>
+
+<aside class="bot"><p><b>Bit:</b> Jalan di laptop belum berarti lengkap di Git. Coba dari clone yang bersih.</p></aside>
+
+<h2 data-pip="Sampai juga! pom.xml tidak semisterius tadi, kan?">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Maven membaca <code>pom.xml</code>, melengkapi dependency, lalu membangun ke <code>target/</code>.</li>
+<li><code>pom.xml</code>, <code>src/</code>, dan wrapper adalah sumber. <code>target/</code> dan <code>~/.m2/repository</code> bisa dibuat ulang.</li>
+<li><code>mvnw</code> memakai versi Maven yang ditulis project, bukan versi komputer kamu.</li>
 </ol></div>
 
-<details><summary>Pemanasan kecil (tanpa kunci jawaban, cukup dipikirkan)</summary>
-<p>Dari tiga ini, mana yang kamu simpan di Git: <code>pom.xml</code>, <code>target/</code>, <code>~/.m2</code>? Dan kenapa? Kalau kamu sudah punya jawabannya, bekalmu sudah cukup untuk lanjut.</p></details>
+<details><summary>Pemanasan kecil</summary><p>Dari semua berkas di project-mu, mana yang benar-benar kamu ketik sendiri?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari saya. Saya akan tanya beberapa hal untuk memastikan kamu paham, baru setelah itu kita praktik. Ada bagian yang masih kabur? Bilang saja, nanti saya jelaskan dengan cara lain.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari saya. Saya akan tanya beberapa hal, lalu kita praktik. Ada bagian yang masih kabur? Bilang saja.</div>
+
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 21 Des 2026, 10.54 WIB · sumber <code>modules/1-01-maven-spring-boot/k1-maven-dan-pom.md</code> (sha 39ec831f44) · commit dasar a342afb (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 11.28 CST · sumber <code>modules/1-01-maven-spring-boot/k1-maven-dan-pom.md</code> (sha d7cdc17f5a) · commit dasar cde53dc (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>
