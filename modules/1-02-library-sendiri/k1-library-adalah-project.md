@@ -38,8 +38,8 @@
 - **Jawaban keliru yang lazim:** "Jar library seharusnya membawa library itu di dalamnya."
 
 ## Hands-on
-- **Prediksi (pertanyaan ke mentee):** Setelah `package`, di path mana kelas `Greeter`
-  berada di dalam jar? Apakah sama dengan jar `catalog-service`?
+- **Prediksi (pertanyaan ke mentee):** Kamu menaruh berkas `src/main/resources/salam.txt` di
+  library lalu `package`. Di path mana berkas itu berada di dalam jar?
 - **Perintah:**
   ```
   mkdir -p ~/labs/greeting-lib/src/main/java/id/lab/greeting && cd ~/labs/greeting-lib
@@ -68,11 +68,12 @@
   ```
   Lalu:
   ```
+  mkdir -p src/main/resources && echo halo > src/main/resources/salam.txt
   ./mvnw -q clean package
   ls -l target/*.jar
-  unzip -l target/greeting-lib-1.0.0-SNAPSHOT.jar | grep Greeter
+  unzip -l target/greeting-lib-1.0.0-SNAPSHOT.jar | grep -E 'Greeter|salam'
   ```
 - **Hasil diharapkan:** Satu jar kecil (kurang lebih 2 KB) di `target/`. `Greeter.class` berada di `id/lab/greeting/` langsung di akar jar, **bukan**
-  di `BOOT-INF/classes`.
+  di `BOOT-INF/classes`. `salam.txt` ada di akar jar: nama folder `src/main/resources` tidak ikut.
 - **Gerbang 2:** Jelaskan kenapa jar ini jauh lebih kecil dari jar `catalog-service`, dan
   kenapa letak `Greeter.class` berbeda.

@@ -25,7 +25,7 @@ Modul ini memakai `catalog-service` dari modul 1-01. Kerjakan 1-01 dulu.
 | 1 Masalah, 2 Gambaran besar | bagian di bawah ini |
 | 3 Loop konsep | `k1-library-adalah-project.md`, `k2-install-dan-repository-lokal.md`, `k3-snapshot-dan-release.md` |
 | 4 Tugas mandiri | `lab.md` |
-| 5 Break-it | `break-it.md` |
+| 5 Break-it | `break-it.md` (skrip sabotase di `aset/`) |
 | 6 Review hasil | `review.md` |
 | 7 Debrief | `debrief.md` |
 

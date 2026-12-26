@@ -7,11 +7,12 @@
 3. Kapan kamu memakai SNAPSHOT, kapan release, dan bagaimana kamu memilih nomor versi berikutnya?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Pipeline CI baru untuk `catalog-service` gagal dengan
-  `Could not find artifact id.lab:greeting-lib`. Server CI lama, yang baru dimatikan, selalu
-  berhasil. Tidak ada kode yang berubah. Apa penyebabnya, dan apa dua cara menyelesaikannya
-  dari sisi Maven?
-- **Kriteria tuntas:** Library hanya ada di repository lokal mesin yang pernah menjalankan `install`,
-  dan server lama menyimpannya. Solusi: (1) terbitkan library ke repository bersama (modul
-  1-03), atau (2) pipeline meng-`install` library dari sumbernya sebelum membangun service.
-  Nilai tambah: opsi 1 lebih tahan lama untuk tim.
+- **Skenario:** Satu mesin CI mengerjakan dua branch sekaligus. Tiap pipeline meng-`install`
+  `greeting-lib` `1.2.0-SNAPSHOT` dari branch-nya, lalu membangun service. Kadang build branch A
+  gagal `cannot find symbol`, atau jar-nya berperilaku seperti branch B, padahal kode branch A
+  tidak berubah. Apa yang terjadi, dan apa dua cara mencegahnya?
+- **Kriteria tuntas:** Kedua pipeline berbagi satu `~/.m2`. GAV sama berarti folder sama, dan
+  `install` yang terakhir menimpa, jadi konsumen mendapat jar branch mana pun yang kebetulan
+  terakhir. Cara mencegah, dua di antaranya: versi berbeda per branch; repository lokal terpisah
+  per pipeline (`-Dmaven.repo.local`); tidak menjalankan kedua pipeline bersamaan di satu mesin
+  dengan gudang yang sama.

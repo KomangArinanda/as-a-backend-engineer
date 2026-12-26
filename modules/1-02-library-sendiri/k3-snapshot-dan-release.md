@@ -5,14 +5,21 @@
   nomornya sama. Versi tanpa `-SNAPSHOT` adalah **release**, yang dianggap **tidak boleh berubah**
   setelah diterbitkan. Kalau ada perbaikan, terbitkan nomor baru mengikuti semantic versioning
   (bug: PATCH, fitur kompatibel: MINOR, perubahan yang merusak: MAJOR).
-- **Mekanisme:** Untuk SNAPSHOT, `install` ulang menimpa isi di repository lokal, dan build
-  konsumen berikutnya memakai isi terbaru tanpa mengubah `pom`. Untuk release, Maven
-  menganggap isinya tetap, jadi ia tidak memeriksa ulang. Menimpa release membuat dua tempat
-  memiliki isi berbeda dengan nomor yang sama, dan itu nyaris mustahil dilacak. Untuk repository
-  remote, SNAPSHOT diperiksa pembaruannya berkala, dan `-U` memaksa pemeriksaan ulang.
-- **Terbukti di percobaan:** dengan gudang berbentuk folder, `1.0.0` yang ditimpa tidak
-  diambil ulang oleh komputer yang sudah menyimpannya, juga dengan `-U`. Komputer baru
-  mendapat isi baru. Akibatnya versi sama, isi beda; jalan keluarnya nomor baru.
+- **Mekanisme:** `install` di komputermu **selalu menimpa** berkas versi itu di `~/.m2`, baik
+  SNAPSHOT maupun release, dan build konsumen berikutnya memakai isi baru tanpa mengubah `pom`.
+  Yang tidak diambil ulang adalah **salinan release yang diunduh dari remote**: Maven menganggap
+  release tetap. SNAPSHOT dari remote diperiksa berkala, dan `-U` memaksa pemeriksaan sekarang.
+
+  | Keadaan versi release `1.1.0` | Isi yang dipakai konsumen |
+  |---|---|
+  | `install` ulang di komputer yang sama | isi baru, sesudah konsumen dibangun ulang |
+  | sudah terunduh dari remote, lalu isi di remote diganti | tetap isi lama, juga dengan `-U` |
+
+  Karena itu menimpa release yang sudah dibagikan membuat komputer berbeda memegang isi berbeda
+  dengan nomor sama. `~/.m2` tidak melarangmu; larangannya janji ke pemakai.
+- **Terbukti di percobaan:** `1.1.0` di-`install` dua kali dengan teks berbeda, konsumen yang
+  dibangun ulang mencetak teks kedua. Release di server tiruan yang isinya diganti tidak diunduh
+  ulang, juga dengan `-U`. Komputer tanpa salinan mendapat isi baru.
 - **Analogi:** SNAPSHOT itu draf yang masih di meja editor. Release itu buku yang sudah dicetak:
   kalau ada salah ketik, terbitkan edisi baru, jangan mengganti isi buku yang sudah beredar.
 - **Contoh konkret:** kamu menambah method `farewell` lalu menaikkan versi dari `1.0.0` ke `1.1.0`.
@@ -33,24 +40,31 @@
 - **Jawaban keliru yang lazim:** "`1.4.3`, karena ada perbaikan bug."
 
 ## Hands-on
-- **Prediksi (pertanyaan ke mentee):** Kalau kamu mengubah isi `Greeter` lalu `install` ulang
-  tanpa mengubah nomor versi, apakah `catalog-service` langsung memakai isi baru? Bagaimana
-  kalau versinya sudah release?
+- **Prediksi (pertanyaan ke mentee):** Kamu akan memasang SNAPSHOT dengan "Selamat datang",
+  naik ke `1.1.0`, lalu menimpa `1.1.0` dengan "Pagi". Sesudah itu, jar `1.0.0-SNAPSHOT` di
+  `~/.m2` menyapa apa, dan kenapa?
 - **Perintah:**
   ```
   cd ~/labs/greeting-lib
-  # ubah teks di Greeter (mis. "Selamat datang, "), lalu:
+  # ubah teks di Greeter jadi "Selamat datang, ", lalu:
   ./mvnw -q install
   echo 'System.out.println(id.lab.greeting.Greeter.greet("Dina"));' | jshell --class-path ~/.m2/repository/id/lab/greeting-lib/1.0.0-SNAPSHOT/greeting-lib-1.0.0-SNAPSHOT.jar
   ```
-  Lalu naikkan ke release: ubah `<version>` jadi `1.1.0`, tambahkan method `farewell`,
-  `./mvnw -q install`, dan di `catalog-service` ubah versi dependency jadi `1.1.0`:
+  Naikkan ke release: ubah `<version>` library jadi `1.1.0`, `./mvnw -q install`, ubah versi
+  dependency di `catalog-service` jadi `1.1.0`. Lalu ganti teks jadi `"Pagi, "` **tanpa** mengganti
+  versi, `install` lagi:
   ```
-  cd ~/labs/catalog-service
+  cd ~/labs/greeting-lib && ./mvnw -q install
+  echo 'System.out.println(id.lab.greeting.Greeter.greet("Dina"));' | jshell --class-path ~/.m2/repository/id/lab/greeting-lib/1.1.0/greeting-lib-1.1.0.jar
+  cd ~/labs/catalog-service && ./mvnw -q clean package -DskipTests
   ./mvnw dependency:tree | grep greeting-lib
   ```
-- **Hasil diharapkan:** `jshell` mencetak `Selamat datang, Dina!`. Pesan yang
-  tercetak sudah berubah tanpa mengganti nomor versi. Setelah naik versi, `dependency:tree`
-  menampilkan `greeting-lib:jar:1.1.0:compile`.
-- **Gerbang 2:** Jelaskan kenapa perubahan pada SNAPSHOT langsung terasa, sedangkan untuk
-  release kamu harus menaikkan nomor dan mengubah dependency pemakainya.
+  Uji prediksi: jalankan lagi perintah jshell pertama (jar `1.0.0-SNAPSHOT`). Sesudahnya
+  kembalikan teks ke `"Selamat datang, "` dan `install` library sekali lagi.
+- **Hasil diharapkan:** jshell pertama mencetak `Selamat datang, Dina!`. Sesudah `1.1.0` ditimpa,
+  jshell pada jar `1.1.0` mencetak `Pagi, Dina!` dan `dependency:tree` tetap menampilkan
+  `greeting-lib:jar:1.1.0:compile`. Jar `1.0.0-SNAPSHOT` masih `Selamat datang, Dina!`: tiap
+  versi punya folder sendiri.
+- **Gerbang 2:** Jelaskan kenapa `install` ulang mengubah `1.1.0` di komputermu, padahal rekan
+  yang mengunduh `1.1.0` dari gudang bersama tidak akan mendapat perubahan itu. Jawaban yang
+  hanya menyebut "SNAPSHOT berubah, release tidak" belum cukup: bedakan lokal dari remote.

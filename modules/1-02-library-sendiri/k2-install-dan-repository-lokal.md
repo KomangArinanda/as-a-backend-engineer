@@ -33,12 +33,13 @@
 - **Jawaban keliru yang lazim:** "Konsumen membaca langsung dari folder project library."
 
 ## Hands-on
-- **Prediksi (pertanyaan ke mentee):** Folder apa yang muncul di `~/.m2/repository` setelah
-  `install`, dan seperti apa susunannya? Lalu, apakah `catalog-service` perlu tahu lokasi library?
+- **Prediksi (pertanyaan ke mentee):** Di sebelah jar di gudang lokal ada berkas `.pom`. Apakah
+  isinya sama persis dengan `pom.xml`-mu, atau Maven menulisnya ulang? Untuk apa berkas itu?
 - **Perintah:**
   ```
   cd ~/labs/greeting-lib && ./mvnw -q install
   find ~/.m2/repository/id/lab/greeting-lib -type f
+  cmp pom.xml ~/.m2/repository/id/lab/greeting-lib/1.0.0-SNAPSHOT/*.pom && echo sama
   ```
   Tambahkan di `~/labs/catalog-service/pom.xml`, di dalam `<dependencies>`:
   ```
@@ -56,7 +57,8 @@
   unzip -l target/catalog-service-*.jar | grep greeting-lib
   ```
 - **Hasil diharapkan:** `find` menampilkan jar, pom, dan berkas
-  metadata di bawah `id/lab/greeting-lib/1.0.0-SNAPSHOT/`. `dependency:tree` memuat
+  metadata di bawah `id/lab/greeting-lib/1.0.0-SNAPSHOT/`. `cmp` mencetak `sama`: untuk project
+  sederhana ini pom disalin apa adanya, dan konsumen membacanya untuk tahu dependency library. `dependency:tree` memuat
   `id.lab:greeting-lib:jar:1.0.0-SNAPSHOT:compile`. Di fat jar muncul
   `BOOT-INF/lib/greeting-lib-1.0.0-SNAPSHOT.jar`.
 - **Gerbang 2:** Jelaskan kenapa `catalog-service` bisa menemukan library tanpa ada alamat
