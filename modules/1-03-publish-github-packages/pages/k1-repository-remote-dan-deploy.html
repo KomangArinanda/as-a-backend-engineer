@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T04:57:30Z">
+<meta name="generated-at" content="2026-12-26T17:59:35Z">
 <meta name="source-file" content="modules/1-03-publish-github-packages/k1-repository-remote-dan-deploy.md">
-<meta name="source-sha" content="1f78f893d7">
-<meta name="base-commit" content="7f7755e">
+<meta name="source-sha" content="992609c792">
+<meta name="base-commit" content="a7717fc">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -122,7 +122,7 @@ td,th,code{overflow-wrap:anywhere}
 <div class="term"><b>repository manager</b><span>produk pengelola repository, mis. Nexus atau Artifactory</span></div>
 <div class="term"><b>metadata</b><span>berkas <code>maven-metadata.xml</code>: daftar versi yang tersedia</span></div>
 <div class="term"><b>checksum</b><span>sidik jari isi berkas (<code>.sha1</code>, <code>.md5</code>) untuk mendeteksi unduhan rusak</span></div>
-<div class="term"><b>401 dan 409</b><span>status HTTP: "kamu siapa?" dan "bentrok dengan yang sudah ada"</span></div>
+<div class="term"><b>401, 403, 409</b><span>status HTTP: "kamu siapa?", "kamu dikenal, tetapi tidak boleh", dan "bentrok dengan yang sudah ada"</span></div>
 </div>
 <p>Dua arti kata "repository" di sini. Repository GitHub menyimpan kode (Git). Repository Maven menyimpan hasil build. GitHub Packages menempelkan yang kedua pada yang pertama.</p>
 
@@ -203,7 +203,7 @@ inside distributionManagement element ...</code></pre>
 <div class="box good"><b>Benar:</b> anggap <code>deploy</code> sebagai tindakan "keluar dari komputer". Cek dulu alamat dan versinya, baru tekan Enter.</div>
 <div class="box bad"><b>Salah:</b> "Kalau release-nya keliru, kirim ulang saja." Repository biasanya menolak menimpa versi release.</div>
 <div class="box bad"><b>Salah:</b> "<code>id</code> itu nama bebas." Boleh bebas, asal <b>sama persis</b> di pom dan di <code>settings.xml</code>.</div>
-<p>Mau berlatih tanpa server? <code>url</code> boleh menunjuk folder, mis. <code>file:///tmp/repo-latihan</code>. Susunan berkasnya sama. Hati-hati: folder biasa <b>tidak menolak</b> kiriman ulang. Di percobaan saya, <code>deploy</code> kedua ke folder tetap <code>BUILD SUCCESS</code> dan menimpa isinya. Penolakan itu aturan server, bukan aturan Maven. Sesudah latihan, kembalikan <code>url</code>-nya.</p>
+<p>Di praktik nanti kamu berlatih dengan server tiruan di komputermu sendiri, di <code>http://localhost:18103</code>, sebelum menyentuh GitHub. <code>url</code> juga boleh menunjuk folder, mis. <code>file:///home/nama/labs/repo-latihan</code> (tulis path lengkap: <code>~</code> tidak diterjemahkan di pom). Susunan berkasnya sama. Hati-hati: folder biasa <b>tidak menolak</b> kiriman ulang. Di percobaan saya, <code>deploy</code> kedua ke folder tetap <code>BUILD SUCCESS</code> dan menimpa isinya. Penolakan itu aturan server, bukan aturan Maven. Sesudah latihan, kembalikan <code>url</code>-nya.</p>
 <p>Di kantor, tujuannya biasanya Nexus atau Artifactory. Yang berubah URL dan cara mendapat kredensial. Mekanisme <code>distributionManagement</code> dan <code>id</code> tetap sama.</p>
 
 <h2 data-pip="Giliranmu jadi detektif. Baca gejalanya dulu.">Studi kasus: pipeline merah sesudah perbaikan kecil</h2>
@@ -254,7 +254,7 @@ PUT .../2.3.0/greeting-lib-2.3.0.jar  -&gt; 409</code></pre>
 <div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 12.57 CST · sumber <code>modules/1-03-publish-github-packages/k1-repository-remote-dan-deploy.md</code> (sha 1f78f893d7) · commit dasar 7f7755e</p>
+<p class="stamp">Dibuat 27 Des 2026, 01.59 CST · sumber <code>modules/1-03-publish-github-packages/k1-repository-remote-dan-deploy.md</code> (sha 992609c792) · commit dasar a7717fc</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

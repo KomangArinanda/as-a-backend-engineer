@@ -14,7 +14,8 @@ status: draft
 
 Folder modul: `modules/1-03-publish-github-packages/`. Setiap berkas maksimal 200 baris.
 
-**Lingkungan:** `env: any`, tetapi butuh **akun GitHub** dan koneksi internet. Tanpa server sendiri.
+**Lingkungan:** `env: any`, butuh koneksi internet. Latihan konsep dan break-it memakai server
+repository tiruan di komputer sendiri (`aset/`); tugas mandiri butuh **akun GitHub**.
 Modul ini memakai `greeting-lib` dari 1-02. Kerjakan 1-02 dulu.
 
 ## Peta berkas
@@ -24,7 +25,7 @@ Modul ini memakai `greeting-lib` dari 1-02. Kerjakan 1-02 dulu.
 | 1 Masalah, 2 Gambaran besar | bagian di bawah ini |
 | 3 Loop konsep | `k1-repository-remote-dan-deploy.md`, `k2-kredensial-dan-memakai-paket.md` |
 | 4 Tugas mandiri | `lab.md` |
-| 5 Break-it | `break-it.md` |
+| 5 Break-it | `break-it.md` (skrip sabotase di `aset/`) |
 | 6 Review hasil | `review.md` |
 | 7 Debrief | `debrief.md` |
 

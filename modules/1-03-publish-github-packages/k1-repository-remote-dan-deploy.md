@@ -18,6 +18,8 @@
 - **Terbukti di percobaan** (server tiruan lokal, bukan GitHub): tanpa `distributionManagement`
   gagal di goal deploy (`repository element was not specified`); tanpa kredensial `HTTP Status: 401`;
   kirim ulang release `HTTP Status: 409`. Tujuan `file://` menerima kiriman ulang dan menimpa.
+- **Status HTTP:** `401` identitas tidak diterima, `403` dikenal tetapi tidak berizin, `409`
+  versi sudah ada.
 - **Catatan GitHub:** `artifactId` hanya huruf kecil, angka, dan tanda hubung. TODO(verify):
   GitHub Packages menolak kirim ulang release (diduga 409 seperti server tiruan).
 - **Pendalaman:** [S] repository snapshot vs release. [B] mirror dan proxy ke Maven Central.
@@ -35,23 +37,28 @@
 - **Jawaban keliru yang lazim:** "`deploy` hanya perlu internet."
 
 ## Hands-on
-- **Prasyarat:** buat repository GitHub **privat** bernama `greeting-lib` di akunmu (lewat web).
-- **Prediksi (pertanyaan ke mentee):** Sebelum menjalankan: baris mana di keluaran yang akan
-  memberi tahu alamat yang dicoba Maven, dan adakah berkas yang sempat tersimpan di GitHub?
-- **Perintah:** tambahkan di `~/labs/greeting-lib/pom.xml`, di dalam `<project>`
-  (ganti `<owner>` dengan username GitHub huruf kecil):
+Latihan ini tanpa GitHub: server tiruan di komputer mentee (`aset/RepoTiruan.java`) meminta
+kredensial (401 bila salah) dan menolak menimpa release (409). Ganti `<repo>` dengan path clone.
+- **Prasyarat:** `greeting-lib` versi `1.1.0` dari modul 1-02.
+- **Prediksi (pertanyaan ke mentee):** `deploy` pertama sengaja tanpa kredensial. Menurut log
+  server, berapa berkas yang dicoba dikirim sebelum Maven menyerah?
+- **Perintah:** di **terminal kedua**, biarkan server ini tetap jalan sampai modul selesai:
+  ```
+  java -Xmx64m <repo>/modules/1-03-publish-github-packages/aset/RepoTiruan.java
+  ```
+  Di terminal pertama, tambahkan di `~/labs/greeting-lib/pom.xml`, di dalam `<project>`:
   ```
   <distributionManagement>
     <repository>
-      <id>github</id>
-      <url>https://maven.pkg.github.com/<owner>/greeting-lib</url>
+      <id>latihan</id>
+      <url>http://localhost:18103/</url>
     </repository>
   </distributionManagement>
   ```
-  Lalu coba tanpa kredensial dulu (akan gagal, itu disengaja):
   ```
   cd ~/labs/greeting-lib && ./mvnw -q deploy
   ```
 - **Hasil diharapkan:** Build berhasil sampai `install`, lalu gagal di goal `deploy` dengan
-  `HTTP Status: 401`. Diuji dengan server tiruan; TODO(verify): pesan GitHub Packages sungguhan.
+  `HTTP Status: 401`. Log server memuat dua baris: `PUT ….pom -> 401` dan `PUT ….jar -> 401`
+  (Terverifikasi dengan server tiruan; TODO(verify): pesan GitHub Packages sungguhan.)
 - **Gerbang 2:** Jelaskan kenapa gagalnya di tahap `deploy` dan bukan lebih awal.
