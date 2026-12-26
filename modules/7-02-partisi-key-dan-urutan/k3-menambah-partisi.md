@@ -16,6 +16,11 @@
   jumlah rak". Barang lama tetap di rak lama, barang baru dengan nomor yang sama bisa masuk rak
   lain. Analogi ini berhenti di satu titik: Kafka tidak punya fitur memindahkan barang lama
   secara otomatis.
+- **Bukti uji (3 partisi, 200 key `o-00001..o-00200`):** key yang pindah: 3 ke 4 = 143, 3 ke 5 =
+  160, 3 ke 6 = 80, 3 ke 9 = 131. Kasus: 1.000 order, `CREATED` pada 3 partisi, `--alter` ke 4,
+  `PAID` segera dari producer yang masih hidup (partisi 3 tetap kosong, 0 order terpecah), lalu
+  restart producer dan `SHIPPED`: 756 order terpecah, partisi 3 terisi 245 record. Topik baru
+  4 partisi sejak awal: 0 terpecah.
 - **Contoh konkret:** Hands-on: delapan key `o1..o8` pada 3 partisi, ditambah menjadi 6, lalu
   dikirim lagi. `o3`, `o7`, dan `o8` pindah, sisanya tidak.
 - **Salah kaprah umum:** (1) "Menambah partisi itu aman, tinggal naikkan." Aman untuk kapasitas,
@@ -28,14 +33,18 @@
   tidak lagi menunggu diproses.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Topik `order-events` naik dari 3 ke 6 partisi saat order `o3` baru memiliki
-  `CREATED` dan `PAID`. Event `SHIPPED` order itu dikirim sesudahnya. Apa yang bisa salah?
-- **Pertanyaan varian:** Rekanmu menaikkan partisi pukul 10:00 dan tes pukul 10:02 tidak
-  menunjukkan masalah di aplikasi producer yang sedang jalan. Apakah aman? Kenapa?
-- **Kriteria tuntas:** `SHIPPED` bisa masuk partisi baru (pembagi 6) sementara `CREATED` dan
-  `PAID` ada di partisi lama, sehingga consumer bisa memproses `SHIPPED` lebih dulu. Varian:
-  belum tentu aman, producer lama masih memakai metadata lama sampai disegarkan, jadi masalah
-  muncul belakangan dan acak. Rencanakan penambahan sebagai perubahan berisiko.
+- **Pertanyaan:** Topik `order-events` sudah berjalan dengan 6 partisi dan kamu diminta menaikkannya
+  ke 12 tanpa downtime. Apa yang kamu periksa dan siapkan sebelum menjalankan `--alter`, dan apa
+  yang tidak bisa kamu lakukan sesudahnya?
+- **Pertanyaan varian:** Dua bulan kemudian biaya broker dianggap terlalu besar dan tim minta topik
+  itu diturunkan ke 4 partisi. Bisakah? Apa yang kamu lakukan?
+- **Kriteria tuntas:** Menyebut: sebagian key pindah partisi (kelipatan 6 ke 12 memindahkan kurang
+  lebih separuh) jadi event yang sedang berlangsung per key bisa patah urutannya; consumer harus
+  tahan urutan terbalik atau lag dikuras dulu; producer lama baru memakai pembagi baru setelah
+  metadata disegarkan atau restart, jadi uji sesudah restart dan dengan banyak key; operasi tidak
+  bisa dibatalkan. Varian: tidak bisa (`InvalidPartitionsException`), solusinya topik baru dengan
+  jumlah partisi yang diinginkan, jeda atau arahkan producer, kuras consumer sampai lag 0, lalu
+  pindahkan.
 - **Jawaban keliru yang lazim:** "Kafka memindahkan event lama ke partisi yang benar."
 
 ## Hands-on

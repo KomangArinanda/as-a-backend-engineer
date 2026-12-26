@@ -2,102 +2,299 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Urutan hanya di satu partisi · Modul 7-02 · Partisi, Key, dan Urutan</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T01:33:50Z">
+<meta name="generated-at" content="2026-12-26T07:41:38Z">
 <meta name="source-file" content="modules/7-02-partisi-key-dan-urutan/k2-urutan-satu-partisi.md">
-<meta name="source-sha" content="fab3b95d19">
-<meta name="base-commit" content="b700088+uncommitted">
+<meta name="source-sha" content="3ff3b35c2d">
+<meta name="base-commit" content="5336af6+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-02 · Partisi, Key, dan Urutan</div>
 <h1>Urutan hanya di satu partisi</h1>
-<div class="meta">Konsep 2 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 2 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>di mana saja Kafka menjamin urutan, dan di mana tidak</li>
-<li>apa yang terjadi pada urutan kalau record tidak punya key</li>
-<li>cara membuktikan urutan yang pecah dengan angka</li></ul></div>
+<li>apa persisnya yang dijamin Kafka soal urutan, dan di mana jaminan itu berhenti</li>
+<li>kenapa consumer yang membaca beberapa partisi bisa melihat event "terbalik"</li>
+<li>kenapa key harus sama di <b>semua</b> producer yang menulis event satu order</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Order <code>o1</code> menghasilkan tiga event: <code>CREATED</code>, <code>PAID</code>, <code>SHIPPED</code>. Service pengiriman menolak <code>SHIPPED</code> kalau order belum <code>PAID</code>. Tes lokal selalu lolos. Di staging, sesekali ia menolak order yang sebenarnya sudah dibayar.</p>
-<ol class="pain"><li>Event dikirim berurutan, tetapi belum tentu dibaca berurutan.</li><li>Kesalahan ini jarang muncul, jadi sulit ditemukan.</li></ol>
-<p>Jawabannya ada di cara Kafka membagi record ke partisi.</p></div>
+<h2 data-pip="Mulai dari event yang datang terbalik. Alatnya menyusul.">Cerita</h2>
+<div class="story">
+<p>Siklus hidup order punya tiga event: <code>CREATED</code>, <code>PAID</code>, <code>SHIPPED</code>. Layanan stok hanya boleh memotong stok setelah <code>PAID</code>, dan <code>PAID</code> hanya masuk akal kalau <code>CREATED</code> sudah ada.</p>
+<p>Tim mengirim ketiganya berurutan, dan tiap pengiriman menunggu konfirmasi broker dulu. Lalu:</p>
+<ol class="pain">
+<li>Consumer sesekali menerima <code>PAID</code> untuk order yang <code>CREATED</code>-nya belum pernah ia lihat.</li>
+<li>Di tes lokal dengan satu order, urutannya selalu benar, jadi bug sulit direproduksi.</li>
+<li>Kafka tidak menunjukkan error apa pun.</li>
+</ol>
+<p>Urutan kirim tidak otomatis menjadi urutan baca. Kafka menjamin urutan hanya dalam satu <b>partisi</b>. Di sini kita lihat batasnya dengan angka.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Banyak istilah, tapi hampir semuanya sudah kamu kenal dari K1.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Urutan per partisi</b><span>record dengan offset lebih kecil dibaca lebih dulu, di partisi yang sama</span></div>
-<div class="term"><b>Tanpa key (null)</b><span>record tidak membawa key, producer yang memilih partisi</span></div>
-<div class="term"><b>Sticky</b><span>producer menaruh satu batch ke satu partisi, lalu pindah</span></div>
-<div class="term"><b>Batch</b><span>kumpulan record yang dikirim sekaligus oleh producer</span></div></div>
+<div class="term"><b>partisi</b><span>potongan log milik sebuah topic. Setiap partisi punya urutan sendiri (K1)</span></div>
+<div class="term"><b>offset</b><span>nomor urut record di dalam <b>satu partisi</b>, dimulai dari 0. Tiap partisi menghitung sendiri</span></div>
+<div class="term"><b>jaminan urutan</b><span>record yang ditulis lebih dulu ke partisi yang sama punya offset lebih kecil dan dibaca lebih dulu</span></div>
+<div class="term"><b>key <code>null</code></b><span>record tanpa key. Producer yang memilihkan partisi, tanpa memperhatikan order mana</span></div>
+<div class="term"><b>sticky</b><span>cara producer bawaan menaruh record tanpa key: satu batch ke satu partisi, lalu pindah ke partisi lain untuk batch berikutnya</span></div>
+<div class="term"><b>fetch</b><span>permintaan consumer ke broker untuk membaca record dari sebuah partisi</span></div>
+<div class="term"><b>batch</b><span>sekumpulan record yang dikirim atau dibaca sekaligus</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Dengan key</b>semua event satu order, satu partisi</div><div class="ar">→</div><div><b>2. Satu partisi</b>offset naik sesuai urutan tulis</div><div class="ar">→</div><div><b>3. Consumer</b>membaca partisi itu berurutan</div></div>
-<pre><code>Tanpa key:   p0 [CREATED o1 ...]    p1 [PAID o1 ...]    p2 [SHIPPED o1 ...]
-                          ↑ tiga event satu order, tiga partisi, tidak ada urutan</code></pre>
+<h2 data-pip="Satu kalimat jaminan, lalu kita lihat di mana ia berhenti.">Apa yang dijamin, apa yang tidak</h2>
+<p>Satu partisi adalah log yang ditambah di ujung. Record yang ditulis lebih dulu mendapat offset lebih kecil, dan consumer membacanya dari offset kecil ke besar. Itu seluruh jaminannya.</p>
+<table>
+<tr><th></th><th>Di dalam satu partisi</th><th>Antar partisi</th></tr>
+<tr><td>Urutan tulis</td><td>dijamin lewat offset</td><td>tidak ada</td></tr>
+<tr><td>Urutan baca</td><td>offset kecil dulu</td><td>tergantung partisi mana yang di-fetch dulu</td></tr>
+<tr><td>Perbandingan offset</td><td>bermakna</td><td>tidak bermakna: offset 5 di partisi 0 tidak "lebih lama" dari offset 2 di partisi 1</td></tr>
+</table>
+<p>Consumer yang membaca tiga partisi melakukan fetch ke tiap partisi sendiri-sendiri, lalu menyerahkan hasilnya ke aplikasi. Urutan gabungannya mengikuti siapa yang lebih dulu dijawab broker, bukan urutan kirim. Sering kali itu kebetulan terlihat benar, dan itu yang membuat bugnya licin.</p>
+<p>Supaya event satu order terjaga urutannya, semuanya harus masuk <b>partisi yang sama</b>. Caranya sudah kamu pelajari di K1: key yang sama.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Producer</span><span class="arrow"></span><span class="ns">Consumer</span></div><ol>
+<li data-a="k" data-s="→">Producer menulis <code>CREATED</code> order o-7. Partisi 1, offset 4.</li>
+<li data-a="k" data-s="→">Producer menunggu konfirmasi, lalu menulis <code>PAID</code> order o-7. Misalkan record ini mendarat di partisi lain: partisi 0, offset 12. Kenapa bisa begitu tidak penting untuk langkah ini.</li>
+<li data-a="s" data-s="←">Consumer melakukan fetch. Broker menjawab partisi 0 lebih dulu.</li>
+<li data-a="s" data-s="!">Aplikasi menerima <code>PAID</code> o-7 <b>sebelum</b> <code>CREATED</code> o-7. Offset 12 dan offset 4 berasal dari log berbeda, jadi tidak bisa dibandingkan.</li>
+<li data-a="s" data-s="←">Fetch berikutnya mengambil partisi 1. <code>CREATED</code> o-7 baru tiba.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Bagi Kafka tidak ada yang salah: ia memenuhi jaminannya. Jaminannya yang lebih sempit daripada yang dikira tim.</p>
 
-<h2>Contoh nyata</h2>
-<p>Di lab, 1.000 order dikirim tiga putaran: semua <code>CREATED</code>, lalu semua <code>PAID</code>, lalu semua <code>SHIPPED</code>. Satu skrip kecil menghitung berapa order yang event-nya tersebar di lebih dari satu partisi.</p>
-<pre><code>strategi order: order_di_lebih_dari_satu_partisi=0
-strategi null:  order_di_lebih_dari_satu_partisi=ratusan sampai 1000</code></pre>
-<p>Angka kedua berbeda tiap run, tetapi tidak pernah nol di uji kami. Hitungan "terbaca mundur" lebih tidak stabil, karena bergantung pada partisi mana yang dibaca consumer lebih dulu.</p>
+<aside class="bot"><p><b>Bit:</b> Urutan hanya dijamin di satu partisi. Offset di partisi berbeda tidak bisa dibandingkan.</p></aside>
+<h2 data-pip="Sekarang angkanya. Tebak dulu berapa order yang terpecah tanpa key.">Ditelusuri: seribu order, key dan tanpa key</h2>
+<p>Aplikasi lab mengirim tiga putaran untuk 1.000 order: semua <code>CREATED</code>, lalu semua <code>PAID</code>, lalu semua <code>SHIPPED</code>. Tiap putaran menunggu konfirmasi broker, jadi urutan tulis pasti benar. Dengan key <code>orderId</code>:</p>
+<pre><code>$ kc kafka-get-offsets.sh ... --topic latihan-urut-order
+latihan-urut-order:0:972
+latihan-urut-order:1:987
+latihan-urut-order:2:1041
+$ baca latihan-urut-order 3000 | sh $A/cek-urut.sh
+record=3000 order_terbaca_mundur=0 order_di_lebih_dari_satu_partisi=0
+$ baca latihan-urut-order 3000 | grep '"orderId":"o-00007"'
+Partition:1	Offset:4	o-00007	{"orderId":"o-00007","status":"CREATED"}
+Partition:1	Offset:333	o-00007	{"orderId":"o-00007","status":"PAID"}
+Partition:1	Offset:662	o-00007	{"orderId":"o-00007","status":"SHIPPED"}</code></pre>
+<p>Ketiga event <code>o-00007</code> ada di partisi 1, dengan offset naik. Offsetnya tidak rapat karena order lain ikut masuk di antaranya. Sekarang tanpa key (<code>null</code>):</p>
+<pre><code>$ kc kafka-get-offsets.sh ... --topic latihan-urut-null
+latihan-urut-null:0:1243
+latihan-urut-null:1:1332
+latihan-urut-null:2:425
+$ baca latihan-urut-null 3000 | sh $A/cek-urut.sh
+record=3000 order_terbaca_mundur=364 order_di_lebih_dari_satu_partisi=1000</code></pre>
+<p>Semua 1.000 order terpecah di lebih dari satu partisi, dan sebaran per partisi timpang (425 sampai 1332). Angka <code>order_terbaca_mundur</code> berbeda tiap run, tergantung partisi mana yang dibaca consumer lebih dulu. Karena itu bukti yang pasti adalah <code>order_di_lebih_dari_satu_partisi</code>.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Dikirim berurutan berarti dibaca berurutan." Hanya bila semuanya satu partisi.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Tes kecil lulus, jadi urutannya aman." Dengan satu order di tes lokal, bug urutan sering tidak muncul. Pelanggarannya baru terlihat dengan banyak order.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Cukup satu partisi supaya aman." Aman untuk urutan, tetapi menutup paralelisme (K5).</div>
 
-<div class="box bad"><b>Salah kaprah:</b> "Event dikirim berurutan berarti dibaca berurutan." Itu hanya berlaku di satu partisi.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Tes kecil lolos berarti urutannya aman." Pada data sedikit, semua record bisa kebetulan masuk satu partisi.</div>
+<aside class="bot"><p><b>Bit:</b> Kalau cek urutan di tes lokal selalu lulus, belum berarti aman. Ukur dengan banyak order dan perhatikan berapa order yang terbagi di lebih dari satu partisi.</p></aside>
+<h2 data-pip="Giliranmu jadi detektif. Baca gejalanya, lalu tebak sebelum membuka.">Studi kasus: PAID yang datang lebih dulu</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Rabu, 15.40.</b> Tim stok: <i>"Kami pakai key <code>orderId</code>, seperti yang kamu sarankan. Tapi untuk order <code>o-00007</code> kami menerima <code>PAID</code> sebelum <code>CREATED</code>. Di log layanan kami ada banyak yang begitu."</i></p></div>
+<p>Checkout mengirim <code>CREATED</code> dan <code>SHIPPED</code>. Layanan pembayaran (dikerjakan tim lain) mengirim <code>PAID</code> ke topic yang sama. Semua tulis menunggu konfirmasi broker.</p>
+<h3>Kode yang berjalan</h3>
+<p>Tim stok memeriksa kodenya masing-masing. Checkout memakai key <code>orderId</code>. Layanan pembayaran memakai kode yang ia sebut "key pelanggan":</p>
+<pre><code>api "/urut?topik=latihan-campur&amp;strategi=order&amp;langkah=CREATED" -X POST    <span class="c"># checkout</span>
+api "/urut?topik=latihan-campur&amp;strategi=customer&amp;langkah=PAID" -X POST    <span class="c"># layanan pembayaran</span>
+api "/urut?topik=latihan-campur&amp;strategi=order&amp;langkah=SHIPPED" -X POST   <span class="c"># checkout</span></code></pre>
+<h3>Gejala</h3>
+<ul><li>Topic punya 3.000 record. Tidak ada yang hilang, tidak ada error.</li>
+<li>Untuk <code>o-00007</code>, <code>PAID</code> ada di partisi 0 dan <code>CREATED</code> di partisi 1.</li>
+<li>Untuk <code>o-00002</code>, ketiga event ada di partisi 1.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa key <code>orderId</code> tidak menyelamatkan urutan?<div class="opts"><button type="button" data-ok="0">Kafka tidak menjaga urutan kalau topic punya lebih dari satu producer</button><button type="button" data-ok="1">Tidak semua event satu order dikirim dengan key yang sama</button><button type="button" data-ok="0">Jam server pembayaran lebih cepat dari jam server checkout</button></div><p class="why">Urutan di Kafka tidak memakai jam. Lihat key di tiap record untuk menentukan pilihan lainnya.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Baca semua record satu order dan lihat kolom key (kolom ketiga):</p>
+<pre><code>$ baca latihan-campur 3000 | grep -F '"orderId":"o-00007"'
+Partition:0	Offset:324	c-009	{"orderId":"o-00007","status":"PAID"}
+Partition:1	Offset:4	o-00007	{"orderId":"o-00007","status":"CREATED"}
+Partition:1	Offset:1103	o-00007	{"orderId":"o-00007","status":"SHIPPED"}</code></pre>
+<p>Event <code>CREATED</code> dan <code>SHIPPED</code> berkey <code>o-00007</code>. Event <code>PAID</code> berkey <code>c-009</code>. Itu id pelanggan, bukan id order. Satu order, dua key berbeda, dua hash berbeda. Ukur dampaknya di seluruh topic:</p>
+<pre><code>$ baca latihan-campur 3000 | sh $A/cek-urut.sh
+record=3000 order_terbaca_mundur=684 order_di_lebih_dari_satu_partisi=684</code></pre>
+<p>Dari 1.000 order, 684 terpecah di lebih dari satu partisi. Sisanya selamat hanya karena <code>customerId</code> dan <code>orderId</code> kebetulan jatuh di partisi yang sama. Pelanggan besar <code>c-001</code> mengumpulkan sekitar 60% order di satu partisi, dan itu ikut menaikkan peluang kebetulan itu (soal sebaran ini dibahas di K4).</p>
+<h3>Akar masalah</h3>
+<p>Setiap producer memegang aturan key-nya sendiri, dan tidak ada yang menyatukannya. Jaminan urutan dipegang oleh <b>kesepakatan key</b> antar semua producer topic itu, bukan oleh Kafka. Jumlah producer tidak masalah. Satu producer yang menyimpang cukup untuk memecah urutan.</p>
+<h3>Perbaikan</h3>
+<p>Layanan pembayaran memakai key <code>orderId</code>. Event lama yang sudah terlanjur di partisi salah tidak berpindah, jadi consumer yang tahan urutan terbalik (misalnya mengabaikan <code>PAID</code> sampai <code>CREATED</code> ada) tetap perlu untuk data lama. Untuk event baru:</p>
+<h3>Bukti</h3>
+<pre><code>$ for s in CREATED PAID SHIPPED; do api "/urut?topik=latihan-campur2&amp;strategi=order&amp;langkah=$s" -X POST; done
+$ baca latihan-campur2 3000 | sh $A/cek-urut.sh
+record=3000 order_terbaca_mundur=0 order_di_lebih_dari_satu_partisi=0
+$ baca latihan-campur2 3000 | grep -F '"orderId":"o-00007"'
+Partition:1	Offset:4	o-00007	{"orderId":"o-00007","status":"CREATED"}
+Partition:1	Offset:333	o-00007	{"orderId":"o-00007","status":"PAID"}
+Partition:1	Offset:662	o-00007	{"orderId":"o-00007","status":"SHIPPED"}</code></pre>
+<h3>Pelajaran</h3>
+<p>Key topic adalah <b>kontrak antar producer</b>. Tuliskan di dokumen topic (key = <code>orderId</code>, semua jenis event) dan periksa tiap producer baru terhadap kontrak itu. Saat urutan terasa kacau, lihat <b>key</b> record satu order dengan <code>print.key=true</code> sebelum menyalahkan consumer atau Kafka.</p>
+</div>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Urutan dijamin hanya di dalam satu partisi.</li><li>Key yang sama membuat event satu order berada di satu partisi.</li><li>Tanpa key, record tersebar dan urutan per order tidak dijamin.</li></ol></div>
+<aside class="bot"><p><b>Bit:</b> Satu producer yang memakai key lain sudah cukup memecah urutan. Cek kolom key dan partisi dari semua event satu order.</p></aside>
+<h2 data-pip="Sampai juga di akhir! Coba sebutkan jaminannya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Kafka menjamin urutan hanya di dalam satu partisi. Antar partisi tidak ada urutan, dan offset tidak bisa dibandingkan.</li>
+<li>Event satu order terjaga urutannya kalau semuanya masuk partisi yang sama, yaitu key yang sama dari <b>setiap</b> producer. Tanpa key, order terpecah hampir pasti.</li>
+<li>Uji urutan dengan banyak order, dan periksa key serta partisi record yang bermasalah sebelum mencurigai consumer.</li>
+</ol></div>
 
-<details><summary>Pemanasan kecil</summary><p>Tim ingin urutan semua event di seluruh topik, bukan hanya per order. Hal apa yang harus mereka korbankan?</p></details>
+<details><summary>Pemanasan kecil</summary><p>Tiga kasir berbeda mencatat penjualan ke tiga buku besar terpisah. Kalau kamu ingin urutan transaksi satu pelanggan terjaga, apa yang kamu minta dari ketiga kasir itu?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita kirim 1.000 order dengan dan tanpa key, lalu hitung. Ada bagian yang kabur? Bilang saja.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 08.33 WIB · sumber <code>modules/7-02-partisi-key-dan-urutan/k2-urutan-satu-partisi.md</code> (sha fab3b95d19) · commit dasar b700088 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.41 WIB · sumber <code>modules/7-02-partisi-key-dan-urutan/k2-urutan-satu-partisi.md</code> (sha 3ff3b35c2d) · commit dasar 5336af6 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

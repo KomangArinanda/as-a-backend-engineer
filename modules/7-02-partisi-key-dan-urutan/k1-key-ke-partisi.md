@@ -13,6 +13,10 @@
   diverifikasi dari luar: aplikasi lab punya endpoint `/partisi` yang memanggil `Utils.murmur2`
   dari `kafka-clients`, dan hasilnya harus sama dengan partisi nyata di broker.
   Key `""` (String kosong) bukan `null`: ia tetap di-hash dan masuk satu partisi tetap.
+  Satu spasi di depan (`" o2"`), huruf besar, atau tanda kutip mengubah byte, jadi hash dan
+  partisinya berubah. Uji nyata: dengan 3 partisi, `o1` dan `o3` tetap di partisi yang sama bila
+  diberi spasi di depan, sedangkan `o2`, `o4`, `o5`, `o6` pindah. Peluang kebetulan sama = 1 per
+  jumlah partisi, jadi tes dengan beberapa key bisa lulus palsu.
 - **Analogi:** Kode pos pada surat: dua surat dengan kode pos sama selalu lewat kantor pos yang
   sama. Analogi ini berhenti di satu titik: kalau jumlah kantor pos bertambah, kode pos yang sama
   bisa dilayani kantor lain (K3).
@@ -30,11 +34,14 @@
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Producer A (Java) dan producer B (layanan lain, juga murmur2) mengirim event
   dengan key `o1` ke topik 3 partisi. Di partisi mana keduanya mendarat, dan siapa yang menghitungnya?
-- **Pertanyaan varian:** Tim menyimpan `orderId` sebagai `Long` di producer lama dan `String` di
-  producer baru, key sama-sama terlihat "1001". Apa yang bisa terjadi pada urutan event order itu?
+- **Pertanyaan varian:** Kamu menghitung `partisi o7 3` di laptop dan hasilnya `0`. Di topik
+  produksi, record dengan key `o7` ternyata ada di partisi `3`. Sebutkan hal yang bisa membuat
+  prediksimu meleset.
 - **Kriteria tuntas:** Partisi sama, dihitung masing-masing producer dengan rumus yang sama (broker
-  tidak ikut menghitung). Varian: byte key berbeda sehingga hash berbeda dan event satu order bisa
-  masuk dua partisi, jadi urutannya tidak terjaga. Seragamkan tipe dan serializer key.
+  tidak ikut menghitung). Varian: jumlah partisi topik produksi bukan 3 (di sini 6, karena `o7`
+  jatuh di 3 pada 6 partisi), atau byte key berbeda (tipe data, serializer, spasi, tanda kutip),
+  atau partitioner bukan bawaan / partisi diisi manual. Prediksi hanya sah bila byte key, jumlah
+  partisi, dan partitioner sama dengan producer sebenarnya.
 - **Jawaban keliru yang lazim:** "Broker membaca key lalu memutuskan partisinya."
 
 ## Hands-on

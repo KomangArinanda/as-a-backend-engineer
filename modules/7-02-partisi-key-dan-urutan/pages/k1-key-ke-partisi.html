@@ -2,102 +2,312 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Dari key ke partisi · Modul 7-02 · Partisi, Key, dan Urutan</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T01:33:50Z">
+<meta name="generated-at" content="2026-12-26T07:41:38Z">
 <meta name="source-file" content="modules/7-02-partisi-key-dan-urutan/k1-key-ke-partisi.md">
-<meta name="source-sha" content="3b246af890">
-<meta name="base-commit" content="b700088+uncommitted">
+<meta name="source-sha" content="bd5e8d96bc">
+<meta name="base-commit" content="5336af6+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-02 · Partisi, Key, dan Urutan</div>
 <h1>Dari key ke partisi</h1>
-<div class="meta">Konsep 1 dari 5 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 1 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>bagaimana sebuah key berubah menjadi nomor partisi</li>
-<li>siapa yang menghitungnya, producer atau broker</li>
-<li>kenapa dua key berbeda bisa mendarat di partisi yang sama</li></ul></div>
+<li>bagaimana producer memilih partisi untuk sebuah record: rumus, urutan langkah, dan siapa yang menghitung</li>
+<li>kenapa yang di-hash adalah byte key, bukan "nilai yang kamu lihat", dan apa akibatnya pada spasi atau tipe data</li>
+<li>cara memprediksi partisi sebuah key sendiri, dan kenapa tes dengan sedikit key bisa menipu</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Dua service sama-sama mengirim event untuk order <code>o1</code>. Kamu ingin semua event <code>o1</code> masuk partisi yang sama, tanpa service itu saling bicara dan tanpa tabel pemetaan yang harus dirawat.</p>
-<ol class="pain"><li>Tabel "order ke partisi" harus dibagi ke semua producer.</li><li>Memilih partisi acak membuat event satu order tersebar.</li></ol>
-<p>Kafka memakai satu rumus hash yang sama di semua producer Java, dan rumus itu bisa kamu hitung sendiri.</p></div>
+<h2 data-pip="Mulai dari masalah di checkout. Rumusnya menyusul.">Cerita</h2>
+<div class="story">
+<p>Topic <code>order-events</code> punya tiga partisi. Layanan stok ingin semua event satu order, misalnya <code>CREATED</code> lalu <code>PAID</code>, dibaca berurutan.</p>
+<p>Urutan di Kafka hanya terjaga di dalam satu partisi (dibahas di K2). Jadi pertanyaannya: siapa yang memutuskan sebuah record masuk partisi mana?</p>
+<ol class="pain">
+<li>Kalau acak, event satu order tercecer di tiga partisi dan urutannya hilang.</li>
+<li>Kalau broker yang memutuskan, dua producer dari dua layanan bisa memberi jawaban berbeda untuk order yang sama.</li>
+<li>Kalau tidak bisa diprediksi, tim tidak bisa menulis tes yang bilang "order ini harus di partisi itu".</li>
+</ol>
+<p>Kafka memakai <b>rumus tetap</b> di sisi producer, dengan <b>key</b> sebagai masukannya. Kamu akan menghitung rumus itu sendiri, lalu mencocokkannya dengan broker.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Istilah ini dipakai terus di K2 sampai K5. Cukup kenali dulu.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Key</b><span>label opsional pada record, dipakai untuk mengelompokkan</span></div>
-<div class="term"><b>Hash</b><span>fungsi yang mengubah byte apa pun menjadi satu angka tetap</span></div>
-<div class="term"><b>murmur2</b><span>fungsi hash 32 bit yang dipakai partitioner bawaan</span></div>
-<div class="term"><b>Partitioner</b><span>bagian producer yang memilih nomor partisi</span></div></div>
+<div class="term"><b>partisi (partition)</b><span>satu potongan log milik sebuah topic, bernomor 0, 1, 2, dst. Urutan record terjaga di dalamnya</span></div>
+<div class="term"><b>key</b><span>label opsional pada record. Bukan ID unik: banyak record boleh berkey sama</span></div>
+<div class="term"><b>serializer</b><span>kode yang mengubah key dan value menjadi byte sebelum dikirim</span></div>
+<div class="term"><b>partitioner</b><span>kode di producer yang memilih nomor partisi untuk sebuah record</span></div>
+<div class="term"><b>murmur2</b><span>fungsi hash 32 bit yang dipakai partitioner bawaan Java. Masukannya byte, keluarannya bilangan bulat yang bisa negatif</span></div>
+<div class="term"><b>toPositive</b><span>langkah yang membuang bit tanda: <code>hash &amp; 0x7fffffff</code>, supaya hasilnya tidak negatif</span></div>
+<div class="term"><b>modulo (<code>%</code>)</b><span>sisa bagi. <code>x % 3</code> selalu 0, 1, atau 2</span></div>
+<div class="term"><b>key <code>null</code></b><span>record tanpa key. Tidak memakai rumus ini (K2)</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Byte</b>key diubah ke byte oleh serializer</div><div class="ar">→</div><div><b>2. murmur2</b>byte menjadi satu angka, bisa negatif</div><div class="ar">→</div><div><b>3. toPositive</b>bit tanda dibuang</div><div class="ar">→</div><div><b>4. Sisa bagi</b>angka dibagi jumlah partisi, sisanya adalah nomor partisi</div></div>
+<h2 data-pip="Satu rumus pendek. Perhatikan apa saja masukannya.">Rumusnya</h2>
+<pre><code>partisi = toPositive( murmur2( byte-dari-key ) ) % jumlahPartisi</code></pre>
+<p>Dua masukannya adalah <b>byte key</b> dan <b>jumlah partisi</b>. Tidak ada yang lain: bukan waktu, bukan nomor record, bukan isi value. Karena itu key yang sama dengan jumlah partisi yang sama selalu memberi partisi yang sama.</p>
+<p>Perhitungan terjadi di <b>producer</b>. Broker hanya menerima record yang sudah membawa nomor partisi. Akibatnya kamu bisa memeriksa hitunganmu dari luar, dan dua producer yang memakai rumus sama (misalnya dua layanan Java) akan sepakat tanpa saling bicara.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Producer</span><span class="arrow"></span><span class="ns">Broker</span></div><ol>
+<li data-a="k" data-s="!">Aplikasi menyerahkan record: key <code>"o3"</code> (tipe String) dan value.</li>
+<li data-a="k" data-s="!">Serializer mengubah key menjadi byte: <code>6F 33</code> (huruf <code>o</code> dan <code>3</code>). Hash dihitung dari byte ini, bukan dari objek Java-nya.</li>
+<li data-a="k" data-s="!"><code>murmur2</code> menghasilkan <code>-348840609</code>. Angka negatif itu wajar.</li>
+<li data-a="k" data-s="!"><code>toPositive</code>: <code>-348840609 &amp; 0x7fffffff = 1798643039</code>.</li>
+<li data-a="k" data-s="!">Bagi dengan jumlah partisi: <code>1798643039 % 3 = 2</code>. Producer memilih partisi 2.</li>
+<li data-a="s" data-s="→">Record dikirim ke leader partisi 2. Broker menambahkannya di ujung log partisi itu dan memberi offset. Ia tidak menghitung ulang.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Dengan 4 partisi, angka yang sama menjadi <code>1798643039 % 4 = 3</code>. Jumlah partisi ikut menentukan hasil, dan itu yang jadi masalah di K3.</p>
 
-<h2>Contoh nyata</h2>
-<pre><code>key=o1 murmur2=-1005388381 partisi=1
+<aside class="bot"><p><b>Bit:</b> Partisi = hash dari byte key, dibagi jumlah partisi. Producer yang menghitung, broker hanya menerima.</p></aside>
+<h2 data-pip="Sekarang kita cocokkan hitungan dengan broker sungguhan.">Ditelusuri: enam key di topic tiga partisi</h2>
+<p>Aplikasi lab punya endpoint <code>/partisi</code> yang memanggil <code>Utils.murmur2</code> dari <code>kafka-clients</code>, kode yang sama dengan producer. Enam record dengan key <code>o1</code> sampai <code>o6</code> dikirim, lalu dibaca kembali dengan nomor partisinya:</p>
+<pre><code>$ baca latihan-key 6 | sort
+Partition:0	Offset:0	o4	CREATED
+Partition:0	Offset:1	o5	CREATED
+Partition:1	Offset:0	o1	CREATED
+Partition:2	Offset:0	o2	CREATED
+Partition:2	Offset:1	o3	CREATED
+Partition:2	Offset:2	o6	CREATED
+
+$ for k in o1 o2 o3 o4 o5 o6; do partisi $k 3; done
+key=o1 murmur2=-1005388381 partisi=1
 key=o2 murmur2=-1414428570 partisi=2
-key=o3 murmur2=-348840609  partisi=2    <span class="c"># o2 dan o3 satu partisi, itu wajar</span></code></pre>
-<p>Angka di atas dihitung dengan <code>Utils.murmur2</code> dari library <code>kafka-clients</code>, untuk topik 3 partisi. Di lab kamu mencocokkannya dengan partisi nyata di broker. Perhatikan: yang menghitung adalah producer. Broker hanya menerima record yang sudah membawa nomor partisi.</p>
-<p>Yang di-hash adalah <b>byte</b> key, bukan objeknya. Key <code>"1001"</code> sebagai teks dan <code>1001</code> sebagai angka punya byte berbeda.</p>
+key=o3 murmur2=-348840609 partisi=2
+key=o4 murmur2=537523032 partisi=0
+key=o5 murmur2=528529086 partisi=0
+key=o6 murmur2=-1052632626 partisi=2</code></pre>
+<p>Keenam hitungan cocok dengan broker. Tiga hal terlihat di sini. Pertama, key berbeda boleh satu partisi (<code>o2</code>, <code>o3</code>, <code>o6</code> di partisi 2), karena hanya ada tiga partisi dan enam key. Kedua, offset naik per partisi, bukan per topic. Ketiga, <code>murmur2</code> negatif untuk empat dari enam key, dan hasil akhirnya tetap 0, 1, atau 2.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Key berbeda pasti partisi berbeda." Dua key bisa satu partisi.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Key harus unik, seperti primary key." Key justru dipakai agar record yang sekelompok masuk satu partisi.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Broker memilih partisi." Producer yang menghitung. Key <code>""</code> (String kosong) juga bukan <code>null</code>: ia tetap di-hash.</div>
 
-<div class="box bad"><b>Salah kaprah:</b> "Key berbeda pasti partisi berbeda." Sisa bagi bisa sama untuk key yang berbeda.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Broker yang memilih partisi." Producer yang menghitung, broker menerima.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Key kosong sama dengan tanpa key." String kosong tetap di-hash. Tanpa key (<code>null</code>) tidak.</div>
+<aside class="bot"><p><b>Bit:</b> Yang di-hash adalah byte. Tipe berbeda atau satu spasi ekstra berarti byte berbeda, dan hash berbeda.</p></aside>
+<h2 data-pip="Giliranmu jadi detektif. Baca gejalanya, lalu tebak sebelum membuka.">Studi kasus: key yang kelihatan sama</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 10.20.</b> Tim stok: <i>"Untuk beberapa order dari backfill kemarin, event <code>PAID</code> sampai ke consumer kami tanpa <code>CREATED</code> di sebelahnya. Key-nya sama-sama <code>o2</code>, <code>o4</code>. Kami sudah cek di Kafka UI. Kok bisa terpisah?"</i></p></div>
+<p>Layanan live sudah mengirim <code>PAID</code> untuk enam order <code>o1</code> sampai <code>o6</code>. Tim data lalu mengisi <code>CREATED</code> susulan dari berkas ekspor.</p>
+<h3>Kode yang berjalan</h3>
+<p>Berkas ekspor <code>orders.csv</code> berisi satu baris per order. Skrip impor memecah baris di koma, lalu mengirim kolom kedua sebagai key:</p>
+<pre><code>$ cat orders.csv
+CREATED, o1
+CREATED, o2
+...
+$ awk -F, '{print $2 ":" $1}' orders.csv | kc kafka-console-producer.sh ... --topic latihan-impor \
+    --reader-property parse.key=true --reader-property key.separator=:</code></pre>
+<h3>Gejala</h3>
+<ul><li>Tidak ada error. Producer dan broker menerima semua baris.</li>
+<li>Tes kecil tim lulus untuk order <code>o1</code> dan <code>o3</code>: <code>PAID</code> dan <code>CREATED</code> ada di partisi yang sama.</li>
+<li>Untuk <code>o2</code>, <code>o4</code>, <code>o5</code>, <code>o6</code>, kedua event ada di partisi berbeda.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa dua dari enam order selamat, dan empat tidak?<div class="opts"><button type="button" data-ok="0">Broker membagi record ke partisi secara acak kalau datang dari dua producer</button><button type="button" data-ok="1">Key dari impor bukan byte yang sama dengan key live. Dua order selamat karena kebetulan</button><button type="button" data-ok="0">Partisi baru ditambah saat impor berjalan</button></div><p class="why">Jumlah partisi tidak berubah di topic ini (cek dengan <code>kafka-topics.sh --describe</code>). Untuk pilihan pertama dan kedua, lihat key sebenarnya di penyelidikan.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Baca topic dan tampilkan karakter tak terlihat dengan <code>sed -n l</code> (menandai akhir baris dengan <code>$</code>):</p>
+<pre><code>$ baca latihan-impor 12 | sort | sed -n l
+Partition:1\tOffset:0\to1\tPAID$
+Partition:1\tOffset:1\t o1\tCREATED$
+Partition:1\tOffset:2\t o2\tCREATED$
+Partition:2\tOffset:0\to2\tPAID$
+Partition:2\tOffset:3\t o3\tCREATED$
+...</code></pre>
+<p>Key dari impor adalah <code>" o1"</code>, dengan <b>spasi di depan</b>. Spasi itu byte <code>20</code>. Hitung partisi untuk kedua versi (<code>%20</code> adalah spasi di URL):</p>
+<pre><code>$ for k in o1 o2 o3 o4 o5 o6; do partisi "%20$k" 3; done
+key= o1 murmur2=-1636680037 partisi=1
+key= o2 murmur2=-1198126933 partisi=1
+key= o3 murmur2=-1081703166 partisi=2
+key= o4 murmur2=462702845 partisi=2
+key= o5 murmur2=-1177457283 partisi=2
+key= o6 murmur2=-1437283378 partisi=1</code></pre>
+<p>Bandingkan dengan tabel sebelumnya: <code>o1</code> tetap 1, <code>o3</code> tetap 2, dan empat lainnya pindah. Dua yang "selamat" hanya kebetulan: dengan tiga partisi, tiap key punya peluang satu per tiga untuk jatuh di partisi yang sama.</p>
+<h3>Akar masalah</h3>
+<p>Berkas ekspor memakai <code>", "</code> (koma dan spasi). <code>awk -F,</code> memecah di koma saja, jadi spasi ikut menjadi bagian kolom. Key <code>" o2"</code> dan <code>"o2"</code> punya byte berbeda, jadi hash dan partisinya berbeda. Kafka tidak salah: ia menghitung dari apa yang diberikan.</p>
+<h3>Perbaikan</h3>
+<p>Pecah di koma beserta spasi sesudahnya (<code>-F', *'</code>), dan jangan percaya ekspor manusia. Untuk backfill yang sudah terlanjur, event <code>CREATED</code> yang salah partisi tidak berpindah. Perbaikan nyata untuk data lama adalah menulis ulang ke topic baru. Di sini kita buktikan perbaikannya di topic bersih:</p>
+<h3>Bukti</h3>
+<pre><code>$ awk -F', *' '{print $2 ":" $1}' orders.csv | kc kafka-console-producer.sh ... --topic latihan-impor2 ...
+$ baca latihan-impor2 12 | sort -k3,3 -k2,2 | sed -n l
+Partition:1\tOffset:0\to1\tPAID$
+Partition:1\tOffset:1\to1\tCREATED$
+Partition:2\tOffset:0\to2\tPAID$
+Partition:2\tOffset:3\to2\tCREATED$
+Partition:2\tOffset:1\to3\tPAID$
+Partition:2\tOffset:4\to3\tCREATED$
+Partition:0\tOffset:0\to4\tPAID$
+Partition:0\tOffset:2\to4\tCREATED$
+Partition:0\tOffset:1\to5\tPAID$
+Partition:0\tOffset:3\to5\tCREATED$
+Partition:2\tOffset:2\to6\tPAID$
+Partition:2\tOffset:5\to6\tCREATED$</code></pre>
+<p>Keenam order kini punya <code>PAID</code> dan <code>CREATED</code> di partisi yang sama.</p>
+<h3>Pelajaran</h3>
+<p>Key adalah <b>byte</b>, bukan teks yang "kelihatan sama". Spasi, huruf besar, tanda kutip, dan tipe data semuanya mengubah hash. Tes dengan enam key atau kurang bisa lulus karena kebetulan, jadi uji dengan puluhan key. Bersihkan dan validasi key di satu tempat sebelum dikirim.</p>
+</div>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Partisi = <code>toPositive(murmur2(byte key)) % jumlahPartisi</code>.</li><li>Producer yang menghitung, jadi hasilnya bisa kamu verifikasi dari luar.</li><li>Key itu pengelompokan, bukan ID unik. Jumlah partisi ikut menentukan hasil.</li></ol></div>
+<aside class="bot"><p><b>Bit:</b> Key yang kelihatan sama belum tentu byte yang sama. Kalau event satu order terpisah padahal "key-nya sama", periksa byte key dengan <code>sed -n l</code>.</p></aside>
+<h2 data-pip="Sampai juga di akhir! Coba sebutkan rumusnya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Partisi = <code>toPositive(murmur2(byte key)) % jumlahPartisi</code>, dihitung di producer. Broker hanya menerima nomor partisinya.</li>
+<li>Key mengelompokkan record, bukan mengidentifikasi. Key berbeda boleh satu partisi, key sama dan jumlah partisi sama selalu satu partisi.</li>
+<li>Yang di-hash adalah byte hasil serializer, jadi spasi, tipe, dan tanda kutip mengubah partisi. Uji dengan banyak key, bukan enam.</li>
+</ol></div>
 
-<details><summary>Pemanasan kecil</summary><p>Kalau jumlah partisi berubah dari 3 menjadi 4 dan key-nya tetap <code>o3</code>, hasil rumus di atas ikut tetap atau bisa berubah? Tebak dulu, lab nanti membuktikannya.</p></details>
+<details><summary>Pemanasan kecil</summary><p>Kota atau sekolah kamu mungkin membagi siswa ke kelas lewat rumus (misalnya nomor induk dibagi jumlah kelas). Apa yang terjadi pada pembagian itu kalau jumlah kelas berubah di tengah tahun?</p></details>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita kirim enam key ke broker dan cocokkan dengan hitungan tangan. Ada bagian yang kabur? Bilang saja.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 08.33 WIB · sumber <code>modules/7-02-partisi-key-dan-urutan/k1-key-ke-partisi.md</code> (sha 3b246af890) · commit dasar b700088 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 14.41 WIB · sumber <code>modules/7-02-partisi-key-dan-urutan/k1-key-ke-partisi.md</code> (sha bd5e8d96bc) · commit dasar 5336af6 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

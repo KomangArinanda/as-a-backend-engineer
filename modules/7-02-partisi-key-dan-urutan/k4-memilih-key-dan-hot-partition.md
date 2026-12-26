@@ -18,6 +18,9 @@
 - **Analogi:** Memilih kasir untuk pelanggan berdasarkan huruf awal nama: kalau separuh pelanggan
   bernama depan sama, satu kasir kewalahan. Analogi ini berhenti di satu titik: di Kafka kasir
   tidak bisa dibagi dua tanpa mengubah aturan pemilihannya.
+- **Bukti uji:** skew = partisi terbesar dibagi rata-rata: `order` 1,03; `customer` 2,31;
+  `customer-bucket` 1,13; `null` kurang lebih 1,16. Kasus nilai pengganti: 5.000 event, 40% berkey
+  `GUEST`: partisi terbesar 3.150 (63%, skew 1,89); dengan key `orderId` untuk guest: 1.757 (35%).
 - **Contoh konkret:** Hands-on: 5.000 event, 60% di antaranya milik satu pelanggan (`c-001`),
   dikirim dengan empat strategi, dan sebaran per partisi dihitung.
 - **Salah kaprah umum:** (1) "Key harus yang paling bermakna bisnis." Harus yang unit urutannya
@@ -33,13 +36,15 @@
 - **Pertanyaan:** Layanan stok butuh semua event satu order berurutan. Layanan loyalty butuh
   event satu pelanggan berurutan. Kamu hanya boleh satu key per topik. Apa yang kamu pilih dan apa
   yang kamu korbankan?
-- **Pertanyaan varian:** Dashboard menunjukkan satu partisi menampung 80% record, padahal
-  key-nya `orderId`. Apa tiga hal yang kamu periksa, dan apakah menambah partisi membantu?
+- **Pertanyaan varian:** Satu partisi menampung 60% record dari topik 3 partisi (key `customerId`,
+  satu pelanggan besar). Tim menaikkan partisi ke 12 untuk "membagi beban". Apa yang kamu perkirakan
+  terjadi pada partisi panas itu, dan apa yang kamu lakukan sebagai gantinya?
 - **Kriteria tuntas:** Menyebut unit urutan masing-masing layanan, bahwa satu key tidak cukup
   untuk dua unit sekaligus, dan memilih (mis. `orderId` dengan topik terpisah untuk loyalty, atau
-  satu key dengan konsekuensi jelas). Varian: periksa apakah key benar-benar `orderId` (bukan
-  nilai konstan atau `null` yang tercatat), apakah ada order yang menghasilkan banyak sekali event,
-  dan kebetulan hash; menambah partisi tidak memecah satu key.
+  satu key dengan konsekuensi jelas). Varian: key yang sama tetap satu partisi, jadi partisi panas
+  tetap kurang lebih sama besar (uji: 12 partisi, `customerId`: 3.175 dari 5.000 = 63% di satu
+  partisi, sebelumnya 77% pada 3 partisi) dan partisi lain hanya mengecil; solusinya ubah key
+  (bucket, atau key berbeda untuk kelompok besar) dan terima harga urutannya.
 - **Jawaban keliru yang lazim:** "Pakai customerId karena lebih bisnis."
 
 ## Hands-on

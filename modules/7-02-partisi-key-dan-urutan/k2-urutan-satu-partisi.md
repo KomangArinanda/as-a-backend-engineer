@@ -13,6 +13,12 @@
   TODO(verify): rincian sticky dan adaptive partitioning di versi referensi. Jaminan urutan juga
   butuh producer yang tidak mengacak urutan saat retry (7-03) dan satu consumer per partisi
   (7-04). Modul ini hanya soal sisi partisi.
+  Key juga **kontrak antar producer**: kalau satu layanan menulis `PAID` dengan key `customerId`
+  sementara checkout memakai `orderId`, event satu order terpecah walau semua orang "memakai
+  key". Uji nyata: 1.000 order, `CREATED` dan `SHIPPED` berkey `orderId`, `PAID` berkey
+  `customerId`: `order_di_lebih_dari_satu_partisi=684` (tetap sama tiap run karena key tetap).
+  Offset di partisi berbeda tidak bisa dibandingkan, jadi `PAID` offset 324 tidak "lebih baru"
+  dari `CREATED` offset 4 di partisi lain.
 - **Analogi:** Antrean di tiga loket bank: di satu loket urutannya jelas, tetapi nomor 7 di loket B
   bisa dilayani sebelum nomor 3 di loket A. Analogi ini berhenti di satu titik: di Kafka
   "loket" dipilih dari label (key), bukan dari panjang antrean.

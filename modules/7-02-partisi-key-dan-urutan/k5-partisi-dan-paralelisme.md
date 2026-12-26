@@ -16,6 +16,10 @@
 - **Analogi:** Satu loket dilayani satu petugas. Menambah petugas melebihi jumlah loket tidak
   mempercepat antrean, hanya menambah yang berdiri menunggu. Analogi ini berhenti di satu titik:
   kalau satu petugas keluar, loketnya dioper ke petugas lain secara otomatis (rebalance).
+- **Bukti uji (consumer 50 ms per record, 20 detik, kurang lebih):** topik 3 partisi: 3 consumer
+  memproses 361+363+361 = 1.085; 6 consumer: tiga memproses 360 dan tiga `#PARTITIONS 0` memproses
+  0 (total 1.084). Topik 6 partisi dengan 6 consumer: 6 x 361 = 2.167. Group `stok` 3 instance dan
+  `loyalty` 2 instance pada topik 3 partisi: stok 1,1,1; loyalty 2 dan 1.
 - **Contoh konkret:** Hands-on: topik 3 partisi dan 4 consumer dalam group `paralel`. Tiga
   consumer mendapat satu partisi masing-masing, satu consumer `#PARTITIONS 0`.
 - **Salah kaprah umum:** (1) "Tambah consumer untuk menambah kecepatan, tanpa batas." Batasnya
@@ -27,15 +31,18 @@
   thread pool, dengan konsekuensi urutan dan commit offset yang rumit.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Topik `order-events` punya 3 partisi dan layanan stok di-scale menjadi 5
-  instance dengan group yang sama. Berapa instance yang benar-benar bekerja, dan apa yang
-  terjadi pada instance sisanya?
+- **Pertanyaan:** Topik punya 6 partisi dan layanan stok (group `stok`) berjalan dengan 4 instance.
+  Layanan loyalty (group `loyalty`) lalu ikut membaca topik itu dengan 2 instance. Berapa partisi
+  dipegang tiap instance di masing-masing group, dan apakah loyalty mengurangi jatah stok?
 - **Pertanyaan varian:** Puncak 300 event per detik, satu instance memproses 50 per detik. Berapa
   partisi minimal, dan berapa yang kamu pilih untuk produksi? Apa yang membuatmu tidak memilih
   200 partisi "supaya aman"?
-- **Kriteria tuntas:** Tiga instance bekerja, dua menganggur (siaga untuk rebalance bila ada
-  yang mati). Varian: minimal 6, pilih dengan ruang tumbuh (mis. 12), disertai alasan bahwa
-  menambah belakangan memecah urutan. Menyebut biaya partisi sangat banyak.
+- **Kriteria tuntas:** Stok: dua instance memegang 2 partisi, dua memegang 1 (uji: `q1` 0,1; `q2` 2,3;
+  `q3` 4; `q4` 5), jadi beban tidak merata dan instance yang memegang 2 partisi menjadi batas laju
+  group: jumlah instance sebaiknya pembagi jumlah partisi (2, 3, atau 6). Loyalty: group berbeda
+  membaca keenam partisi dengan pembagian sendiri (dua instance, jatah serata mungkin), tidak mengurangi stok.
+  Varian: minimal 6, pilih dengan ruang tumbuh (mis. 12), disertai alasan bahwa menambah belakangan
+  memecah urutan. Menyebut biaya partisi sangat banyak.
 - **Jawaban keliru yang lazim:** "Scale instance saja, Kafka akan membagi sendiri tanpa batas."
 
 ## Hands-on
