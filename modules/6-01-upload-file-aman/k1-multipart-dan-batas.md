@@ -21,15 +21,20 @@
 - **Pendalaman:** [S] Proxy di depan aplikasi (misalnya Nginx, `client_max_body_size`) punya batas
   sendiri. TODO(verify): uji di balik proxy.
 
+## Studi kasus (dipakai di halaman materi)
+Aturan 5 MB hanya ditulis sebagai `if` di controller, tanpa setelan upload. Berkas 1.500.000 byte
+dijawab `413` dengan body kosong dan controller tidak dipanggil, karena batas bawaan 1 MB.
+Dengan `max-file-size=5MB`, `max-request-size=6MB`, dan advice: berkas itu `200`, berkas
+6.000.000 byte `413` "Maximum upload size exceeded". Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Batas produkmu 5 MB. Rekanmu hanya menulis `if (file.getSize() > 5 MB)` di
-  controller. Apa yang terjadi pada berkas 3 MB, dan pada berkas 500 MB?
-- **Pertanyaan varian:** `max-file-size` sudah 5 MB, tetapi form mengirim sepuluh berkas 4 MB
-  sekaligus. Batas mana yang bekerja?
-- **Kriteria tuntas:** 3 MB ditolak `413` oleh batas bawaan sebelum `if` jalan; 500 MB juga tidak
-  pernah sampai ke controller, jadi `if` itu tidak berguna tanpa konfigurasi. Varian:
-  `max-request-size`, karena totalnya lewat walau tiap berkas sah.
-- **Jawaban keliru yang lazim:** "3 MB diterima karena di bawah 5 MB."
+- **Pertanyaan:** Hanya `max-file-size=5MB` yang diatur. Seseorang mengirim empat foto 3 MB
+  sekaligus. Apa hasilnya, dan kenapa?
+- **Pertanyaan varian:** Batas di Spring sudah 20 MB, tetapi berkas 5 MB ditolak `413` dan log
+  aplikasi tidak mencatat apa pun. Di mana kamu mencari?
+- **Kriteria tuntas:** `413`: tiap berkas sah, tetapi totalnya lewat batas bawaan per request
+  (10 MB). Varian: batas di lapisan depan aplikasi, misalnya `client_max_body_size` pada proxy.
+- **Jawaban keliru yang lazim:** "Diterima, karena tiap foto di bawah 5 MB."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Tanpa konfigurasi apa pun, apakah berkas 1,5 MB diterima?
