@@ -28,6 +28,12 @@ lalu di dalam `.reveal`: Penyelidikan, Akar masalah, Perbaikan, Bukti, Pelajaran
 Sekitar 800 kata inti, ditambah studi kasus. Tiap langkah mekanisme menjawab "kenapa", ada satu contoh
 yang ditelusuri dari awal sampai akhir, dan salah vs benar berdampingan.
 
+## Nasihat robot Bit
+`<aside class="bot"><p><b>Bit:</b> ..</p></aside>`, ditaruh tepat sesudah bagian yang dibahasnya.
+- Maksimal 5 per halaman, 1-2 kalimat.
+- Hanya merangkum hal yang **sudah ada** di konsep itu. Bukan materi baru.
+- Tidak membocorkan jawaban kuis atau cek pemahaman, jadi jangan diletakkan sebelum kuisnya.
+
 ## Komponen
 ```
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul><li>..</li></ul></div>
