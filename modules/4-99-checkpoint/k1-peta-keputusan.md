@@ -34,20 +34,32 @@
 | Error 500 membocorkan detail, data internal keluar | handler meneruskan pesan exception, entity diserialisasi | badan respons untuk input buruk | 4-06, 4-07 |
 | Pool habis saat ramai | koneksi ditahan terlalu lama, atau satu request memegang dua | pesan timeout pool, beban paralel | 4-08 K3 |
 
+## Contoh di halaman (domain lain, bukan soal checkpoint)
+Halaman `pages/k1-peta-keputusan.html` sengaja tidak memuat peta di atas, karena
+peta itu memberi arah diagnosis tiket. Jangan tampilkan peta selama tugas mandiri.
+- Bengkel: nomor antrean diurutkan sebagai teks, jadi 9, 10, 2 tampil 10, 2, 9.
+  Nomor 1 sampai 9 saja tampak benar.
+- Kartu anggota: pola tanggal `YYYY` (tahun menurut minggu) mencetak 31 Desember 2026
+  sebagai 2027 (`Locale.US`). Perbaikannya `yyyy`.
+- TODO(verify): tampilan halaman di lebar 375px, mode terang dan gelap, kuis,
+  diagram per langkah, dan Pip (belum dibuka di browser).
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tiga laporan masuk bersamaan: aplikasi gagal start sesudah rilis, satu
-  endpoint memicu ratusan query, dan sebagian order tersimpan tanpa item. Urutan mana
-  yang kamu kerjakan, dan apa bukti pertama untuk masing-masing?
-- **Pertanyaan varian:** Sebuah bug hanya muncul di produksi, tidak pernah di laptopmu.
-  Sebutkan tiga perbedaan lingkungan yang bisa menjelaskannya dan satu bukti pembeda
-  untuk tiap perbedaan.
-- **Kriteria tuntas:** Gagal start dulu (memblokir semua, termasuk rollback rilis), lalu
-  data setengah (kerugian bertambah tiap request), query banyak terakhir. Bukti pertama:
-  log startup; `psql` mencari order tanpa item ditambah log transaksi; hitungan statement
-  untuk dua ukuran halaman. Varian: tiga dari konkurensi (beban paralel), konfigurasi atau
-  profil (cetak nilai efektif), data (jumlah baris, isi yang tidak ada di seed lokal),
-  skema atau riwayat migrasi (`flyway_schema_history`), ukuran pool.
-- **Jawaban keliru yang lazim:** "Restart dulu." "Matikan `validate` supaya bisa start."
+- **Pertanyaan:** Kamu punya dua dugaan tentang jadwal bioskop yang salah tampil. Satu-
+  satunya pengecekan pembeda yang terpikir olehmu mengharuskan menghapus beberapa jadwal
+  di data yang sedang dipakai penonton. Apa yang kamu lakukan?
+- **Pertanyaan varian:** Pintu parkir otomatis kadang tidak terbuka, kira-kira sebulan
+  sekali. Kamu belum pernah berhasil membuatnya terjadi. Apa yang kamu kerjakan
+  sekarang, dan apa yang kamu katakan ke pelapor?
+- **Kriteria tuntas:** Pertanyaan pertama: tidak menghapus data yang sedang dipakai.
+  Mencari jalan yang tidak merusak (pengecekan yang hanya membaca, atau mengulang di
+  salinan atau data buatan), atau kalau tidak ada, meminta persetujuan pemilik data
+  dengan cara mengembalikannya. Menyebut juga hasil apa yang membedakan kedua dugaan.
+  Varian: menyiapkan supaya kejadian berikutnya meninggalkan bukti (catatan waktu,
+  masukan, dan keadaan di titik yang membedakan dugaan), dan jujur ke pelapor bahwa
+  sebabnya belum diketahui, apa yang dipantau, dan cara sementara membuka pintu.
+- **Jawaban keliru yang lazim:** "Hapus saja, nanti diisi lagi." Atau "Sudah saya ubah
+  sesuatu, seminggu aman, tiketnya ditutup."
 
 ## Hands-on
 Latihan forensik singkat di `psql`: dari jejak di database, apakah dua baris ditulis
