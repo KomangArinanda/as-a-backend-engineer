@@ -2,75 +2,320 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Peran dan kepemilikan data · Modul 6-03 · K4</title>
+<title>Peran dan kepemilikan data · Modul 6-03 · Keamanan JWT stateless</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T00:54:55Z">
+<meta name="generated-at" content="2026-12-26T14:09:04Z">
 <meta name="source-file" content="modules/6-03-keamanan-jwt/k4-otorisasi.md">
-<meta name="source-sha" content="0aebc5e198">
-<meta name="base-commit" content="f5a86be+uncommitted">
+<meta name="source-sha" content="df50da620a">
+<meta name="base-commit" content="2a43bfe+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
-<div class="kicker">Modul 6-03 · K4</div>
+<div class="kicker">Modul 6-03 · Keamanan JWT stateless</div>
 <h1>Peran dan kepemilikan data</h1>
-<div class="meta">Track 6 · sekitar 10 menit</div>
+<div class="meta">Konsep 4 dari 6 · sekitar 11 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul><li>beda peran dan kepemilikan</li><li>cara kerja <code>@PreAuthorize</code></li><li>kenapa order orang lain dijawab 404</li></ul></div>
-<h2>Ceritanya</h2><div class="story"><p>Pelanggan mengganti angka di URL dari 101 ke 102. Order orang lain muncul.</p><ol class="pain"><li>Ia memang sudah login.</li><li>Tidak ada yang bertanya order itu milik siapa.</li></ol></div>
-<h2>Istilah baru</h2><div class="terms"><div class="term"><b>otorisasi</b><span>memutuskan boleh atau tidak</span></div><div class="term"><b>IDOR</b><span>membaca data orang lain lewat ganti id</span></div></div>
-<h2>Cara kerjanya</h2><div class="flow"><div><b>1. Peran</b>ADMIN atau bukan</div><div class="ar">→</div><div><b>2. Pemilik</b>cocokkan dengan sub</div><div class="ar">→</div><div><b>3. Jawab</b>data, atau 404</div></div>
-<h2>Contoh nyata</h2><pre><code>repo.findByIdAndCustomerId(id, Long.parseLong(siapa.getName()))</code></pre><p>Kartu karyawan membuka pintu kantor, bukan loker orang lain.</p>
-<h2>Yang sering salah</h2><div class="box bad"><b>Salah kaprah:</b> "<code>@PreAuthorize</code> jalan otomatis." Tanpa <code>@EnableMethodSecurity</code> ia diabaikan.</div>
-<h2>Rangkuman</h2><div class="box good"><ol><li>Login bukan izin.</li><li>Pemilik diambil dari token.</li><li>Handler serba-tangkap bisa mengubah 403 menjadi 500.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Endpoint mana di proyekmu yang menerima id dari klien?</p></details>
-<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan bilang ke mentor kamu siap mencoba.</div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>beda otentikasi, pemeriksaan peran, dan pemeriksaan kepemilikan</li>
+<li>cara kerja <code>@PreAuthorize</code> dan kapan ia tidak jalan</li>
+<li>kenapa data milik orang lain dijawab <code>404</code></li>
+</ul></div>
+
+<h2 data-pip="Sudah login bukan berarti boleh segalanya. Kita lihat contohnya.">Cerita</h2>
+<div class="story">
+<p>Halaman tagihanmu memanggil <code>/tagihan/7</code>. Seorang pelanggan penasaran dan mengetik <code>/tagihan/8</code>.</p>
+<ol class="pain">
+<li>Tokennya sah. Ia memang sudah login.</li>
+<li>Perannya benar. Semua pelanggan boleh membaca tagihan.</li>
+<li>Tagihan nomor 8 milik orang lain, dan tidak ada yang menanyakan itu.</li>
+</ol>
+<p>Yang kurang adalah <b>otorisasi</b> pada datanya.</p>
+</div>
+
+<h2 data-pip="Dua kata mirip: otentikasi dan otorisasi. Jangan tertukar.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>otentikasi</b><span>membuktikan kamu siapa</span></div>
+<div class="term"><b>otorisasi</b><span>memutuskan kamu boleh melakukan ini atau tidak</span></div>
+<div class="term"><b>authority</b><span>teks izin yang menempel pada identitas, misalnya <code>ROLE_ADMIN</code></span></div>
+<div class="term"><b>peran (role)</b><span>authority berawalan <code>ROLE_</code></span></div>
+<div class="term"><b>JwtAuthenticationConverter</b><span>penerjemah klaim token menjadi authority</span></div>
+<div class="term"><b>IDOR</b><span>membaca data orang lain cukup dengan mengganti id</span></div>
+<div class="term"><b>proxy</b><span>pembungkus objek yang menjalankan pemeriksaan sebelum method asli</span></div>
+</div>
+
+<h2 data-pip="Tiga pertanyaan berurutan. Kamu butuh ketiganya.">Tiga pertanyaan yang berbeda</h2>
+<div class="flow">
+<div><b>1. Siapa kamu?</b>dijawab token</div><div class="ar">→</div>
+<div><b>2. Peranmu boleh?</b>aturan URL atau <code>@PreAuthorize</code></div><div class="ar">→</div>
+<div><b>3. Data ini milikmu?</b>dicek kodemu</div>
+</div>
+<p>Framework bisa menjawab dua yang pertama dari token. Yang ketiga tidak bisa: hanya aplikasimu yang tahu tagihan 8 milik pelanggan 2.</p>
+<p>Kartu karyawan membuka pintu kantor, tidak membuka loker orang lain. Analogi ini berhenti di satu titik: API tidak punya kunci loker kecuali kamu menulisnya.</p>
+
+<h2 data-pip="Dari klaim roles sampai hasRole. Perhatikan awalannya.">Dari klaim menjadi peran</h2>
+<p>Token lab menyimpan peran di klaim <code>roles</code>: <code>["ADMIN"]</code>. Spring tidak tahu itu peran sampai kamu memberi tahu.</p>
+<pre><code>var dari = new JwtGrantedAuthoritiesConverter();
+dari.setAuthoritiesClaimName("roles");
+dari.setAuthorityPrefix("ROLE_");
+var hasil = new JwtAuthenticationConverter();
+hasil.setJwtGrantedAuthoritiesConverter(dari);</code></pre>
+<p>Hasilnya, <code>"ADMIN"</code> di token menjadi authority <code>ROLE_ADMIN</code>. Lalu ada dua cara bertanya:</p>
+<table>
+<tr><th>Ekspresi</th><th>Yang dicari</th></tr>
+<tr><td><code>hasRole('X')</code></td><td>authority <code>ROLE_X</code> (awalan ditambahkan untukmu)</td></tr>
+<tr><td><code>hasAuthority('X')</code></td><td>authority <code>X</code>, persis apa adanya</td></tr>
+</table>
+<aside class="bot"><p><b>Bit:</b> Cek dua sisi: authority apa yang dibuat converter, dan teks apa yang dicari aturanmu.</p></aside>
+
+<h2 data-pip="Anotasi saja belum cukup. Ada saklar yang harus dinyalakan.">Cara kerja @PreAuthorize</h2>
+<pre><code>@Configuration
+@EnableMethodSecurity
+class Keamanan { }
+
+@PreAuthorize("hasRole('ADMIN')")
+public String semua() { ... }</code></pre>
+<p><code>@EnableMethodSecurity</code> menyalakan pemeriksaannya. Tanpa itu, anotasinya diabaikan tanpa pesan apa pun.</p>
+<p>Pemeriksaan dilakukan oleh proxy, seperti <code>@Transactional</code> di modul 4-08. Panggilan harus masuk lewat pembungkusnya.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Pemanggil</span><span class="arrow"></span><span class="ns">Bean</span></div><ol>
+<li data-a="k" data-s="→">Pemanggil memanggil method pada bean. Yang ia pegang sebenarnya proxy.</li>
+<li data-a="s" data-s="!">Proxy membaca <code>@PreAuthorize</code> dan memeriksa authority di SecurityContext.</li>
+<li data-a="s" data-s="←">Tidak lolos: exception penolakan dilempar. Method asli tidak jalan.</li>
+<li data-a="s" data-s="!">Lolos: proxy meneruskan ke objek asli.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Penolakannya berupa exception. Kalau <code>@ExceptionHandler(Exception.class)</code> serba-tangkap menyambarnya lebih dulu, klien menerima <code>500</code>, bukan <code>403</code>.</p>
+
+<h2 data-pip="Ini inti konsepnya: siapa pemiliknya, dan dari mana kamu tahu.">Memeriksa kepemilikan</h2>
+<pre><code>@GetMapping("/latihan/tagihan/{id}")
+Tagihan satu(@PathVariable long id, Authentication siapa) {
+    long aku = Long.parseLong(siapa.getName());   <span class="c">// sub dari token</span>
+    return data.stream()
+        .filter(t -&gt; t.id() == id <span class="h">&amp;&amp; t.pemilik() == aku</span>)
+        .findFirst()
+        .orElseThrow(() -&gt; new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "tagihan tidak ada"));
+}</code></pre>
+<p>Ada dua bahan, dengan asal yang berbeda. <b>Data mana</b> yang diminta boleh datang dari klien. <b>Siapa yang meminta</b> datang dari token yang sudah diverifikasi, karena itu satu-satunya sumber yang tidak bisa ia karang.</p>
+<p>Di database, bentuknya satu query yang mencari id dan pemilik sekaligus, seperti <code>findByIdAndCustomerId</code>.</p>
+<aside class="bot"><p><b>Bit:</b> Identitas diambil dari token yang sudah diverifikasi, bukan dari yang ditulis klien.</p></aside>
+
+<h2 data-pip="Tiga nomor, lihat jawaban mana yang kembar.">Ditelusuri: pelanggan 1 dan tiga nomor tagihan</h2>
+<p>Tagihan 7 milik pelanggan 1, tagihan 8 milik pelanggan 2, nomor 99 tidak ada.</p>
+<pre><code>GET /latihan/tagihan/7
+200 {"id":7,"pemilik":1,"total":50000}
+
+GET /latihan/tagihan/8
+404 {"detail":"tagihan tidak ada","status":404,"title":"Not Found"}
+
+GET /latihan/tagihan/99
+404 {"detail":"tagihan tidak ada","status":404,"title":"Not Found"}</code></pre>
+<p>Dua jawaban terakhir sama persis. Penanya tidak bisa membedakan "milik orang lain" dari "tidak ada". Kalau tagihan 8 dijawab <code>403</code>, ia jadi tahu nomor itu terpakai.</p>
+
+<h2 data-pip="Id acak terdengar aman, ya? Baca dulu baris keduanya.">Salah dan benar</h2>
+<div class="box bad"><b>Salah:</b> "Sudah login berarti boleh baca data mana pun."</div>
+<div class="box bad"><b>Salah:</b> "Id-nya dibuat acak saja." Itu hanya mempersulit tebakan. Id bisa bocor lewat tautan, log, atau tangkapan layar.</div>
+<div class="box bad"><b>Salah:</b> "<code>@PreAuthorize</code> jalan otomatis."</div>
+<div class="box good"><b>Benar:</b> periksa peran di pintu, lalu periksa pemilik pada data yang diambil, dengan identitas dari token.</div>
+
+<h2 data-pip="Anotasinya ada, saklarnya menyala, tetap lolos. Menarik, kan?">Studi kasus: unduhan yang lewat pintu samping</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 16.20.</b> Seorang pelanggan biasa berhasil mengunduh data 120 pelanggan lewat tombol "unduh CSV".</p></div>
+<h3>Kode yang berjalan</h3>
+<pre><code>@Service
+class LaporanService {
+    @PreAuthorize("hasRole('ADMIN')")
+    public String semua() { return "data 120 pelanggan"; }
+
+    public String unduh(String format) {
+        return format + ": " + semua();
+    }
+}</code></pre>
+<p><code>@EnableMethodSecurity</code> sudah ada. Controller memanggil <code>semua()</code> untuk layar laporan dan <code>unduh()</code> untuk tombol CSV.</p>
+<h3>Gejala</h3>
+<p>Dengan token pelanggan biasa:</p>
+<pre><code>GET /latihan/laporan           403
+GET /latihan/unduh?format=csv  200  csv: data 120 pelanggan</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> kenapa <code>unduh</code> lolos?<div class="opts"><button type="button" data-ok="1">Panggilan semua() dari dalam class tidak lewat proxy</button><button type="button" data-ok="0">@EnableMethodSecurity hanya berlaku di controller</button><button type="button" data-ok="0">Parameter format mengubah peran</button></div><p class="why"><code>semua()</code> di dalam <code>unduh</code> berarti <code>this.semua()</code>: langsung ke objek asli.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Aturan yang sama menolak lewat satu URL dan meloloskan lewat URL lain. Bedanya hanya jalur panggilannya: yang satu dari controller, yang lain dari method di class yang sama.</p>
+<h3>Akar masalah</h3>
+<p>Pemanggilan dari dalam (self-invocation) melewati proxy. <code>unduh</code> sendiri tidak punya aturan.</p>
+<h3>Perbaikan</h3>
+<pre><code>@PreAuthorize("hasRole('ADMIN')")
+public String unduh(String format) {
+    return format + ": " + semua();
+}</code></pre>
+<h3>Bukti</h3>
+<table><tr><th>Permintaan</th><th>Sebelum</th><th>Sesudah</th></tr>
+<tr><td>unduh, pelanggan biasa</td><td><code>200</code></td><td><code>403</code></td></tr>
+<tr><td>unduh, admin</td><td><code>200</code></td><td><code>200</code></td></tr></table>
+<h3>Pelajaran</h3>
+<p>Pasang aturan pada method yang <b>dipanggil dari luar</b>, lalu uji tiap jalur dengan akun yang harus ditolak.</p>
+</div>
+<aside class="bot"><p><b>Bit:</b> Aturan method hanya bekerja untuk panggilan yang lewat proxy.</p></aside>
+
+<h2 data-pip="Mantap. Tiga pertanyaan itu sekarang jadi bekalmu.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>"Siapa kamu", "peranmu boleh", dan "ini milikmu" dijawab terpisah.</li>
+<li><code>@PreAuthorize</code> butuh <code>@EnableMethodSecurity</code> dan panggilan yang lewat proxy.</li>
+<li>Pemilik dibandingkan dengan identitas dari token, dan data orang lain dijawab seperti tidak ada.</li>
+</ol></div>
+<details><summary>Pemanasan kecil</summary><p>Data apa di aplikasi yang kamu pakai sehari-hari yang paling tidak mau dibaca orang lain?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 08.54 CST · sumber <code>modules/6-03-keamanan-jwt/k4-otorisasi.md</code> (sha 0aebc5e198) · commit dasar f5a86be (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 22.09 CST · sumber <code>modules/6-03-keamanan-jwt/k4-otorisasi.md</code> (sha df50da620a) · commit dasar 2a43bfe (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

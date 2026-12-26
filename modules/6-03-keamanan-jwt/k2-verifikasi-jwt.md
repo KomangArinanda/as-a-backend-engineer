@@ -9,6 +9,8 @@
   (token ini memang untuk layanan ini), `sub` (siapa). Di lab dipakai HMAC: penerbit dan
   pemeriksa berbagi satu rahasia minimal 32 byte. Antar layanan yang berbeda lebih baik RSA atau
   EC: pemeriksa hanya memegang kunci publik. TODO(verify): contoh RSA tidak dijalankan di modul ini.
+- **Fakta tambahan:** `setJwtValidator` mengganti daftar validator decoder, termasuk bawaannya.
+  Dua lingkungan berbagi rahasia tanpa cek `iss`: token staging diterima `200`.
 - **Analogi:** Surat jalan bersegel. Analogi ini berhenti di satu titik: segel asli tidak
   menjamin suratnya masih berlaku atau ditujukan ke gudangmu.
 - **Contoh konkret:** Hands-on: decoder longgar dan ketat diberi token yang sama.
@@ -19,13 +21,17 @@
   selama belum lewat toleransi itu.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Token dari layanan gudang, ditandatangani auth server yang sama, dikirim ke API
-  order. Pemeriksaan mana yang menolaknya?
-- **Pertanyaan varian:** Rahasia HMAC dibagikan ke lima layanan supaya bisa memeriksa token. Apa
-  risikonya?
-- **Kriteria tuntas:** `aud`. Signature, `iss`, dan `exp` semuanya lolos. Varian: tiap pemegang
-  rahasia juga bisa **membuat** token, termasuk token admin.
-- **Jawaban keliru yang lazim:** "Signature-nya pasti beda."
+- **Pertanyaan:** Rekanmu memasang satu baris saja: `d.setJwtValidator(new
+  JwtClaimValidator<List<String>>("aud", a -> a != null && a.contains("toko-api")))`. Token bertanda
+  tangan benar, `aud` benar, tetapi kedaluwarsa kemarin. Diterima atau tidak? Kenapa?
+- **Pertanyaan varian:** Auth server mengganti rahasia HS256 pukul 12.00; API-mu (satu kunci) baru
+  di-deploy dengan rahasia baru pukul 12.10. Token berumur 1 jam dibuat pukul 11.55 dan 12.05.
+  Bagaimana nasib masing-masing sebelum dan sesudah 12.10?
+- **Kriteria tuntas:** Diterima: `setJwtValidator` mengganti validator bawaan, jadi pemeriksaan waktu
+  hilang; gabungkan dengan `JwtValidators` lewat `DelegatingOAuth2TokenValidator`. Varian: token
+  11.55 diterima sebelum 12.10 lalu `401`; token 12.05 `401` sebelum 12.10 lalu diterima, karena
+  signature dihitung dengan kunci yang dipegang pemeriksa.
+- **Jawaban keliru yang lazim:** "`exp` selalu diperiksa otomatis, apa pun yang dipasang."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Decoder hanya diberi kunci. Token mana dari daftar ini yang

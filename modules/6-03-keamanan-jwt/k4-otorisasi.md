@@ -8,6 +8,8 @@
   `roles` harus dipetakan lewat `JwtAuthenticationConverter`. Kepemilikan dicek pada query:
   cari berdasarkan id **dan** pemilik (dari `sub` di token, bukan dari body atau URL). Order orang
   lain dijawab `404` supaya keberadaannya tidak bocor.
+- **Fakta tambahan:** `hasAuthority('X')` mencocokkan teks persis; `hasRole('X')` mencari
+  `ROLE_X`. Method ber-`@PreAuthorize` yang dipanggil dari class yang sama tidak diperiksa.
 - **Analogi:** Kartu karyawan membuka pintu kantor, tetapi tidak membuka loker orang lain.
   Analogi ini berhenti di satu titik: API tidak punya kunci loker kecuali kamu menulisnya.
 - **Contoh konkret:** Hands-on: anotasi yang diabaikan, lalu penolakan yang berubah jadi `500`.
@@ -17,13 +19,14 @@
 - **Pendalaman:** [S] `@PreAuthorize` juga bisa memanggil bean untuk aturan kepemilikan.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `GET /orders/{id}` sudah `authenticated()`. Kenapa pelanggan A masih bisa membaca
-  order B?
-- **Pertanyaan varian:** Endpoint ekspor baru memakai `findById` yang sama. Bagaimana mencegah
-  lupa di tempat berikutnya?
-- **Kriteria tuntas:** Tidak ada yang membandingkan pemilik order dengan `sub`. Varian: cek pemilik
-  di satu tempat (service atau repository) yang dipakai semua jalur, dan uji dua pengguna.
-- **Jawaban keliru yang lazim:** "Id-nya dibuat acak saja." Itu hanya mempersulit tebakan.
+- **Pertanyaan:** `PUT /api/v1/pelanggan/{id}/alamat` mengubah alamat milik `{id}`. Penjaganya:
+  tolak `403` kalau `customerId` di body tidak sama dengan `sub` di token. Aman? Jelaskan.
+- **Pertanyaan varian:** Converter memberi awalan `ROLE_`, lalu sebuah method diberi
+  `@PreAuthorize("hasAuthority('ADMIN')")`. Siapa yang bisa memanggilnya?
+- **Kriteria tuntas:** Tidak aman: yang dibandingkan data kiriman klien, bukan data yang diubah. Penyerang
+  menulis id-nya sendiri di body dan id korban di URL. Bandingkan pemilik data `{id}` dengan `sub`.
+  Varian: tidak seorang pun, admin juga `403`; authority-nya `ROLE_ADMIN`.
+- **Jawaban keliru yang lazim:** "Aman, karena sudah dibandingkan dengan `sub`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Method diberi `@PreAuthorize("hasRole('ADMIN')")`, tanpa

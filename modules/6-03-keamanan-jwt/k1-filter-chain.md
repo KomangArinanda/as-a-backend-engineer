@@ -7,6 +7,8 @@
   `authorizeHttpRequests` dibaca dari atas, yang pertama cocok menang, jadi `anyRequest()` harus
   terakhir. Kalau ada beberapa chain, `@Order` menentukan urutan dan hanya **satu** chain dipakai
   per request. Tanpa bean apa pun, semua URL dikunci.
+- **Fakta dari percobaan halaman:** aturan `/api/v1/**` `authenticated()` di atas
+  `/api/v1/admin/**` `hasRole` membuat pengguna biasa mendapat `200` di URL admin; ditukar, `403`.
 - **Analogi:** Pos pemeriksaan berlapis di gerbang gedung. Analogi ini berhenti di satu titik:
   satpam gedung bisa mengenali wajah, filter hanya tahu apa yang dibawa request.
 - **Contoh konkret:** Hands-on: tanpa konfigurasi, lalu satu chain dengan dan tanpa cara login.
@@ -16,13 +18,17 @@
 - **Pendalaman:** [S] `securityMatcher` membatasi chain ke sebagian request.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Aturan ditulis `anyRequest().authenticated()` lalu `requestMatchers("/publik")
-  .permitAll()`. Apa yang terjadi?
-- **Pertanyaan varian:** Ada chain `@Order(0)` yang cocok untuk header tertentu dan tidak memakai
-  verifikasi token. Apa dampaknya bagi chain utamamu?
-- **Kriteria tuntas:** Aplikasi gagal start karena matcher sesudah `anyRequest` ditolak. Varian:
-  request yang cocok tidak pernah menyentuh chain utama, jadi seluruh aturannya terlewat.
-- **Jawaban keliru yang lazim:** "Kedua chain dijalankan berurutan."
+- **Pertanyaan:** Aplikasimu hanya punya satu chain: `securityMatcher("/api/**")` lalu
+  `anyRequest().authenticated()`. Ada controller `GET /internal/reset`. Orang tanpa login
+  memanggilnya. Apa yang terjadi, dan kenapa `anyRequest()` tidak menolong?
+- **Pertanyaan varian:** Chain A `@Order(1)` tanpa `securityMatcher` (`authenticated()`), chain B
+  `@Order(2)` dengan `securityMatcher("/publik/**")` (`permitAll()`). Apa yang salah, dan apa
+  perbaikannya?
+- **Kriteria tuntas:** `200`, controller jalan: URL itu tidak cocok `securityMatcher`, jadi tidak
+  diperiksa chain mana pun; `anyRequest()` hanya berlaku di dalam chain. Perbaikan: ada chain tanpa
+  `securityMatcher` yang menutup sisanya. Varian: B tidak pernah terjangkau (Spring menolak start);
+  B harus lebih dulu, chain penangkap semua paling akhir.
+- **Jawaban keliru yang lazim:** "`anyRequest` berarti semua request di aplikasi." Atau "kedua chain dijalankan berurutan."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Kalau chain-mu hanya berisi aturan URL tanpa cara login,

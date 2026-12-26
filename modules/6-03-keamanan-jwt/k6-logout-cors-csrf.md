@@ -9,6 +9,9 @@
   origin lain boleh membaca respons. **CSRF:** situs jahat memanfaatkan kredensial yang dikirim
   otomatis (cookie). Token di header `Authorization` tidak dikirim otomatis, jadi API bearer murni
   boleh mematikan CSRF. Token di cookie: jangan.
+- **Fakta tambahan (diuji):** preflight yang meminta header di luar `allowedHeaders` tetap
+  `200`, tetapi `Access-Control-Allow-Headers` tidak memuatnya, jadi browser membatalkan.
+  TODO(verify): pesan console browser tidak diuji (hanya preflight lewat `curl`).
 - **Analogi:** Tiket konser tetap sah walau kamu pulang; panitia perlu daftar tiket batal. Analogi
   ini berhenti di satu titik: daftar itu harus dibagi antar server, di memori satu proses tidak cukup.
 - **Contoh konkret:** Hands-on: pencabutan `jti`, preflight, dan `POST` tanpa token.
@@ -19,12 +22,15 @@
   yang dipakai tim.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Laptop karyawan hilang. Token umur 8 jam. Apa yang bisa kamu lakukan?
-- **Pertanyaan varian:** Token dipindah ke cookie supaya tidak bisa dibaca JavaScript. Apa yang
-  berubah soal CSRF?
-- **Kriteria tuntas:** Tanpa daftar cabut: tunggu `exp` atau ganti kunci (semua orang logout).
-  Varian: cookie dikirim otomatis, jadi perlindungan CSRF wajib lagi.
-- **Jawaban keliru yang lazim:** "Server tinggal menghapus tokennya." Server tidak menyimpannya.
+- **Pertanyaan:** Akun seorang karyawan dibobol. Penyerang sudah login berkali-kali dan memegang
+  beberapa token yang `jti`-nya tidak pernah kamu catat. Bagaimana validator menolak semuanya
+  tanpa mengganti kunci, dan data apa yang disimpan?
+- **Pertanyaan varian:** API bearer-mu mematikan CSRF. Lalu di chain yang sama ditambah endpoint admin
+  dengan login HTTP Basic (browser mengingat sandinya dan mengirimnya sendiri). Masih aman?
+- **Kriteria tuntas:** Simpan waktu pencabutan per `sub` di penyimpanan bersama; tolak token `sub` itu yang
+  `iat`-nya lebih lama; cabut juga refresh token. Daftar `jti` tidak cukup. Varian: tidak; kredensial
+  dikirim otomatis, jadi jalur itu butuh perlindungan CSRF.
+- **Jawaban keliru yang lazim:** "Masukkan semua `jti`-nya ke daftar cabut." Jti itu tidak diketahui.
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** CSRF tidak dimatikan. `POST` dengan bearer token, apakah

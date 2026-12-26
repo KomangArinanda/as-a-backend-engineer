@@ -8,24 +8,30 @@
   header, memanggil decoder, mengisi `SecurityContextHolder`, dan menjawab `401` berheader
   `WWW-Authenticate` saat gagal. `OncePerRequestFilter` hanya class dasar yang menjamin sekali
   jalan per request; isinya kosong.
+- **Fakta tambahan (diuji):** bean bertipe filter juga terdaftar sebagai filter servlet untuk
+  semua URL. Di percobaan, filter API key ber-`@Component` yang dipasang di chain mitra membuat
+  katalog publik `401`; `new FilterMitra()` di chain menyembuhkannya.
 - **Analogi:** Kunci pintu buatan pabrik lawan kunci rakitan sendiri. Analogi ini berhenti di satu
   titik: kunci rakitan yang rusak biasanya macet, filter yang rusak biasanya **membiarkan masuk**.
 - **Contoh konkret:** Hands-on: token rusak pada dua cara.
 - **Salah kaprah umum:** (1) "Filter manual lebih fleksibel, jadi lebih baik." Pemetaan klaim bisa
   diatur lewat `JwtAuthenticationConverter`. (2) "Tangkap exception lalu lanjutkan itu aman."
-  Penolakannya jadi kabur. (3) Menandai filter `@Component` membuatnya terdaftar juga sebagai
-  filter servlet biasa. TODO(verify): tidak diuji di modul ini.
+  Penolakannya jadi kabur. (3) Menandai filter `@Component`
+  membuatnya terdaftar juga sebagai filter servlet biasa.
 - **Pendalaman:** [S] Filter sendiri tetap masuk akal untuk hal di luar standar, misalnya API key
   mitra. Pasang di dalam chain dengan `addFilterBefore`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Filter manual menangkap semua exception lalu `chain.doFilter`. Kenapa token
-  rusak masih ditolak, dan kapan tidak?
-- **Pertanyaan varian:** Timmu butuh menerima token dari query parameter untuk unduhan. Apa
-  risikonya?
-- **Kriteria tuntas:** Ditolak hanya karena aturan URL menuntut login; di URL `permitAll` request
-  dengan token rusak lewat begitu saja. Varian: token masuk log akses, riwayat, dan `Referer`.
-- **Jawaban keliru yang lazim:** "Filter yang menangkap exception sama saja dengan bawaan."
+- **Pertanyaan:** Filter JWT buatanmu benar isinya, tetapi dipasang dengan
+  `addFilterAfter(filter, AuthorizationFilter.class)`. Pengguna bertoken sah memanggil URL yang
+  `authenticated()`. Apa hasilnya, dan kenapa?
+- **Pertanyaan varian:** Filter API key memanggil `res.setStatus(401)` saat kunci salah, lalu tetap
+  `chain.doFilter`. Endpoint `POST` yang menyimpan data ber-`permitAll` (CSRF mati). Klien mengirim
+  tanpa kunci. Apa yang terjadi?
+- **Kriteria tuntas:** Ditolak (`403` di percobaan): keputusan diambil sebelum filter mengisi
+  `SecurityContext`; pasang sebelum `AuthorizationFilter`. Varian: controller tetap jalan dan data
+  tersimpan, walau klien bisa melihat `401`; menghentikan berarti `return` tanpa `doFilter`.
+- **Jawaban keliru yang lazim:** "Status `401` sudah dipasang, berarti request berhenti."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Token rusak dikirim ke filter manual di bawah. Status dan
