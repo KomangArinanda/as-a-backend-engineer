@@ -2,97 +2,296 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Menguji retry dan DLQ · Modul 7-07 · Testing Kafka</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T06:34:02Z">
+<meta name="generated-at" content="2026-12-26T08:24:51Z">
 <meta name="source-file" content="modules/7-07-testing-kafka/k5-retry-dan-dlq.md">
-<meta name="source-sha" content="37b1508bc2">
-<meta name="base-commit" content="b0251cf+uncommitted">
+<meta name="source-sha" content="d2f36c4cf3">
+<meta name="base-commit" content="9abf622+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-07 · Testing Kafka</div>
 <h1>Menguji retry dan DLQ</h1>
-<div class="meta">Konsep 5 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 5 dari 6 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>apa yang dibuktikan satu tes DLQ yang lengkap</li>
-<li>kenapa perlu tes dengan poison sebagai record terakhir</li>
-<li>cara membuat tes retry cepat tanpa mengubah kode produksi</li></ul></div>
+<li>tiga hal yang dibuktikan tes DLQ pada satu urutan record <code>[sehat, beracun, sehat]</code>: record di <code>.DLQ</code>, efek record sehat, dan offset yang maju</li>
+<li>kenapa tes DLQ butuh backoff pendek, dan kenapa satu skenario saja tidak cukup</li>
+<li>cara membuat poison lewat data (bukan mock) dan memeriksa header galatnya</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Suite DLQ punya tes <code>[sehat, racun, sehat]</code> dan hijau. Lalu <code>setCommitRecovered(true)</code> hilang. Tes tetap hijau, dan di produksi DLQ bertambah satu tiap deploy.</p>
-<ol class="pain"><li>Record sehat sesudah poison meng-commit offset di atasnya.</li><li>Gejalanya hanya muncul kalau poison adalah record terakhir.</li><li>Tidak ada tes yang berada di keadaan itu.</li></ol>
-<p>Alatnya: urutan record yang dirancang, bukan acak.</p></div>
+<h2 data-pip="Dari tes yang hijau, ke produksi yang tidak.">Cerita</h2>
+<div class="story">
+<p>Di 7-06 consumer checkout mendapat retry dan DLQ: record yang selalu gagal dicoba beberapa kali, lalu dipindah ke topic <code>.DLQ</code> supaya record sehat di belakangnya tetap jalan. Sekarang tesnya.</p>
+<ol class="pain">
+<li>Kebijakan retry memakai jeda detik (1, 2, 4 detik). Satu tes bisa makan puluhan detik kalau jedanya dipakai apa adanya.</li>
+<li>Satu record beracun tidak cukup untuk membuktikan apa pun: yang penting adalah apa yang terjadi pada record <i>di sekelilingnya</i>.</li>
+<li>DLQ yang kosong bisa berarti tidak ada poison, tetapi bisa juga consumer tidak pernah jalan.</li>
+</ol>
+<p>Konsep ini merancang tes yang membuktikan tiga hal sekaligus, dengan poison dari data, bukan dari mock.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Beberapa istilah 7-06 kembali. Kenali lagi.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>poison</b><span>record yang selalu gagal diproses</span></div>
-<div class="term"><b>DLQ</b><span>topik <code>&lt;topik&gt;.DLQ</code> tempat record yang menyerah dipindahkan</span></div>
-<div class="term"><b>header kafka_dlt-*</b><span>keterangan asal dan galat pada record DLQ</span></div>
-<div class="term"><b>retry topic</b><span>retry lewat topik terpisah, partisi utama tidak menunggu</span></div></div>
+<div class="term"><b>poison record</b><span>record yang selalu gagal diproses, berapa kali pun dicoba. Di lab: order <code>o-racun</code></span></div>
+<div class="term"><b>DLQ (<code>.DLQ</code>)</b><span>dead letter topic: tempat record poison dipindahkan, dengan nama <code>&lt;topik&gt;.DLQ</code> dan partisi yang sama</span></div>
+<div class="term"><b>backoff</b><span>jeda antar percobaan ulang. Di lab: <code>ExponentialBackOff</code>, awal 1 detik, faktor 2, total 7 detik</span></div>
+<div class="term"><b><code>DefaultErrorHandler</code></b><span>penangan galat bawaan Spring Kafka: mencoba ulang menurut backoff, lalu menyerahkan ke recoverer</span></div>
+<div class="term"><b>recoverer</b><span><code>DeadLetterPublishingRecoverer</code>: yang memindahkan record ke DLQ dengan header galat</span></div>
+<div class="term"><b><code>setCommitRecovered(true)</code></b><span>pengaturan error handler: setelah record dipindah ke DLQ, offset-nya di-commit. Tanpa ini, dengan ack manual, offset bisa tertinggal</span></div>
+<div class="term"><b>header <code>kafka_dlt-*</code></b><span>keterangan yang ditambahkan recoverer: topic asal (<code>kafka_dlt-original-topic</code>), kelas galat (<code>kafka_dlt-exception-cause-fqcn</code>), dan lainnya</span></div>
+<div class="term"><b>rollback</b><span>membatalkan perubahan transaksi database. Poison yang melempar exception di dalam transaksi tidak meninggalkan baris</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Kirim</b>sehat, racun, sehat</div><div class="ar">→</div><div><b>2. Tunggu</b>offset ter-commit 3</div><div class="ar">→</div><div><b>3. Periksa</b>efek, DLQ, header</div></div>
-<pre><code>@SpringBootTest(properties = {"lab.retry=dlq", "lab.gagal-order=o-racun",
-    "lab.backoff-awal-ms=100", "lab.backoff-total-ms=500"})</code></pre>
-<p>Poison dibuat lewat data (order <code>o-racun</code> selalu gagal), bukan lewat mock. JSON rusak dikirim dengan producer <code>String</code> mentah, supaya yang dibandingkan adalah byte aslinya. Backoff tes dipendekkan lewat properti: satu kelas DLQ kurang lebih 23 detik dengan backoff produksi, kurang lebih 12 detik dengan backoff pendek. Nilai produksi sendiri tidak ikut terbukti.</p>
+<h2 data-pip="Satu urutan record, tiga pembuktian.">Satu urutan, tiga pembuktian</h2>
+<p>Tes kuncinya mengirim tiga record ke satu topic: <code>o-1</code> (sehat), <code>o-racun</code> (selalu gagal, diatur lewat properti <code>lab.gagal-order=o-racun</code>), dan <code>o-2</code> (sehat). Tes memberi tiga syarat:</p>
+<ol>
+<li><b><code>o-racun</code> ada di <code>&lt;topik&gt;.DLQ</code></b>, dengan key, nilai asli, dan header galat yang benar.</li>
+<li><b>Record sehat tetap menghasilkan efek</b>: <code>fulfillment</code> berisi <code>o-1</code> dan <code>o-2</code>, <code>processed_event</code> dua baris. Poison tidak meninggalkan apa-apa, karena transaksinya rollback.</li>
+<li><b>Offset semua record ter-commit</b>, termasuk record yang dipindahkan: <code>terkomit == 3</code>.</li>
+</ol>
+<div class="stepper"><div class="lanes"><span class="nk">Tes</span><span class="arrow"></span><span class="ns">Consumer</span></div><ol>
+<li data-a="k" data-s="→">Tes mengirim <code>[o-1, o-racun, o-2]</code>. Konteks tes memakai backoff pendek lewat properti (<code>lab.backoff-awal-ms=100</code>, <code>lab.backoff-total-ms=500</code>) supaya tes tidak menunggu belasan detik.</li>
+<li data-a="s" data-s="!"><code>o-1</code>: transaksi, efek, commit, ack. Offset ter-commit: 1.</li>
+<li data-a="s" data-s="!"><code>o-racun</code>: efek ditulis lalu <code>IllegalStateException</code> dilempar di dalam transaksi. Rollback: <code>fulfillment</code> dan <code>processed_event</code> tidak berubah.</li>
+<li data-a="s" data-s="!">Error handler mencoba ulang menurut backoff. Tiap percobaan gagal dan rollback. Setelah total waktu habis, ia menyerah.</li>
+<li data-a="s" data-s="→">Recoverer menerbitkan record ke <code>&lt;topik&gt;.DLQ</code> (partisi sama) dengan header galat. Lalu offset record itu di-commit (<code>setCommitRecovered</code>): offset ter-commit 2.</li>
+<li data-a="s" data-s="!"><code>o-2</code>: diproses normal, offset 3. Consumer tidak pernah berhenti menunggu poison.</li>
+<li data-a="k" data-s="←">Tes menunggu <code>terkomit == 3</code>, lalu memeriksa tiga syarat tadi.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Poison dibuat lewat <b>data</b>: <code>JejakLab</code> melempar exception untuk order yang disebut di properti. Tidak ada mock <code>DeadLetterPublishingRecoverer</code>, jadi yang diuji adalah error handler asli di dalam container Kafka. Topic <code>.DLQ</code> dibuat oleh tes dengan partisi sama dengan topic asal (<code>topikBaru</code>), seperti aturan 7-06.</p>
+<p>Ada dua jenis poison, dan keduanya perlu tes sendiri. <b>Poison bisnis</b>: record valid, tetapi logikanya melempar exception. <b>Poison deserialisasi</b>: byte yang tidak bisa dibaca sebagai event sama sekali. Tes kedua mengirimnya lewat producer mentah (<code>kirimMentah</code>, string <code>{bukan json</code>), karena producer aplikasi tidak bisa menghasilkan byte yang rusak.</p>
+<aside class="bot"><p><b>Bit:</b> Tes DLQ yang baik mengecek tiga arah: record di DLQ, efek record sehat, dan offset yang maju.</p></aside>
 
-<div class="box bad"><b>Salah kaprah:</b> "Cukup <code>verify</code> bahwa recoverer dipanggil." Itu menguji mock-mu, bukan isi DLQ.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Satu skenario poison cukup." Offset record terakhir dan JSON rusak adalah jalur berbeda.</div>
+<h2 data-pip="Dua tes hijau. Perhatikan apa yang sebenarnya mereka lihat.">Ditelusuri: DlqTest dua skenario</h2>
+<p><code>DlqTest</code> punya dua tes: <code>[sehat, racun, sehat]</code> dan JSON rusak (<code>[json-rusak, sehat]</code>). Isi tes pertama dalam ringkas:</p>
+<pre><code>mulaiKonsumen(topik, group);
+kirim(topik, "o-1"); kirim(topik, "o-racun"); kirim(topik, "o-2");
+await().atMost(Duration.ofSeconds(20)).until(() -&gt; terkomit(group, topik) == 3);
+assertThat(jdbc.queryForList("SELECT order_id FROM fulfillment ORDER BY id", String.class)).containsExactly("o-1", "o-2");
+assertThat(baris("SELECT count(*) FROM processed_event")).isEqualTo(2);
+var dlq = baca(topik + ".DLQ", 1);
+assertThat(dlq.get(0).key()).isEqualTo("o-racun");
+assertThat(header(dlq.get(0), "kafka_dlt-original-topic")).isEqualTo(topik);
+assertThat(header(dlq.get(0), "kafka_dlt-exception-cause-fqcn")).endsWith("IllegalStateException");</code></pre>
+<pre><code>$ uji -Dtest=DlqTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, ... in lab.idp.checkout.DlqTest    <span class="c"># kurang lebih 16 detik, termasuk menyalakan container</span>
+[INFO] BUILD SUCCESS</code></pre>
+<p>Backoff produksi menaikkan angka itu. Hapus dua properti <code>lab.backoff-*</code> dari <code>@SpringBootTest</code> dan jalankan lagi:</p>
+<pre><code>[INFO] Tests run: 2, Failures: 0, Errors: 0, ... in lab.idp.checkout.DlqTest    <span class="c"># kurang lebih 26 detik</span></code></pre>
+<p>Sekitar sepuluh detik lebih lama untuk dua poison, dan itu baru satu kelas. Kita simpan pertanyaan "apa yang kita korbankan dengan backoff pendek" untuk pemeriksaan pemahamanmu.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Cukup <code>verify</code> bahwa recoverer dipanggil." Itu K1: yang terbukti hanya bahwa kodemu memanggil objek buatanmu. Record sampai di <code>.DLQ</code> dengan header benar hanya terbukti dengan broker nyata.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Tes poison cukup satu skenario." Poison bisnis dan poison deserialisasi lewat jalur berbeda, dan posisi poison di urutan record juga penting.</div>
+<div class="box bad"><b>Salah kaprah:</b> "DLQ kosong berarti tidak ada poison." Bisa juga consumer tidak pernah jalan. Tegaskan dulu bahwa offset maju.</div>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Tes DLQ memeriksa tiga hal: record ada di DLQ dengan header benar, yang sehat tetap diproses, dan offset ter-commit.</li><li>Poison sebagai record terakhir butuh tes sendiri.</li><li>Pendekkan backoff lewat properti tes, dan catat bahwa nilai produksi tidak teruji.</li></ol></div>
+<aside class="bot"><p><b>Bit:</b> Dua tes hijau belum berarti semua skenario terlindungi. Tanya: urutan record mana yang belum kamu coba?</p></aside>
+<h2 data-pip="Satu baris hilang saat merapikan kode. Siapa yang akan mengetahuinya?">Studi kasus: DLQ bertambah tiap deploy</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Kamis, 11.00.</b> Tim operasi: <i>"Topic <code>order-events.DLQ</code> bertambah satu record tiap kali checkout di-deploy, dan isinya selalu order beracun yang sama. Padahal suite DLQ kita lengkap dan hijau."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Seminggu lalu <code>KonfigurasiError</code> dirapikan. Satu baris hilang tanpa ada yang sadar:</p>
+<pre><code>DefaultErrorHandler handler = ...;
+<span class="c">// handler.setCommitRecovered(true);   &lt;- baris ini terhapus</span>
+handler.addNotRetryableExceptions(DataTidakValidException.class);</code></pre>
+<h3>Gejala</h3>
+<ul><li>CI hijau: <code>DlqTest</code> (dua skenario) lulus.</li>
+<li>Di produksi, tiap restart consumer memindahkan record beracun yang sama ke DLQ lagi.</li>
+<li>Record sehat tidak pernah terganggu.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> kenapa <code>DlqTest</code> tetap hijau tanpa baris itu?<div class="opts"><button type="button" data-ok="0">Tes DLQ tidak menjalankan error handler yang asli</button><button type="button" data-ok="1">Di kedua skenario ada record sehat <i>sesudah</i> poison, dan ack record sehat itu meng-commit offset di atas poison</button><button type="button" data-ok="0">Backoff pendek di tes menyembunyikan masalahnya</button></div><p class="why">Pilihan pertama: error handler di tes adalah yang asli dari <code>KonfigurasiError</code>. Pilihan ketiga: backoff tidak menyentuh commit offset. Lihat penyelidikan.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Ulangi di lab: hapus baris itu dari <code>KonfigurasiError</code>, lalu jalankan <code>DlqTest</code>. Tambahkan satu tes baru dengan urutan <code>[sehat, racun]</code>, tanpa record sehat sesudah poison:</p>
+<pre><code>kirim(topik, "o-1");
+kirim(topik, "o-racun");   <span class="c">// tidak ada record sehat sesudahnya</span>
+await().atMost(Duration.ofSeconds(20)).until(() -&gt; terkomit(group, topik) == 2);
+assertThat(akhir(topik + ".DLQ")).isEqualTo(1);</code></pre>
+<pre><code>$ sed -i '/setCommitRecovered/d' src/main/java/lab/idp/checkout/KonfigurasiError.java
+$ uji -Dtest=DlqTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, ... in lab.idp.checkout.DlqTest         <span class="c"># tetap hijau</span>
+$ uji -Dtest=DlqTerakhirTest
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, ... in lab.idp.checkout.DlqTerakhirTest
+[ERROR]   DlqTerakhirTest.poison_sebagai_record_terakhir_tetap_ter_commit » ConditionTimeout ... not fulfilled within 20 seconds.</code></pre>
+<p><code>ConditionTimeout</code> di sini berarti offset ter-commit tidak pernah mencapai 2: record sehat di-commit (1), poison dipindah ke DLQ tetapi offsetnya tidak.</p>
+<h3>Akar masalah</h3>
+<p>Dengan ack manual, consumer meng-commit offset hanya lewat <code>acknowledge()</code> pada record yang berhasil. Record yang dilewati error handler tidak pernah di-ack, jadi offset-nya hanya ikut ter-commit kalau ada record sehat <b>sesudahnya</b> yang di-ack. Kalau poison adalah record terakhir di partisi, offset tertinggal satu. Saat consumer restart ia membaca poison itu lagi, dan DLQ bertambah (7-06). Kedua skenario di <code>DlqTest</code> punya record sehat di belakang poison, jadi tidak ada yang melihatnya.</p>
+<h3>Perbaikan</h3>
+<p>Kembalikan <code>handler.setCommitRecovered(true)</code>, dan simpan tes <code>[sehat, racun]</code> sebagai penjaganya.</p>
+<h3>Bukti</h3>
+<pre><code>$ cp KonfigurasiError.asli src/main/java/lab/idp/checkout/KonfigurasiError.java; touch ...
+$ uji -Dtest='DlqTest,DlqTerakhirTest'
+[INFO] Tests run: 1, Failures: 0, Errors: 0, ... in lab.idp.checkout.DlqTerakhirTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, ... in lab.idp.checkout.DlqTest
+[INFO] BUILD SUCCESS</code></pre>
+<h3>Pelajaran</h3>
+<p>Urutan record adalah bagian dari spesifikasi. Untuk setiap perilaku yang bergantung pada "apa yang datang sesudahnya", tulis satu skenario di mana tidak ada yang datang sesudahnya. Dan lihat tes mana yang merah saat satu baris konfigurasi dihapus: kalau tidak ada, penjaganya belum ada.</p>
+</div>
 
-<details><summary>Pemanasan kecil</summary><p>Kenapa JSON rusak dikirim dengan producer mentah dan bukan dengan <code>KafkaTemplate</code> milik aplikasi?</p></details>
+<aside class="bot"><p><b>Bit:</b> Offset ter-commit adalah bukti paling jujur bahwa consumer bergerak maju. Tegaskan ia, bukan hanya isi DLQ.</p></aside>
+<h2 data-pip="Sampai juga di akhir! Coba sebutkan tiga syarat tes DLQ tanpa melihat.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Tes DLQ membuktikan tiga hal pada <code>[sehat, racun, sehat]</code>: record di <code>.DLQ</code> dengan header benar, efek record sehat, dan offset semua record ter-commit.</li>
+<li>Poison dibuat lewat data (properti <code>lab.gagal-order</code>) dan backoff diturunkan lewat properti, supaya tes memakai error handler asli tanpa menunggu belasan detik.</li>
+<li>Satu skenario tidak cukup: poison deserialisasi lewat jalur berbeda dari poison bisnis, dan poison sebagai record terakhir menangkap bug yang tersembunyi bila ada record sehat sesudahnya.</li>
+</ol></div>
 
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kamu menulis tes DLQ, menghapus <code>setCommitRecovered</code>, dan mencari tes yang menangkapnya. Ada bagian yang kabur? Bilang saja.</div>
+<details><summary>Pemanasan kecil</summary><p>Consumer yang sama menerima urutan <code>[racun, racun]</code>: dua poison berurutan. Berapa record yang kamu harapkan di DLQ dan berapa offset ter-commit? Skenario apa lagi yang menurutmu belum ada di suite?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 13.34 WIB · sumber <code>modules/7-07-testing-kafka/k5-retry-dan-dlq.md</code> (sha 37b1508bc2) · commit dasar b0251cf (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.24 WIB · sumber <code>modules/7-07-testing-kafka/k5-retry-dan-dlq.md</code> (sha d2f36c4cf3) · commit dasar 9abf622 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

@@ -2,97 +2,301 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Menguji consumer idempoten · Modul 7-07 · Testing Kafka</title>
+<title>Menguji consumer idempoten: event ganda, satu efek · Modul 7-07 · Testing Kafka</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
 <style>
-:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
-.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
-h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
-h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
-h3{font-size:18px;margin:1.4em 0 .3em}
-p{margin:.7em 0}
-.meta{color:var(--muted);font-size:15px}
-.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
-.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
 .goal ul{margin:.4em 0 0;padding-left:1.2em}
-.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
 .pain li{margin:.35em 0}
-.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
-.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
-.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
 .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
-.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
 .flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
-pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
 pre code{background:none;padding:0;font-size:inherit}
 .c{color:#8fb996}.h{color:#ffcf7a}
-button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
-th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
-.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
 .bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
 .good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
-details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
-.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 14px;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-26T06:34:02Z">
+<meta name="generated-at" content="2026-12-26T08:24:51Z">
 <meta name="source-file" content="modules/7-07-testing-kafka/k4-consumer-idempoten.md">
-<meta name="source-sha" content="9d96b81a45">
-<meta name="base-commit" content="b0251cf+uncommitted">
+<meta name="source-sha" content="522ce0abfb">
+<meta name="base-commit" content="9abf622+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 7-07 · Testing Kafka</div>
-<h1>Menguji consumer idempoten</h1>
-<div class="meta">Konsep 4 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<h1>Menguji consumer idempoten: event ganda, satu efek</h1>
+<div class="meta">Konsep 4 dari 6 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
 <div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
-<li>cara mengirim event ganda dan memeriksa efeknya di PostgreSQL nyata</li>
-<li>kenapa sinyal "selesai" lebih sulit daripada assert-nya</li>
-<li>kenapa tes dedup harus diuji dengan mutasi</li></ul></div>
+<li>cara menulis tes idempotensi: kirim event yang sama dua kali, lalu periksa dua tabel di PostgreSQL nyata</li>
+<li>kenapa membuktikan "tidak ada efek kedua" butuh tahu consumer sudah memproses <b>semua</b> record, dan sinyal apa yang bisa dipercaya</li>
+<li>cara membaca kegagalan tes idempotensi: <code>AssertionError</code> dan <code>ConditionTimeout</code> menunjuk ke masalah yang berbeda</li>
+</ul></div>
 
-<h2>Cerita</h2>
-<div class="story"><p>Tes dedup menunggu sampai tabel punya satu baris, lalu menegaskan jumlah barisnya satu. Hijau. Bulan berikutnya order ganda muncul di produksi. Ternyata dedup sudah mati sejak refactor, dan tes tetap hijau karena ia memeriksa tabel sebelum event kedua sempat diproses.</p>
-<ol class="pain"><li>Tes membuktikan "tidak terjadi apa-apa".</li><li>Ia tidak tahu kapan consumer selesai.</li><li>Hijau palsu, tanpa ada yang menyadarinya.</li></ol>
-<p>Alatnya: sinyal selesai dari offset yang ter-commit.</p></div>
+<h2 data-pip="Mulai dari tes yang harus membuktikan bahwa sesuatu tidak terjadi.">Cerita</h2>
+<div class="story">
+<p>Di 7-05 kamu membuat consumer yang tahan duplikat: tabel <code>processed_event</code> dengan <code>UNIQUE</code>, ditulis dalam satu transaksi dengan efek bisnis. Sekarang tes untuk itu.</p>
+<p>Tes biasa membuktikan bahwa sesuatu <i>terjadi</i>. Tes idempotensi membuktikan bahwa sesuatu <i>tidak terjadi kedua kalinya</i>.</p>
+<ol class="pain">
+<li>Kamu mengirim event yang sama dua kali. Tes harus menunggu consumer selesai dengan <b>keduanya</b>.</li>
+<li>Kalau tes memeriksa tabel terlalu cepat, "tidak ada efek kedua" bisa berarti "efek kedua belum sempat terjadi".</li>
+<li>Dan kalau dedup rusak, tes seharusnya merah. Tes yang tetap hijau saat dedup mati lebih berbahaya daripada tidak ada tes.</li>
+</ol>
+<p>Konsep ini menunjukkan cara menunggu dengan sinyal yang benar, dan apa yang kamu periksa di tabel sesudahnya.</p>
+</div>
 
-<h2>Istilah baru</h2>
+<h2 data-pip="Banyak istilah dari 7-05 kembali. Satu-dua kata baru.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>event ganda</b><span>dua record dengan <code>eventId</code> sama, di partisi yang sama atau berbeda</span></div>
-<div class="term"><b>offset ter-commit</b><span>posisi terakhir yang sudah dikonfirmasi group; di aplikasi ini dikirim sesudah transaksi commit</span></div>
-<div class="term"><b>sinyal selesai</b><span>kondisi yang pasti benar hanya kalau semua record sudah diproses</span></div>
-<div class="term"><b>mutasi</b><span>merusak kode produksi dengan sengaja untuk melihat apakah tes menjadi merah</span></div></div>
+<div class="term"><b>idempoten</b><span>diproses berkali-kali, efeknya sama dengan sekali. Di sini: event ganda menghasilkan satu baris <code>fulfillment</code></span></div>
+<div class="term"><b><code>eventId</code></b><span>identitas event, diturunkan dari <code>orderId</code>. Dua record dengan <code>orderId</code> sama membawa <code>eventId</code> sama</span></div>
+<div class="term"><b><code>processed_event</code></b><span>tabel catatan dedup: pasangan (<code>consumer_group</code>, <code>event_id</code>) yang <code>UNIQUE</code></span></div>
+<div class="term"><b>offset ter-commit</b><span>posisi terakhir yang sudah dikonfirmasi group ke broker. Di tes: <code>terkomit(group, topik)</code>, dijumlahkan semua partisi</span></div>
+<div class="term"><b>sinyal selesai</b><span>kondisi yang <b>hanya</b> benar bila consumer sudah selesai. Bukan kondisi yang kebetulan benar di tengah jalan</span></div>
+<div class="term"><b>hijau palsu</b><span>tes yang lulus padahal fiturnya rusak. Kebalikan dari tes yang tajam</span></div>
+<div class="term"><b><code>ConditionTimeout</code></b><span>galat Awaitility: kondisi tunggu tidak pernah benar dalam batas waktu. Berbeda dari <code>AssertionError</code></span></div>
+<div class="term"><b><code>TRUNCATE</code></b><span>mengosongkan tabel. Dipakai di <code>@BeforeEach</code>, karena consumer berjalan di thread dan koneksi lain, bukan di transaksi tes</span></div>
+</div>
 
-<h2>Cara kerja</h2>
-<div class="flow"><div><b>1. Kirim dua kali</b><code>o-1</code>, eventId sama</div><div class="ar">→</div><div><b>2. Tunggu</b>offset ter-commit sama dengan 2</div><div class="ar">→</div><div><b>3. Periksa</b><code>fulfillment</code> dan <code>processed_event</code></div></div>
-<pre><code>await().atMost(Duration.ofSeconds(20)).until(() -&gt; terkomit(group, topik) == 2);
+<h2 data-pip="Ikuti dua record yang sama melewati satu consumer.">Dua record, satu efek</h2>
+<p><code>IdempotenTest</code> punya tiga skenario: event ganda (<code>o-1</code> dua kali), dua order berbeda (kontrol: harus dua efek), dan duplikat yang mendarat di <b>partisi berbeda</b> (dikirim ke partisi 0 dan 1, seperti saat producer berganti key atau ada replay). Inti skenario pertama:</p>
+<pre><code>String topik = topikBaru(1), group = groupBaru();
+mulaiKonsumen(topik, group);
+kirim(topik, "o-1");
+kirim(topik, "o-1"); <span class="c">// eventId sama: diturunkan dari orderId</span>
+await().atMost(Duration.ofSeconds(20)).until(() -&gt; terkomit(group, topik) == 2);
+assertThat(baris("SELECT count(*) FROM fulfillment")).isEqualTo(1);
+assertThat(baris("SELECT count(*) FROM processed_event")).isEqualTo(1);</code></pre>
+<p><code>mulaiKonsumen</code> membuat container dari pabrik milik aplikasi (deserializer, ack manual, error handler produksi) dengan listener yang memanggil <code>PemrosesEvent.proses</code> lalu <code>acknowledge()</code>. Itu menguji transaksi dedup dan konfigurasinya, tetapi bukan method <code>@KafkaListener</code> itu sendiri: satu tes terpisah (<code>ListenerAsliTest</code>) menutup celah itu.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Tes</span><span class="arrow"></span><span class="ns">Consumer</span></div><ol>
+<li data-a="k" data-s="→">Tes mengirim <code>o-1</code> dua kali. Kedua record membawa <code>eventId</code> yang sama.</li>
+<li data-a="s" data-s="!">Record 1: transaksi mulai. <code>INSERT INTO processed_event ... ON CONFLICT DO NOTHING</code> menulis satu baris (baru). Efek ditulis ke <code>fulfillment</code>. Commit. Baru sesudah itu <code>acknowledge()</code>: offset ter-commit menjadi 1.</li>
+<li data-a="s" data-s="!">Record 2: transaksi mulai. <code>INSERT</code> yang sama menulis <b>nol</b> baris, karena pasangan itu sudah ada. Kode melewati efek ("duplikat dilewati"). Commit, <code>acknowledge()</code>: offset ter-commit menjadi 2.</li>
+<li data-a="k" data-s="←">Tes menunggu <code>terkomit == 2</code>. Karena ack dikirim sesudah commit, pada saat itu <b>kedua</b> record sudah selesai, apa pun nasibnya.</li>
+<li data-a="k" data-s="!">Baru sekarang tes menghitung: <code>fulfillment</code> satu baris dan <code>processed_event</code> satu baris. Dua tabel, karena yang pertama adalah efek, yang kedua catatan dedup.</li>
+</ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Dua catatan kecil. Kolom <code>consumer_group</code> di <code>processed_event</code> berasal dari properti aplikasi <code>lab.group</code>, bukan dari group container tes, jadi jangan menyaring baris dengan group tes. Dan data dibersihkan dengan <code>TRUNCATE</code> di <code>@BeforeEach</code>, bukan <code>@Transactional</code> di tes: consumer memakai koneksi sendiri dan tidak melihat transaksi tes (5-05).</p>
+<aside class="bot"><p><b>Bit:</b> Dedup yang benar menghasilkan dua pembuktian: satu baris efek, dan satu baris catatan. Periksa keduanya.</p></aside>
+
+<h2 data-pip="Tes ini baru berguna kalau ia merah saat dedup rusak. Kita rusakkan.">Ditelusuri: tiga keadaan</h2>
+<pre><code>$ uji -Dtest=IdempotenTest                          <span class="c"># dedup benar</span>
+[INFO] Tests run: 3, Failures: 0, Errors: 0, ... in lab.idp.checkout.IdempotenTest   <span class="c"># kurang lebih 17 detik</span></code></pre>
+<p>Keadaan kedua: dedup dimatikan lewat konfigurasi (<code>lab.dedup=tanpa</code>, tiap event menulis efek tanpa memeriksa apa pun):</p>
+<pre><code>$ sed -i 's/^lab.dedup=unique/lab.dedup=tanpa/' src/main/resources/application.properties
+$ uji -Dtest=IdempotenTest
+[ERROR] Tests run: 3, Failures: 2, ... in lab.idp.checkout.IdempotenTest
+[ERROR]   IdempotenTest.duplikat_di_partisi_berbeda_tetap_satu_efek:41
+[ERROR]   IdempotenTest.event_ganda_menghasilkan_satu_efek:19
+ expected: 1L
+  but was: 2L</code></pre>
+<p>Dua tes merah dengan pesan yang jelas, sedangkan <code>dua_order_berbeda</code> tetap hijau (dua efek memang benar). Keadaan ketiga: dedup tetap menyala, tetapi satu kalimat SQL dirusak, yaitu <code>ON CONFLICT (consumer_group, event_id) DO NOTHING</code> dihapus dari <code>DedupRepo</code>:</p>
+<pre><code>$ uji -Dtest='IdempotenTest,PemrosesEventTest'
+[INFO] Tests run: 3, Failures: 0, Errors: 0, ... in lab.idp.checkout.PemrosesEventTest
+[ERROR] Tests run: 3, Failures: 0, Errors: 2, ... &lt;&lt;&lt; FAILURE! -- in lab.idp.checkout.IdempotenTest
+[ERROR]   IdempotenTest.duplikat_di_partisi_berbeda_tetap_satu_efek » ConditionTimeout ... not fulfilled within 20 seconds.
+[ERROR]   IdempotenTest.event_ganda_menghasilkan_satu_efek » ConditionTimeout ... not fulfilled within 20 seconds.
+[ERROR] BUILD FAILURE   <span class="c"># kurang lebih 50 detik: tiap tes menunggu 20 detik</span></code></pre>
+<p>Perhatikan bedanya. Bukan <code>AssertionError</code>, melainkan <code>ConditionTimeout</code>, dan unit test dari K1 tetap hijau. Kenapa offset tidak pernah mencapai 2 adalah bahan cek pemahaman, jadi simpan pertanyaan itu untukmu.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Cek tabel segera setelah baris pertama muncul." Event kedua mungkin belum diproses, dan tes jadi hijau walau dedup rusak.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Tes dedup selesai kalau satu event diproses." Itu tes jalur normal. Idempotensi baru diuji oleh event ganda, dan oleh duplikat di partisi berbeda.</div>
+<div class="box bad"><b>Salah kaprah:</b> "<code>Thread.sleep(2000)</code> cukup sebagai sinyal selesai." Itu K3: kamu menebak durasi lagi.</div>
+
+<aside class="bot"><p><b>Bit:</b> Tes idempotensi yang baik merah di dua tempat: pada nilai yang salah (<code>AssertionError</code>) dan pada langkah yang tidak pernah selesai (<code>ConditionTimeout</code>).</p></aside>
+<h2 data-pip="Detektif lagi. Kali ini tesnya sendiri yang tersangka.">Studi kasus: dedup mati, CI hijau</h2>
+<h3>Laporan</h3>
+<div class="story"><p><b>Senin, 08.15.</b> Support: <i>"Empat belas pelanggan menerima dua kiriman untuk order yang sama sejak Sabtu. Di database <code>fulfillment</code> memang ada dua baris untuk order itu. Bukankah kita sudah punya tes dedup? CI hijau semua."</i></p></div>
+<h3>Kode yang berjalan</h3>
+<p>Hari Jumat, seorang engineer mematikan dedup lewat konfigurasi untuk debugging dan lupa mengembalikannya (<code>lab.dedup=tanpa</code>). Tes dedup yang ada, versi hasil "dirapikan" bulan lalu, memakai kondisi tunggu yang tampak masuk akal:</p>
+<pre><code>kirim(topik, "o-1");
+kirim(topik, "o-1");
+await().atMost(Duration.ofSeconds(3))
+    .until(() -&gt; baris("SELECT count(*) FROM fulfillment") == <span class="h">1</span>);
 assertThat(baris("SELECT count(*) FROM fulfillment")).isEqualTo(1);</code></pre>
-<p>Consumer di tes dibuat dari pabrik milik aplikasi, jadi deserializer, ack manual, dan error handler ikut diuji. Satu tes terpisah memakai <code>@KafkaListener</code> asli. Tes tidak <code>@Transactional</code> karena consumer berjalan di thread dan koneksi lain, jadi data dibersihkan dengan <code>TRUNCATE</code>.</p>
+<p>Dan pemrosesan satu event butuh kurang lebih 200 ms, karena memanggil layanan stok (di lab disimulasikan dengan <code>lab.proses-ms=200</code>).</p>
+<h3>Gejala</h3>
+<ul><li>Tes ini dijalankan sepuluh kali berturut-turut, dua run: <b>dua puluh dari dua puluh hijau</b>.</li>
+<li>Tidak ada pesan merah, tidak ada timeout.</li>
+<li>Di produksi, order yang sama punya dua baris.</li></ul>
+<div class="quiz"><b>Tebak dulu:</b> dedup mati, tetapi tes ini hijau. Kenapa?<div class="opts"><button type="button" data-ok="0">Tes tidak menjalankan consumer sama sekali</button><button type="button" data-ok="1">Kondisi "ada tepat satu baris" memang benar sebentar, di antara efek pertama dan efek kedua, dan tes menegaskan pada saat itu</button><button type="button" data-ok="0">Dedup masih bekerja, hanya saja database yang menyembunyikan baris kedua</button></div><p class="why">Kalau consumer tidak jalan, tidak akan ada satu pun baris dan kondisi tunggu tidak pernah benar. Lihat penyelidikan: tabel dilihat berulang dengan waktu.</p></div><div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Kita lihat waktunya. Satu tes mencatat kapan kondisi "tepat satu baris" benar, dan kapan baris kedua muncul (milidetik sejak <code>kirim</code>, cek tiap 10 ms; dua ulangan terakhir, yang pertama menanggung pemanasan):</p>
+<pre><code>TIMING lulus_ms=290 baris_kedua_ms=512
+TIMING lulus_ms=274 baris_kedua_ms=486</code></pre>
+<p>Ada jendela kurang lebih 200 ms di mana tabel berisi tepat satu baris: efek pertama sudah ter-commit, efek kedua belum selesai. Awaitility memeriksa di jendela itu, kondisinya benar, dan <code>assertThat</code> menyusul beberapa milidetik kemudian, masih di dalam jendela. Baris kedua muncul belakangan, setelah tes lulus dan pulang.</p>
+<p>Percobaan pembanding, tanpa pemrosesan lambat (<code>lab.proses-ms=0</code>): dua efek ditulis berselisih puluhan milidetik, jadi jendelanya sempit. Variasi tes yang sama hampir selalu merah: kebanyakan <code>ConditionTimeout</code> (kondisi <code>== 1</code> terlewat) atau <code>expected: 1 but was: 2</code>. Di CI yang sedikit lebih lambat dari laptop, tes yang sama menjadi hijau. Tes ini lulus atau gagal berdasarkan kecepatan consumer, bukan berdasarkan benar tidaknya dedup.</p>
+<h3>Akar masalah</h3>
+<p>Kondisi tunggunya bisa benar <b>sebelum</b> pekerjaan selesai. "Ada tepat satu baris" memang berlaku sesudah event pertama dan sebelum event kedua, jadi ia bukan sinyal selesai. Tes membuktikan "ada satu baris pada suatu saat", bukan "hanya ada satu baris setelah semuanya diproses".</p>
+<h3>Perbaikan</h3>
+<p>Tunggu sinyal yang hanya benar sesudah <b>kedua</b> record diproses: offset ter-commit sama dengan jumlah record (<code>terkomit(group, topik) == 2</code>), lalu tegaskan tabel. Ack dikirim sesudah commit, jadi saat itu event kedua sudah diproses atau dilewati.</p>
+<h3>Bukti</h3>
+<pre><code><span class="c"># konfigurasi rusak yang sama (lab.dedup=tanpa, lab.proses-ms=200)</span>
+$ uji -Dtest=IdempotenTest
+[ERROR] Tests run: 3, Failures: 2, ... in lab.idp.checkout.IdempotenTest
+[ERROR]   IdempotenTest.duplikat_di_partisi_berbeda_tetap_satu_efek:41
+[ERROR]   IdempotenTest.event_ganda_menghasilkan_satu_efek:19
+ expected: 1L
+  but was: 2L
+<span class="c"># konfigurasi benar (lab.dedup=unique, lab.proses-ms=200)</span>
+$ uji -Dtest=IdempotenTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, ... in lab.idp.checkout.IdempotenTest
+[INFO] BUILD SUCCESS</code></pre>
+<h3>Pelajaran</h3>
+<p>Tes yang menunggu hasil "benar" pada suatu saat belum tentu menunggu hasil <i>akhir</i>. Pasangkan tiap tes "tidak terjadi dua kali" dengan sinyal yang hanya benar di akhir, dan buktikan dengan satu mutasi (matikan dedup) bahwa tes itu merah.</p>
+</div>
 
-<div class="box bad"><b>Salah kaprah:</b> "Cek tabel segera setelah baris pertama muncul." Event kedua mungkin belum diproses.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Mock <code>DedupRepo</code> cukup untuk dedup." Mock tidak menjalankan UNIQUE.</div>
+<aside class="bot"><p><b>Bit:</b> Untuk "tidak ada efek kedua": tunggu consumer selesai dulu dengan sinyal yang pasti, baru hitung baris.</p></aside>
+<h2 data-pip="Sampai juga di akhir! Coba sebutkan sinyal selesainya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol>
+<li>Tes idempotensi: kirim event ganda (juga di partisi berbeda), tunggu, lalu periksa <code>fulfillment</code> dan <code>processed_event</code> di PostgreSQL nyata.</li>
+<li>Sinyal selesai adalah offset ter-commit sama dengan jumlah record, bukan "ada satu baris". Ack dikirim sesudah commit, jadi sinyal itu menjamin kedua record sudah diproses.</li>
+<li><code>AssertionError</code> berarti nilai salah. <code>ConditionTimeout</code> berarti ada record yang tidak pernah selesai di-commit. Tajamkan tes dengan mutasi: matikan dedup dan harus merah.</li>
+</ol></div>
 
-<div class="box good"><b>Rangkuman:</b><ol><li>Tes idempotensi mengirim event ganda dan memeriksa tabel di database nyata.</li><li>Tunggu offset ter-commit sama dengan jumlah record sebelum menegaskan jumlah baris.</li><li>Buktikan tesnya tajam: dedup dimatikan harus membuatnya merah.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Tes "event diproses sekali" yang hanya mengirim satu event: bug apa yang tidak bisa ia tangkap, dan kamu perlu mengubah apa supaya bug itu terlihat?</p></details>
 
-<details><summary>Pemanasan kecil</summary><p>Kenapa tes ini memeriksa dua tabel (efek bisnis dan catatan dedup) dan bukan salah satunya saja?</p></details>
-
-<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kamu menulis tes event ganda, lalu mematikan dedup dua cara dan melihat tesmu merah. Ada bagian yang kabur? Bilang saja.</div>
+<div class="next"><b>Sudah selesai baca?</b> Balik ke terminal dan kabari mentor. Ada bagian kabur? Bilang saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 26 Des 2026, 13.34 WIB · sumber <code>modules/7-07-testing-kafka/k4-consumer-idempoten.md</code> (sha 9d96b81a45) · commit dasar b0251cf (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 26 Des 2026, 15.24 WIB · sumber <code>modules/7-07-testing-kafka/k4-consumer-idempoten.md</code> (sha 522ce0abfb) · commit dasar 9abf622 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
 <script>
-document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-katamu sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasimu.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
 </script>
 </body>
 </html>

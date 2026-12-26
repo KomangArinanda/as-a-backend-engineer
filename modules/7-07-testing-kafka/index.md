@@ -29,8 +29,8 @@ beracun berakhir di `.DLQ` tanpa menghentikan yang sehat?"
 **Catatan untuk agen:** blok kode ditulis menjorok. Saat menyuruh mentee menyalin, sajikan tanpa indentasi, terutama blok
 `cat > ... <<'EOF'`. Tes yang menjadi target belajar ditulis mentee sendiri. Jangan membocorkan `aset/solusi/` sebelum ia
 mencoba. Hal yang terukur di modul ini (kurang lebih): satu kelas dengan Testcontainers butuh kurang lebih 7 sampai 9 detik dari nol, seluruh suite
-(16 tes, 9 kelas, 5 konteks Spring) kurang lebih 24 sampai 27 detik, dan `@EmbeddedKafka` tidak lebih cepat (kurang lebih 27 sampai 29
-detik) karena tiap konteks Spring membawa broker sendiri. `@ServiceConnection` pada `KafkaContainer` tidak menjangkau kode yang membaca
+(18 tes di 9 kelas bila memakai semua berkas `aset/solusi`, 5 konteks Spring) kurang lebih 24 sampai 27 detik di mesin sepi (43 detik di mesin yang sangat sibuk), dan `@EmbeddedKafka` tidak lebih cepat (kurang lebih 27 sampai 29
+detik di mesin sepi, 58 detik di mesin sibuk) karena tiap konteks Spring membawa broker sendiri. `@ServiceConnection` pada `KafkaContainer` tidak menjangkau kode yang membaca
 `KafkaProperties` sendiri (producer DLQ di `KonfigurasiError`): itu sebabnya `DasarTes` memakai `@DynamicPropertySource`.
 Di Boot referensi, `KafkaContainer` ada di `org.testcontainers.kafka`, dan `spring-boot-starter-kafka-test`,
 `testcontainers-kafka`, serta Awaitility sudah ikut dari Initializr. `TODO(verify)`: perilaku `@EmbeddedKafka` bila kelas

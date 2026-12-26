@@ -13,12 +13,16 @@
   jadi event dengan `eventId` sama di dua tes akan saling melewati kalau tabel tidak dibersihkan. (5) **Kecepatan.** Satu
   broker dan satu PostgreSQL per JVM (container static). Sedikit konteks Spring: tiap kombinasi properti berbeda
   (`lab.retry`, `lab.gagal-order`) membuat konteks baru, di suite ini lima. Backoff pendek lewat properti tes: kelas
-  `DlqTest` kurang lebih 23 detik dengan backoff produksi (1, 2, 4 detik), kurang lebih 12 detik dengan 100 ms (keduanya
-  memuat start container). Batas `atMost` longgar tidak mahal. Unit test untuk logika, integration untuk sambungan.
+  `DlqTest` (dua tes) kurang lebih 26 detik dengan backoff produksi (1, 2, 4 detik), kurang lebih 17 detik dengan 100 ms (keduanya
+  memuat start container). `@DirtiesContext` di kelas dasar mengubah 5 konteks menjadi 7 (kurang lebih 4 detik lebih lambat), tidak
+  menyentuh broker. Batas `atMost` longgar tidak mahal. Unit test untuk logika, integration untuk sambungan.
   (6) **Mutasi.** Rusakkan fitur satu per satu dan harapkan tes tertentu merah. Tiga mutasi:
   `lab.dedup=tanpa` (merah: `IdempotenTest`), hapus `setCommitRecovered(true)` (merah hanya `poison_sebagai_record_terakhir`),
   ubah `.DLQ` menjadi `.dead` (merah: seluruh `DlqTest`). Unit test tidak merah pada mutasi pertama, karena
-  ia menetapkan `mode = "unique"` sendiri. Mutasi yang lolos berarti celah tes, bukan kode yang aman.
+  ia menetapkan `mode = "unique"` sendiri. Mutasi yang lolos berarti celah tes, bukan kode yang aman. Contoh yang lolos: hapus
+  `addNotRetryableExceptions(DataTidakValidException.class)`, 18 tes tetap hijau (semua poison memakai exception sementara). Hanya
+  tes dengan `lab.gagal-jenis=permanen` yang menangkapnya: tegaskan satu baris log `MASUK` (`OutputCaptureExtension`), merah dengan
+  `expected: 1 but was: 4` (kurang lebih 20 detik).
 - **Analogi:** Meja kerja bersama di kantor: kalau semua orang menaruh berkas di tumpukan yang sama, hasil kerjamu
   bergantung siapa yang datang lebih dulu. Analogi ini berhenti di satu titik: meja bisa dibersihkan, tetapi offset
   yang sudah ter-commit di broker tidak bisa kamu tarik mundur dari dalam tes.
@@ -61,10 +65,15 @@
   /usr/bin/time -p ./mvnw test -Dtest='!TidurTest' > mvn.log 2>&1; grep -E '^real|BUILD' mvn.log
   sed -i.bak 's/extends DasarEmbedded/extends DasarTes/' $T/*Test.java; rm $T/*.bak; mv AlamatBrokerTest.simpan $T/AlamatBrokerTest.java
   ```
-- **Hasil diharapkan:** Suite penuh (tanpa `TidurTest`, 20 ulangan menambah kurang lebih 18 detik) hijau dalam kurang lebih 24 sampai 27 detik,
+- **[S] Mutasi keempat (yang lolos):** hapus `addNotRetryableExceptions` lalu jalankan seluruh suite: tetap hijau. Tulis `PermanenTest`
+  (`@ExtendWith(OutputCaptureExtension.class)`, `@SpringBootTest(properties = {"lab.retry=dlq", "lab.gagal-order=o-racun",
+  "lab.gagal-jenis=permanen", "lab.backoff-awal-ms=100", "lab.backoff-total-ms=500"})`, import `org.springframework.boot.test.system.*`):
+  kirim `o-racun`, tunggu `terkomit == 1`, tegaskan `akhir(topik + ".DLQ") == 1` dan `log.getOut().split("MASUK").length - 1 == 1`
+  (parameter `CapturedOutput log`). Dengan mutasi: `expected: 1 but was: 4`. Tanpa mutasi: hijau.
+- **Hasil diharapkan:** Suite penuh (tanpa `TidurTest`, 20 ulangan menambah kurang lebih 18 detik) hijau dalam kurang lebih 24 sampai 27 detik (43 detik di mesin sangat sibuk),
   satu container Kafka, lima konteks. Mutasi 1: `IdempotenTest` `Failures: 2`, `PemrosesEventTest` hijau. Mutasi 2: `DlqTest` hijau,
   `DlqTerakhirTest` `Errors: 1` (kurang lebih 35 detik). Mutasi 3: `DlqTest` `Failures: 2` (kurang lebih 40 detik).
-  `@EmbeddedKafka` seluruh suite: kurang lebih 27 sampai 29 detik, tidak lebih cepat (lima konteks, lima broker, dan PostgreSQL tetap
+  `@EmbeddedKafka` seluruh suite: kurang lebih 27 sampai 29 detik (58 detik di mesin sibuk), tidak lebih cepat (lima konteks, lima broker, dan PostgreSQL tetap
   container). `AlamatBrokerTest` sengaja disingkirkan: ia memakai `KAFKA` milik kelas dasar Testcontainers.
 - **Gerbang 2:** Kalau mutasi 2 membuat `DlqTest` ikut merah: kamu menaruh tes poison-terakhir di `DlqTest` dan itu benar,
   hanya saja prediksimu salah kelas. Kalau `sed` tidak mengubah apa-apa, `uji` tetap hijau: periksa polanya dengan `grep` dulu.

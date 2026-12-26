@@ -11,10 +11,16 @@
   menyalakan broker **per konteks Spring**: lima konteks berbeda (seperti di suite ini) berarti lima broker. Alamatnya masuk ke properti lewat
   `bootstrapServersProperty`. Broker-nya versi `spring-kafka-test`, bukan tag di README. (3) **Menyambungkan ke Spring.**
   `@ServiceConnection` pada `KafkaContainer` mengganti detail koneksi untuk `KafkaTemplate` dan consumer factory
-  bawaan Boot, **tetapi tidak** untuk kode yang membaca `KafkaProperties` sendiri. `KonfigurasiError` membuat producer DLQ
-  dari `props.buildProducerProperties()`, jadi tanpa tambahan ia tetap menunjuk `localhost:59092`. Pakai
-  `@DynamicPropertySource` yang mengisi `spring.kafka.bootstrap-servers`: semua jalur ikut. (4) **Ukuran** (mesin
-  pengembang, kurang lebih): satu kelas dari nol 6 sampai 9 detik di keduanya. Seluruh suite 24 sampai 27 detik (Testcontainers) dan 27 sampai 29 detik
+  bawaan Boot, **tetapi tidak** untuk kode yang membaca `KafkaProperties` sendiri: helper tes `BantuKafka.bootstrap()`
+  (`AdminClient`, producer mentah, consumer baca-balik) dan `KonfigurasiError` (producer DLQ dari
+  `props.buildProducerProperties()`). Tanpa tambahan keduanya tetap menunjuk `localhost:59092`. Pakai
+  `@DynamicPropertySource` yang mengisi `spring.kafka.bootstrap-servers`: semua jalur ikut. Gejala terukur dengan
+  `@ServiceConnection` saja: `kirim` lewat `KafkaTemplate` bawaan sukses, tetapi `baca`, `terkomit`, `akhir`, dan
+  `kirimMentah` menunjuk `59092`. `ProduserTest` 3 gagal (daftar kosong, kurang lebih 55 detik), `DlqTest` 3 error (kurang
+  lebih 112 detik: `TimeoutException ... not present in metadata after 60000 ms` dan `ConditionTimeout`), dan log berisi
+  ratusan `could not be established` dari `adminclient`. `TODO(verify)`: jalur producer DLQ dibaca dari kode, belum diisolasi
+  di log. (4) **Ukuran** (mesin
+  pengembang, kurang lebih): satu kelas dari nol 7 sampai 14 detik di keduanya (bergantung beban mesin). Seluruh suite 24 sampai 27 detik (Testcontainers) dan 27 sampai 29 detik
   (`@EmbeddedKafka`), karena PostgreSQL tetap container dan broker embedded dibuat ulang tiap konteks. (5) **Pilihan.**
   Testcontainers: image sama dengan lab, satu broker untuk semua konteks, perilaku mendekati produksi. Butuh Docker dan
   unduhan image pertama. `@EmbeddedKafka`: tanpa Docker untuk Kafka, start broker cepat, cocok untuk CI tanpa Docker atau
@@ -24,6 +30,7 @@
   lawan asli, melainkan siapa yang mengatur konfigurasi dan di mana prosesnya hidup.
 - **Contoh konkret:** `AlamatBrokerTest` membandingkan `props.getBootstrapServers()` dengan alamat container. Dengan
   `@ServiceConnection` ia merah: `localhost:59092` melawan port acak. Dengan `@DynamicPropertySource` ia hijau.
+  Embedded memakai `kafka-server` 4.4.0 dari `spring-kafka-test` (`./mvnw dependency:tree`), kebetulan sama dengan tag README.
 - **Salah kaprah umum:** (1) "`@EmbeddedKafka` pasti lebih cepat." Terukur: tidak, begitu konteks Spring lebih dari
   satu. (2) "`@ServiceConnection` mengurus semua koneksi." Hanya bean bawaan Boot. (3) "Port tetap 59092 saja, toh sama
   dengan Compose." Bentrok kalau lab Compose hidup, dan tes memakai data lab. (4) "Tes lolos berarti sama dengan produksi."
@@ -32,17 +39,16 @@
   [B] Mode reuse container antar run (`testcontainers.reuse.enable`).
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tes DLQ-mu menggantung 30 detik lalu gagal "timeout", padahal tes producer hijau. Log penuh
-  `Connection to node -1 (localhost/127.0.0.1:59092) could not be established`. Broker Testcontainers hidup di port
-  acak dan kamu memakai `@ServiceConnection`. Apa penyebabnya dan apa perbaikannya?
-- **Pertanyaan varian:** Tim ingin pindah ke `@EmbeddedKafka` "supaya suite lebih cepat". Data apa yang kamu minta
-  sebelum setuju?
-- **Kriteria tuntas:** Producer DLQ dibuat dari `KafkaProperties` yang tidak disentuh `@ServiceConnection`, jadi ia
-  menunjuk alamat dari `application.properties`. Perbaiki dengan `@DynamicPropertySource` untuk
-  `spring.kafka.bootstrap-servers` (atau isi properti itu di sumber lain). Varian: ukur waktu seluruh suite
-  (bukan satu tes), jumlah konteks Spring (tiap konteks membawa satu broker embedded), versi broker yang dibandingkan
-  dengan produksi, dan apakah PostgreSQL tetap butuh Docker. Tanpa angka itu, "lebih cepat" hanya dugaan.
-- **Jawaban keliru yang lazim:** "Naikkan timeout" atau "restart Docker".
+- **Pertanyaan:** Kamu memasang `@EmbeddedKafka` di kelas dasar supaya suite "lebih cepat". Suite punya lima kombinasi
+  properti `@SpringBootTest` (lima konteks Spring). Berapa broker yang menyala, dan apa artinya bagi alasan "lebih cepat"?
+- **Pertanyaan varian:** Tim memakai `apache/kafka:latest` di tes "supaya selalu yang terbaru", sedangkan produksi di versi
+  yang dipatok. Tes hijau terus. Apa yang sebenarnya tidak kamu ketahui, dan dari mana tag seharusnya datang?
+- **Kriteria tuntas:** Lima broker, satu per konteks (blok `static` Testcontainers tetap satu). Dugaan "lebih cepat" harus
+  diukur pada seluruh suite: terukur 27 sampai 29 detik lawan 24 sampai 27 detik di mesin sepi (58 lawan 43 detik di mesin sangat sibuk, 5 broker embedded lawan 1 container), tidak lebih cepat. Data yang diminta: waktu
+  seluruh suite, jumlah konteks, versi broker lawan produksi, dan PostgreSQL yang tetap butuh Docker. Varian: hijau pada
+  `latest` tidak membuktikan apa pun tentang versi produksi, dan hasilnya bisa berubah tanpa perubahan kode. Tag dipatok dari
+  satu sumber yang sama dengan lab dan produksi (di sini `KAFKA_TAG` dari README).
+- **Jawaban keliru yang lazim:** "Satu broker, karena embedded dibuat sekali" atau "pakai `latest` biar sama dengan produksi".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Dengan `@ServiceConnection` pada `KafkaContainer`, apa isi
@@ -99,7 +105,7 @@
   for t in AlamatBrokerTest AlamatBrokerEmbeddedTest; do for i in 1 2; do /usr/bin/time -p ./mvnw test -Dtest=$t > mvn.log 2>&1; echo "$t $(grep '^real' mvn.log)"; done; done
   ```
 - **Hasil diharapkan:** Run pertama merah: `Expecting actual: ["localhost:59092"]` melawan `localhost:` dengan port acak
-  (lima digit, berbeda tiap run). Sesudah perbaikan hijau. Empat baris `real`: kurang lebih 6 sampai 9 detik untuk tiap kelas
+  (lima digit, berbeda tiap run). Sesudah perbaikan hijau. Empat baris `real`: kurang lebih 7 sampai 14 detik untuk tiap kelas
   (selisih satu atau dua detik, bisa terbalik). Jangan menyimpulkan satu kelas; K6 mengukur seluruh suite.
   Hapus `AlamatBrokerEmbeddedTest` sesudahnya: ia hanya pembanding waktu.
 - **Gerbang 2:** Kalau merah dengan `Cannot connect to the Docker daemon`: Docker belum jalan. Kalau `PG_TAG` atau `KAFKA_TAG`

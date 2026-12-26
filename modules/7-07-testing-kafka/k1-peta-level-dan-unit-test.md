@@ -19,13 +19,19 @@
   Analogi ini berhenti di satu titik: di meja kamu tidak bisa menyalakan mesinnya, jadi unit test tidak melihat
   bagaimana potongan-potongan berinteraksi di jalan.
 - **Contoh konkret:** `PemrosesEventTest` punya tiga tes dan selesai dalam kurang lebih 0,2 detik tanpa Docker. Kalau
-  `ON CONFLICT (consumer_group, event_id) DO NOTHING` dihapus dari `DedupRepo`, ketiganya tetap hijau.
+  `ON CONFLICT (consumer_group, event_id) DO NOTHING` dihapus dari `DedupRepo`, ketiganya tetap hijau. Dua mutasi lain
+  (terukur): membalik `== 0` menjadi `!= 0` di `PemrosesEvent` membuat dua dari tiga tes merah dalam kurang lebih 6 detik.
+  Mengganti `spring.kafka.producer.value-serializer` menjadi `StringSerializer` membuat keempat unit test **tetap hijau**
+  (kurang lebih 5 detik), tetapi `ProduserTest` (K3) merah semua dengan `SerializationException: Can't convert value of
+  class ...EventEnvelope to class ...StringSerializer` (kurang lebih 10 sampai 15 detik): `KafkaTemplate` mock tidak
+  pernah membaca properti serializer.
 - **Salah kaprah umum:** (1) "Semua hijau berarti dedup benar." Unit dengan repository di-mock tidak menjalankan SQL.
   (2) "Mock `KafkaTemplate` membuktikan pesan sampai." Ia hanya membuktikan `send` dipanggil. (3) "Unit test Kafka harus
   memakai broker." Logikanya tidak butuh broker, jadi pisahkan logika dari sambungan. (4) "Lebih banyak mock, tes lebih
   cepat, jadi lebih baik." Mock yang menggantikan perilaku yang justru bisa salah memberi rasa aman palsu.
 - **Pendalaman:** [S] Memisahkan logika murni dari kelas listener supaya unit tidak perlu `RETURNS_DEEP_STUBS`.
-  [B] Tes kontrak antar service (consumer-driven contract).
+  [B] Tes kontrak antar service (consumer-driven contract). Studi kasus di halaman konsep: "suite hijau, order tidak
+  terkirim" karena properti serializer berubah (tidak ada tes unit yang membacanya).
 
 ## Cek pemahaman (gerbang 1)
 - **Pertanyaan:** Tim menulis unit test `PemrosesEvent` dengan `DedupRepo` di-mock dan semuanya hijau, lalu merasa dedup

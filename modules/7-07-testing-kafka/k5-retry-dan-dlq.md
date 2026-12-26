@@ -26,25 +26,28 @@
   Analogi ini berhenti di satu titik: tes juga harus membuktikan lintasan **bergerak lagi** (offset), bukan hanya barangnya ada.
 - **Contoh konkret:** `[o-1, o-racun, o-2]`: `fulfillment = [o-1, o-2]`, `processed_event = 2`, DLQ satu record dengan key
   `o-racun`, offset ter-commit tiga. Untuk `[o-1, o-racun]`: offset dua dan DLQ satu. Tanpa `setCommitRecovered(true)`, hanya
-  tes kedua yang merah.
+  tes kedua yang merah. Terukur: dengan `setCommitRecovered` dihapus, `DlqTest` (dua tes) tetap hijau dan `DlqTerakhirTest` merah
+  `ConditionTimeout` dalam kurang lebih 25 sampai 35 detik. Dengan template `byte[]` dihapus dari `KonfigurasiError`, tes JSON rusak
+  merah dengan `expected: "{bukan json" but was: ""e2J1a2FuIGpzb24=""` (base64 yang dibungkus sebagai string JSON).
 - **Salah kaprah umum:** (1) "Cukup `verify` bahwa recoverer dipanggil." K1. (2) "Tes poison cukup satu skenario."
-  Offset record terakhir dan JSON rusak adalah dua jalur berbeda. (3) "Backoff produksi dipakai apa adanya di tes." Satu kelas
-  jadi sekitar 23 detik, bukan sekitar 12 detik (kurang lebih, termasuk start container). (4) "DLQ kosong berarti tidak ada
+  Offset record terakhir dan JSON rusak adalah dua jalur berbeda. (3) "Backoff produksi dipakai apa adanya di tes." Terukur untuk
+  `DlqTest` (dua tes): kurang lebih 26 detik dengan backoff produksi, kurang lebih 17 detik dengan 100 ms (keduanya termasuk start container). (4) "DLQ kosong berarti tidak ada
   poison." Bisa juga consumer tidak pernah jalan (K6). (5) "Tes retry berhasil berarti nilai backoff produksi benar." Tes
   memakai nilai pendek: nilai produksi dicek di konfigurasi atau automation.
 - **Pendalaman:** [S] Exception permanen (`lab.gagal-jenis=permanen`) langsung ke DLQ dalam satu percobaan. [B] Mengaitkan
   header `kafka_dlt-*` ke alarm DLQ.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Suite DLQ-mu punya tes `[sehat, racun, sehat]` dan hijau. Seseorang menghapus `setCommitRecovered(true)`. Tes
-  mana yang merah, dan kenapa produksi tetap bermasalah?
-- **Pertanyaan varian:** Tes JSON rusak lulus, tetapi di produksi nilai di DLQ berupa base64. Apa di tesmu yang tidak
-  memeriksa jalur itu, dan apa yang kamu tegaskan?
-- **Kriteria tuntas:** Tidak ada yang merah: `acknowledge()` record sehat sesudah poison sudah meng-commit offset di atasnya.
-  Produksi: saat poison terakhir di partisi, offset tertinggal satu dan DLQ bertambah tiap restart (7-06). Tambah tes
-  `[sehat, racun]` dengan offset dua dan satu record DLQ. Varian: bandingkan **byte** nilai DLQ dengan yang dikirim
-  (`{bukan json`) lewat producer mentah, bukan lewat producer aplikasi.
-- **Jawaban keliru yang lazim:** "Tambah satu record sehat lagi sesudah poison."
+- **Pertanyaan:** Tes JSON rusak lulus, tetapi di produksi nilai di DLQ berupa base64. Apa di tesmu yang tidak memeriksa jalur
+  itu, dan apa yang kamu tegaskan serta kirim lewat apa?
+- **Pertanyaan varian:** Waktu `DlqTest` terasa lama, tim menurunkan backoff di tes dari 1, 2, 4 detik menjadi 100 ms. Suite
+  jadi kurang lebih 9 detik lebih cepat untuk dua tes. Apa yang tidak lagi dibuktikan tes itu, dan di mana nilai produksi dicek?
+- **Kriteria tuntas:** Bandingkan **byte** nilai DLQ dengan yang dikirim (`{bukan json`) lewat producer mentah, bukan lewat
+  producer aplikasi (yang membungkus string sebagai JSON valid). Tanpa template `byte[]` di `KonfigurasiError`, record yang
+  gagal dideserialisasi masih byte dan diserialisasi JSON menjadi string base64 (7-06 K3). Varian: nilai backoff produksi
+  (jeda, faktor, total) tidak lagi teruji, hanya mekanisme (retry, lalu DLQ, lalu commit). Nilainya dicek di konfigurasi,
+  review, atau automation, dan tes boleh dibuat dengan dua nilai berbeda (produksi dan pendek) hanya bila diperlukan.
+- **Jawaban keliru yang lazim:** "Tambah satu record sehat lagi sesudah poison" atau "backoff pendek itu curang, pakai nilai produksi".
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Tanpa `setCommitRecovered(true)`, berapa dari dua tes DLQ pertama yang merah? Dan
@@ -141,7 +144,7 @@
   uji -Dtest='DlqTest,DlqTerakhirTest'
   ```
 - **Hasil diharapkan:** Run pertama `Tests run: 2, Failures: 0`. Sesudah `setCommitRecovered` dihapus, `DlqTest` **tetap hijau**
-  (itu celahnya). `DlqTerakhirTest` merah dengan `ConditionTimeout` (kurang lebih 25 detik: 20 detik menunggu plus start).
-  Sesudah pemulihan, ketiga tes hijau dalam kurang lebih 12 detik.
+  (itu celahnya). `DlqTerakhirTest` merah dengan `ConditionTimeout` (kurang lebih 25 sampai 35 detik: 20 detik menunggu plus start).
+  Sesudah pemulihan, ketiga tes hijau dalam kurang lebih 12 sampai 30 detik (bergantung beban mesin).
 - **Gerbang 2:** Kalau `json_rusak` merah dengan `expected "{bukan json" but was "e2J1a2Egan..."`: template `byte[]` hilang di
   `KonfigurasiError`. Kalau semua tes menggantung 15 detik: periksa `@DynamicPropertySource` di `DasarTes` (K2).
