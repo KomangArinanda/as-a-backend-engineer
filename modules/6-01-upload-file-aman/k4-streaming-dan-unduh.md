@@ -20,15 +20,24 @@
 - **Pendalaman:** [S] Menyajikan unduhan dari domain terpisah; object storage dengan URL
   bertanda tangan.
 
+## Studi kasus (dipakai di halaman materi)
+`Files.readAllBytes` pada berkas 30.000.000 byte, heap 96 MB, 5 unduhan lambat bersamaan:
+kurang lebih 3 dijawab `500` dengan `OutOfMemoryError`. Dengan `FileSystemResource` kelimanya
+`200`. Cerita laporannya rekaan. Nama `rapat "final".pdf` yang disambung manual merusak header;
+`ContentDisposition` meng-escape kutip dan menambah `filename*`.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Tes lokalmu dengan berkas 100 KB lolos. Kenapa `getBytes()` bisa menjatuhkan
-  layanan di produksi walau batas ukuran 20 MB?
-- **Pertanyaan varian:** Produk ingin PDF tampil langsung di browser (`inline`). Apa yang kamu
-  syaratkan sebelum setuju?
-- **Kriteria tuntas:** Memori = ukuran berkas kali jumlah request bersamaan; batas per berkas tidak
-  membatasi total. Varian: hanya tipe dari deteksi server yang ada di allow-list, `nosniff`, dan
-  idealnya origin terpisah; HTML dan SVG tetap `attachment`.
-- **Jawaban keliru yang lazim:** "Tinggal naikkan heap."
+- **Pertanyaan:** Fitur "unduh semua lampiran" menyalin tiap berkas lewat stream ke dalam satu
+  `ByteArrayOutputStream`, lalu mengirim hasilnya. Rekanmu bilang aman karena sudah stream.
+  Setuju?
+- **Pertanyaan varian:** Halaman profil menampilkan foto dengan `<img src="...">` ke endpoint
+  unduh yang memakai `attachment`. Rekanmu mau menghapus `attachment` supaya gambarnya tampil.
+  Perlukah?
+- **Kriteria tuntas:** Tidak: `ByteArrayOutputStream` mengumpulkan seluruh isi di heap; tulis
+  langsung ke respons (misalnya `StreamingResponseBody`) atau ke berkas sementara. Varian: tidak
+  perlu; `attachment` berlaku saat URL dibuka sebagai halaman, bukan saat dimuat oleh `<img>`,
+  dan menghapusnya membuang satu lapis pagar.
+- **Jawaban keliru yang lazim:** "Sudah pakai `InputStream`, pasti hemat memori."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Heap 64 MB, berkas 60 MB. Endpoint mana yang gagal:

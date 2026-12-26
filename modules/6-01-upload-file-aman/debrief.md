@@ -7,13 +7,14 @@
 4. Kenapa unduhan butuh `attachment` dan `nosniff` padahal upload sudah divalidasi?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Sistem klaim asuransi: nasabah mengunggah sampai lima foto dan satu PDF per klaim,
-  petugas mengunduhnya dari panel internal, dan tiap malam berkas diproses skrip lain memakai nama
-  aslinya. Draf rekanmu: cek ekstensi, simpan di `static/klaim/<nama asli>`, kirim URL-nya ke
-  panel." Sebutkan risikonya dan rancang ulang: apa diperiksa di mana, disimpan sebagai apa, dan
-  bagaimana petugas serta skrip mengambilnya.
-- **Kriteria tuntas:** (1) Menunjuk traversal dan tabrakan nama, ekstensi palsu, dan akses publik
-  tanpa otorisasi. (2) Batas per berkas **dan** per klaim, tipe dari isi dengan allow-list. (3) Nama
-  buatan server di luar web root; unduh lewat endpoint yang memeriksa hak, dengan header aman.
-  (4) Nama asli diperlakukan sebagai data tidak tepercaya juga oleh skrip malam. (5) Menyebut
-  volume atau malware sebagai sisa risiko. TODO(mentor): bobot tiap poin dan batas "cukup".
+- **Skenario:** "Layanan kirim berkas besar: staf mengunggah berkas sampai 500 MB, jenis apa saja,
+  lalu penerima di luar kantor, tanpa akun, mengunduhnya lewat tautan. Draf rekanmu: tautan
+  `/unduh/1041` (nomor urut), berkas disimpan dengan judul yang diketik staf, dan ditampilkan
+  `inline` supaya penerima bisa langsung melihat." Sebutkan risikonya dan rancang ulang.
+- **Kriteria tuntas:** (1) Jenis bebas berarti allow-list tidak bisa jadi pagar utama, jadi
+  unduhan memakai `attachment`, `nosniff`, `Content-Type` dari server, idealnya domain terpisah.
+  (2) Nomor urut bisa ditebak: token acak, dengan masa berlaku atau pencabutan karena tidak ada
+  akun. (3) Judul tidak pernah jadi path; nama disk buatan server. (4) Batas multipart, disk
+  sementara, dan streaming untuk 500 MB kali unggahan bersamaan. (5) Volume (kuota, pembersihan)
+  dan malware yang sampai ke penerima sebagai sisa risiko. TODO(mentor): bobot tiap poin dan batas
+  "cukup".

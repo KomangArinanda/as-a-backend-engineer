@@ -18,15 +18,22 @@
   berarti privat." Siapa pun yang tahu id bisa mengunduh kalau tidak ada otorisasi.
 - **Pendalaman:** [S] Symlink di dalam folder upload dan nama khusus Windows. TODO(verify).
 
+## Studi kasus (dipakai di halaman materi)
+Upload invoice bernama UUID, tetapi isian `bulan` disambung dengan `resolve`. `../../nyasar` dan
+path absolut ditulis di luar `data/invoice` (`200`). Dengan `YearMonth.parse`, keduanya dan
+`2026-13` dijawab `400`. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kalau nama di disk sudah UUID, kenapa modul ini masih menolak nama asli yang
-  berisi `/` atau `..`?
-- **Pertanyaan varian:** Endpoint unduh memakai `GET /berkas?nama=laporan.pdf`. Bagaimana kamu
-  merancang ulang parameternya?
-- **Kriteria tuntas:** Nama asli tetap dipakai lagi (header unduh, log, UI, sistem lain), jadi
-  ditolak sebagai pertahanan berlapis. Varian: pakai id bertipe `UUID`, peta id ke berkas ada di
-  server; input klien tidak pernah membentuk path.
-- **Jawaban keliru yang lazim:** "Sudah aman, UUID, tidak perlu cek apa-apa."
+- **Pertanyaan:** Rekanmu memeriksa begini: `tujuan = folder.resolve(x).normalize()`, lalu
+  `tujuan.toString().startsWith(folder.toString())`. Folder `/app/data/upload`. Masih adakah
+  nilai `x` yang lolos padahal di luar folder?
+- **Pertanyaan varian:** Semua upload sudah dinamai UUID. Fitur baru menerima satu ZIP lalu
+  mengekstrak tiap isinya ke folder memakai nama di dalam ZIP. Amankah?
+- **Kriteria tuntas:** Ada: folder saudara yang namanya berawalan sama, misalnya
+  `../upload-lama/x`; bandingkan sesama `Path` (per segmen), bukan string. Varian: tidak; nama
+  entri ZIP juga input luar yang membentuk path (bisa berisi `..`), jadi beri nama sendiri atau
+  periksa tiap entri dengan `normalize()` dan `Path.startsWith`.
+- **Jawaban keliru yang lazim:** "Aman, sudah di-`normalize()`."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Folder simpan `data/latihan`. Ke mana berkas bernama

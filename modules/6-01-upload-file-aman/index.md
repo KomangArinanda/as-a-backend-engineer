@@ -88,7 +88,7 @@ api() { local p=$1; shift; curl -s -w '\nstatus %{http_code}\n' "$@" "localhost:
 ## Masalah
 
 Sebuah aplikasi menerima "foto KTP". Seseorang mengirim halaman HTML bernama `ktp.png`. Orang lain
-mengirim berkas 2 GB. Yang ketiga memberi nama `../../application.properties`. Semua itu input dari
+mengirim berkas 2 GB. Yang ketiga memberi nama `../../catatan.txt`. Semua itu input dari
 luar: nama, tipe, ukuran, dan isi ditentukan pengirim, bukan kamu.
 
 **Pertanyaan pemantik:** dari semua hal yang dikirim klien saat upload, mana yang boleh kamu

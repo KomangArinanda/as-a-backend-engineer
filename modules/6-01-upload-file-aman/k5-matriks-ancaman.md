@@ -22,15 +22,23 @@
 - **Pendalaman:** Pemindai malware (misalnya ClamAV) secara asinkron: berkas dikarantina sampai
   lolos. TODO(verify): tidak diuji di modul ini.
 
+## Studi kasus (dipakai di halaman materi)
+JPEG berisi EXIF GPS rekaan yang disalin apa adanya tetap membawa koordinat (813 byte). Ditulis
+ulang dengan `ImageIO.read` lalu `write`, EXIF hilang (675 byte). Orientasi EXIF ikut hilang.
+Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Semua validasi modul ini lolos. Sebutkan satu cara pengguna sah tetap bisa
-  menjatuhkan layanan, dan mitigasinya.
-- **Pertanyaan varian:** Berkasnya kini dibagikan ke pengguna lain (lampiran chat). Ancaman mana
-  yang naik prioritasnya?
-- **Kriteria tuntas:** Volume (banyak berkas sah memenuhi disk) dengan kuota, rate limit, atau
-  pembersihan. Varian: malware dan isi aktif terhadap penerima, serta otorisasi unduh.
-  TODO(mentor): bobot sisa risiko yang boleh diterima.
-- **Jawaban keliru yang lazim:** "Tidak bisa, semua sudah divalidasi."
+- **Pertanyaan:** Fitur baru "impor dari URL": pengguna menempel alamat, server mengambil
+  berkasnya lalu menyimpannya. Telusuri alurnya. Penahan mana dari jalur upload yang tidak ikut,
+  dan apa yang baru?
+- **Pertanyaan varian:** Baris "disk penuh" kini berbunyi: mitigasi kuota 100 MB per akun, bukti
+  akun uji ditolak saat melewati 100 MB. Apa yang kamu tulis di kolom sisa risiko?
+- **Kriteria tuntas:** Batas multipart tidak berlaku untuk berkas yang diambil server sendiri,
+  jadi ukuran harus dibatasi saat membaca; nama dan tipe dari seberang tetap input luar; baru:
+  pengguna memilih alamat yang dihubungi server (termasuk alamat internal). Varian, minimal satu
+  dengan alasan: banyak akun membuat total tetap tak terbatas; disk sementara terpakai sebelum
+  kuota dicek; upload bersamaan bisa sama-sama lolos cek. TODO(mentor): berapa butir yang cukup.
+- **Jawaban keliru yang lazim:** "Sama saja, validasinya tinggal dipanggil lagi."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Batas 1 MB per berkas. Berapa isi disk setelah 30 upload

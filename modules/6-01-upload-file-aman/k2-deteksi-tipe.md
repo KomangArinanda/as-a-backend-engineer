@@ -16,14 +16,22 @@
 - **Pendalaman:** [S] Untuk gambar, **re-encode** (baca lalu tulis ulang) membuang isi tambahan.
   SVG adalah dokumen aktif; jangan anggap gambar biasa.
 
+## Studi kasus (dipakai di halaman materi)
+`detect(in, nama)` menerima 200.000 byte nol bernama `ijazah.pdf` sebagai `application/pdf`;
+tanpa ekstensi terbaca `application/octet-stream`. Dengan `detect(in)` keduanya `415`. Berkas
+5 byte `%PDF-` tetap `application/pdf` pada kedua cara. Cerita laporannya rekaan.
+
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kenapa allow-list lebih aman daripada daftar tipe terlarang?
-- **Pertanyaan varian:** Produk minta menerima `.docx`. Apa yang berubah dari cara deteksimu, dan
-  risiko apa yang masuk? (Petunjuk: `.docx` adalah arsip ZIP.)
-- **Kriteria tuntas:** Allow-list gagal tertutup: tipe yang tidak terpikirkan otomatis ditolak.
-  Varian: magic bytes saja hanya melihat ZIP; perlu pemeriksaan isi arsip, dan muncul risiko arsip
-  berisi apa saja atau mengembang sangat besar. TODO(mentor): seberapa dalam jawaban varian.
-- **Jawaban keliru yang lazim:** "Tambah saja `application/zip` ke daftar."
+- **Pertanyaan:** Fitur impor nilai menerima CSV. Rekanmu menaruh `text/csv` di allow-list dan
+  mendeteksi dari isi saja. Semua CSV asli ditolak. Kenapa, dan apa yang kamu ubah?
+- **Pertanyaan varian:** Rekanmu menambah aturan: tolak kalau tipe hasil deteksi berbeda dari
+  `Content-Type` kiriman klien. Keamanan apa yang bertambah, dan apa risikonya bagi pengguna sah?
+- **Kriteria tuntas:** CSV hanya teks tanpa magic bytes, jadi dari isinya terbaca `text/plain`.
+  Terima `text/plain` untuk endpoint itu, lalu buktikan isinya dengan mem-parse kolom yang
+  diharapkan; nama tidak dijadikan penentu. Varian: hampir tidak ada tambahan, karena penyerang
+  bisa mengisi `Content-Type` yang cocok; pengguna sah bisa tertolak saat kliennya mengirim tipe
+  umum (misalnya `application/octet-stream`).
+- **Jawaban keliru yang lazim:** "Beri saja nama berkasnya ke Tika."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Berkas kosong bernama `a.png`: apa kata Tika tanpa nama, dan
