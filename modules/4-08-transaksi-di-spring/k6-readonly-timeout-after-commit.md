@@ -18,14 +18,15 @@
 - **Pendalaman:** [B] transactional outbox. [B] after-commit ditambah `@Async`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Service menyimpan order lalu mengirim email di method transaksional yang sama,
-  lalu commit gagal. Apa yang dialami pelanggan, dan apa perbaikannya?
-- **Pertanyaan varian:** Listener after-commit menyimpan "email terkirim" ke database, tetapi
-  barisnya tidak pernah ada. Kenapa?
-- **Kriteria tuntas:** Pelanggan menerima email untuk order yang tidak ada. Kirim sesudah commit
-  lewat listener (atau outbox kalau harus pasti). Varian: transaksi asal sudah commit; tulisan di
-  listener butuh transaksi baru (`REQUIRES_NEW`).
-- **Jawaban keliru yang lazim:** "Taruh email di `finally`."
+- **Pertanyaan:** Listener after-commit memanggil API gudang. API-nya timeout dan listener melempar
+  exception. Apa nasib order, apa yang diterima pemanggil, dan apa yang terjadi pada pesan ke gudang?
+- **Pertanyaan varian:** Method `readOnly = true` memanggil method `@Transactional` (bawaan) di bean lain
+  yang mengubah status sebuah entity. Tersimpankah perubahannya?
+- **Kriteria tuntas:** Order tetap tersimpan (sudah commit). Pemanggil menerima sukses; exception-nya
+  hanya tercatat di log. Pesan ke gudang hilang kecuali ada pengulangan sendiri atau outbox.
+  Varian: tidak tersimpan, tanpa error. Method dalam ikut transaksi luar yang sudah `readOnly`;
+  anotasinya tidak membuka transaksi baru.
+- **Jawaban keliru yang lazim:** "Exception di listener membatalkan order."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Order gagal sesudah event dikirim. Listener mana yang tetap

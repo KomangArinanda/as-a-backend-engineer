@@ -20,13 +20,18 @@
   `aset` lab ini memakainya untuk stok. [S] lock timeout.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Flash sale, ratusan pembeli berebut satu baris stok. Kamu pilih optimistic,
-  pessimistic, atau atomic `UPDATE`, dan kenapa?
-- **Pertanyaan varian:** Halaman edit profil, bentrok sangat jarang. Pilihanmu?
-- **Kriteria tuntas:** Baris panas: atomic `UPDATE` (atau pessimistic bertransaksi pendek);
-  optimistic membuat mayoritas gagal lalu retry menumpuk. Varian: `@Version`, cukup dan tidak
-  menahan kunci; konflik dibalas ke klien (misalnya `409`).
-- **Jawaban keliru yang lazim:** "`synchronized` di service." Tidak berlaku antar instance.
+- **Pertanyaan:** Satu kelas dibatasi 30 peserta. Service menghitung peserta (`count`), lalu menyimpan
+  `Peserta` baru kalau masih di bawah 30. Tim menambah `@Version` di entity `Peserta`. Cukupkah?
+  Kalau tidak, apa usulmu?
+- **Pertanyaan varian:** Transfer antar rekening memakai `PESSIMISTIC_WRITE`: kunci rekening asal, lalu
+  tujuan. Dua transfer berlawanan arah datang bersamaan. Apa risikonya, dan cara mencegahnya?
+- **Kriteria tuntas:** Tidak cukup: `@Version` hanya dicek saat `UPDATE` baris yang sama; dua `INSERT`
+  tidak bentrok, dua-duanya lolos hitungan. Perlu titik bentrok bersama: penghitung di baris
+  `kelas` yang dinaikkan dengan atomic `UPDATE ... WHERE terisi < 30`, atau kunci baris `kelas`
+  sebelum menghitung (isolation bawaan, Read Committed). Varian: deadlock; database membatalkan
+  salah satu. Kunci selalu dengan urutan yang sama (misalnya `id` terkecil dulu) dan ulang yang
+  dibatalkan dari luar transaksi.
+- **Jawaban keliru yang lazim:** "`@Version` menjaga seluruh tabel."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Lima request membeli tiket yang tersisa **satu**,

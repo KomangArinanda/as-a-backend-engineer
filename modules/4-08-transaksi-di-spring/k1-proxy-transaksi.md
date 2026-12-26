@@ -7,7 +7,9 @@
 - **Mekanisme:** Bean yang kamu terima lewat constructor adalah subclass buatan Spring (CGLIB).
   Panggilan dari luar masuk ke proxy, lalu interceptor minta transaksi ke `TransactionManager`
   (di sini `JpaTransactionManager`). Method `private` dan `final` tidak bisa disela. Method
-  package-private dan `protected` **ikut** transaksional pada proxy berbasis class di versi
+  Method `final` yang menyentuh field bean malah
+  melempar `NullPointerException`, karena ia jalan di objek proxy yang field-nya kosong.
+  Package-private dan `protected` **ikut** transaksional pada proxy berbasis class di versi
   referensi. Banyak tutorial lama bilang hanya `public`. Tim tetap biasa menaruhnya di method
   `public` service, karena itu pintu masuk yang jelas.
 - **Analogi:** Kasir membuka nota sebelum pelayan bekerja dan menutupnya setelah selesai. Analogi
@@ -21,14 +23,17 @@
   tiap `save` commit sendiri-sendiri.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Kenapa `this.getClass()` di dalam service dan class bean yang diterima
-  controller bisa berbeda, dan apa hubungannya dengan transaksi?
-- **Pertanyaan varian:** Rekanmu menandai method `private` dengan `@Transactional`. Aplikasi
-  start normal. Apa yang terjadi saat method itu jalan?
-- **Kriteria tuntas:** Controller memegang proxy (subclass); di dalam method asli `this` adalah
-  objek target. Transaksi ditambahkan oleh proxy. Varian: tidak ada transaksi dan tidak ada
-  error, karena `private` tidak bisa disela (kecuali pemanggilnya sudah dalam transaksi).
-- **Jawaban keliru yang lazim:** "Anotasi mengubah bytecode method itu."
+- **Pertanyaan:** Supaya gampang dites, rekanmu menulis `new LaporanService(repo)` di dalam controller.
+  Class dan method-nya `public` dan `@Transactional`. Apa yang terjadi pada transaksinya, dan dua
+  pengamatan apa yang membuktikannya?
+- **Pertanyaan varian:** Controller tanpa anotasi memanggil dua method `@Transactional` berurutan. Yang
+  kedua melempar `RuntimeException`. Apa isi database, dan bagaimana membuat keduanya senasib?
+- **Kriteria tuntas:** Tidak ada proxy, karena proxy dipasang Spring pada bean buatannya; objek dari `new`
+  tidak dibungkus. Tidak ada error, tiap `save` commit sendiri. Bukti: nama class tanpa
+  `SpringCGLIB` dan tidak ada log `Creating new transaction`. Varian: hasil method pertama tetap
+  tersimpan (sudah commit saat panggilannya kembali), hanya yang kedua batal. Buat satu method
+  service `@Transactional` yang memanggil keduanya.
+- **Jawaban keliru yang lazim:** "Anotasinya tetap jalan karena class-nya sama."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Empat method dipanggil dari controller: tanpa anotasi,
@@ -82,5 +87,6 @@
   `publik transaksi=true`, `paket transaksi=true`, `akhir transaksi=false`. Log memuat dua baris
   `Creating new transaction with name [...ProxyService.publik]` dan `[...ProxyService.paket]`,
   plus peringatan bahwa method `final` tidak bisa di-proxy.
-- **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menjelaskan kenapa `akhir` gagal tanpa
-  error.
+- **Gerbang 2:** Kalau mentee hanya menyalin: minta ia menjelaskan kenapa `akhir` jalan tanpa
+  transaksi dan tanpa error (ia tidak menyentuh field; kalau menyentuh, hasilnya
+  `NullPointerException`).

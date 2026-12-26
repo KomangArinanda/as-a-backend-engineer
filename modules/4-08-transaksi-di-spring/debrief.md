@@ -7,13 +7,16 @@
 4. `@Transactional`, `@Version`, dan `@Lock` masing-masing menjamin apa?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Flash sale: service Spring memeriksa stok, menyimpan order, memanggil gateway
-  pembayaran, lalu mengirim email, semuanya dalam satu method `@Transactional`. Stok terjual
-  melebihi jumlahnya, pool koneksi habis saat ramai, dan beberapa pelanggan menerima email untuk
-  order yang tidak ada." Jelaskan penyebab tiap gejala dan rancang ulang.
-- **Kriteria tuntas:** (1) Oversell: baca lalu tulis tanpa penjagaan; atomic `UPDATE`,
-  pessimistic, atau `@Version` dengan alasan. (2) Pool: panggilan jaringan di dalam transaksi
-  menahan koneksi; pecah menjadi transaksi pendek (pesan/reservasi, bayar di luar, konfirmasi)
-  dengan status dan kompensasi. (3) Email: sesudah commit (listener atau outbox). (4) Menyebut
-  self-invocation atau batas bean kalau memecah method. (5) Menyebut idempotency pembayaran
-  (3-07 K6). TODO(mentor): bobot tiap poin dan batas "cukup".
+- **Skenario:** "Tiap malam `tagihSemua()` (`@Transactional`) menagih 500 anggota klub olahraga.
+  Per anggota ia memanggil `tagih()` (`@Transactional`, bean lain) yang menulis tagihan, memanggil
+  gateway kartu, lalu memperbarui data anggota. Kegagalan satu anggota ditangkap di loop. Pagi ini:
+  uang banyak anggota terpotong tetapi tidak ada satu pun tagihan tersimpan; selama job jalan,
+  anggota yang mengubah profil macet." Jelaskan tiap gejala, rancang ulang, dan sebut apa yang
+  terjadi kalau job itu dijalankan ulang.
+- **Kriteria tuntas:** (1) Satu kartu ditolak keluar dari `tagih()` dan mencap rollback-only;
+  `catch` tidak mencabutnya, commit di akhir gagal, seluruh catatan hilang. (2) Potongan kartu di
+  luar database tidak ikut rollback. (3) Satu transaksi panjang menahan kunci baris anggota dan
+  satu koneksi sepanjang panggilan gateway. (4) Rancang ulang: satu transaksi pendek per anggota
+  dari pemanggil tanpa transaksi; panggilan gateway di luar transaksi, diapit pencatatan status
+  "diproses" lalu "lunas" atau "gagal". (5) Jalan ulang aman hanya dengan idempotency key per
+  anggota dan periode (3-07 K6) dan rekonsiliasi status "diproses". TODO(mentor): bobot tiap poin.

@@ -20,14 +20,17 @@
 - **Pendalaman:** [S] `SUPPORTS`, `MANDATORY`, `NOT_SUPPORTED`, `NEVER`.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Pool berisi 10 koneksi. Sepuluh request datang bersamaan ke method
-  `@Transactional` yang memanggil method `REQUIRES_NEW`. Apa yang bisa terjadi?
-- **Pertanyaan varian:** Tim ingin audit "checkout dicoba" tetap ada walau checkout gagal, tanpa
-  koneksi kedua. Bisa diapakan?
-- **Kriteria tuntas:** Kesepuluhnya memegang koneksi luar lalu menunggu koneksi kedua; tidak ada
-  yang maju sampai timeout, lalu gagal. Varian: tulis audit **di luar** transaksi utama (sebelum
-  atau sesudahnya, dari bean yang tidak transaksional), jadi koneksi dipakai bergantian.
-- **Jawaban keliru yang lazim:** "Hikari pasti membuat koneksi baru kalau kurang."
+- **Pertanyaan:** `tutupKasir()` yang transaksional memanggil `cetakNota()` (`REQUIRES_NEW`, bean lain) tiga
+  kali dalam loop, lalu `tutupKasir()` gagal. Berapa koneksi dipegang satu request pada puncaknya,
+  dan nota mana yang tersisa?
+- **Pertanyaan varian:** Transaksi luar sudah `UPDATE` satu baris (belum commit), lalu memanggil method
+  `REQUIRES_NEW` yang `UPDATE` baris yang sama. Apa yang terjadi?
+- **Kriteria tuntas:** Puncaknya dua koneksi (tiap transaksi dalam mengembalikan koneksinya sebelum
+  iterasi berikutnya); ketiga nota tersimpan, tulisan luar hilang. Varian: transaksi dalam
+  menunggu kunci baris milik transaksi luar, sedangkan luar menunggu method dalam kembali. Macet
+  sampai ada timeout; deteksi deadlock database tidak menolong karena yang luar menunggu di Java,
+  bukan di database.
+- **Jawaban keliru yang lazim:** "Empat koneksi." / "Satu request, jadi boleh mengubah barisnya sendiri."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Luar menulis baris, memanggil dalam, lalu luar gagal. Baris

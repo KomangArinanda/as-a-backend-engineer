@@ -18,14 +18,15 @@
   [B] AspectJ weaving.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** `impor()` (tanpa anotasi) memanggil `this.simpan()` (`@Transactional`) untuk tiap
-  baris. Satu baris gagal di tengah `simpan`. Apa yang tersisa di database?
-- **Pertanyaan varian:** Rekanmu "memperbaiki" dengan menaruh `@Transactional` di `impor()`. Apa
-  yang berubah kalau syaratnya "tiap baris berdiri sendiri"?
-- **Kriteria tuntas:** Separuh baris yang gagal ikut tersimpan, karena tiap `save` commit sendiri.
-  Varian: semua baris jadi satu transaksi, jadi satu gagal membatalkan semuanya (atau
-  rollback-only). Pindahkan `simpan` ke bean lain.
-- **Jawaban keliru yang lazim:** "`this` di Spring selalu proxy."
+- **Pertanyaan:** `proses()` (`@Transactional`) memanggil `this.catat()` yang bertanda `REQUIRES_NEW`, lalu
+  `proses()` gagal. Apakah catatannya tersisa, dan kenapa?
+- **Pertanyaan varian:** Bean lain memanggil `simpan()` (`@Transactional`). `simpan()` menulis satu baris
+  lalu `this.validasi()` (`@Transactional(rollbackFor = Exception.class)`) melempar checked
+  `Exception` yang keluar dari keduanya. Barisnya tersimpan atau tidak?
+- **Kriteria tuntas:** Catatan hilang: lewat `this`, `REQUIRES_NEW` tidak dibaca, jadi `catat()` ikut
+  transaksi `proses()` dan ikut rollback. Varian: tersimpan. `rollbackFor` di `validasi()` tidak
+  dibaca; yang berlaku aturan `simpan()`, dan bawaannya checked exception commit.
+- **Jawaban keliru yang lazim:** "Anotasinya lebih spesifik, jadi tetap menang."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Tiap baris menulis **dua** catatan. Baris `b` gagal di antara

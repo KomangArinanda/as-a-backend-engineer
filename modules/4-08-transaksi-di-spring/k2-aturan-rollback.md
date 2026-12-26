@@ -4,7 +4,8 @@
 - **Inti:** Bawaannya Spring rollback hanya untuk `RuntimeException` dan `Error`. **Checked
   exception tetap commit.** Atur dengan `rollbackFor`, atau buat exception bisnismu unchecked.
 - **Mekanisme:** Proxy melihat exception yang **keluar** dari method. Exception yang kamu tangkap
-  di dalam method tidak ia lihat, jadi commit. Beda kalau exception itu keluar dari method
+  di dalam method tidak ia lihat, jadi ia mencoba commit. Kecuali yang gagal perintah SQL di
+  PostgreSQL: transaksinya sudah batal, dan commit berubah jadi rollback. Beda lagi kalau exception itu keluar dari method
   transaksional **lain** yang ikut transaksi yang sama: proxy dalam menandai transaksi
   **rollback-only**. Tanda itu tidak bisa dicabut. Saat proxy luar mencoba commit, ia rollback dan
   melempar `UnexpectedRollbackException`.
@@ -19,14 +20,17 @@
   ALL_EXCEPTIONS)` mengubah bawaan seluruh aplikasi. TODO(verify): jalankan di versi referensi.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Method `bayar()` menyimpan order lalu melempar `SaldoKurangException extends
-  Exception`. Apa isi database, dan dua cara memperbaikinya?
-- **Pertanyaan varian:** `bayar()` memanggil service lain yang transaksional, service itu melempar
-  runtime exception, dan `bayar()` menangkapnya. Apa yang terjadi saat `bayar()` selesai?
-- **Kriteria tuntas:** Order ter-commit walau pemanggil menerima error. Perbaikan: `rollbackFor`
-  atau jadikan unchecked. Varian: `UnexpectedRollbackException`, tidak ada yang tersimpan, karena
-  transaksi bersama sudah rollback-only.
-- **Jawaban keliru yang lazim:** "Exception apa pun pasti rollback."
+- **Pertanyaan:** `daftar()` bertanda `@Transactional(rollbackFor = IOException.class)`, menyimpan akun,
+  lalu melempar `SQLException`. Apa isi database, dan kenapa?
+- **Pertanyaan varian:** `luar()` yang transaksional memanggil method `@Transactional` di bean lain. Method
+  itu melempar `Exception` (checked, tanpa `rollbackFor`), dan `luar()` menangkapnya lalu selesai
+  normal. Apa yang terjadi saat `luar()` selesai?
+- **Kriteria tuntas:** Akun ter-commit: `SQLException` checked dan bukan turunan `IOException`, jadi
+  aturan tambahan tidak mengenainya; pemanggil tetap menerima error. Varian: commit biasa, tanpa
+  `UnexpectedRollbackException`, karena menurut aturan proxy dalam exception checked tidak
+  membatalkan, jadi tidak ada cap rollback-only.
+- **Jawaban keliru yang lazim:** "Ada `rollbackFor`, jadi semua checked rollback." / "Exception dari bean lain pasti
+  mencap rollback-only."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Tiap kasus menulis satu baris lalu gagal. Untuk
