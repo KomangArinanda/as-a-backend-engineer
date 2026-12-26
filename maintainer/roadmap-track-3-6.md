@@ -99,11 +99,11 @@ Direvisi 2026-12-26: 5 modul menjadi 9 (modul padat dipecah, celah Spring Kafka 
 | 7-01 | Konsep Kafka, Compose KRaft, ADR RabbitMQ vs Kafka | 6.1, 6.2, 6.11, 6.12 | draft |
 | 7-02 | Partisi, key, urutan, hot partition | 6.13, 6.14 | draft |
 | 7-03 | Producer aman: `acks`, idempotent producer, batching; serialisasi dan kontrak event (envelope, versi, `ErrorHandlingDeserializer`) | 6.3, 6.15, 6.19, baru | draft |
-| 7-04 | Consumer: group, offset, ack manual, rebalance, `max.poll.interval.ms`, shutdown rapi | 6.4, 6.5, 6.18, baru | todo |
+| 7-04 | Consumer: group, offset, ack manual, rebalance, `max.poll.interval.ms`, shutdown rapi | 6.4, 6.5, 6.18, baru | draft |
 | 7-05 | Idempotent consumer: tabel `processed_event` `UNIQUE` dalam satu transaksi | 6.8, 6.16 | todo |
 | 7-06 | Retry dan DLQ: backoff blocking vs `@RetryableTopic`, triage, redrive, reset offset | 6.6, 6.7, 6.17, baru | todo |
 | 7-07 | Testing Kafka: `EmbeddedKafka` atau Testcontainers, uji consumer idempotent dan DLQ | baru | todo |
-| 7-08 | Observability Kafka: consumer lag (Micrometer, Kafka UI), trace lewat header record | 6.10, baru | todo |
+| 7-08 | Observability Kafka: consumer lag (Micrometer, Kafka UI), trace lewat header record | 6.10, baru | draft |
 | 7-09 | Saga dan outbox [S] | 6.9, 6.20 | todo |
 | 7-99 | Checkpoint (checkout event-driven end to end, ADR kesiapan) | - | todo |
 

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Offset, commit, dan auto.offset.reset · Modul 7-04 · Consumer: Group, Offset, Rebalance, dan Shutdown Rapi</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--card:#fff;--line:#e4e0d6;--accent:#b4510a;--accent-bg:#fdf1e6;--ok:#17653a;--ok-bg:#e8f5ec;--warn:#8a2c1c;--warn-bg:#fdecea;--code-bg:#1d2430;--code-fg:#e8edf4}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--fg:#e8e6e1;--muted:#9aa3ae;--card:#1d2127;--line:#2e343c;--accent:#f0a060;--accent-bg:#2a2118;--ok:#6fcf97;--ok-bg:#182820;--warn:#f08a7c;--warn-bg:#2d1b19;--code-bg:#0f1318}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.25;margin:.3em 0 .4em}
+h2{font-size:23px;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:1.4em 0 .3em}
+p{margin:.7em 0}
+.meta{color:var(--muted);font-size:15px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
+.goal{background:var(--accent-bg);border-left:4px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.term b{display:block;color:var(--accent)}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:8px;right:8px;font:12px system-ui;background:#344054;color:#fff;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:8px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-26T03:15:34Z">
+<meta name="source-file" content="modules/7-04-consumer-group-offset-dan-rebalance/k2-offset-dan-commit.md">
+<meta name="source-sha" content="b912d4490b">
+<meta name="base-commit" content="bcee282+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<main>
+<div class="kicker">Modul 7-04 · Consumer: Group, Offset, Rebalance, dan Shutdown Rapi</div>
+<h1>Offset, commit, dan auto.offset.reset</h1>
+<div class="meta">Konsep 2 dari 6 · sekitar 8 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, kamu akan tahu:</b><ul>
+<li>beda position dan committed offset</li>
+<li>kenapa crash di antara "selesai diproses" dan "ter-commit" menghasilkan record ganda</li>
+<li>kapan <code>auto.offset.reset</code> dipakai dan kapan tidak</li></ul></div>
+
+<h2>Cerita</h2>
+<div class="story"><p>Consumer <code>pembayaran</code> crash saat memproses. Setelah restart, beberapa order dibayar dua kali. Tidak ada error. Kafka hanya melanjutkan dari catatan terakhir.</p>
+<ol class="pain"><li>Consumer membaca dan membayar order 1 sampai 7.</li><li>Catatan di broker masih berkata "belum ada yang selesai".</li><li>Setelah restart, order 1 sampai 7 dibaca lagi.</li></ol>
+<p>Catatan itu namanya committed offset.</p></div>
+
+<h2>Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Position</b><span>offset berikutnya yang akan dibaca; ada di memori consumer, hilang kalau mati</span></div>
+<div class="term"><b>Committed offset</b><span>catatan di broker (topik <code>__consumer_offsets</code>) tentang sampai mana group dianggap selesai</span></div>
+<div class="term"><b>Lag</b><span>jarak antara akhir topik dan committed offset</span></div>
+<div class="term"><b>auto-commit</b><span>klien menulis commit sendiri menurut jam, di dalam <code>poll()</code> berikutnya</span></div>
+<div class="term"><b>auto.offset.reset</b><span>dari mana mulai kalau group belum punya committed offset: <code>earliest</code> atau <code>latest</code></span></div></div>
+
+<h2>Cara kerja</h2>
+<div class="flow"><div><b>1. poll()</b>position maju</div><div class="ar">→</div><div><b>2. Proses</b>efek terjadi di sisi kita</div><div class="ar">→</div><div><b>3. Commit</b>broker mencatat</div><div class="ar">→</div><div><b>4. Restart</b>mulai dari catatan, bukan position</div></div>
+
+<h2>Contoh nyata</h2>
+<pre><code>topik 1 partisi, 20 record
+g-o1 selesai           CURRENT-OFFSET 20   LAG 0
+g-o2 (latest, baru)    membaca 0 record walau topik berisi 20
+g-o1 restart           membaca 0 record
+mati paksa di record ke-7, auto-commit:  tidak ada offset ter-commit
+                       restart: total=27 unik=20 ganda=7</code></pre>
+<p>Jarak antara langkah 2 dan 3 adalah jendela ganda. Kalau urutannya dibalik (commit dulu), jendelanya menjadi jendela hilang. Kafka tidak tahu isi proses kamu, jadi ia tidak bisa menutup jendela itu sendiri.</p>
+
+<div class="box bad"><b>Salah kaprah:</b> "Offset ter-commit artinya sudah diproses." Artinya "dianggap selesai sampai sini", dan kamu yang menentukan kapan.</div>
+<div class="box bad"><b>Salah kaprah:</b> "<code>earliest</code> membaca ulang dari awal tiap restart." Hanya untuk group yang belum punya offset.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Offset itu milik topik." Offset milik group.</div>
+
+<div class="box good"><b>Rangkuman:</b><ol><li>Position di memori, committed offset di broker.</li><li>Restart melanjutkan dari committed offset.</li><li>Jarak antara selesai dan commit menentukan ganda atau hilang.</li></ol></div>
+
+<details><summary>Pemanasan kecil</summary><p>Kalau topik dihapus lalu dibuat ulang dengan nama sama, apa yang menurut kamu terjadi pada offset group lama?</p></details>
+
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal. Kita buat group baru, restart group lama, dan matikan consumer paksa. Ada bagian yang kabur? Bilang saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 26 Des 2026, 10.15 WIB · sumber <code>modules/7-04-consumer-group-offset-dan-rebalance/k2-offset-dan-commit.md</code> (sha b912d4490b) · commit dasar bcee282 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(p){var b=document.createElement('button');b.className='cp';b.textContent='Salin';b.onclick=function(){navigator.clipboard.writeText(p.innerText).then(function(){b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};p.appendChild(b)});
+</script>
+</body>
+</html>
