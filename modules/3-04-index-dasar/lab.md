@@ -2,7 +2,7 @@
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder
 kerja: `~/labs/db` (dari 3-01), database `idplab`, tabel `transactions`
-berisi 2.000.000 baris. Ini Lab 3.3, 3.4, dan 3.5 di draf, digabung jadi satu
+berisi 2.000.000 baris. Isinya satu
 skenario: tiga laporan lambat, kamu memilih index dengan bukti. Fungsi `pl`
 dari `index.md` dipakai di semua langkah.
 
@@ -33,22 +33,22 @@ sudah menulisnya di K3 dan K4, pakai itu. Kalau berkasnya hilang, tulis ulang da
 2. **Baseline.** Jalankan `l1`, `l2`, `l3` masing-masing dua kali tanpa index.
    Catat jalan kedua. Catat juga hitungan baris yang cocok untuk tiap query
    (itu angka deterministik, bandingkan dengan teman atau mentor).
-3. **Lab 3.3: single B-tree.** Buat index di `created_at`. Jalankan ketiga
+3. **Single B-tree.** Buat index di `created_at`. Jalankan ketiga
    query lagi dan catat. Lalu sapu rentang: untuk rentang 1 jam, 1 hari, 7 hari,
    14 hari, 30 hari, catat persen baris yang cocok, node scan, dan waktu. Tulis di
    `INDEX.md` kira-kira di persen berapa planner pindah ke `Seq Scan` di
    mesinmu, dan satu kalimat kenapa `l2` dan `l3` hampir tidak terbantu.
-4. **Lab 3.4: composite dan leftmost prefix.** Buang index tadi. Uji tiga hal
+4. **Composite dan leftmost prefix.** Buang index tadi. Uji tiga hal
    dan catat plan serta `Index Searches`:
    - Hanya `(status, created_at)` ada. Jalankan `l1` (filter hanya `created_at`).
    - Hanya `(user_id, created_at)` ada. Jalankan `l1` lagi.
    - Untuk `l2`: bandingkan `(status, created_at)` dengan `(created_at, status)`.
    Tulis kesimpulan: pada versi referensi, kapan index dengan kolom
    `created_at` bukan di depan masih dipakai, kapan tidak, dan kenapa?
-5. **Lab 3.5: covering index.** Buat `(status, created_at) INCLUDE
+5. **Covering index.** Buat `(status, created_at) INCLUDE
    (payment_method, amount)`, jalankan `VACUUM (ANALYZE)`, dan jalankan `l3`.
    Catat node, `Heap Fetches`, waktu, dan ukuran. Ulangi dengan
-   `(created_at, status) INCLUDE (payment_method, amount)` (urutan di slide).
+   `(created_at, status) INCLUDE (payment_method, amount)` (urutan di tutorial lama).
    Bandingkan, dan tulis hasil ukurmu apa pun hasilnya. Lalu jalankan `l1` dan
    `l2` di atas index covering terbaik. Catat nodenya.
 6. **Satu atau tiga index?** Hitung berapa index terpisah yang kamu butuhkan

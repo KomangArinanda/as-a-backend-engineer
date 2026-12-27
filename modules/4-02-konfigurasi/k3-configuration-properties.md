@@ -18,7 +18,7 @@
   (Hibernate Validator) menerima `ftp://x.id` karena hanya memeriksa bahwa teksnya URL.
   Tambahkan `@Pattern(regexp = "https?://.+")` kalau hanya http dan https yang sah.
   Field `int` yang tidak diisi menjadi `0`, jadi `@Min(1000)` menolaknya juga.
-  **Koreksi slide:** slide menulis `@Configuration` bersama `@ConfigurationProperties`
+  **Koreksi tutorial lama:** slide menulis `@Configuration` bersama `@ConfigurationProperties`
   pada kelas dengan setter. Itu jalan (kami jalankan), tetapi tidak lazim:
   `@Configuration` berarti "kelas ini mendefinisikan bean lewat `@Bean`", Spring
   membungkus kelasnya dengan proxy CGLIB tanpa perlu, dan pada `record` ia gagal

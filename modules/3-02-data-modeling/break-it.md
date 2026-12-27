@@ -41,7 +41,7 @@ mendiagnosis. Keduanya memakai nama tabel dan kolom yang dikunci di `lab.md`.
   ```
   pm -c "UPDATE orders SET status = upper(btrim(status))" -c "ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN ('PENDING','PAID'))"
   pm -c "SELECT status, count(*) FROM orders GROUP BY 1 ORDER BY 1"
-  pm -c "INSERT INTO orders(order_no, customer_id, status, total_amount) VALUES ('X-1', 1, 'paid', 1)"
+  pm -c "INSERT INTO orders(order_no, customer_id, status, total_amount, is_express, created_at) VALUES ('X-1', 1, 'paid', 1, false, now())"
   ```
   Hasil: `PAID 840`, `PENDING 360`, dan `INSERT` terakhir gagal di
   `orders_status_check`. Jangan memperbaikinya dengan `WHERE lower(status) =

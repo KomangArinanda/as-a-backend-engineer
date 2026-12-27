@@ -27,7 +27,7 @@ kolom pertama). Mentee sudah bisa membaca plan. **Angka waktu milik mentee
 akan berbeda.** Yang dinilai: jenis node, urutan kolom, dan penalaran.
 Tabel lab ini kecil untuk ukuran RAM modern (sekitar 200 MB) dan hampir selalu
 sudah ada di cache, jadi Seq Scan paralel cepat dan keuntungan index lebih
-kecil daripada di slide. Itu bagian pelajarannya, jangan dihaluskan. Jangan
+kecil daripada di tutorial lama. Itu bagian pelajarannya, jangan dihaluskan. Jangan
 biarkan mentee membawa index dari modul ini ke 3-05: lab berakhir dengan
 `transactions` kembali hanya berisi primary key. Skip scan (versi referensi)
 mengubah aturan leftmost prefix, jadi jangan mengajarkan aturan lama sebagai
@@ -76,12 +76,12 @@ sepadan?
 ## Gambaran besar
 
 ```
-  B-tree di satu kolom, apa dan harganya        ← K1   (Lab 3.3)
+  B-tree di satu kolom, apa dan harganya        ← K1
       │  kapan planner SENGAJA tidak memakainya ← K2   (selektivitas)
       ▼
-  composite: urutan kolom, leftmost, skip scan  ← K3   (Lab 3.4)
+  composite: urutan kolom, leftmost, skip scan  ← K3
       ▼
-  covering: INCLUDE, Index Only Scan, VACUUM    ← K4   (Lab 3.5)
+  covering: INCLUDE, Index Only Scan, VACUUM    ← K4
       ▼
   biaya: ukuran, write, index tak terpakai      ← K5 [S]
 ```

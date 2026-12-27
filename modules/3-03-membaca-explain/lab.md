@@ -2,7 +2,7 @@
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder
 kerja: `~/labs/db` (dari 3-01), database `idplab`, tabel `transactions`
-berisi 2.000.000 baris. Ini Lab 3.2 di draf: profil query dan baca plan-nya.
+berisi 2.000.000 baris. Tugasnya: profil query dan baca plan-nya.
 **Jangan membuat index apa pun** dan jangan mengubah isi `transactions`. Semua
 eksperimen yang mengubah data memakai tabel salinan `trx_copy`, yang kamu hapus
 di akhir. Fungsi `pl` dari index modul dipakai di semua langkah.

@@ -65,7 +65,7 @@ program lain di mesinmu. Hentikan dengan `kill <PID>` yang kamu catat sendiri.
 |---|---|
 | 1 Masalah, 2 Gambaran besar | bagian di bawah ini |
 | 3 Loop konsep | `k1-ioc-dan-di.md`, `k2-bean-dan-context.md`, `k3-scope-dan-lifecycle.md`, `k4-spring-boot.md`, `k5-gagal-start.md`, `k6-lombok.md` ([S]) |
-| 4 Tugas mandiri | `lab.md` (Lab 4.11 di slide, diperluas) |
+| 4 Tugas mandiri | `lab.md` |
 | 5 Break-it | `break-it.md` |
 | 6 Review hasil | `review.md` |
 | 7 Debrief | `debrief.md` |
@@ -97,7 +97,7 @@ sekaligus?
       ▼
   @SpringBootApplication, starter, auto-configuration, server      ← K4
       ▼
-  membaca APPLICATION FAILED TO START dan memperbaikinya benar     ← K5  (Lab 4.11)
+  membaca APPLICATION FAILED TO START dan memperbaikinya benar     ← K5
       ▼
   Lombok: kode yang ditulis compiler, bukan reflection [S]         ← K6
 ```

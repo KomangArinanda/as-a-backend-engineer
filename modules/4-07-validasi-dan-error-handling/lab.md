@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 4.5 dan 4.6)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
 `~/labs/spring/4-07` (dari Persiapan di `index.md`). Fungsi `nyala`, `mati`, `api`, `pm` dan
@@ -28,10 +28,10 @@ Plus `ERROR.md`.
   nyala && sh $A/uji.sh | tee sebelum.txt; mati
   pm -c "DELETE FROM order_items WHERE order_id > 50" -c "DELETE FROM orders WHERE id > 50" -c "UPDATE orders SET status = CASE WHEN id % 3 = 0 THEN 'PAID' ELSE 'PENDING' END"
   ```
-2. **Lab 4.5, validasi.** Anotasi di `dto`, `@Valid` di controller, dan dua constraint buatanmu di
+2. **Validasi.** Anotasi di `dto`, `@Valid` di controller, dan dua constraint buatanmu di
    package `validasi` (format nomor order, produk unik). Transisi status di service, melempar
    `KonflikStatusException`.
-3. **Lab 4.6, satu handler.** `web/ApiExceptionHandler` turunan `ResponseEntityExceptionHandler`.
+3. **Satu handler.** `web/ApiExceptionHandler` turunan `ResponseEntityExceptionHandler`.
    Kegagalan validasi (body **dan** parameter) menambah `errors`: daftar `{"field","message"}`.
    Petakan `ResourceNotFoundException`, `KonflikStatusException`, `BatasOrderException`,
    parameter `sort` yang tidak dikenal, dan sisanya ke `500` generik ber-`errorId`. Hapus

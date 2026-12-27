@@ -114,11 +114,11 @@ di laptopmu?
 ```
   BEGIN ... COMMIT / ROLLBACK, atomicity                  ← K1
       ▼
-  baca-hitung-tulis di aplikasi: lost update, oversell    ← K2  (Lab 3.8)
+  baca-hitung-tulis di aplikasi: lost update, oversell    ← K2
       ▼
-  atomic UPDATE, FOR UPDATE, kolom version                ← K3  (Lab 3.8, 3.18)
+  atomic UPDATE, FOR UPDATE, kolom version                ← K3
       ▼
-  isolation level dan anomalinya, kode 40001              ← K4  (Lab 3.17)
+  isolation level dan anomalinya, kode 40001              ← K4
       ▼
   deadlock, urutan lock, idle in transaction              ← K5
       ▼

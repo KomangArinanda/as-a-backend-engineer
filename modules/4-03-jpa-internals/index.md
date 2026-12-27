@@ -29,7 +29,7 @@ berhenti sendiri, jadi tidak membuka port dan tidak ada proses yang perlu di-`ki
 sajikan tanpa indentasi, terutama blok `cat > ... <<'EOF'` (penutup `EOF` di kolom
 pertama). Mentee sudah kenal Spring dari 4-01, tetapi belum pernah memakai JPA. Jangan
 membocorkan solusi acuan lab dan Break-it sebelum ia mencoba. Koreksi terhadap slide
-dan tutorial lama: (1) demo `PersistenceContextDemo` di slide memanggil `em.clear()`
+dan tutorial lama: (1) demo `PersistenceContextDemo` di tutorial lama memanggil `em.clear()`
 sebelum flush, jadi perubahannya hilang (jadi Break-it 1). (2) `assert a == b` tidak jalan
 karena assertion Java mati secara bawaan di `java -jar`, jadi modul ini memakai `print`.
 (3) `@Id` tanpa strategi memakai sequence (K1 membuktikannya). (4) `SELECT DISTINCT` di

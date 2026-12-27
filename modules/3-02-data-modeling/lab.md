@@ -4,7 +4,7 @@ Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder
 kerja: `~/labs/db` (dari 3-01), database `idpmodel`, data legacy sudah termuat
 lewat "Persiapan data" di `index.md`. Latihan `lat_*` dari K1 sampai K5 sudah
 dibersihkan (`DROP TABLE`). Tabel `transactions` di database `idplab` tidak
-disentuh sama sekali. Ini Lab 3.11 di draf: review skema legacy dan pindahkan
+disentuh sama sekali. Tugasnya: review skema legacy dan pindahkan
 ke 3NF.
 
 ## Hasil akhir

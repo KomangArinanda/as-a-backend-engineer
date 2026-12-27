@@ -1,8 +1,7 @@
 # Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
-`~/labs/db` (dari 3-01), database `idpconc` (dibuat di `index.md`). Ini Lab 3.8, 3.17,
-dan 3.18 di draf, jadi tiga bagian. Fungsi `pc` dari `index.md` dan skrip K2 sampai K5
+`~/labs/db` (dari 3-01), database `idpconc` (dibuat di `index.md`). Isinya tiga bagian. Fungsi `pc` dari `index.md` dan skrip K2 sampai K5
 (`beli_salah.sql`, `iso_baca.sql`, dan seterusnya) sudah ada di `sql/`. Kalau hilang,
 tulis ulang dari berkas K-nya. Tabel di `idpconc` boleh direset kapan saja: `pc -f
 /sql/konkuren.sql`.

@@ -29,7 +29,7 @@
 - **Salah kaprah umum:** (1) "Bootstrap berhasil, jadi koneksi pasti beres." Kegagalan baru
   muncul pada alamat advertised. (2) "Isi `advertised.listeners` dengan `localhost`, semua klien
   jalan." `localhost` selalu berarti mesin klien sendiri: dari container lain itu container
-  itu sendiri. Itu sebabnya `ADVERTISED_LISTENERS=localhost` di slide tidak terjangkau dari Kafka
+  itu sendiri. Itu sebabnya `ADVERTISED_LISTENERS=localhost` di tutorial lama tidak terjangkau dari Kafka
   UI. (3) "Ini masalah firewall atau port." Port terbuka (`nc` sukses), alamat yang diiklankan yang
   salah. (4) "`listeners` dan `advertised.listeners` itu sama." Beda arti, beda audiens.
 - **Pendalaman:** [S] Di production listener memakai TLS atau SASL. Di luar scope Track 7

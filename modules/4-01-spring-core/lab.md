@@ -1,8 +1,7 @@
 # Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
-`~/labs/spring/4-01` (dari Persiapan di `index.md`), package `lab.idp.notifikasi`. Ini
-Lab 4.11 di draf, diperluas. Konsep 1 sampai 5 ditulis dengan konstruktor eksplisit.
+`~/labs/spring/4-01` (dari Persiapan di `index.md`), package `lab.idp.notifikasi`. Konsep 1 sampai 5 ditulis dengan konstruktor eksplisit.
 `jl` dan `REPO` dari K6 harus terdefinisi (ketik ulang di terminal baru). Berkas
 `KonfigurasiJson` dari K4 sudah kamu hapus.
 

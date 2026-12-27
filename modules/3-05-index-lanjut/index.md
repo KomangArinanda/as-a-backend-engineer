@@ -28,7 +28,7 @@ kolom pertama). **Angka waktu milik mentee akan berbeda.** Yang dinilai: jenis
 node, `Index Cond` versus `Filter`, ukuran relatif, dan penalaran. Hasil
 deterministik (jumlah baris, jumlah halaman, hitungan per status) boleh dicocokkan
 persis. Tabel lab ini kecil untuk ukuran RAM modern dan hampir selalu di cache,
-jadi `Seq Scan` paralel tidak selambat di slide. Itu bagian pelajarannya, jangan
+jadi `Seq Scan` paralel tidak selambat di tutorial lama. Itu bagian pelajarannya, jangan
 dihaluskan. Satu fakta data yang memengaruhi banyak hasil: `created_at` di seed
 tersebar acak terhadap urutan blok tabel, jadi rentang waktu yang lebar tetap
 membaca banyak blok. Jangan biarkan mentee membawa index ke 3-06: lab berakhir
@@ -85,15 +85,15 @@ apa saja yang bisa salah, dan bagaimana kamu membuktikan penyebabnya dari plan?
 ## Gambaran besar
 
 ```
-  predikat yang bisa memakai index (sargable)       ← K1   (Lab 3.12)
+  predikat yang bisa memakai index (sargable)       ← K1
       ▼
-  partial index: hanya baris yang dicari            ← K2   (Lab 3.13)
+  partial index: hanya baris yang dicari            ← K2
       ▼
-  filter + sort + LIMIT, OFFSET vs keyset          ← K3   (Lab 3.14)
+  filter + sort + LIMIT, OFFSET vs keyset          ← K3
       ▼
-  index di sisi join, kapan Hash Join cukup         ← K4   (Lab 3.14)
+  index di sisi join, kapan Hash Join cukup         ← K4
       ▼
-  biaya tulis: INSERT, UPDATE, HOT, idx_scan       ← K5   (Lab 3.15)
+  biaya tulis: INSERT, UPDATE, HOT, idx_scan       ← K5
       ▼
   membuat index di tabel hidup: CONCURRENTLY       ← K6 [S]
 ```

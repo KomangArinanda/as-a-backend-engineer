@@ -86,11 +86,11 @@ menghentikan query-mu?
 ```
   WITH: beri nama pada langkah antara                 ← K1  (CTE, inline vs materialize)
       ▼
-  OVER (PARTITION BY ... ORDER BY ...)                ← K2  (ranking, tie, Top-N)  Lab 3.6
+  OVER (PARTITION BY ... ORDER BY ...)                ← K2  (ranking, tie, Top-N)
       ▼
-  LAG, LEAD, running total, frame ROWS                ← K3  (antar baris)          Lab 3.16
+  LAG, LEAD, running total, frame ROWS                ← K3  (antar baris)
       ▼
-  WITH RECURSIVE: anchor + langkah rekursif           ← K4  (hierarki, siklus)     Lab 3.7
+  WITH RECURSIVE: anchor + langkah rekursif           ← K4  (hierarki, siklus)
       ▼
   GROUP BY vs window vs LATERAL, FILTER, ROLLUP       ← K5 [S]
 ```

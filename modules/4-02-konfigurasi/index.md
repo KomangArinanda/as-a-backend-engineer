@@ -75,7 +75,7 @@ mengubah kode atau berkas di `src/main/resources`. Aplikasi sungguhan (lab) jala
 |---|---|
 | 1 Masalah, 2 Gambaran besar | bagian di bawah ini |
 | 3 Loop konsep | `k1-sumber-dan-prioritas.md`, `k2-profile.md`, `k3-configuration-properties.md`, `k4-secret.md`, `k5-logging.md` ([S]) |
-| 4 Tugas mandiri | `lab.md` (Lab 4.12 di slide, diperluas) |
+| 4 Tugas mandiri | `lab.md` |
 | 5 Break-it | `break-it.md` |
 | 6 Review hasil | `review.md` |
 | 7 Debrief | `debrief.md` |
@@ -103,7 +103,7 @@ kunci, dan apa yang seharusnya terjadi kalau nilainya salah atau hilang?
       ▼
   application-<profile>.yml: override per lingkungan          ← K2
       ▼
-  record + @ConfigurationProperties + @Validated: fail-fast   ← K3  (Lab 4.12)
+  record + @ConfigurationProperties + @Validated: fail-fast   ← K3
       ▼
   secret: env var, .gitignore, tidak di log, rotasi           ← K4
       ▼

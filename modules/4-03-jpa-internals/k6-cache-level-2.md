@@ -14,7 +14,7 @@
   kolom dalam bentuk terurai, bukan objek Java. Aturan pakai:
   hanya data **sering dibaca, jarang berubah** (negara, kategori, konfigurasi), dengan
   masa hidup cache (TTL) pendek bila basi tidak boleh lama. Entity transaksional seperti
-  saldo dan stok jangan masuk L2. Redis tidak dipakai di sini. Redis sering muncul di slide
+  saldo dan stok jangan masuk L2. Redis tidak dipakai di sini. Redis sering muncul di tutorial lama
   sebagai "provider L2", tetapi itu cache terdistribusi terpisah yang butuh integrasi
   tersendiri. Modul ini hanya memakai Ehcache dalam memori.
 - **Analogi:** Buku catatan harga di tiap cabang toko. Cepat, tanpa menelepon pusat.

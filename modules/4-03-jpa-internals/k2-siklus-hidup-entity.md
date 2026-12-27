@@ -18,7 +18,7 @@
   dua `SELECT`, dan `a != b`. Latihan memakai `TransactionTemplate`, cara
   membuka transaksi lewat kode. Anotasi `@Transactional` mengerjakan hal yang sama (K3).
   `SQL` dihitung lewat statistik Hibernate (`Sql.hitung()`). Perhatikan: `assert a == b`
-  di slide tidak mencetak apa-apa, karena assertion Java **mati** di `java -jar` kecuali
+  di tutorial lama tidak mencetak apa-apa, karena assertion Java **mati** di `java -jar` kecuali
   ada `-ea`. Kita memakai `print`.
   `em.merge(x)` menyalin isi `x` ke objek managed dan **mengembalikan** objek itu; `x` tetap
   detached. `em.refresh(x)` memuat ulang dari database. Query JPQL selalu pergi ke database,

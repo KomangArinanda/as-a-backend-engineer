@@ -29,7 +29,7 @@ sebelum dia mencoba mendiagnosis.
 - **Akar masalah:** `a.setFullName("Budi S")` mengubah entity managed, tetapi `UPDATE` baru
   ditulis saat flush. Sebelum itu, `em.clear()` melepas semua entity dari persistence context,
   jadi `a` detached. Saat commit, tidak ada yang dibandingkan dan tidak ada `UPDATE`.
-  Komentar di slide salah. Bentuk lain dari bug yang sama ada di K3 percobaan D:
+  Komentar di tutorial lama salah. Bentuk lain dari bug yang sama ada di K3 percobaan D:
   `findById` di luar transaksi lalu `set...` tanpa `save`.
 - **Perbaikan benar:** Kirim perubahan sebelum melepas: `em.flush();` tepat sebelum
   `em.clear();`, atau buang `em.clear()` kalau tidak perlu. Kalau memang entity detached

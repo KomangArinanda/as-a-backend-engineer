@@ -2,8 +2,7 @@
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder
 kerja: `~/labs/db` (dari 3-01), database `idplab`, tabel `transactions` berisi
-2.000.000 baris dan **hanya primary key** (kondisi akhir 3-04). Ini Lab 3.12,
-3.13, 3.14, dan 3.15 di draf, digabung jadi empat skenario kecil. Fungsi `pl`
+2.000.000 baris dan **hanya primary key** (kondisi akhir 3-04). Isinya empat skenario kecil. Fungsi `pl`
 dan `ex` dari `index.md` dipakai di semua langkah.
 
 ## Hasil akhir

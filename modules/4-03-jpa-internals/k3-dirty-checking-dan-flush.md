@@ -17,7 +17,7 @@
   (rollback, `REQUIRES_NEW`, self-invocation) ada di 4-08. Entity hasil
   `repo.findById` di luar transaksi lain jadi **detached** begitu metode repository
   selesai, karena transaksinya hanya sebesar satu metode itu (percobaan D).
-  Koreksi slide: demo `PersistenceContextDemo` di slide memanggil `em.clear()`
+  Koreksi tutorial lama: demo `PersistenceContextDemo` di tutorial lama memanggil `em.clear()`
   **sebelum** flush, jadi perubahannya hilang walau komentarnya bilang "UPDATE saat commit".
   Itu bahan Break-it 1.
   Sesudah flush, salinan diperbarui ke keadaan yang baru dikirim. `@Transactional(readOnly = true)`

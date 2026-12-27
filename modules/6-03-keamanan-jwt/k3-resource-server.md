@@ -2,7 +2,7 @@
 
 ## Penjelasan (sumber kebenaran untuk Langkah 3a)
 - **Inti:** Untuk token JWT, pakai **resource server** bawaan (`oauth2ResourceServer`). Kamu hanya
-  memberi `JwtDecoder`. Filter sendiri (`OncePerRequestFilter`, seperti di slide) berarti kamu
+  memberi `JwtDecoder`. Filter sendiri (`OncePerRequestFilter`, seperti di tutorial lama) berarti kamu
   memikul semua kasus gagalnya.
 - **Mekanisme:** Resource server memasang `BearerTokenAuthenticationFilter`: mengambil token dari
   header, memanggil decoder, mengisi `SecurityContextHolder`, dan menjawab `401` berheader

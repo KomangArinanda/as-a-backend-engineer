@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 4.3, 4.4, dan 4.13)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
 `~/labs/spring/4-08` (dari Persiapan di `index.md`). Fungsi `nyala`, `mati`, `api`, `pm` dan
@@ -28,12 +28,12 @@ panggil, menambah kelas baru, dan mengubah konstruktor `LabController`.
   nyala && sh $A/uji.sh | tee sebelum.txt; mati
   ```
    Tandai di catatanmu baris mana yang melanggar aturan.
-2. **Lab 4.13, rollback.** Tambahkan transaksi di `checkout`. Jalankan `uji.sh` lagi. Jelaskan
+2. **Rollback.** Tambahkan transaksi di `checkout`. Jalankan `uji.sh` lagi. Jelaskan
    tiap baris yang masih salah, termasuk `500` yang baru muncul. Baca `app.log`.
-3. **Lab 4.4, audit.** Jejak percobaan harus selamat walau checkout rollback.
-4. **Lab 4.13, rollback-only.** Kegagalan poin tidak boleh membatalkan order. Pilih caranya dan
+3. **Audit.** Jejak percobaan harus selamat walau checkout rollback.
+4. **Rollback-only.** Kegagalan poin tidak boleh membatalkan order. Pilih caranya dan
    tulis alasannya.
-5. **Lab 4.3, self-invocation.** `checkoutBanyak` harus memberi tiap pesanan transaksinya
+5. **Self-invocation.** `checkoutBanyak` harus memberi tiap pesanan transaksinya
    sendiri, tanpa trik memanggil diri sendiri.
 6. **Buktikan.**
   ```

@@ -2,8 +2,7 @@
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder
 kerja: `~/labs/db` (dari 3-01), database `idplab`, tabel `transactions`
-berisi 2.000.000 baris dan **hanya primary key**. Ini Lab 3.6, 3.7, dan 3.16 di
-draf, jadi tiga tugas. Fungsi `pl` dan `ex` dari `index.md` dipakai di semua
+berisi 2.000.000 baris dan **hanya primary key**. Isinya tiga tugas. Fungsi `pl` dan `ex` dari `index.md` dipakai di semua
 langkah. Tabel `categories` dibuat di K4 (`sql/categories.sql`). Kalau hilang,
 jalankan ulang: `pl -f /sql/categories.sql`.
 

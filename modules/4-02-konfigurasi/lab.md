@@ -1,8 +1,8 @@
 # Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
-`~/labs/spring/4-02` (dari Persiapan di `index.md`), package `lab.idp.gerbang`. Ini Lab 4.12
-di draf, diperluas. `jl` dan `REPO` harus terdefinisi (ketik ulang di terminal baru).
+`~/labs/spring/4-02` (dari Persiapan di `index.md`), package `lab.idp.gerbang`.
+`jl` dan `REPO` harus terdefinisi (ketik ulang di terminal baru).
 `.env` dari K4 sudah ada dan diabaikan Git. Kelas latihan di `lab.idp.latihan` biarkan saja.
 
 ## Hasil akhir
@@ -92,7 +92,7 @@ milikmu tersisa.
    baris jawaban: apa yang terjadi kalau placeholder ditulis tanpa titik dua kosong?
 10. **Commit lab.** Break-it butuh titik awal bersih:
     ```
-    git add -A 2>/dev/null && git commit -qm "lab 4.12 selesai" && git status --short | wc -l
+    git add -A 2>/dev/null && git commit -qm "lab 4-02 selesai" && git status --short | wc -l
     ```
     Hasil: `0`. Pastikan `git ls-files | grep -c '^\.env$'` bernilai `0`.
 11. **Bersihkan.** Pastikan tidak ada proses `java` milikmu yang hidup dan port `58020` bebas
