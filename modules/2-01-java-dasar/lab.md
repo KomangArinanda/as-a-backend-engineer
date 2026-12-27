@@ -10,6 +10,9 @@ alasannya**. Tidak ada baris yang hilang diam-diam, dan total nilai persediaan
 tepat sampai sen.
 
 ## Langkah
+Catatan: kalau `KatalogMini.java` berisi beberapa kelas, taruh kelas `KatalogMini` (yang punya `main`) paling atas.
+`java KatalogMini.java` menjalankan kelas pertama di berkas.
+
 1. Buat `produk.csv` (pemisah titik koma, kolom: id;nama;harga;stok):
    ```
    1;Kaus;75000.50;10

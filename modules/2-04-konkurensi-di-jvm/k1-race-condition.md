@@ -68,7 +68,7 @@
   java Race.java
   ```
 - **Hasil diharapkan:** `AtomicInteger` dan `ConcurrentHashMap.merge` selalu
-  1000000. `int` biasa dan `HashMap` lebih kecil (kurang lebih 97-99% dari
+  1000000. `int` biasa dan `HashMap` lebih kecil (di satu mesin 10 core: `int` sekitar 99,4-99,7%, `HashMap` sekitar 95-98% dari
   seharusnya) dan angkanya berbeda tiap dijalankan. Bisa sedikit berbeda per
   mesin. Di mesin dengan 1 CPU efeknya bisa lebih kecil. TODO(verify): ulang di VPS 1-2 CPU.
 - **Gerbang 2:** Kalau mentee memprediksi `HashMap` benar karena "Java menjaga

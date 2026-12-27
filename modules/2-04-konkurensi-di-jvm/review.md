@@ -11,7 +11,7 @@ pun di luar folder itu.
 | Kebijakan saat penuh | `grep -c 'CallerRunsPolicy' StokService.java` | `1` atau lebih |
 | Cek-ubah atomik | `grep -E 'compareAndSet\|synchronized\|AtomicInteger' StokService.java` | Minimal satu baris |
 | ThreadLocal dibersihkan | `grep -n 'remove()' StokService.java` | Ada, di dalam blok `finally` (cek isi berkas) |
-| Timeout dan fallback | `grep -E 'orTimeout\|completeOnTimeout\|exceptionally' StokService.java` | Minimal satu baris |
+| Timeout dan fallback | `grep -E 'orTimeout\|completeOnTimeout\|exceptionally\|\.get\(.*(MILLISECONDS\|SECONDS)' StokService.java` | Minimal satu baris (timeout lewat `get` dengan batas waktu juga sah) |
 | Hasil benar | `java StokService.java \| tail -1` | `berhasil=100 gagal=400 stok=0 fallback=<angka>` |
 | Konsisten antar jalan | `for i in 1 2 3 4 5; do java StokService.java \| tail -1 \| cut -d' ' -f1-3; done` | Lima baris identik: `berhasil=100 gagal=400 stok=0` |
 | Catatan ditulis | `wc -l NOTES.md` | Sekitar 5 baris atau lebih |

@@ -70,7 +70,7 @@ Jangan beri tahu mentee isi sabotase sebelum dia mencoba mendiagnosis.
 - **Petunjuk 1 (penuntun):** Baca pesan pertama. Apa yang dicari JVM dan di mana
   ia mencarinya? `.java` atau `.class`?
 - **Petunjuk 2 (arah):** `ls` folder itu. Bandingkan dengan hasil
-  `java -Xlog:class+load:file=load.log Main`. Kelas mana yang berhasil dimuat sebelum gagal?
+  `java -Xlog:class+load:file=load.log Main`. Kelas mana yang berhasil dimuat sebelum gagal? (`load.log` panjang: `grep -E 'Main|Util' load.log`.)
 - **Akar masalah:** JVM mencari `Util.class` di classpath saat `Main` pertama kali
   memakainya. Berkasnya tidak ada, jadi gagal. Kode sumber tidak dipakai saat runtime.
 - **Perbaikan benar:** Bangun ulang semua kelas (`javac Main.java Util.java`) atau,

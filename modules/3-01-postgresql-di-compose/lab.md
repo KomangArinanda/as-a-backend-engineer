@@ -39,7 +39,7 @@ query. Semua konfigurasi ada di berkas, bukan diketik ulang tiap kali.
    | `amount` | acak 1.000 sampai 5.000.000, dua desimal |
    | `created_at` | acak dalam 90 hari terakhir dari `now()` |
 
-   Syarat: hasil sama tiap dijalankan (deterministik), menjalankannya dua kali
+   Syarat: hasil sama tiap dijalankan (deterministik; `created_at` mengikuti `now()`, jadi bandingkan hitungan, bukan timestamp), menjalankannya dua kali
    tetap 2.000.000 baris (idempoten), berhenti di error pertama, dan menutup
    dengan `ANALYZE`. Uji dulu dengan 1.000 baris sebelum 2.000.000.
 6. **Verifikasi (tulis hasilnya):** jumlah baris; hitungan per `status` dan per

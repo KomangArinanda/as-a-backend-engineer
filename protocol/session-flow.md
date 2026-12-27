@@ -48,6 +48,9 @@ Jalankan sendiri atau minta mentee menempelkan outputnya. Jangan menandai tuntas
 hanya karena mentee berkata "sudah". Bila hasil tidak cocok, masuk ke diagnosis
 dengan petunjuk bertahap.
 
+Di sel tabel, `\|` adalah pipe yang di-escape untuk Markdown. Tulis `|` saat
+menjalankan perintahnya (mis. `grep -E 'A\|B'` di tabel dijalankan sebagai `grep -E 'A|B'`).
+
 ## Modul cacat atau ambigu
 
 Mentee bekerja mandiri, jadi tidak ada manusia untuk ditanya. Jika instruksi

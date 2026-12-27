@@ -17,7 +17,7 @@ database: `transactions` tetap 2.000.000 baris, **hanya berisi primary key**
 Batas waktu **tetap**, dari `max(created_at)` lewat `\gset` (seperti 3-03), bukan
 `NOW()`. Tulis ketiganya sebagai `sql/l1.sql`, `sql/l2.sql`, `sql/l3.sql`, tiap
 berkas berisi `SELECT ... \gset` lalu `EXPLAIN (ANALYZE, BUFFERS)`. Kalau kamu
-sudah menulisnya di K3 dan K4, pakai itu.
+sudah menulisnya di K3 dan K4, pakai itu. Kalau berkasnya hilang, tulis ulang dari tabel di bawah.
 
 | Berkas | Laporan | Query inti |
 |---|---|---|

@@ -14,12 +14,12 @@ lewat alat JDK, lalu memperbaikinya sampai selesai tanpa error.
    program cetak `selesai request=4000 cache=<ukuran cache>`.
 2. Jalankan dengan batas memori dan heap dump otomatis:
    `mkdir -p dumps && java -Xmx64m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=./dumps Layanan.java`
-   Pastikan crash dengan `OutOfMemoryError: Java heap space`.
+   Pastikan crash dengan `OutOfMemoryError: Java heap space`. Satu berkas `.hprof` bisa puluhan MB (kurang lebih 70 MB di percobaan kami): jangan biarkan menumpuk.
 3. Buktikan siapa penahannya. Tambahkan sementara `Thread.sleep(30_000)` di
    akhir `main` supaya program tetap hidup. Jalankan di latar belakang dengan
    `java -Xmx256m -Xlog:gc:file=gc.log Layanan.java &` (heap cukup besar, jadi
    tidak crash), lalu `jcmd <pid> GC.class_histogram | head`. Kelas apa yang
-   paling besar? Jangan menebak dari kode. Hapus `sleep` setelah selesai.
+   paling besar? (`[B` berarti array byte.) Jangan menebak dari kode. Hapus `sleep` setelah selesai.
 4. Perbaiki: batasi `CACHE` maksimal 1.000 entri, yang tertua dibuang lebih
    dulu (mis. `LinkedHashMap` dengan `removeEldestEntry`). Jangan menaikkan `-Xmx`.
 5. Tambahkan `ThreadLocal<String>` untuk menyimpan id request. Isi di awal
