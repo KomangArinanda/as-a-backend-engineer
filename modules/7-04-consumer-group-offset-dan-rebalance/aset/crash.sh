@@ -16,7 +16,7 @@ K="--lab.konsumen=true --lab.topik=$T --lab.group=g-$N --lab.proses-ms=50 --spri
 kc kafka-topics.sh --create --topic $T --partitions 1 --replication-factor 1 --bootstrap-server kafka:9092 > /dev/null
 jalan; tunggu; curl -s -X POST "localhost:$P/kirim?topik=$T&jumlah=20" | head -1; henti
 rm -f diproses.txt
-jalan --lab.crash-setelah=7 $K "$@"; sleep 5
+jalan --lab.crash-setelah=7 $K "$@"; for i in $(seq 30); do grep -q 'JVM dimatikan' app.log 2>/dev/null && break; sleep 1; done; sleep 1
 echo "setelah crash: diproses=$(wc -l < diproses.txt | tr -d ' ') mati_paksa=$(grep -c 'JVM dimatikan' app.log)"
 kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group g-$N | awk '$1!="" && $1!="GROUP" {print "offset ter-commit:", $4, "dari", $5}'
 henti

@@ -5,7 +5,7 @@
 [ -d ~/labs/kafka ] || { echo "STOP: ~/labs/kafka belum ada, kerjakan modul 7-01 dulu"; return 1; }
 cd ~/labs/spring/7-04
 export A=$REPO/modules/7-04-consumer-group-offset-dan-rebalance/aset
-export APP_PORT=58081
+export APP_PORT=${APP_PORT:-58081}
 kc() { (cd ~/labs/kafka && docker compose exec -T kafka /opt/kafka/bin/"$@"); }
 mati() { [ -n "$APP" ] && kill $APP 2>/dev/null && wait $APP 2>/dev/null; APP=; }
 nyala() {

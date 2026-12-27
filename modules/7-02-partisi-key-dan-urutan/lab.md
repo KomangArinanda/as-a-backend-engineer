@@ -43,7 +43,9 @@ saat partisi bertambah, dan key mana yang merata), dan `HASIL.md`. Topik `lab-*`
    - `## Keputusan`: key `order-events` dan alasannya; jumlah partisi dan hitungannya; apa yang
      kamu lakukan sebelum menaikkan partisi topik produksi yang sudah berisi event.
 8. **Bersihkan.**
+   Matikan aplikasi dulu (`mati`): producer di aplikasi yang masih jalan membuat ulang topik yang kamu hapus.
    ```
+   mati
    kc kafka-topics.sh --delete --topic '(latihan|lab)-.*' --bootstrap-server kafka:9092
    kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --delete --group paralel
    sleep 5; kc kafka-topics.sh --list --bootstrap-server kafka:9092

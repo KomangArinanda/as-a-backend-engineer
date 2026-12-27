@@ -18,7 +18,7 @@ Versi Java, Spring Boot, dan Kafka mengikuti tabel "Versi referensi" di `README.
 **Lingkungan:** `env: any`. Laptop atau VPS dengan JDK, `curl`, dan Docker Compose. Windows: pakai
 WSL2. Butuh Kafka lab dari 7-01 di `~/labs/kafka` (listener `EXTERNAL` `localhost:59092`, topik
 `order-events` 3 partisi, kosong). Aplikasi Spring lab membuka port `58081` (consumer uji di
-`uji.sh` memakai `58082` sebentar). Belum ada database: dedup di consumer baru di 7-05.
+`uji.sh` memakai `58082` sebentar). Belum ada database: dedup di consumer baru di 7-05. Kalau `order-events` belum ada (mis. sesudah `down -v`): `kc kafka-topics.sh --create --if-not-exists --topic order-events --partitions 3 --replication-factor 1 --bootstrap-server kafka:9092`.
 
 **Catatan untuk agen:** blok kode ditulis menjorok. Saat menyuruh mentee menyalin, sajikan tanpa
 indentasi, terutama blok `cat > ... <<'EOF'` (penutup `EOF` di kolom pertama). Jangan membocorkan

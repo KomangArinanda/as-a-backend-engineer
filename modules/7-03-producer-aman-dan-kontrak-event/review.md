@@ -12,7 +12,7 @@ jalan, `uji.sh` tujuh `ok`), Break-it sudah dipulihkan, dan aplikasi lab sedang 
 | Consumer dibungkus ErrorHandlingDeserializer | `grep -cE '^[^#]*ErrorHandlingDeserializer' $C` | `1` |
 | Tipe default tetap, header tipe diabaikan | `grep -cE 'json.value.default.type=lab.idp.checkout.EventEnvelope\|use.type.headers=false' $C` | `2` |
 | Trusted packages bukan `*` | `grep -E 'trusted.packages' $C \| grep -c '\*'` | `0` |
-| Producer bawaan (tanpa acks atau idempotence di berkas) | `grep -cE '^[^#]*(acks\|idempotence)' $C` | `0` |
+| Producer bawaan (tanpa acks atau idempotence di berkas) | `grep -cE '^[^#]*(producer\.acks\|idempotence)' $C` | `0` |
 | Aplikasi memakai `acks=all` dan idempotence | `grep -E '^\s+(acks\|enable.idempotence) =' app.log \| sort -u \| tr -d '\t\n'` | `acks = -1enable.idempotence = true` |
 | `eventId` stabil, bukan acak | `grep -c 'randomUUID' $S/EventEnvelope.java` | `0` |
 | Versi 2 dan 3 ada | `grep -cE 'currency' $S/EventEnvelope.java` | minimal `2` |

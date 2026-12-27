@@ -17,7 +17,7 @@ Versi Java, Spring Boot, dan Kafka mengikuti tabel "Versi referensi" di `README.
 
 **Lingkungan:** `env: any`. Laptop atau VPS dengan JDK, `curl`, dan Docker Compose. Windows:
 pakai WSL2. Butuh Kafka lab dari 7-01 yang hidup di `~/labs/kafka` (listener `EXTERNAL`
-`localhost:59092`, topik `order-events` 3 partisi). Aplikasi Spring lab membuka port `58081`.
+`localhost:59092`, topik `order-events` 3 partisi). Aplikasi Spring lab membuka port `58081`. Kalau `order-events` belum ada (mis. sesudah `down -v`): `kc kafka-topics.sh --create --if-not-exists --topic order-events --partitions 3 --replication-factor 1 --bootstrap-server kafka:9092`.
 Modul ini belum memakai database. Unduhan Maven pertama bisa makan beberapa menit.
 
 **Catatan untuk agen:** blok kode ditulis menjorok. Saat menyuruh mentee menyalin, sajikan tanpa
