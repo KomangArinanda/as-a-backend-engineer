@@ -139,7 +139,7 @@ Cerita laporannya rekaan.
   sed -i.bak 's/@OneToMany(/@org.hibernate.annotations.BatchSize(size = 100)\n    @OneToMany(/' src/main/java/lab/idp/toko/Order.java
   ./mvnw -q -DskipTests compile
   jalan --latihan=k4 | grep '^>> tanpa'
-  mv src/main/java/lab/idp/toko/Order.java.bak src/main/java/lab/idp/toko/Order.java
+  cp src/main/java/lab/idp/toko/Order.java.bak src/main/java/lab/idp/toko/Order.java && rm src/main/java/lab/idp/toko/Order.java.bak
   ./mvnw -q -DskipTests compile
   reseed
   ```

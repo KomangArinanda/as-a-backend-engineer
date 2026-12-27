@@ -6,7 +6,7 @@ track: 4
 level: W
 env: any
 est_time: 300m
-prereqs: [3-02, 4-02]
+prereqs: [3-01, 3-02, 4-01, 4-02]
 status: draft
 ---
 
@@ -56,7 +56,7 @@ reseed
 pm -c "SELECT (SELECT count(*) FROM customers) AS customers, (SELECT count(*) FROM orders) AS orders, (SELECT count(*) FROM order_items) AS items"
 ```
 `CREATE DATABASE` gagal dengan "already exists" kalau kamu mengulang. Itu aman. Hasil
-terakhir: `10`, `50`, `125`. Seed deterministik dan aman diulang: `pm -f /sql/seed.sql`
+terakhir: `10`, `50`, `125`. Tiga baris `NOTICE: ... does not exist, skipping` di jalan pertama itu normal. Seed deterministik dan aman diulang: `pm -f /sql/seed.sql`
 mengosongkan tabel lalu mengisinya lagi, jadi `reseed` (di bawah) **mengembalikan data**
 setiap kali latihan mengubahnya. Skema ini versi sederhana dari 3-02 (tanpa tabel `products`).
 

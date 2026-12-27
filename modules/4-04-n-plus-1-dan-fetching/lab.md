@@ -23,7 +23,7 @@ dan sesudah, pilihan, alasan). Data kembali ke seed kecil.
   jalan --latihan=lab | grep '^>>' | tee sebelum.txt
   ```
 4. **Perbaiki** `OrderRepository` dan `OrderService`. Jangan ubah signature method, record,
-   entity, atau `LabRunner`. Target pada data kecil:
+   entity, atau `LabRunner`. Mengubah `application.properties` boleh (mis. untuk batch fetch). Target pada data kecil:
    | Skenario | SQL | entity |
    |---|---|---|
    | S1 daftar | 1 | 225 |
@@ -40,10 +40,10 @@ dan sesudah, pilihan, alasan). Data kembali ke seed kecil.
    pilihanmu di S3 akan **tidak** cukup.
 
 ## Petunjuk khusus modul
-- S1 sudah 1 query tetapi `item=` berubah atau `baris=` berkurang: \"Join apa yang kamu pakai?
-  Bagaimana dengan order tanpa item?\"
-- S3 tidak turun: \"Method mana yang dipanggil service sekarang? Apa yang diminta `countQuery`?\"
-- S3 memunculkan `HHH90003004`: \"Urutan halamanmu memakai kolom milik siapa?\"
-- S4 `entity=` bukan 0: \"Apa yang kamu ambil: objek `Order` atau kolomnya?\"
-- Error saat start soal `Ringkas`: \"Nama kelas apa yang diminta `select new`? `Ringkas` ada di
-  dalam `OrderService`.\"
+- S1 sudah 1 query tetapi `item=` berubah atau `baris=` berkurang: "Join apa yang kamu pakai?
+  Bagaimana dengan order tanpa item?"
+- S3 tidak turun: "Method mana yang dipanggil service sekarang? Apa yang diminta `countQuery`?"
+- S3 memunculkan `HHH90003004`: "Urutan halamanmu memakai kolom milik siapa?"
+- S4 `entity=` bukan 0: "Apa yang kamu ambil: objek `Order` atau kolomnya?"
+- Error saat start soal `Ringkas`: "Nama kelas apa yang diminta `select new`? `Ringkas` ada di
+  dalam `OrderService`."

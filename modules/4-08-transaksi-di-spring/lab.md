@@ -19,7 +19,7 @@ tetapi jejak audit tetap ada. Plus `TRANSAKSI.md`.
 | semua | satu baris audit `CHECKOUT_DICOBA` per percobaan, walau gagal |
 
 URL dan status di `web/LabController` tidak berubah. Kamu boleh mengubah service apa yang ia
-panggil.
+panggil, menambah kelas baru, dan mengubah konstruktor `LabController`.
 
 ## Langkah
 1. **Lihat keadaan awal.** `uji.sh` mengembalikan data lab, lalu menulis. Kolom angkanya adalah

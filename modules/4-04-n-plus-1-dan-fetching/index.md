@@ -41,16 +41,16 @@ export REPO=<folder repo mentoring ini>
 cd ~/labs/db
 docker compose up -d --wait
 docker compose exec -T db psql -U idp -d idplab -c "CREATE DATABASE idpspring"
-mkdir -p sql && cp $REPO/modules/4-03-jpa-internals/aset/skema.sql $REPO/modules/4-04-n-plus-1-dan-fetching/aset/seed*.sql sql/
+mkdir -p sql && cp $REPO/modules/4-03-jpa-internals/aset/skema.sql $REPO/modules/4-04-n-plus-1-dan-fetching/aset/seed*.sql sql/   # seed-4-04.sql dan seed-besar.sql; seed.sql milik 4-03 tidak tertimpa
 pm() { (cd ~/labs/db && docker compose exec -T db psql -U idp -d idpspring -v ON_ERROR_STOP=1 "$@"); }
-reseed() { pm -f /sql/seed.sql > /dev/null; }
+reseed() { pm -f /sql/seed-4-04.sql > /dev/null; }
 besar() { pm -f /sql/seed-besar.sql > /dev/null; }
 pm -f /sql/skema.sql > /dev/null
 reseed
 pm -c "SELECT (SELECT count(*) FROM customers) AS customers, (SELECT count(*) FROM orders) AS orders, (SELECT count(*) FROM order_items) AS items"
 ```
 `CREATE DATABASE` gagal dengan "already exists" kalau kamu sudah mengerjakan 4-03. Itu aman.
-Hasil terakhir: `50`, `50`, `125`. `reseed` mengembalikan data kecil, `besar` mengisi
+Hasil terakhir: `50`, `50`, `125`. Tiga baris `NOTICE: ... does not exist, skipping` di jalan pertama itu normal. `reseed` mengembalikan data kecil, `besar` mengisi
 20 ribu order dan 50 ribu item (beberapa detik).
 
 Lalu project Spring. Isi dua variabel dari tabel "Versi referensi" di `README.MD`.
@@ -87,7 +87,7 @@ export DB_PASSWORD=$(grep '^POSTGRES_PASSWORD=' ~/labs/db/.env | cut -d= -f2-)
 lari() { java -cp "target/classes:$(cat cp.txt)" lab.idp.toko.TokoApplication "$@" 2>&1; }
 jalan() { lari "$@" | grep -E '^(>>|select|insert|update|delete|HHH)' | cut -c1-130; }
 pm() { (cd ~/labs/db && docker compose exec -T db psql -U idp -d idpspring -v ON_ERROR_STOP=1 "$@"); }
-reseed() { pm -f /sql/seed.sql > /dev/null; }
+reseed() { pm -f /sql/seed-4-04.sql > /dev/null; }
 besar() { pm -f /sql/seed-besar.sql > /dev/null; }
 ```
 `lari` menjalankan aplikasi dan mencetak semua. `jalan` hanya menampilkan baris `>>`, SQL,
