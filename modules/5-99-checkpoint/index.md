@@ -61,6 +61,7 @@ cd ~/labs/spring/5-99/toko
 set -a; source .env; set +a
 export BASE_URL=http://127.0.0.1:$APP_PORT WM_URL=http://127.0.0.1:$WM_PORT REPO=<folder repo>
 ```
+Di tiap terminal baru, jalankan `set -a; source .env; set +a` lagi. Kalau tes gagal dengan `Can't get Docker image: postgres:null`, itu tanda `PG_TAG` belum dimuat.
 
 ## Peta berkas (muat sesuai langkah sesi)
 

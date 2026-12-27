@@ -10,7 +10,7 @@ boleh yang memuat JaCoCo (dari K6) dan berkas `K*Test` boleh kamu biarkan. Kedua
 Satu suite `HitungOrderTest` yang menguji `HitungOrder` dengan lengkap: aturan subtotal,
 diskon bertingkat tepat di batasnya, pembulatan uang, dan input yang ditolak. Suite itu
 cukup tajam untuk **gagal** ketika kode produksi diubah sedikit (mutasi manual). Plus
-`CATATAN.md` berisi tabel lima level tes yang kamu isi dengan kata sendiri.
+`CATATAN.md` (di root folder kerja) berisi tabel lima level tes yang kamu isi dengan kata sendiri.
 
 ## Aturan kelas yang diuji
 `HitungOrder` ada di `src/main/java/lab/idp/toko/HitungOrder.java`. Baca dulu seluruhnya.

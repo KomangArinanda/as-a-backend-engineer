@@ -11,7 +11,7 @@ penuh tidak merah. Keduanya tidak dinilai.
 Satu suite `OrderServiceTest` untuk `OrderService` yang lengkap: pesanan dibuat dengan
 benar, semua jalur gagal (stok, pembayaran) dan semua transisi status diuji, dan suite itu
 cukup tajam untuk **gagal** ketika `OrderService` diubah sedikit (mutasi manual). Plus
-`CATATAN.md` berisi tabel lima level tes yang kamu isi dengan kata sendiri.
+`CATATAN.md` (di root folder kerja) berisi tabel lima level tes yang kamu isi dengan kata sendiri.
 
 ## Aturan kelas yang diuji
 Baca dulu `OrderService.java`, `OrderRepository.java`, dan `PaymentClient.java`. Ringkasnya:

@@ -36,7 +36,7 @@ rm -rf "$W"
 | Semua status | `for s in isCreated isBadRequest isNotFound isConflict isInternalServerError isUnsupportedMediaType; do grep -c "$s" src/test/java/lab/idp/toko/OrderControllerTest.java; done` | Enam angka, masing-masing `1` atau lebih |
 | Header Location | `grep -c 'Location' src/test/java/lab/idp/toko/OrderControllerTest.java` | `1` atau lebih |
 | Error per field | `grep -cE 'errors' src/test/java/lab/idp/toko/OrderControllerTest.java` | `2` atau lebih |
-| Tidak bocor | `grep -cE 'doesNotExist\|not\(.*containsString' src/test/java/lab/idp/toko/OrderControllerTest.java` | `2` atau lebih |
+| Tidak bocor | `grep -cE 'doesNotExist\|hasKey\|not\(.*containsString' src/test/java/lab/idp/toko/OrderControllerTest.java` | `2` atau lebih |
 | Service tidak disentuh | `grep -c 'verifyNoInteractions' src/test/java/lab/idp/toko/OrderControllerTest.java` | `1` atau lebih |
 | Deterministik | `grep -cE 'Thread\.sleep\|LocalDate\.now\|Instant\.now\|currentTimeMillis' src/test/java/lab/idp/toko/OrderControllerTest.java` | `0` |
 | Mutasi tertangkap | (keluaran blok mutasi) | Lima baris, semuanya berakhir `tertangkap` |

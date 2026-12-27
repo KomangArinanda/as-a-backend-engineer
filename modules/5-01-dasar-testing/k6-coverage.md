@@ -104,7 +104,7 @@
   `target/site/jacoco/index.html` di browser.
 - **Gerbang 2:** Kalau mentee mengira 0 baris tak tercakup berarti aman: minta ia
   menjalankan `sed -i.bak 's/compareTo(BATAS_5_PERSEN) >= 0/compareTo(BATAS_5_PERSEN) > 0/' src/main/java/lab/idp/toko/HitungOrder.java`,
-  mengulang `K6Test` (tetap hijau, coverage tetap penuh), lalu mengembalikannya dengan
+  mengulang `K6Test` (tetap hijau; coverage hanya turun satu baris, `return 5` tidak lagi tercapai), lalu mengembalikannya dengan
   `cp src/main/java/lab/idp/toko/HitungOrder.java.bak src/main/java/lab/idp/toko/HitungOrder.java`, lalu
   `rm src/main/java/lab/idp/toko/HitungOrder.java.bak`. Pakai `cp`, bukan `mv`: `mv` membawa waktu ubah
   yang lama, jadi Maven tidak mengompilasi ulang dan kelas yang bermutasi tetap dipakai.
