@@ -34,9 +34,7 @@ tidak terjangkau dari container lain, termasuk Kafka UI (K4, Break-it 1). (2) Ko
 tunggal butuh controller quorum voters yang konsisten dan replication factor 1 untuk topik internal
 (K3, Break-it 2). (3) `version: '3.8'` usang (K3). (4) Versi image pindah ke README, dan `latest`
 tidak dipakai. (5) Slogan "dumb broker, smart consumer" dan "jutaan pesan per detik" bukan hasil
-pengukuran (K1). `TODO(verify)`: README belum punya baris versi untuk image Kafka UI
-(`ghcr.io/kafbat/kafka-ui`). Draf memakai `provectuslabs/kafka-ui`. Pilihan fork ini perlu
-dikonfirmasi maintainer.
+pengukuran (K1). Kafka UI memakai image `ghcr.io/kafbat/kafka-ui`, versinya di README.
 
 ## Persiapan (sekali saja, sebelum K1)
 

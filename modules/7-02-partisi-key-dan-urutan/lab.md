@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 6.13 dan 6.14)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
 `~/labs/spring/7-02` (dari Persiapan di `index.md`). Kafka lab dari 7-01 harus hidup. `A`, `kc`,
@@ -22,11 +22,11 @@ saat partisi bertambah, dan key mana yang merata), dan `HASIL.md`. Topik `lab-*`
 1. **Keadaan awal.** `nyala && sh $A/uji.sh`. Catat baris mana yang `GAGAL` dan kenapa.
 2. **Lengkapi `KunciPemilih`.** Tambahkan `customer` dan `customer-bucket` (bucket dari hash
    `orderId`, supaya event satu order tetap satu key). Jalankan `uji.sh` lagi.
-3. **Lab 6.14, distribusi.** Untuk tiap strategi, buat topik `lab-<strategi>` (3 partisi) dan kirim
+3. **Distribusi.** Untuk tiap strategi, buat topik `lab-<strategi>` (3 partisi) dan kirim
    5.000 event lewat `/kirim`. Buat tabel: strategi, jumlah per partisi, persentase terbesar,
    rasio terbesar terhadap rata-rata. Cocokkan satu baris dengan `kafka-get-offsets`. Ubah jumlah
    bucket sekali, ukur ulang, dan tulis apa yang kamu pelajari.
-4. **Lab 6.13, menambah partisi.** Buat `lab-tambah` (3 partisi) dan kirim key `a1..a12` (nilai
+4. **Menambah partisi.** Buat `lab-tambah` (3 partisi) dan kirim key `a1..a12` (nilai
    `v1`) lewat console producer. **Sebelum** menaikkan, hitung dengan `/partisi` partisi tiap key
    untuk 3 dan 6, dan tulis prediksi key mana yang pindah. Naikkan ke 6, kirim `v2`, bandingkan
    dengan keluaran `baca`. Ulangi pada `lab-tambah4` dengan kenaikan 3 ke 4. Coba menurunkan

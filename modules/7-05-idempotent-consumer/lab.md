@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 6.8, 6.16, dan percobaan idempotensi)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja: `~/labs/spring/7-05` (dari
 Persiapan di `index.md`). Kafka lab dari 7-01 dan PostgreSQL dari 3-01 harus hidup. `A`, `kc`, `pe`, `nyala`, `mati`,
@@ -25,14 +25,14 @@ dan grup `g-*` sudah dihapus, tabel lab kosong, `PRIMARY KEY` `processed_event` 
 ## Langkah
 1. **Keadaan awal.** `nyala > /dev/null; mati; sh $A/uji.sh` (kurang lebih tiga menit). Catat baris `GAGAL` dan
    kenapa. Konfigurasi akhir belum ada, jadi beberapa baris pasti gagal.
-2. **Lab 6.8, duplikasi tanpa dedup (K1).** Ulangi tiga percobaan K1 (`crash.sh` sesudah commit, sebelum commit,
+2. **Duplikasi tanpa dedup (K1).** Ulangi tiga percobaan K1 (`crash.sh` sesudah commit, sebelum commit,
    dan `ganda`). Tabel `## Duplikasi`: percobaan, `ganda` (pengiriman), `fulfillment`, `order_unik`, `total_amount`, dan
    uang berlebih (`total_amount` dikurangi 410000 untuk dua percobaan pertama). Satu kalimat: kenapa percobaan
    `sebelum` tidak menggandakan efek.
 3. **Tulis dedup (K2).** Isi `catatJikaBaru` di `DedupRepo` dan `case "unique"` di `PemrosesEvent`. Ulangi `crash.sh`
    sesudah commit dengan `--lab.dedup=unique`. Tabel `## Dedup`: `fulfillment`, `dedup`, jumlah `DEDUP duplikat`, dan
    kolom baru: apakah `ganda` pengiriman masih 1 (ya, dan kenapa itu tidak masalah).
-4. **Lab 6.16, cari celah (K3, K4).** Lakukan empat percobaan dan tulis tabel `## Celah`: kolom percobaan, `fulfillment`,
+4. **Cari celah (K3, K4).** Lakukan empat percobaan dan tulis tabel `## Celah`: kolom percobaan, `fulfillment`,
    `dedup`, `MASUK`, penyebab, dan perbaikannya. Percobaan: (a) `terpisah` dengan `--lab.gagal-order=o-00003`, (b) `unique`
    dengan `--lab.gagal-order=o-00003`, (c) `cek-dulu` lawan `unique` pada satu order dikirim ke dua partisi, (d) `cek-dulu`
    setelah `PRIMARY KEY` dihapus. Kembalikan `PRIMARY KEY` sesudahnya. Satu paragraf: dari semua celah, mana yang diam-diam

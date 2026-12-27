@@ -96,7 +96,9 @@ keamanan), lalu `mati`.
 ## Masalah
 
 API order bisa dipanggil siapa saja: orang bisa membaca order pelanggan lain, membuat order atas
-nama orang lain, dan menghapusnya.
+nama orang lain, dan menghapusnya. (Di proyek awal latihan, starter security sudah terpasang, jadi
+semua jalur menjawab `401`. Itu penolakan buta, bukan keamanan yang benar: katalog publik pun
+ikut tertutup. Tugasmu membangun aturan yang membedakan publik, pemilik, dan admin.)
 
 **Pertanyaan pemantik:** kalau server tidak menyimpan sesi, apa yang membuatnya boleh percaya
 bahwa pemanggil ini benar si A, dan apakah "benar si A" sudah cukup untuk memberi data?

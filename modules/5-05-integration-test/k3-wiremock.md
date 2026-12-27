@@ -56,6 +56,7 @@
 - **Perintah:** Ganti kelas dasar dengan versi yang memuat WireMock, lalu tulis tesnya.
   ```
   cd ~/labs/spring/5-05
+  # berkas ini menggantikan IntegrationTestBase dari K2. K2ATest dan K2BTest tetap jalan.
   cat > src/test/java/lab/idp/toko/IntegrationTestBase.java <<'EOF'
   package lab.idp.toko;
 

@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 4.10 dan 4.18)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
 `~/labs/spring/6-04` (dari Persiapan di `index.md`). Fungsi `bangun`, `tunggu` dan variabel `A`
@@ -26,15 +26,15 @@ project lain.
   ```
   bangun && sh $A/uji.sh | tee sebelum.txt
   ```
-2. **Lab 4.10, probe.** Atur endpoint dan health group. Tambahkan `healthcheck` di `compose.yaml`.
-3. **Lab 4.10, jejak.** Buat filter `traceId`, nyalakan log ECS, bersihkan log dari rahasia.
+2. **Probe.** Atur endpoint dan health group. Tambahkan `healthcheck` di `compose.yaml`.
+3. **Jejak.** Buat filter `traceId`, nyalakan log ECS, bersihkan log dari rahasia.
 4. **Metrik bisnis.** Tambah counter dan timer di jalur pesanan.
 5. **Error.** Cek log saat gateway menolak (`total` 13). Siapa yang menulis log `ERROR`-nya?
 6. **Buktikan.**
   ```
   bangun && sh $A/uji.sh | tee sesudah.txt
   ```
-7. **Lab 4.18, review.** Baca `$A/review/compose-buruk.yaml`. Di `OBSERVABILITY.md` tulis minimal
+7. **Review.** Baca `$A/review/compose-buruk.yaml`. Di `OBSERVABILITY.md` tulis minimal
    lima masalah: apa dampaknya dan apa perbaikannya. Lalu nilai `compose.yaml` milikmu dengan cara
    yang sama, termasuk `stop_grace_period`, batas memori, dan heap.
 8. **`OBSERVABILITY.md`** (kata sendiri), tiga bagian:

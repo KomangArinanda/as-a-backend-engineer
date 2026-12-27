@@ -87,7 +87,8 @@
   rm s.log
   ```
 - **Hasil diharapkan:** `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` untuk smoke, lalu
-  `Tests run: 3` atau lebih untuk sisanya (jumlah mengikuti tesmu). `sehat: 0`, `app mati: 1`,
+  `Tests run: 3` atau lebih untuk sisanya (jumlah mengikuti tesmu). Kalau sisanya `Failures: 1`, itu
+  `K4Test.pelangganEmailTetap` yang sengaja merah di K4. Perbaiki dulu di K4, lalu ulangi langkah ini. `sehat: 0`, `app mati: 1`,
   `smoke app mati: 1` dengan `gagal memanggil http://127.0.0.1:58560/actuator/health`, dan
   `app naik lagi: 0`. Waktu smoke kurang lebih satu sampai dua detik di luar unduhan, bergantung mesinmu.
 - **Gerbang 2:** Tanya mentee kenapa `down -v` sebaiknya tidak ada di skrip smoke: smoke

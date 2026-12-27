@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 4.9 dan 4.17)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
 `~/labs/spring/6-03` (dari Persiapan di `index.md`). Fungsi `nyala`, `mati`, `api`, `token`,
@@ -8,7 +8,7 @@ Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja
 API order hanya melayani token yang sah, hanya memberi data milik pemanggil, dan menolak dengan
 Problem Details. Plus `TINJAUAN.md`.
 
-## Aturan yang harus berlaku (Lab 4.9)
+## Aturan yang harus berlaku
 - `/api/v1/katalog` publik. Selain itu wajib login, **termasuk URL yang belum kamu buat**.
 - Token: resource server bawaan, HS256, rahasia dari `JWT_SECRET`. Cek `exp` (wajib ada), `iss`,
   `aud`. Aplikasi **gagal start** kalau rahasia kosong atau kurang dari 32 byte.
@@ -24,7 +24,7 @@ Problem Details. Plus `TINJAUAN.md`.
   ```
   nyala && sh $A/uji.sh | tee sebelum.txt; mati
   ```
-2. **Lab 4.9.** Buat `keamanan/SecurityConfig` dan ubah `OrderController` serta
+2. Buat `keamanan/SecurityConfig` dan ubah `OrderController` serta
    `web/ApiExceptionHandler`.
 3. **Buktikan** (aplikasi baru start, karena data di memori):
   ```
@@ -34,7 +34,7 @@ Problem Details. Plus `TINJAUAN.md`.
   ```
    Keduanya harus `app gagal start`, lalu baris log yang dicari (pesan rahasia pendek boleh
    berbeda; yang penting menyebut panjang minimal).
-4. **Lab 4.17, tinjauan.** Baca `$A/tinjau/JwtAuthFilter.java` (jangan dijalankan di aplikasimu).
+4. **Tinjauan.** Baca `$A/tinjau/JwtAuthFilter.java` (jangan dijalankan di aplikasimu).
    Tulis `TINJAUAN.md`: tabel **minimal 8** celah dengan kolom baris, celah, cara mengeksploitasi,
    dan perbaikan. Lalu `## Perbaikan` berisi satu paragraf: kamu tambal filternya atau ganti, dan
    kenapa.

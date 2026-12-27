@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 4.8, 4.16, dan 4.19)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
 `~/labs/spring/6-02` (dari Persiapan di `index.md`). Fungsi `nyala`, `mati`, `api` dan variabel `A`
@@ -25,16 +25,16 @@ Tanpa flag itu, antrean bisa terkuras karena kebetulan dan `uji.sh` lolos walau 
   ```
   nyala --spring.lifecycle.timeout-per-shutdown-phase=100ms && sh $A/uji.sh $APP | tee sebelum.txt; mati
   ```
-2. **Lab 4.8, background.** Buat konfigurasi executor dan pindahkan pengiriman ke method async.
+2. **Background.** Buat konfigurasi executor dan pindahkan pengiriman ke method async.
    Jalankan lagi. Perhatikan baris `massal`.
 3. **Kegagalan.** Pastikan `id=13` tidak hilang tanpa jejak.
-4. **Lab 4.19, traceId.** Pasang `TaskDecorator`. Cek juga saat `CallerRunsPolicy` bekerja.
+4. **TraceId.** Pasang `TaskDecorator`. Cek juga saat `CallerRunsPolicy` bekerja.
 5. **Shutdown.** Buat antrean selamat.
 6. **Buktikan.**
   ```
   nyala --spring.lifecycle.timeout-per-shutdown-phase=100ms && sh $A/uji.sh $APP | tee sesudah.txt; mati
   ```
-7. **Lab 4.16, sizing.** Beban: 6 notifikasi per detik, rata-rata 500 ms, puncak 40 sekaligus.
+7. **Sizing.** Beban: 6 notifikasi per detik, rata-rata 500 ms, puncak 40 sekaligus.
    Hitung thread yang dibutuhkan dan waktu menguras antrean penuh, lalu bandingkan dengan konfigurasi
    di atas. Lihat angka nyata lewat `api /status` saat beban jalan.
 8. **`NOTIFIKASI.md`** (kata sendiri), tiga bagian:

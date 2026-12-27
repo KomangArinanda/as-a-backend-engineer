@@ -62,8 +62,8 @@ Satu-satunya tempat versi ditulis. Modul tidak boleh menyebut versi sendiri.
 | Redis | TODO(verify) |
 | Apache Kafka (image `apache/kafka`, mode KRaft) | 4.4.0 |
 | Kafka UI (image `ghcr.io/kafbat/kafka-ui`) | v1.5.1 |
-| Spring for Apache Kafka | ikut BOM Spring Boot (TODO(verify): versi persis) |
-| Docker Engine + Compose plugin | TODO(verify) |
+| Spring for Apache Kafka | 4.2.1 (ikut BOM Spring Boot 4.2.1, terukur di modul 7-04) |
+| Docker Engine + Compose plugin | 29.3.0 dan Compose 5.1.0 (versi yang dipakai menguji lab) |
 
 ## Struktur repo
 

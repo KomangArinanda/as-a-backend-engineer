@@ -58,6 +58,7 @@
   ```
   cd ~/labs/spring/5-05
   rm -f src/test/java/lab/idp/toko/K1Test.java
+  # kalau barusan menjalankan tes, tunggu 15 detik dulu supaya container run lama hilang
   docker ps -a -q | sort > container-awal.txt
   cat > src/test/java/lab/idp/toko/IntegrationTestBase.java <<'EOF'
   package lab.idp.toko;

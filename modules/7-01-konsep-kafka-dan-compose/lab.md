@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 6.1, 6.2, 6.11, dan 6.12)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja: `~/labs/kafka`.
 Folder ini dipakai ulang oleh semua modul Track 7, jadi akhirnya harus berisi Kafka yang hidup.
@@ -31,11 +31,11 @@ Kafka satu node KRaft dan Kafka UI jalan lewat Compose di `~/labs/kafka`, dengan
 3. **Jalankan:** `docker compose up -d --wait`, lalu `docker compose ps`. Kafka harus `healthy`.
    Buka `http://localhost:58085` di browser: cluster `lab` harus `Online`. Cek dari terminal:
    `nc -z -w2 127.0.0.1 59092 && echo buka`.
-4. **Listener (Lab 6.12), buktikan sendiri.** Cetak `advertised.listeners` broker. Jalankan
+4. **Listener, buktikan sendiri.** Cetak `advertised.listeners` broker. Jalankan
    `kafka-topics --list` dari **container lain** pada jaringan `idpkafka_default` dua kali: dengan
    bootstrap `kafka:9092` dan dengan `kafka:59092` (batasi dengan `timeout 15` di dalam
    container). Lalu jelaskan hasil keduanya.
-5. **Topik dan data (Lab 6.2).** Buat `latihan-order` (3 partisi, replication factor 1). Kirim
+5. **Topik dan data.** Buat `latihan-order` (3 partisi, replication factor 1). Kirim
    delapan event dengan key (`a1..a4`) ini lewat console producer:
    ```
    a1:CREATED  a2:CREATED  a3:CREATED  a4:CREATED  a1:PAID  a2:PAID  a3:PAID  a1:SHIPPED
@@ -45,7 +45,7 @@ Kafka satu node KRaft dan Kafka UI jalan lewat Compose di `~/labs/kafka`, dengan
 6. **Umur data.** Catat `kafka-get-offsets`. `docker compose down`, `up -d --wait`, bandingkan,
    lalu cek lag group `lab`. Lalu `down -v`, `up -d --wait`, daftar topik. Buat ulang
    `order-events` (3 partisi, replication factor 1). Topik lab lain tidak dibuat ulang.
-7. **ADR (Lab 6.11).** Tulis `ADR-001-broker.md` untuk kasus ini: tiga service (pembayaran, stok,
+7. **ADR.** Tulis `ADR-001-broker.md` untuk kasus ini: tiga service (pembayaran, stok,
    notifikasi) membaca `OrderCreated`. Tim ingin memperbaiki stok bila ada bug tanpa meminta
    checkout kirim ulang. Puncak kurang lebih 300 event per detik. Tim empat orang, belum pernah
    mengoperasikan broker. Bagian wajib: `## Status`, `## Konteks`, `## Keputusan`,

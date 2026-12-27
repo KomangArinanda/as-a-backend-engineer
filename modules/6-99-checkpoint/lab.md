@@ -1,4 +1,4 @@
-# Tugas mandiri (lab 4.20: Production Readiness Review & ADR)
+# Tugas mandiri (Production Readiness Review & ADR)
 
 Gerbang 4. Kamu mengerjakan sendiri. Folder kerja: `~/labs/spring/6-99` (persiapan ada di
 `index.md`). **Jangan membuka folder `aset/`** di repo mentoring: itu kunci jawaban.

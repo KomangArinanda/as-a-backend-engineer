@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 6.10 dan observability Kafka)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
 `~/labs/spring/7-08` (dari Persiapan di `index.md`). Kafka lab dari 7-01 harus hidup. `A`, `kc`, `nyala`,
@@ -24,7 +24,7 @@ yang membawa correlation id dari request, lewat header record, sampai log consum
 ## Langkah
 1. **Keadaan awal.** `nyala`, lalu `nyalaC --lab.topik=lab-lag --lab.group=pemroses` (topik 3 partisi). Dengan
    jeda 50 ms kirim 600 event. Buka Kafka UI dan CLI bersamaan dan pastikan angkanya cocok (K1).
-2. **Lab 6.10, lag per partisi.** Di `HASIL.md`, `## Lag`: tabel kurang lebih sepuluh baris (waktu relatif,
+2. **Lag per partisi.** Di `HASIL.md`, `## Lag`: tabel kurang lebih sepuluh baris (waktu relatif,
    lag per partisi dari `lag`, lag total, keadaan group) untuk tiga kejadian berurutan: (a) consumer lambat
    dengan trafik tersebar, (b) trafik dengan satu key (`kunci=...`) sehingga satu partisi timpang, (c)
    consumer dimatikan 20 detik lalu dihidupkan lagi (lihat group `Empty`, lag diam, lalu turun). Catat

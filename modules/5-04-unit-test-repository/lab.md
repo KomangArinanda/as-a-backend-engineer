@@ -3,7 +3,7 @@
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
 `~/labs/spring/5-04` (dari Persiapan di `index.md`), package `lab.idp.toko`. `PG_TAG` dan
 `REPO` harus terdefinisi di terminal ini (ketik ulang di terminal baru). Docker harus hidup.
-Berkas `K*Test` boleh dibiarkan, kecuali `K1Test`: hapus (`rm src/test/java/lab/idp/toko/K1Test.java`)
+Berkas `K*Test` boleh dibiarkan, kecuali `K1Test`: hapus (`rm -f src/test/java/lab/idp/toko/K1Test.java`)
 karena ia sengaja merah dan memakai H2. Keduanya tidak dinilai.
 
 ## Hasil akhir

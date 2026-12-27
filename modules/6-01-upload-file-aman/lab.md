@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 4.7 dan 4.15)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
 `~/labs/spring/6-01` (dari Persiapan di `index.md`). Fungsi `nyala`, `mati`, `api` dan variabel `A`
@@ -55,7 +55,7 @@ Problem Details (4-07). Plus `ANCAMAN.md`.
   cmp contoh/unduhan contoh/foto.png && echo identik
   mati
   ```
-6. **Lab 4.15, `ANCAMAN.md`.** (a) `## Matriks`: minimal 6 baris tabel dengan kolom Ancaman, Jalur,
+6. **`ANCAMAN.md`.** (a) `## Matriks`: minimal 6 baris tabel dengan kolom Ancaman, Jalur,
    Mitigasi, Bukti (perintah atau nama kasus `uji.sh`), Sisa risiko. Wajib ada: MIME palsu,
    ukuran, path traversal, disk penuh, polyglot atau malware, unduhan tanpa hak.
    (b) `## Desain streaming`: di mana byte berada dari klien sampai disk dan sebaliknya.

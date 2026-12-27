@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 6.6, 6.7, 6.17, 6.18 bagian backoff, dan percobaan retry topic)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja: `~/labs/spring/7-06` (dari
 Persiapan di `index.md`). Kafka lab dari 7-01 dan PostgreSQL dari 3-01 harus hidup. `A`, `kc`, `pe`, `nyala`, `mati`,
@@ -29,15 +29,15 @@ kosong, dan `app.log` kecil.
 2. **Bawaan (K1).** Ulangi percobaan K1, termasuk `fetch-max-wait=100ms`. Tabel `## Bawaan`: percobaan, jumlah `MASUK`
    untuk event gagal, `telat o-00002 o-00004`, `fulfillment`, jumlah `ERROR`, dan jeda antar `MASUK`. Satu kalimat: dari
    mana lima detik itu berasal dan bagaimana kamu membuktikannya.
-3. **Lab 6.7 dan 6.18, backoff (K2).** Isi mode `blocking` di `KonfigurasiError`. Tabel `## Backoff`: tiga percobaan
+3. **Backoff (K2).** Isi mode `blocking` di `KonfigurasiError`. Tabel `## Backoff`: tiga percobaan
    (`IllegalStateException`, `permanen`, jeda 8 detik dengan `max.poll.interval.ms=6000`), kolom cap waktu `MASUK`, `telat`,
    dan `poll timeout`. Satu paragraf: berapa harga backoff 30 detik tiga kali untuk satu partisi dengan 50 record per detik.
-4. **Lab 6.6, DLQ (K3).** Tambah recoverer (mode `dlq`), mula-mula dengan satu template dan lihat nilai poison, lalu perbaiki.
+4. **DLQ (K3).** Tambah recoverer (mode `dlq`), mula-mula dengan satu template dan lihat nilai poison, lalu perbaiki.
    Tabel `## DLQ`: percobaan (poison bisnis dan JSON, DLQ kurang partisi, publish DLQ gagal), hasil `/dlq`, `lag`, dan
    header yang terbaca. Satu kalimat: apa bedanya `exception-fqcn` dan `exception-cause-fqcn`.
 5. **Retry topic (K4).** Isi `@RetryableTopic` dan `@DltHandler`. Tabel `## Retry topic`: percobaan (`gagal-sampai=2`
    dan selalu gagal), `telat`, urutan selesai, daftar topik, dan perbandingan dengan blocking untuk skenario yang sama.
-6. **Lab 6.17, triage dan redrive (K5).** Jalankan percobaan K5. Tulis `RUNBOOK.md` satu halaman: langkah triage, empat
+6. **Triage dan redrive (K5).** Jalankan percobaan K5. Tulis `RUNBOOK.md` satu halaman: langkah triage, empat
    kelompok penyebab dan keputusan tiap kelompok, perintah redrive, kapan redrive dilarang, dan tanda selesai.
    Jalankan redrive sungguhan sesuai runbook-mu.
 7. **Replay (K6).** Ulangi percobaan K6. Tabel `## Replay`: langkah, offset sebelum dan sesudah, `fulfillment`, dan

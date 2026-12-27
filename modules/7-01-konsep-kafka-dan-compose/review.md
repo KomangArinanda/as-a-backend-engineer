@@ -16,7 +16,7 @@ konfigurasi, status, dan berkas yang sudah kamu simpan. Keadaan akhir lab: tugas
 | UI menunggu broker | `docker compose config \| grep -c 'condition: service_healthy'` | `1` |
 | Listener benar | `kc kafka-configs.sh --bootstrap-server kafka:9092 --describe --entity-type brokers --entity-name 1 --all \| grep '^  advertised.listeners=' \| cut -d' ' -f3` | `advertised.listeners=INTERNAL://kafka:9092,EXTERNAL://localhost:59092` |
 | Topik lab | `kc kafka-topics.sh --list --bootstrap-server kafka:9092 \| grep -v '^__'` | `order-events` |
-| Kafka siap | `sh $A/uji.sh \| grep -c '^ok'` | `8` |
+| Kafka siap | `sh $A/uji.sh \| grep -c '^ok'` | `8` (kalau `7`, topik `order-events` belum ada: buat ulang seperti langkah 6 lab) |
 | ADR lengkap | `grep -cE '^## (Status\|Konteks\|Keputusan\|Alternatif\|Konsekuensi\|Bukti dari lab\|Kapan keputusan ini salah)' ADR-001-broker.md` | `7` |
 | Dokumen | `grep -cE '^## (Listener\|Data\|Konfigurasi)' HASIL.md` | `3` |
 

@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 6.4, 6.5, 6.18, dan percobaan consumer)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja:
 `~/labs/spring/7-04` (dari Persiapan di `index.md`). Kafka lab dari 7-01 harus hidup. `A`, `kc`, `nyala`,
@@ -25,11 +25,11 @@ mengedit `application.properties`, sampai langkah 7.
 ## Langkah
 1. **Keadaan awal.** `nyala > /dev/null; mati; sh $A/uji.sh` (kurang lebih dua menit). Catat baris `GAGAL` dan
    kenapa. Konfigurasi akhir belum ada, jadi beberapa baris pasti gagal.
-2. **Lab 6.4, concurrency.** Ulangi percobaan K1 dengan 60 record, 3 partisi, 100 ms per record, `concurrency`
+2. **Concurrency.** Ulangi percobaan K1 dengan 60 record, 3 partisi, 100 ms per record, `concurrency`
    1, 3, 5. Tambah satu baris: dua instance (`nyala` dan `lagi`, group yang sama, `concurrency=2` tiap instance).
    Tabel `## Concurrency`: konfigurasi, `durasi_ms`, thread dan partisinya, jumlah anggota yang
    `#PARTITIONS 0` (`--members`). Jelaskan satu kalimat: kenapa 5 tidak lebih cepat dari 3.
-3. **Lab 6.5, ack manual.** Isi `TODO(lab)` di `PemrosesPesanan` (satu baris), `nyala > /dev/null; mati`
+3. **Ack manual.** Isi `TODO(lab)` di `PemrosesPesanan` (satu baris), `nyala > /dev/null; mati`
    (kompilasi, dan `crash.sh` memakai port yang sama), lalu `crash.sh` untuk `BATCH`,
    `RECORD`, `MANUAL`, `MANUAL_IMMEDIATE`, auto-commit (`--spring.kafka.consumer.enable-auto-commit=true`), ack
    sebelum proses (`--lab.ack-awal=true --lab.crash-titik=sebelum`), dan ack sesudah dengan
@@ -39,7 +39,7 @@ mengedit `application.properties`, sampai langkah 7.
 4. **Rebalance.** Ulangi K4 (4 partisi, eager dan cooperative). Tabel `## Rebalance`: assignor, partisi yang
    dilepas A saat B bergabung, partisi yang dilepas A saat B berhenti rapi, jumlah baris `revoked` per
    anggota. Tambah satu kalimat: kapan `lost` muncul (K5) dan apa akibatnya untuk record.
-5. **Lab 6.18, `max.poll.interval.ms`.** Ulangi K5: 12 record, 2000 ms per record, `max.poll.interval.ms=6000`,
+5. **`max.poll.interval.ms`.** Ulangi K5: 12 record, 2000 ms per record, `max.poll.interval.ms=6000`,
    `max.poll.records` 5 dan 2. Tabel `## Timeout`: `max.poll.records`, `unik`, `ganda`, ada atau tidak `poll
    timeout`, offset akhir. Lalu hitung untuk checkout nyata: pemanggilan gateway terburuk 3 detik per
    record, `max.poll.interval.ms` bawaan: berapa `max.poll.records` maksimal yang kamu izinkan dan kenapa

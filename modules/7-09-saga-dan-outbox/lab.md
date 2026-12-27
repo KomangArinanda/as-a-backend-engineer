@@ -1,4 +1,4 @@
-# Tugas mandiri (Lab 6.9, 6.20, dan percobaan outbox)
+# Tugas mandiri
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja: `~/labs/spring/7-09` (dari
 Persiapan di `index.md`). Kafka lab (7-01) dan PostgreSQL (3-01) harus hidup. `A`, `S`, `kc`, `pm`, `nyala`, `mati`,
@@ -24,7 +24,7 @@ Tiga `TODO(lab)` dari K2, K3, dan K6 sudah terisi, ditambah dua fitur baru: komp
 ## Langkah
 1. **Keadaan awal.** `nyala > /dev/null; mati; sh $A/uji.sh` (kurang lebih satu setengah menit). Kalau K2, K3, dan K6
    sudah kamu kerjakan, ada delapan `ok` dan dua `GAGAL` (refund, retensi). Catat kenapa tiap baris yang gagal gagal.
-2. **Dual-write (Lab 6.9), bukti.** Ulangi K1 untuk mode `langsung` dan `setelah`, dan K2 untuk mode `outbox`, masing-masing
+2. **Dual-write, bukti.** Ulangi K1 untuk mode `langsung` dan `setelah`, dan K2 untuk mode `outbox`, masing-masing
    dengan `gagal=true` dan `crash=true`. Tabel `## Dual-write`: mode, perlakuan, ada order (ya atau tidak), jumlah event
    di topik, dan satu kalimat: kerusakan apa yang terjadi atau kenapa aman.
 3. **Poller dan at-least-once.** Jalankan satu order dengan `--lab.gagal-tandai=0`, `1`, dan `3` (poller dan saga menyala).
@@ -36,7 +36,7 @@ Tiga `TODO(lab)` dari K2, K3, dan K6 sudah terisi, ditambah dua fitur baru: komp
 5. **Retensi.** Tulis `OutboxRetensi` sesuai tabel Aturan. Uji manual: `pm` menyisipkan satu baris terkirim berumur
    10 detik dan satu baris belum terkirim, jalankan `nyala --lab.retensi-detik=2 --lab.retensi-ms=500`, tunggu beberapa
    detik, hitung baris. Satu kalimat: apa yang terjadi kalau tabel outbox tidak pernah dibersihkan.
-6. **Kompensasi refund (Lab 6.20).** Ubah `SagaService` dan `SagaListeners` sesuai tabel Aturan. Jalankan tiga order lewat
+6. **Kompensasi refund.** Ubah `SagaService` dan `SagaListeners` sesuai tabel Aturan. Jalankan tiga order lewat
    saga (`c-1`, `c-gagal`, `c-habis`) dengan `--lab.poller=true --lab.saga=true`. Tabel `## Saga`: order, status akhir,
    rangkaian event dari outbox (`SELECT aggregate_id, event_type FROM outbox ORDER BY id`), status `pembayaran`, ada
    atau tidak `reservasi`. Gambar rangkaian event `c-habis` dalam satu baris panah.
