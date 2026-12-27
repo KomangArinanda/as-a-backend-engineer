@@ -51,7 +51,7 @@
 - **Perintah:**
   ```
   cd ~/labs/spring/7-07
-  cp $A/solusi/DasarTes.java src/test/java/lab/idp/checkout/
+  cp $A/contoh/DasarTes.java src/test/java/lab/idp/checkout/
   cat > src/test/java/lab/idp/checkout/ProduserTest.java <<'EOF'
   package lab.idp.checkout;
 

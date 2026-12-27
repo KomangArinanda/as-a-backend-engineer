@@ -59,28 +59,10 @@ EOF
 ./mvnw -q -DskipTests compile
 ./mvnw -q dependency:build-classpath -Dmdep.outputFile=cp.txt -DincludeScope=runtime
 ```
-Variabel dan fungsi bantu. **Ketik ulang di tiap terminal baru** (`REPO` juga):
+Variabel dan fungsi bantu. **Di tiap terminal baru**, cukup `source` berkas ini (ia memeriksa folder yang dibutuhkan):
 ```
-cd ~/labs/spring/7-03
-export A=$REPO/modules/7-03-producer-aman-dan-kontrak-event/aset
-export APP_PORT=58081
-kc() { (cd ~/labs/kafka && docker compose exec -T kafka /opt/kafka/bin/"$@"); }
-mati() { [ -n "$APP" ] && kill $APP 2>/dev/null && wait $APP 2>/dev/null; APP=; }
-nyala() {
-  mati
-  ./mvnw -q -DskipTests clean compile || return 1
-  java -cp "target/classes:$(cat cp.txt)" lab.idp.checkout.CheckoutApplication "$@" > app.log 2>&1 &
-  APP=$!
-  for i in $(seq 90); do
-    curl -s -o /dev/null localhost:$APP_PORT && { echo "app siap"; return 0; }
-    kill -0 $APP 2>/dev/null || break
-    sleep 1
-  done
-  echo "app gagal start, lihat app.log"; return 1
-}
-api() { local p=$1; shift; curl -s -w '\nstatus %{http_code}\n' "$@" "localhost:$APP_PORT$p"; }
-isi() { kc kafka-get-offsets.sh --bootstrap-server kafka:9092 --topic "$1" | awk -F: '{s+=$3} END {print s+0}'; }
-baca() { kc kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic "$1" --from-beginning --max-messages "$2" --timeout-ms 15000 --formatter-property print.partition=true --formatter-property print.offset=true --formatter-property print.key=true --formatter-property print.headers=true 2>/dev/null; }
+export REPO=<folder repo mentoring ini>   # hanya kalau belum terisi di terminal ini
+source $REPO/modules/7-03-producer-aman-dan-kontrak-event/aset/lab.env.sh && cd ~/labs/spring/7-03
 ```
 Sampai di sini producer sudah mengirim amplop v1 (`/kirim`). Consumer, versi 2, dan versi 3 belum ada:
 itu bagian tugas mandiri (`TODO(lab)` di `EventEnvelope`). `nyala` hanya mematikan aplikasi dari terminal yang

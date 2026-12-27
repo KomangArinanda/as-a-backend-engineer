@@ -65,22 +65,10 @@ EOF
 ./mvnw -q -DskipTests compile
 ./mvnw -q dependency:build-classpath -Dmdep.outputFile=cp.txt -DincludeScope=runtime
 ```
-Variabel dan fungsi bantu. **Ketik ulang di tiap terminal baru** (`REPO` juga):
+Variabel dan fungsi bantu. **Di tiap terminal baru**, cukup `source` berkas ini (ia memeriksa folder yang dibutuhkan):
 ```
-cd ~/labs/spring/7-08
-export A=$REPO/modules/7-08-observability-kafka/aset
-export APP_PORT=58081 APP_PORT_C=58082
-kc() { (cd ~/labs/kafka && docker compose exec -T kafka /opt/kafka/bin/"$@"); }
-bangun() { ./mvnw -q -DskipTests compile; }
-tunggu() { for i in $(seq 90); do curl -s -o /dev/null localhost:$1 && return 0; sleep 1; done; return 1; }
-mati() { [ -n "$APP" ] && kill $APP 2>/dev/null && wait $APP 2>/dev/null; APP=; }
-matiC() { [ -n "$APPC" ] && kill $APPC 2>/dev/null && wait $APPC 2>/dev/null; APPC=; }
-nyala() { mati; java -cp "target/classes:$(cat cp.txt)" lab.idp.checkout.CheckoutApplication "$@" > app.log 2>&1 & APP=$!; tunggu $APP_PORT && echo "producer siap" || echo "gagal, lihat app.log"; }
-nyalaC() { matiC; java -cp "target/classes:$(cat cp.txt)" lab.idp.checkout.CheckoutApplication --server.port=$APP_PORT_C --lab.consumer=true "$@" > consumer.log 2>&1 & APPC=$!; tunggu $APP_PORT_C && echo "consumer siap" || echo "gagal, lihat consumer.log"; }
-api() { local p=$1; shift; curl -s -w '\nstatus %{http_code}\n' "$@" "localhost:$APP_PORT$p"; }
-apiC() { local p=$1; shift; curl -s "$@" "localhost:$APP_PORT_C$p"; }
-lag() { kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group "$1"; }
-baca() { kc kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic "$1" --from-beginning --max-messages "$2" --timeout-ms 15000 --formatter-property print.partition=true --formatter-property print.offset=true --formatter-property print.key=true --formatter-property print.headers=true 2>/dev/null; }
+export REPO=<folder repo mentoring ini>   # hanya kalau belum terisi di terminal ini
+source $REPO/modules/7-08-observability-kafka/aset/lab.env.sh && cd ~/labs/spring/7-08
 ```
 Ada dua aplikasi dari kode yang sama: **producer** (port 58081, `app.log`) dan **consumer** (port 58082,
 `consumer.log`, aktif karena `--lab.consumer=true`). Kamu bisa mematikan consumer sementara producer

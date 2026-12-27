@@ -55,28 +55,10 @@ EOF
 ./mvnw -q -DskipTests compile
 ./mvnw -q dependency:build-classpath -Dmdep.outputFile=cp.txt -DincludeScope=runtime
 ```
-Variabel dan fungsi bantu. **Ketik ulang di tiap terminal baru** (`REPO` juga):
+Variabel dan fungsi bantu. **Di tiap terminal baru**, cukup `source` berkas ini (ia memeriksa folder yang dibutuhkan):
 ```
-cd ~/labs/spring/7-02
-export A=$REPO/modules/7-02-partisi-key-dan-urutan/aset
-export APP_PORT=58081
-kc() { (cd ~/labs/kafka && docker compose exec -T kafka /opt/kafka/bin/"$@"); }
-mati() { [ -n "$APP" ] && kill $APP 2>/dev/null && wait $APP 2>/dev/null; APP=; }
-nyala() {
-  mati
-  ./mvnw -q -DskipTests clean compile || return 1
-  java -cp "target/classes:$(cat cp.txt)" lab.idp.checkout.CheckoutApplication "$@" > app.log 2>&1 &
-  APP=$!
-  for i in $(seq 90); do
-    curl -s -o /dev/null localhost:$APP_PORT && { echo "app siap"; return 0; }
-    kill -0 $APP 2>/dev/null || break
-    sleep 1
-  done
-  echo "app gagal start, lihat app.log"; return 1
-}
-api() { local p=$1; shift; curl -s -w '\nstatus %{http_code}\n' "$@" "localhost:$APP_PORT$p"; }
-partisi() { curl -s "localhost:$APP_PORT/partisi?key=$1&n=$2"; echo; }
-baca() { kc kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic "$1" --from-beginning --max-messages "$2" --timeout-ms 15000 --formatter-property print.partition=true --formatter-property print.offset=true --formatter-property print.key=true 2>/dev/null; }
+export REPO=<folder repo mentoring ini>   # hanya kalau belum terisi di terminal ini
+source $REPO/modules/7-02-partisi-key-dan-urutan/aset/lab.env.sh && cd ~/labs/spring/7-02
 ```
 Cek cepat: `nyala && partisi o1 3` mencetak `key=o1 murmur2=-1005388381 partisi=1`, lalu `mati`.
 Kalau `app siap` muncul tetapi perilaku aneh, pastikan tidak ada aplikasi lama di port `58081`

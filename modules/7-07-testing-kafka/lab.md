@@ -1,8 +1,7 @@
 # Tugas mandiri (lab baru: suite tes untuk consumer Kafka checkout)
 
 Mentee mengerjakan sendiri. Mentor hanya memberi petunjuk bertahap. Folder kerja: `~/labs/spring/7-07` (dari Persiapan di
-`index.md`), package `lab.idp.checkout`. `A`, `PG_TAG`, `KAFKA_TAG`, dan `uji` harus terdefinisi di terminal ini (ketik ulang
-di terminal baru). Docker harus hidup. Jangan buka `aset/solusi/`: itu acuan mentor. Berkas `AlamatBrokerTest`,
+`index.md`), package `lab.idp.checkout`. `A`, `PG_TAG`, `KAFKA_TAG`, dan `uji` harus terdefinisi di terminal ini (di terminal baru, `source` ulang `aset/lab.env.sh` dan isi `PG_TAG` serta `KAFKA_TAG`). Docker harus hidup. Jangan buka `aset/solusi/`: itu acuan mentor. Berkas dari `aset/contoh/` (disalin di K1 sampai K3) boleh dipakai dan diperluas. Berkas `AlamatBrokerTest`,
 `TidurTest`, dan berkas percobaan K1 sampai K6 boleh tetap ada kalau lulus aturan di bawah.
 
 ## Hasil akhir

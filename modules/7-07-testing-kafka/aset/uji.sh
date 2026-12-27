@@ -19,7 +19,7 @@ mutasi() { # berkas, pola sed
   echo "$r"
 }
 if [ "$1" = solusi ]; then
-  cp "$A"/solusi/*.java $T/
+  cp "$A"/solusi/*.java $T/ # solusi sudah memuat semua berkas contoh
 fi
 docker ps -a -q | sort > uji-awal.txt
 

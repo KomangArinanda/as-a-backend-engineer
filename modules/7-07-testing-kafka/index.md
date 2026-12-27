@@ -27,7 +27,7 @@ dedup, `JdbcClient`). **Menjawab:** "event yang masuk menghasilkan efek yang ben
 beracun berakhir di `.DLQ` tanpa menghentikan yang sehat?"
 
 **Catatan untuk agen:** blok kode ditulis menjorok. Saat menyuruh mentee menyalin, sajikan tanpa indentasi, terutama blok
-`cat > ... <<'EOF'`. Tes yang menjadi target belajar ditulis mentee sendiri. Jangan membocorkan `aset/solusi/` sebelum ia
+`cat > ... <<'EOF'`. Tes yang menjadi target belajar ditulis mentee sendiri. Hands-on K1 sampai K3 memakai `aset/contoh/` (salinan empat berkas). Jangan membocorkan `aset/solusi/` sebelum ia
 mencoba. Hal yang terukur di modul ini (kurang lebih): satu kelas dengan Testcontainers butuh kurang lebih 7 sampai 9 detik dari nol, seluruh suite
 (18 tes di 9 kelas bila memakai semua berkas `aset/solusi`, 5 konteks Spring) kurang lebih 24 sampai 27 detik di mesin sepi (43 detik di mesin yang sangat sibuk), dan `@EmbeddedKafka` tidak lebih cepat (kurang lebih 27 sampai 29
 detik di mesin sepi, 58 detik di mesin sibuk) karena tiap konteks Spring membawa broker sendiri. `@ServiceConnection` pada `KafkaContainer` tidak menjangkau kode yang membaca
@@ -58,12 +58,11 @@ docker image inspect apache/kafka:$KAFKA_TAG > /dev/null 2>&1 || docker pull apa
 ./mvnw -q -DskipTests test-compile
 ```
 Initializr membuat dua kelas tes yang memakai image `latest`, jadi kita hapus. Hasil: tanpa `BUILD FAILURE`. Variabel dan fungsi
-bantu, **ketik ulang di tiap terminal baru** (`PG_TAG` dan `KAFKA_TAG` wajib terisi saat tes jalan):
+bantu, **di tiap terminal baru**, cukup `source` berkas ini (ia memeriksa folder yang dibutuhkan):
 ```
-cd ~/labs/spring/7-07
-export A=$REPO/modules/7-07-testing-kafka/aset
+export REPO=<folder repo mentoring ini>   # hanya kalau belum terisi di terminal ini
 export PG_TAG=<versi PostgreSQL> KAFKA_TAG=<versi Kafka>
-uji() { ./mvnw test "$@" > mvn.log 2>&1; grep -E 'Tests run:.*in lab|BUILD|^\[ERROR\]   ' mvn.log | cut -c1-150; }
+source $REPO/modules/7-07-testing-kafka/aset/lab.env.sh && cd ~/labs/spring/7-07
 ```
 `aset/app` adalah aplikasi checkout dari 7-06 yang sudah selesai (`PemrosesEvent` mode `unique`, `DedupRepo`, `KonfigurasiError`
 dengan `DefaultErrorHandler`, `ExponentialBackOff`, `DeadLetterPublishingRecoverer`, `setCommitRecovered(true)`,

@@ -95,12 +95,12 @@
   EOF
   uji -Dtest=AlamatBrokerTest; grep -m1 'Expecting' -A3 mvn.log
   ```
-  Ganti dengan versi yang benar (`@DynamicPropertySource`, ada di `aset/solusi/DasarTes.java`: baca bedanya dengan yang kamu
+  Ganti dengan versi yang benar (`@DynamicPropertySource`, ada di `aset/contoh/DasarTes.java`: baca bedanya dengan yang kamu
   tulis) dan jalankan lagi. Lalu pasang pembanding Embedded dan ukur.
   ```
-  cp $A/solusi/DasarTes.java src/test/java/lab/idp/checkout/DasarTes.java
+  cp $A/contoh/DasarTes.java src/test/java/lab/idp/checkout/DasarTes.java
   uji -Dtest=AlamatBrokerTest
-  cp $A/solusi/DasarEmbedded.java src/test/java/lab/idp/checkout/
+  cp $A/contoh/DasarEmbedded.java src/test/java/lab/idp/checkout/
   sed 's/extends DasarTes/extends DasarEmbedded/;s/AlamatBrokerTest/AlamatBrokerEmbeddedTest/;s/containsExactly(KAFKA.getBootstrapServers())/isNotEmpty()/' src/test/java/lab/idp/checkout/AlamatBrokerTest.java > src/test/java/lab/idp/checkout/AlamatBrokerEmbeddedTest.java
   for t in AlamatBrokerTest AlamatBrokerEmbeddedTest; do for i in 1 2; do /usr/bin/time -p ./mvnw test -Dtest=$t > mvn.log 2>&1; echo "$t $(grep '^real' mvn.log)"; done; done
   ```
@@ -109,4 +109,4 @@
   (selisih satu atau dua detik, bisa terbalik). Jangan menyimpulkan satu kelas; K6 mengukur seluruh suite.
   Hapus `AlamatBrokerEmbeddedTest` sesudahnya: ia hanya pembanding waktu.
 - **Gerbang 2:** Kalau merah dengan `Cannot connect to the Docker daemon`: Docker belum jalan. Kalau `PG_TAG` atau `KAFKA_TAG`
-  kosong, image bernama `postgres:null`: ketik ulang variabel di terminal ini.
+  kosong, image bernama `postgres:null`: isi ulang `PG_TAG` dan `KAFKA_TAG` di terminal ini.

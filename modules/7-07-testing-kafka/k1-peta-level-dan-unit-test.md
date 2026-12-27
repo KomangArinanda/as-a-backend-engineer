@@ -51,7 +51,7 @@
 - **Perintah:**
   ```
   cd ~/labs/spring/7-07
-  cp $A/solusi/PemrosesEventTest.java $A/solusi/ProduserControllerTest.java src/test/java/lab/idp/checkout/
+  cp $A/contoh/PemrosesEventTest.java $A/contoh/ProduserControllerTest.java src/test/java/lab/idp/checkout/
   ```
   Baca keduanya sampai paham tiap `verify`. Lalu jalankan (tes ini tidak memakai Docker) dan rusak `DedupRepo`
   dengan sengaja:
