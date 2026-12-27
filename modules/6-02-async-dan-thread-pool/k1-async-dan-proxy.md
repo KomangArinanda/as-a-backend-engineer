@@ -35,7 +35,7 @@
 - **Prediksi (pertanyaan ke mentee):** Thread apa yang tercetak untuk panggilan dari luar, dan dari dalam class?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan; mkdir -p $L
+  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-02 tidak ada, ulangi Persiapan"
   cat > $L/LatihanAsync.java <<'EOF'
   package lab.idp.notif.latihan;
 

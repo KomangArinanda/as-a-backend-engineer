@@ -7,6 +7,7 @@
 # Argumen tambahan masuk ke KEDUA run (mis. --lab.dedup=unique). session.timeout.ms=6000 supaya run kedua tidak menunggu 45 detik.
 # Satu run kurang lebih 40 detik.
 N=$1; shift
+[ -d ~/labs/kafka ] && [ -f cp.txt ] || { echo "STOP: jalankan dari ~/labs/spring/7-05 setelah nyala (butuh cp.txt), dan ~/labs/kafka harus ada"; exit 1; }
 P=${APP_PORT:-58081}
 T=lab-$N
 kc() { (cd ~/labs/kafka && docker compose exec -T kafka /opt/kafka/bin/"$@" 2>/dev/null); }

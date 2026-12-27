@@ -5,6 +5,7 @@
 # yang dimatikan paksa pada record ke-7, lalu menjalankannya lagi. Argumen tambahan masuk ke KEDUA run (mis. --spring.kafka.listener.ack-mode=RECORD).
 # session.timeout.ms=6000 supaya run kedua tidak menunggu 45 detik. Hasil ada di diproses.txt. Satu run kurang lebih 40 detik.
 N=$1; shift
+[ -d ~/labs/kafka ] && [ -f cp.txt ] || { echo "STOP: jalankan dari ~/labs/spring/7-04 setelah nyala (butuh cp.txt), dan ~/labs/kafka harus ada"; exit 1; }
 P=${APP_PORT:-58081}
 T=lab-$N
 kc() { (cd ~/labs/kafka && docker compose exec -T kafka /opt/kafka/bin/"$@" 2>/dev/null); }

@@ -38,7 +38,7 @@
 - **Prediksi (pertanyaan ke mentee):** Dari enam tugas, berapa selesai dengan bawaan, dan berapa dengan dua setelan tadi?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan; mkdir -p $L
+  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-02 tidak ada, ulangi Persiapan"
   cat > $L/K6.java <<'EOF'
   package lab.idp.notif.latihan;
 

@@ -34,7 +34,7 @@
 - **Prediksi (pertanyaan ke mentee):** Untuk tiap kebijakan: tugas kedua jalan di mana, dan berapa lama submit-nya?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan; mkdir -p $L
+  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-02 tidak ada, ulangi Persiapan"
   cat > $L/K3Controller.java <<'EOF'
   package lab.idp.notif.latihan;
 

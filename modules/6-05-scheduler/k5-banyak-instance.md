@@ -30,7 +30,7 @@
   kunci? Sesudah pemegang dibunuh, kapan instance lain jalan?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-05 && L=src/main/java/lab/idp/jadwal/latihan; mkdir -p $L
+  cd ~/labs/spring/6-05 && L=src/main/java/lab/idp/jadwal/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-05 tidak ada, ulangi Persiapan"
   cat > $L/K5.java <<'EOF'
   package lab.idp.jadwal.latihan;
 

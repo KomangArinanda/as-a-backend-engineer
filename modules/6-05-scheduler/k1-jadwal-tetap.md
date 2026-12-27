@@ -31,7 +31,7 @@
 - **Prediksi (pertanyaan ke mentee):** Di detik berapa saja `rate`, `delay`, dan `awal` mulai?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-05 && L=src/main/java/lab/idp/jadwal/latihan; mkdir -p $L
+  cd ~/labs/spring/6-05 && L=src/main/java/lab/idp/jadwal/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-05 tidak ada, ulangi Persiapan"
   cat > $L/K1.java <<'EOF'
   package lab.idp.jadwal.latihan;
 

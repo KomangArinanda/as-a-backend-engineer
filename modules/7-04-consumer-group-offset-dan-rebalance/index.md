@@ -65,32 +65,10 @@ EOF
 ./mvnw -q dependency:build-classpath -Dmdep.outputFile=cp.txt -DincludeScope=runtime
 ```
 Blok properti consumer sama dengan konfigurasi akhir 7-03 (`ErrorHandlingDeserializer`, tipe tetap, trusted
-packages sendiri). Variabel dan fungsi bantu. **Ketik ulang di tiap terminal baru** (`REPO` juga):
+packages sendiri). Variabel dan fungsi bantu. **Di tiap terminal baru**, cukup `source` berkas ini (ia memeriksa folder yang dibutuhkan):
 ```
-cd ~/labs/spring/7-04
-export A=$REPO/modules/7-04-consumer-group-offset-dan-rebalance/aset
-export APP_PORT=58081
-kc() { (cd ~/labs/kafka && docker compose exec -T kafka /opt/kafka/bin/"$@"); }
-mati() { [ -n "$APP" ] && kill $APP 2>/dev/null && wait $APP 2>/dev/null; APP=; }
-nyala() {
-  mati
-  ./mvnw -q -DskipTests clean compile || return 1
-  java -cp "target/classes:$(cat cp.txt)" lab.idp.checkout.CheckoutApplication "$@" > app.log 2>&1 &
-  APP=$!
-  for i in $(seq 90); do
-    curl -s -o /dev/null localhost:$APP_PORT && { echo "app siap"; return 0; }
-    kill -0 $APP 2>/dev/null || break
-    sleep 1
-  done
-  echo "app gagal start, lihat app.log"; return 1
-}
-mati2() { [ -n "$APP2" ] && kill $APP2 2>/dev/null && wait $APP2 2>/dev/null; APP2=; }
-lagi() { mati2; java -cp "target/classes:$(cat cp.txt)" lab.idp.checkout.CheckoutApplication --server.port=58082 "$@" > app2.log 2>&1 & APP2=$!; }
-api() { local p=$1; shift; curl -s -w '\nstatus %{http_code}\n' "$@" "localhost:$APP_PORT$p"; }
-buat() { kc kafka-topics.sh --create --topic "$1" --partitions "${2:-1}" --replication-factor 1 --bootstrap-server kafka:9092; }
-kirim() { api "/kirim?topik=$1&jumlah=$2" -X POST | head -1; }
-grup() { kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group "$1"; }
-hitung() { echo "total=$(wc -l < diproses.txt | tr -d ' ') unik=$(cut -d' ' -f1 diproses.txt | sort -u | wc -l | tr -d ' ') ganda=$(cut -d' ' -f1 diproses.txt | sort | uniq -d | wc -l | tr -d ' ')"; }
+export REPO=<folder repo mentoring ini>   # hanya kalau belum terisi di terminal ini
+source $REPO/modules/7-04-consumer-group-offset-dan-rebalance/aset/lab.env.sh && cd ~/labs/spring/7-04
 ```
 Pola tiap percobaan: `nyala` (tanpa consumer) lalu `kirim <topik> <jumlah>` mengisi topik, lalu
 `nyala --lab.konsumen=true --lab.topik=... --lab.group=...` menjalankan consumer di aplikasi yang sama.

@@ -34,7 +34,7 @@
   ECS, di mana `orderId` dan `traceId` muncul?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-04 && L=src/main/java/lab/idp/pesanan/latihan; mkdir -p $L
+  cd ~/labs/spring/6-04 && L=src/main/java/lab/idp/pesanan/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-04 tidak ada, ulangi Persiapan"
   cat > $L/K4Controller.java <<'EOF'
   package lab.idp.pesanan.latihan;
 

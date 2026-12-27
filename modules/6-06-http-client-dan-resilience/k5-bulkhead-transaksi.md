@@ -36,7 +36,7 @@
   apa yang terjadi pada query lain selama HTTP berjalan di dalam transaksi?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-06 && L=src/main/java/lab/idp/bayar/latihan; mkdir -p $L
+  cd ~/labs/spring/6-06 && L=src/main/java/lab/idp/bayar/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-06 tidak ada, ulangi Persiapan"
   cat > $L/K5Client.java <<'EOF'
   package lab.idp.bayar.latihan;
 

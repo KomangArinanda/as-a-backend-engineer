@@ -35,7 +35,7 @@
   apa status untuk request tanpa token?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-03 && L=src/main/java/lab/idp/toko/latihan; mkdir -p $L
+  cd ~/labs/spring/6-03 && L=src/main/java/lab/idp/toko/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-03 tidak ada, ulangi Persiapan"
   nyala; curl -s -i localhost:$APP_PORT/api/v1/katalog | grep -E '^(HTTP|WWW-Auth)'; mati
   cat > $L/K1Config.java <<'EOF'
   package lab.idp.toko.latihan;

@@ -32,7 +32,7 @@
 - **Prediksi (pertanyaan ke mentee):** Baris `ERROR` muncul untuk kasus yang mana: `void`, future tidak dibaca, future dibaca?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan; mkdir -p $L
+  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-02 tidak ada, ulangi Persiapan"
   cat > $L/K4.java <<'EOF'
   package lab.idp.notif.latihan;
 

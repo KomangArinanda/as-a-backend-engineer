@@ -36,7 +36,7 @@
   yang tercatat di stub?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-06 && L=src/main/java/lab/idp/bayar/latihan; mkdir -p $L
+  cd ~/labs/spring/6-06 && L=src/main/java/lab/idp/bayar/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-06 tidak ada, ulangi Persiapan"
   cat > $L/K2Controller.java <<'EOF'
   package lab.idp.bayar.latihan;
 

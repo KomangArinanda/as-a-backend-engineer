@@ -30,7 +30,7 @@
   jadwal 02.30 di New York pada hari jamnya dimajukan?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-05 && mkdir -p latihan
+  cd ~/labs/spring/6-05 && mkdir -p latihan || echo "STOP: folder ~/labs/spring/6-05 tidak ada, ulangi Persiapan"
   cat > latihan/Cron.java <<'EOF'
   import java.time.*;
   import org.springframework.scheduling.support.CronExpression;

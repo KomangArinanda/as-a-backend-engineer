@@ -34,7 +34,7 @@
 - **Prediksi (pertanyaan ke mentee):** Isi tabel dulu: setelah tugas ke-1 sampai ke-8, berapa `pool` dan `antre`?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan; mkdir -p $L
+  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-02 tidak ada, ulangi Persiapan"
   cat > $L/K2Controller.java <<'EOF'
   package lab.idp.notif.latihan;
 

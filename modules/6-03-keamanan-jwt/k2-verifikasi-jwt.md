@@ -38,7 +38,7 @@
   masih diterima: kedaluwarsa, tanpa `exp`, `iss` salah, `aud` salah, `alg` none, payload diubah?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-03 && L=src/main/java/lab/idp/toko/latihan; mkdir -p $L
+  cd ~/labs/spring/6-03 && L=src/main/java/lab/idp/toko/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-03 tidak ada, ulangi Persiapan"
   T=$(token 1); echo "$T" | cut -d. -f2 | tr '_-' '/+' | awk '{while (length($0) % 4) $0 = $0 "="; print}' | openssl base64 -d -A; echo
   cat > $L/K2Config.java <<'EOF'
   package lab.idp.toko.latihan;

@@ -39,7 +39,7 @@
   header apa yang kamu dapat, dibanding resource server?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-03 && L=src/main/java/lab/idp/toko/latihan; mkdir -p $L; cp $A/latihan/DasarJwt.java $L/
+  cd ~/labs/spring/6-03 && L=src/main/java/lab/idp/toko/latihan && mkdir -p $L && cp $A/latihan/DasarJwt.java $L/ || echo "STOP: folder ~/labs/spring/6-03 tidak ada, ulangi Persiapan"
   cat > $L/K3Config.java <<'EOF'
   package lab.idp.toko.latihan;
 

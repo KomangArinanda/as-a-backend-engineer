@@ -33,7 +33,7 @@
   Bagaimana kalau pool 2?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-05 && L=src/main/java/lab/idp/jadwal/latihan; mkdir -p $L
+  cd ~/labs/spring/6-05 && L=src/main/java/lab/idp/jadwal/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-05 tidak ada, ulangi Persiapan"
   cat > $L/K3.java <<'EOF'
   package lab.idp.jadwal.latihan;
 

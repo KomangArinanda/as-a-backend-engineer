@@ -61,5 +61,7 @@ sembuh         status=200
 - `cepat=tidak`: "Kalikan timeout dengan jumlah percobaan."
 - `db=000`: "Siapa yang memegang dua koneksi itu selama gateway diam?"
 - `serentak-maks-8=tidak`: "Apa yang menghentikan request ke-9?"
+- `serentak-maks-8=ya` di kondisi awal bukan bukti: pool koneksi yang kecil bisa membatasi dulu. Baris ini baru
+  bermakna setelah `db=200` hijau (transaksi tidak menahan koneksi). Periksa bulkhead-mu sesudahnya.
 - `sirkuit=tertutup`: "Berapa panggilan dibutuhkan breaker-mu sebelum berani membuka?"
 - Retry atau batas tidak berpengaruh: "Apakah anotasinya lewat proxy?" (modul 2-02).

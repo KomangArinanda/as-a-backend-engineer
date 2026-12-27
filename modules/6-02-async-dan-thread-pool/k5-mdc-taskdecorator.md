@@ -31,7 +31,7 @@
 - **Prediksi (pertanyaan ke mentee):** Untuk `tanpa`, `hapus`, `pulihkan`: apa isi `traceId` di worker dan di pemanggil sesudahnya?
 - **Perintah:**
   ```
-  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan; mkdir -p $L
+  cd ~/labs/spring/6-02 && L=src/main/java/lab/idp/notif/latihan && mkdir -p $L || echo "STOP: folder ~/labs/spring/6-02 tidak ada, ulangi Persiapan"
   cat > $L/K5Controller.java <<'EOF'
   package lab.idp.notif.latihan;
 
