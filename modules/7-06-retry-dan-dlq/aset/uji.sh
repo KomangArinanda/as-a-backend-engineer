@@ -2,7 +2,7 @@
 # Pemeriksaan lab 7-06. Jalankan dari ~/labs/spring/7-06 dengan konfigurasi akhir lab (KonfigurasiError, PemrosesPesananRetry)
 # dan aplikasi sudah dikompilasi (nyala). Butuh Kafka di ~/labs/kafka, PostgreSQL di ~/labs/db (database idpevent), DB_PORT dan DB_PASSWORD diekspor.
 # Memakai port APP_PORT (bawaan 58081), jadi matikan aplikasi dulu (mati). Membuat topik uji-*, grup uji-*, mengosongkan tabel lab, lalu menghapusnya.
-# Lama kurang lebih lima menit.
+# Lama kurang lebih lima menit. Memakai jeda tetap: kalau mesin sibuk, baris bisa GAGAL acak. Ulangi saat mesin sepi sebelum menyimpulkan kodemu salah.
 P=${APP_PORT:-58081}
 S=$$
 gagal=0
@@ -17,7 +17,7 @@ tunggu() { for i in $(seq 60); do curl -s -o /dev/null localhost:$P && return 0;
 buat() { kc kafka-topics.sh --create --topic "$1" --partitions "$2" --replication-factor 1 --bootstrap-server kafka:9092 > /dev/null; }
 kosong() { pe -q -c "TRUNCATE fulfillment, processed_event, status_pesanan RESTART IDENTITY"; rm -f diproses.txt; }
 efek() { pe -At -c "SELECT 'fulfillment='||count(*)||' dedup='||(SELECT count(*) FROM processed_event) FROM fulfillment"; }
-telat() { awk -v a="$1" -v b="$2" '$2==a {x=$4} $2==b {y=$4} END {print y-x}' diproses.txt; }
+telat() { awk -v a="$1" -v b="$2" '$2==a {x=$4} $2==b {y=$4} END {if (x=="" || y=="") print "belum-diproses"; else print y-x}' diproses.txt; }
 rusak() { echo 'k1|{bukan json' | kc kafka-console-producer.sh --bootstrap-server kafka:9092 --topic "$1" --reader-property parse.key=true --reader-property key.separator='|'; }
 K="--lab.konsumen=true --spring.kafka.consumer.properties.session.timeout.ms=6000 --spring.kafka.consumer.properties.heartbeat.interval.ms=2000"
 
@@ -88,5 +88,6 @@ kosong
 for t in a b c d e f; do kc kafka-topics.sh --delete --topic "uji-$S-$t" --bootstrap-server kafka:9092 > /dev/null; kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --delete --group "uji-$S-$t" > /dev/null; done
 kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --delete --group uji-$S-c2 > /dev/null
 for t in $(kc kafka-topics.sh --list --bootstrap-server kafka:9092 | grep "^uji-$S-"); do kc kafka-topics.sh --delete --topic "$t" --bootstrap-server kafka:9092 > /dev/null; done
+for gg in $(kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --list | grep "^uji-$S-"); do kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --delete --group "$gg" > /dev/null; done
 rm -f uji-app.log diproses.txt
 exit $gagal

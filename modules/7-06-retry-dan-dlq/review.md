@@ -13,8 +13,8 @@ dan Break-it sudah dipulihkan. `A`, `kc`, `pe` dari Persiapan harus terdefinisi.
 | Offset record yang dipindahkan ter-commit | `grep -c 'setCommitRecovered(true)' $S/KonfigurasiError.java` | `1` |
 | Recoverer ke `.DLQ` | `grep -cE 'DeadLetterPublishingRecoverer\|\.DLQ' $S/KonfigurasiError.java` | minimal `2` |
 | Nilai `byte[]` tidak diubah | `grep -c 'byte\[\]' $S/KonfigurasiError.java` | minimal `1` |
-| Retry topic | `grep -c '@RetryableTopic' $S/PemrosesPesananRetry.java` | `1` |
-| Handler DLT | `grep -c '@DltHandler' $S/PemrosesPesananRetry.java` | `1` |
+| Retry topic | `grep -c '^ *@RetryableTopic' $S/PemrosesPesananRetry.java` | `1` |
+| Handler DLT | `grep -c '^ *@DltHandler' $S/PemrosesPesananRetry.java` | `1` |
 | Sufiks DLQ di retry topic | `grep -c 'dltTopicSuffix = ".DLQ"' $S/PemrosesPesananRetry.java` | `1` |
 | Ack hanya di listener | `grep -c 'acknowledge' $S/PemrosesEvent.java` | `0` |
 | Tanpa Redis | `cat pom.xml $C \| grep -ci 'redis'` | `0` |

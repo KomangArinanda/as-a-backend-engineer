@@ -8,8 +8,8 @@
 - **Mekanisme:** `new DeadLetterPublishingRecoverer(template, (record, ex) -> new TopicPartition(record.topic() +
   ".DLQ", record.partition()))`. Tanpa resolver, nama bawaannya `<topik>-dlt` (kita memakai `.DLQ`). Header dari
   `DefaultErrorHandler`: `kafka_dlt-exception-fqcn`, `kafka_dlt-exception-cause-fqcn`, `kafka_dlt-exception-message`,
-  `kafka_dlt-exception-stacktrace`, `kafka_dlt-original-topic`, `-partition`, `-offset`, dan `-timestamp` (delapan header terukur; `-timestamp-type` dan
-  `-consumer-group` tidak muncul di lab ini). Partisi dan offset asal berupa `int` dan `long` biner: console consumer mencetaknya sebagai
+  `kafka_dlt-exception-stacktrace`, `kafka_dlt-original-topic`, `-partition`, `-offset`, dan `-timestamp` (delapan header inti; versi klien bisa menambah `-timestamp-type` dan
+  `-consumer-group`, di satu run kami muncul sepuluh nama). Partisi dan offset asal berupa `int` dan `long` biner: console consumer mencetaknya sebagai
   karakter aneh, jadi `DlqController` di lab mendekodenya (`GET /dlq?topik=`). Header `cause-fqcn` memuat kelas
   asli, sedangkan `exception-fqcn` hanya `ListenerExecutionFailedException`. Resolver di atas meminta **partisi yang
   sama** dengan asal, jadi DLQ harus punya partisi minimal sebanyak topik asal. Terukur di lab: kalau kurang,
@@ -72,7 +72,7 @@
   ```
 - **Hasil diharapkan:** `buat lab-k3.DLQ` mencetak `WARNING ... a period ('.') or underscore`: abaikan, itu hanya soal nama metrik.
   Tahap satu template: baris `DeserializationException` bernilai `"e2J1a2FuIGpzb24="`. Sesudah perbaikan:
-  `nilai={bukan json`, `fulfillment=5 order_unik=5`, `lag: 0` (tanpa `setCommitRecovered(true)`: `lag: 1`), dan daftar header delapan nama (`exception-fqcn`, `-cause-fqcn`, `-message`, `-stacktrace`, `original-topic`, `-partition`, `-offset`, `-timestamp`). Topik tiga partisi dengan DLQ satu partisi: `grep -c`
+  `nilai={bukan json`, `fulfillment=5 order_unik=5`, `lag: 0` (tanpa `setCommitRecovered(true)`: `lag: 1`), dan daftar header (delapan nama inti, bisa lebih pada versi klien lain: `exception-fqcn`, `-cause-fqcn`, `-message`, `-stacktrace`, `original-topic`, `-partition`, `-offset`, `-timestamp`). Topik tiga partisi dengan DLQ satu partisi: `grep -c`
   `6` (satu WARN per record) dan semua baris `/dlq` di `dlq=0@...`. Publish gagal: `grep -c` satu atau lebih, dan di `grup`
   partisi tempat `o-00003` berada menampilkan `-` di kolom offset ter-commit.
 - **Gerbang 2:** Kalau DLQ kosong dan `app.log` bersih: mode bukan `dlq` (`lab.retry`), atau topik `.DLQ` baru dibuat

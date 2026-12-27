@@ -6,7 +6,7 @@
   menunda pemrosesan sampai jeda lewat. Partisi utama tidak menunggu apa pun, jadi tidak ada head-of-line blocking.
   Harganya **urutan**: record yang gagal diproses setelah record yang datang sesudahnya. Kalau retry habis, record pergi
   ke topik dead letter (di lab `.DLQ`).
-- **Mekanisme:** `@RetryableTopic(attempts = "4", backOff = @BackOff(delay = 1000, multiplier = 2.0), dltTopicSuffix =
+- **Mekanisme:** (import `BackOff` dari `org.springframework.kafka.annotation`, bukan `org.springframework.retry`.) `@RetryableTopic(attempts = "4", backOff = @BackOff(delay = 1000, multiplier = 2.0), dltTopicSuffix =
   ".DLQ", numPartitions = "...", exclude = DataTidakValidException.class)` di atas `@KafkaListener`. Spring membuat
   topik lewat `KafkaAdmin` saat aplikasi start. Di lab, `lab-k4-retry-1000`, `-retry-2000`, `-retry-4000`, dan
   `lab-k4.DLQ`: nama retry memuat jeda, karena tiap jeda berbeda (kalau jeda sama, namanya `-retry` atau `-retry-0`,

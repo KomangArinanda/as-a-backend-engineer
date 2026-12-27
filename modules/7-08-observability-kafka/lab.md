@@ -53,7 +53,7 @@ yang membawa correlation id dari request, lewat header record, sampai log consum
    ```
    mati; matiC; rm -f app.log consumer.log
    kc kafka-topics.sh --delete --topic 'lab-.*' --bootstrap-server kafka:9092
-   for g in $(kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --list); do kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --delete --group $g; done
+   for g in $(kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --list | grep -E '^(al|bi|bi2|hot|jejak|met|pemroses|konfirmasi|uji-.*)$'); do kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --delete --group $g; done
    sleep 5; kc kafka-topics.sh --list --bootstrap-server kafka:9092
    ```
    Penghapusan topik berjalan di latar belakang. Grup yang masih punya member tidak bisa dihapus: matikan dulu.

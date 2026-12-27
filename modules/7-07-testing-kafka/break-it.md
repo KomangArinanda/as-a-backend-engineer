@@ -57,7 +57,7 @@ lab, jadi tidak ada yang dipulihkan di Kafka atau PostgreSQL lab.
   uji -Dtest='BersamaTest#order_kedua_diproses_sekali'
   ```
   Beri tahu mentee: "Dua tes baru. Di CI satu merah dengan timeout. Kalau saya jalankan sendiri-sendiri, hijau semua."
-- **Gejala:** kelas penuh `Errors: 1` (`order_kedua_diproses_sekali`, `ConditionTimeout`, kurang lebih 20 detik). Tiap tes sendiri:
+- **Gejala:** kelas penuh `Failures: 1` atau `Errors: 1` (`order_kedua_diproses_sekali`: assertion atau `ConditionTimeout`, 14 sampai 20 detik, tergantung urutan tes). Tiap tes sendiri:
   `Tests run: 1, Failures: 0`.
 - **Petunjuk 1 (penuntun):** Tes mana yang merah dan apa yang berbeda antara menjalankannya sendiri dan bersama?
 - **Petunjuk 2 (arah):** Cari nama topik dan group di kedua tes. Offset ter-commit group itu disimpan di mana, dan berapa
