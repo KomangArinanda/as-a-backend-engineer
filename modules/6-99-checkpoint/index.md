@@ -70,7 +70,7 @@ Cek cepat: `nyala && api 1 /ping` berakhir `status 200`, lalu `mati`.
 |---|---|
 | 1 Masalah, 2 Gambaran besar | bagian di bawah ini |
 | 3 Loop konsep | `k1-tinjauan-kesiapan.md` |
-| 4 Tugas mandiri | `lab.md` |
+| 4 Tugas mandiri | `lab.md`. Petunjuk berjenjang ada di `petunjuk-mentor.md` (hanya mentor) |
 | 5 Break-it | `break-it.md` |
 | 6 Review hasil | `review.md` |
 | 7 Debrief | `debrief.md` |

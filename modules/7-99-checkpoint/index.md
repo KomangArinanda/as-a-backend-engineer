@@ -68,7 +68,7 @@ topik `lab-cp-*`, dan group `g-cp`), `kc` (CLI Kafka), `pm` (psql), `lag`, `urut
 |---|---|
 | 1 Masalah, 2 Gambaran besar | bagian di bawah ini |
 | 3 Loop konsep | `k1-peta-gejala.md` (gejala, bukti, modul), `k2-adr-kesiapan.md` (isi ADR) |
-| 4 Tugas mandiri | `lab.md` (tiket insiden, aturan main, deliverable, petunjuk berjenjang) |
+| 4 Tugas mandiri | `lab.md` (tiket insiden, aturan main, deliverable). Petunjuk berjenjang ada di `petunjuk-mentor.md` (hanya mentor) |
 | 5 Break-it | `break-it.md` |
 | 6 Review hasil | `review.md` (menjalankan penilai, kunci temuan) |
 | 7 Debrief | `debrief.md` (jelaskan balik, transfer, rubrik penilaian) |

@@ -7,6 +7,7 @@
   pemahaman (pertanyaan, **pertanyaan varian**, **kriteria tuntas**), dan hands-on
   (prediksi, perintah, hasil). Tiap modul punya satu **pertanyaan transfer** di Debrief.
 - Akhir tiap track punya modul `N-99-checkpoint` (gerbang 4) dari template yang sama.
+  Tangga petunjuk dan kunci jawaban tidak boleh ada di `lab.md`: taruh di `petunjuk-mentor.md` (hanya mentor) agar mentee yang membuka `lab.md` tidak melihatnya.
 - Tiap modul wajib punya minimal satu skenario Break-it.
 - Tulis fakta yang sudah diverifikasi. Tandai `TODO(verify)` untuk yang belum.
 - **Catatan mentor** hanya diisi mentor manusia. Agen menyisakan `TODO(mentor)`.

@@ -64,7 +64,7 @@ ketik ulang `source sql/uji.sh` di tiap terminal baru.
 |---|---|
 | 1 Masalah, 2 Gambaran besar | bagian di bawah ini |
 | 3 Loop konsep | `k1-peta-keputusan.md` (satu konsep: peta gejala ke alat) |
-| 4 Tugas mandiri | `lab.md` (tiket insiden, aturan main, deliverable, petunjuk berjenjang) |
+| 4 Tugas mandiri | `lab.md` (tiket insiden, aturan main, deliverable). Petunjuk berjenjang ada di `petunjuk-mentor.md` (hanya mentor) |
 | 5 Break-it | `break-it.md` |
 | 6 Review hasil | `review.md` (pemeriksaan, kunci temuan) |
 | 7 Debrief | `debrief.md` (jelaskan balik, transfer, rubrik penilaian) |

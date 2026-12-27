@@ -69,7 +69,7 @@ Di tiap terminal baru, jalankan `set -a; source .env; set +a` lagi. Kalau tes ga
 |---|---|
 | 1 Masalah, 2 Gambaran besar | bagian di bawah ini |
 | 3 Loop konsep | `k1-peta-level.md` (satu konsep: peta level dan aturan pilih) |
-| 4 Tugas mandiri | `lab.md` (tiket insiden, aturan main, deliverable, petunjuk berjenjang) |
+| 4 Tugas mandiri | `lab.md` (tiket insiden, aturan main, deliverable). Petunjuk berjenjang ada di `petunjuk-mentor.md` (hanya mentor) |
 | 5 Break-it | `break-it.md` |
 | 6 Review hasil | `review.md` (menjalankan penilai, kunci temuan) |
 | 7 Debrief | `debrief.md` (jelaskan balik, transfer, rubrik penilaian) |
