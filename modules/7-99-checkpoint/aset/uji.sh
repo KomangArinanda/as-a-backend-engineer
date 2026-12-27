@@ -26,7 +26,8 @@ ulang() {
   pq -c "TRUNCATE orders, outbox, processed_event, fulfillment RESTART IDENTITY" > /dev/null
   kc kafka-topics.sh --delete --topic 'lab-cp-.*' --bootstrap-server kafka:9092 > /dev/null
   kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --delete --group g-cp > /dev/null
-  while kc kafka-topics.sh --list --bootstrap-server kafka:9092 | grep -q '^lab-cp-'; do sleep 1; done
+  for i in $(seq 60); do kc kafka-topics.sh --list --bootstrap-server kafka:9092 | grep -q '^lab-cp-' || break; sleep 1; done
+  kc kafka-topics.sh --list --bootstrap-server kafka:9092 | grep -q '^lab-cp-' && { echo "STOP: topik lab-cp-* belum hilang. Aplikasi lab masih jalan? Jalankan: mati"; exit 2; }
   for t in lab-cp-orders lab-cp-orders.DLQ lab-cp-urut; do kc kafka-topics.sh --create --topic $t --partitions 3 --replication-factor 1 --bootstrap-server kafka:9092 > /dev/null; done
 }
 ./mvnw -q -DskipTests clean compile || { echo "kompilasi gagal"; exit 2; }

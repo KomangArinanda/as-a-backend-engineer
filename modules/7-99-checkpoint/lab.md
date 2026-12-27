@@ -8,7 +8,7 @@ Kode di `~/labs/spring/7-99/src` boleh kamu baca dan ubah.
 ## Tiket INC-7099 (P1): checkout event-driven, Senin pagi
 
 Layanan `checkout` menyimpan order ke tabel `orders`, menerbitkan `OrderCreated` ke topik `lab-cp-orders` (3 partisi), dan
-consumer `g-cp` mengisi `fulfillment`. Tabel lain: `outbox` dan `processed_event`. Pembayaran dan penagihan dianggap ada di
+consumer `g-cp` mengisi `fulfillment`. Topik dead letter bernama `lab-cp-orders.DLQ` (3 partisi, sudah dibuat), bukan `-dlt` bawaan Spring Kafka. Tabel lain: `outbox` dan `processed_event`. Pembayaran dan penagihan dianggap ada di
 layanan lain. Tujuh laporan masuk dari tujuh tim:
 
 1. **Finance:** beberapa order tercatat dua kali di `fulfillment` dan nominalnya terhitung ganda, sesudah SRE "mengulang

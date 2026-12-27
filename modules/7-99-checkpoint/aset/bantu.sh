@@ -2,7 +2,7 @@
 cd ~/labs/spring/7-99
 export DB_PORT=${DB_PORT:-$(grep '^DB_PORT=' ~/labs/db/.env | cut -d= -f2)}; export DB_PORT=${DB_PORT:-55432}
 export DB_PASSWORD=${DB_PASSWORD:-$(grep '^POSTGRES_PASSWORD=' ~/labs/db/.env | cut -d= -f2-)}
-export APP_PORT=58081
+export APP_PORT=${APP_PORT:-58081}
 S=src/main/java/lab/idp/checkout
 kc() { (cd ~/labs/kafka && docker compose exec -T kafka /opt/kafka/bin/"$@"); }
 pm() { (cd ~/labs/db && docker compose exec -T db psql -U idp -d idpcheckpoint -qtA -v ON_ERROR_STOP=1 "$@"); }
@@ -33,6 +33,7 @@ ulang() {
   pm -c "TRUNCATE orders, outbox, processed_event, fulfillment RESTART IDENTITY" > /dev/null
   kc kafka-topics.sh --delete --topic 'lab-cp-.*' --bootstrap-server kafka:9092 > /dev/null 2>&1
   kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --delete --group g-cp > /dev/null 2>&1
-  while kc kafka-topics.sh --list --bootstrap-server kafka:9092 | grep -q '^lab-cp-'; do sleep 1; done
+  for i in $(seq 60); do kc kafka-topics.sh --list --bootstrap-server kafka:9092 | grep -q '^lab-cp-' || break; sleep 1; done
+  kc kafka-topics.sh --list --bootstrap-server kafka:9092 | grep -q '^lab-cp-' && { echo "STOP: topik lab-cp-* belum hilang. Aplikasi lab masih jalan? Jalankan: mati"; return 1; }
   buat lab-cp-orders > /dev/null; buat lab-cp-orders.DLQ > /dev/null; buat lab-cp-urut > /dev/null
 }

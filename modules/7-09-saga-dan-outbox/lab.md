@@ -22,7 +22,7 @@ Tiga `TODO(lab)` dari K2, K3, dan K6 sudah terisi, ditambah dua fitur baru: komp
 | Berkas bantu | `Outbox`, `PesanController`, `EventEnvelope`, dan `schema.sql` tidak diubah |
 
 ## Langkah
-1. **Keadaan awal.** `nyala > /dev/null; mati; sh $A/uji.sh` (kurang lebih satu setengah menit). Kalau K2, K3, dan K6
+1. **Keadaan awal.** `nyala > /dev/null; mati; sh $A/uji.sh` (4 sampai 6 menit). Kalau K2, K3, dan K6
    sudah kamu kerjakan, ada delapan `ok` dan dua `GAGAL` (refund, retensi). Catat kenapa tiap baris yang gagal gagal.
 2. **Dual-write, bukti.** Ulangi K1 untuk mode `langsung` dan `setelah`, dan K2 untuk mode `outbox`, masing-masing
    dengan `gagal=true` dan `crash=true`. Tabel `## Dual-write`: mode, perlakuan, ada order (ya atau tidak), jumlah event
@@ -40,8 +40,7 @@ Tiga `TODO(lab)` dari K2, K3, dan K6 sudah terisi, ditambah dua fitur baru: komp
    saga (`c-1`, `c-gagal`, `c-habis`) dengan `--lab.poller=true --lab.saga=true`. Tabel `## Saga`: order, status akhir,
    rangkaian event dari outbox (`SELECT aggregate_id, event_type FROM outbox ORDER BY id`), status `pembayaran`, ada
    atau tidak `reservasi`. Gambar rangkaian event `c-habis` dalam satu baris panah.
-7. **Bukti ganda tidak merusak.** `--lab.gagal-tandai=1` lalu pesan `c-habis`: tunjukkan `PaymentRefunded` ganda (kalau
-   ada) tidak menghasilkan dua refund. Jelaskan lewat `processed_event`.
+7. **Bukti ganda tidak merusak.** `--lab.gagal-tandai=1` lalu pesan `c-habis`: tunjukkan event ganda tidak menghasilkan dua refund. `gagal-tandai=1` hanya menggandakan batch pertama (`OrderCreated`); coba juga `gagal-tandai=3` untuk `PaymentRefunded`. Jelaskan lewat `processed_event`.
 8. **`uji.sh`.** `sh $A/uji.sh` harus mencetak sepuluh baris `ok`.
 9. **`HASIL.md`** (kata sendiri), empat bagian tadi. Tambahkan satu paragraf: jaminan apa yang diberi outbox plus consumer
    idempoten (apa yang tidak hilang, apa yang bisa ganda, apa yang tidak dijamin: urutan global, isolasi saga, poller tunggal),

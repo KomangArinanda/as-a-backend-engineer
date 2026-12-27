@@ -11,15 +11,15 @@ Break-it sudah dipulihkan. `A`, `S`, `kc`, `pm` dari Persiapan harus terdefinisi
 | Poller menandai terkirim | `grep -c 'sent_at = now()' $S/OutboxPoller.java` | minimal `1` |
 | Kirim sebelum tandai | `awk '/kafka.send/ {s=NR} /sent_at = now/ {t=NR} END {print (t > s)}' $S/OutboxPoller.java` | `1` |
 | Poller memakai `SKIP LOCKED` | `grep -c 'SKIP LOCKED' $S/OutboxPoller.java` | minimal `1` |
-| Ack sesudah service, tiga listener | `grep -c 'ack.acknowledge()' $S/SagaListeners.java` | `3` |
-| `processed_event` di tiap langkah saga | `grep -c 'baru(e' $S/SagaService.java` | `3` |
+| Ack sesudah service, tiga listener | `grep -c 'ack.acknowledge()' $S/SagaListeners.java` | `3` atau lebih (satu per listener, refund boleh listener tersendiri) |
+| `processed_event` di tiap langkah saga | `grep -c 'baru(e' $S/SagaService.java` | `3` atau lebih (satu per langkah saga) |
 | Kompensasi ada | `grep -c 'CANCELLED' $S/SagaService.java` | minimal `1` |
 | Refund ada | `grep -c 'PaymentRefunded' $S/SagaService.java` | minimal `2` |
 | Retensi hanya baris terkirim | `grep -c 'sent_at IS NOT NULL' $S/OutboxRetensi.java` | `1` |
 | Berkas bantu utuh | `grep -c '@EnableScheduling' $S/Outbox.java` | `1` |
 | Commit manual | `grep -cE '^[^#]*ack-mode=manual_immediate' $C` | `1` |
 | Trusted packages bukan `*` | `grep -E 'trusted.packages' $C \| grep -c '\*'` | `0` |
-| Tabel lab kosong | `pm -c "SELECT (SELECT count(*) FROM orders) + (SELECT count(*) FROM outbox) + (SELECT count(*) FROM processed_event)"` | `0` |
+| Tabel lab kosong | `pm -c "SELECT (SELECT count(*) FROM orders) + (SELECT count(*) FROM outbox) + (SELECT count(*) FROM processed_event)"` | `0` (kalau `15`, `uji.sh` meninggalkan baris outbox: bersihkan tabel lagi seperti langkah 10 lab) |
 | Topik lab bersih | `kc kafka-topics.sh --list --bootstrap-server kafka:9092 \| grep -cE '^(lab\|uji)-'` | `0` |
 | Grup lab bersih | `kc kafka-consumer-groups.sh --bootstrap-server kafka:9092 --list \| grep -cE '^(g\|uji)-'` | `0` |
 | Log tidak membengkak | `ls -l app.log 2>/dev/null \| awk '{print ($5 < 10000000)}'` | `1` (atau kosong kalau `app.log` sudah dihapus) |
