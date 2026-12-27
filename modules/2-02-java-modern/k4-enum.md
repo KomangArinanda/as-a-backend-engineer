@@ -52,10 +52,10 @@
 - **Perintah:**
   ```
   cd ~/labs/java-modern
-  cat > Status.java <<'EOF'
+  cat > EnumDemo.java <<'EOF'
   import java.util.*;
 
-  public class Status {
+  public class EnumDemo {
       enum Pesanan {
           BARU("Baru dibuat"), DIBAYAR("Sudah dibayar"), DIKIRIM("Dalam pengiriman"), BATAL("Dibatalkan");
           private final String label;
@@ -81,11 +81,11 @@
       }
   }
   EOF
-  java Status.java
+  java EnumDemo.java
   ```
 - **Hasil diharapkan:** empat baris `BARU | Baru dibuat | aktif=true | tunggu
   pembayaran` dan seterusnya (`BATAL` dengan `aktif=false`), lalu `1`, lalu
-  `valueOf salah: No enum constant Status.Pesanan.DIBAYARR`, lalu `{BARU=1}`.
+  `valueOf salah: No enum constant EnumDemo.Pesanan.DIBAYARR`, lalu `{BARU=1}`.
 - **Gerbang 2:** Minta mentee menghapus satu `case` dari `switch` dan
   membaca pesan compiler. Lalu tanya kenapa itu keuntungan dibanding
   rangkaian `if` pada String.

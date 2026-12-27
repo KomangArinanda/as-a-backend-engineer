@@ -44,8 +44,8 @@
   menunjuk object yang sama. Compiler menolak kalau variabelnya diisi ulang
   (`sb = new StringBuilder();`). Varian: tidak setara, karena ada langkah `strip()`;
   `Integer::parseInt` melempar `NumberFormatException` untuk `" 7 "`.
-- **Jawaban keliru yang lazim:** "Ditolak, karena list-nya berubah." "Isinya
-  hanya `[b]`, lambda punya salinan list sendiri." "Sama saja, lebih ringkas."
+- **Jawaban keliru yang lazim:** "Ditolak, karena `sb` berubah isinya." "Isinya
+  hanya `a`, lambda punya salinan `sb` sendiri." "Sama saja, lebih ringkas."
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Lima lambda dengan jenis berbeda dibuat

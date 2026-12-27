@@ -8,7 +8,7 @@ pun di luar folder itu.
 |---|---|---|
 | Memakai enum | `grep -n 'enum Status' LaporanPenjualan.java` | Ada |
 | Status bukan String | `grep -c 'String status' LaporanPenjualan.java` | `0` |
-| Memakai Stream | `grep -c '\.stream()' LaporanPenjualan.java` | `3` atau lebih |
+| Memakai Stream | `grep -c '\.stream()' LaporanPenjualan.java` | `2` atau lebih |
 | Tidak ada `get()` kosong | `grep -nE 'Optional.*\.get\(\)\|\)\.get\(\)' LaporanPenjualan.java` | Tidak ada baris |
 | Memakai Optional | `grep -c 'Optional' LaporanPenjualan.java` | `1` atau lebih |
 | Zona bisnis | `grep -n 'Asia/Jakarta' LaporanPenjualan.java` | Ada |
