@@ -7,7 +7,7 @@ menyalakan ulang aplikasi. Muat bantuan review, lalu nyalakan aplikasi:
 nyala
 M=src/main/resources/db/migration
 LAMA=$(git rev-list --max-parents=0 HEAD)
-campur() { seq 200 | xargs -P 20 -I{} sh -c 'i=$(({} % 20 + 1)); curl -s "localhost:58990/api/pelanggan/$i/ringkasan" | grep -q "\"pelangganId\":$i," || echo x' | wc -l | tr -d ' '; }
+campur() { seq 200 | xargs -P 20 -I{} sh -c 'i=$(({} % 20 + 1)); curl -s "localhost:'$APP_PORT'/api/pelanggan/$i/ringkasan" | grep -q "\"pelangganId\":$i," || echo x' | wc -l | tr -d ' '; }
 tolak() { nyala "$@" > /dev/null && echo start || { grep -q 'toko.ongkir' app.log && echo tolak || echo gagal-lain; }; }
 ```
 Kalau `nyala` tidak menjawab `app siap`, temuan migrasi atau konfigurasi belum beres:

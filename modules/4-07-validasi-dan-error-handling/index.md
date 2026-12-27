@@ -69,7 +69,7 @@ cd ~/labs/spring/4-07
 export A=$REPO/modules/4-07-validasi-dan-error-handling/aset
 export DB_PORT=$(grep '^DB_PORT=' ~/labs/db/.env | cut -d= -f2); export DB_PORT=${DB_PORT:-55432}
 export DB_PASSWORD=$(grep '^POSTGRES_PASSWORD=' ~/labs/db/.env | cut -d= -f2-)
-export APP_PORT=58070
+export APP_PORT=${APP_PORT:-58070}
 J='Content-Type: application/json'
 pm() { (cd ~/labs/db && docker compose exec -T db psql -U idp -d idpspring -v ON_ERROR_STOP=1 "$@"); }
 mati() { [ -n "$APP" ] && kill $APP 2>/dev/null && wait $APP 2>/dev/null; APP=; }

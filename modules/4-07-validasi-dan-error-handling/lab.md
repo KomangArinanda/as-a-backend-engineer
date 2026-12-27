@@ -42,7 +42,7 @@ Plus `ERROR.md`.
   api /api/v1/orders -i -H "$J" -d '{"customerId":1,"items":[{"productName":"Kopi Susu","quantity":2,"unitPrice":18000}]}'
   mati
   ```
-   `sesudah.txt` harus sama persis dengan tabel di bawah; `POST` sah tetap `201` dengan `Location`.
+   `sesudah.txt` harus sama dengan tabel di bawah (abaikan spasi di ujung baris); `POST` sah tetap `201` dengan `Location`.
 5. **`ERROR.md`** (kata sendiri): tabel satu baris per kasus `uji.sh` dengan kolom kasus, perintah
    `curl`, status, field di `errors`, dan alasan status; lalu `## Kenapa tidak bocor` dan
    `## Perubahan yang mematahkan klien` (2 sampai 3 butir).
