@@ -97,7 +97,7 @@ Angka di halaman diukur di VM uji dengan index sementara `(merchant_id)`.
 - **Hasil diharapkan:** Kedua `pl -f` mencetak `24339`. Plan `c1`: **dua** baris
   `Parallel Seq Scan on transactions`, kurang lebih 0,5 sampai 5 detik tergantung mesin. Plan `c2`:
   `CTE per_user`, **satu** `Parallel Seq Scan`, dan dua `CTE Scan on per_user`,
-  kurang lebih setengah waktu `c1` (milikmu berbeda). Sekali, inline:
+  lebih cepat dari `c1` karena satu scan (kami ukur sekitar 0,8 kali `c1`, milikmu berbeda). Sekali, inline:
   `Bitmap Heap Scan` dengan `Bitmap Index Scan on idx_tmp_user`, `Index Cond:
   (user_id = 12345)`, `Filter` status, beberapa milidetik atau kurang, tanpa `CTE Scan`.
   Sekali, `MATERIALIZED`: `CTE r`, `Parallel Seq Scan` dengan `Filter` status,

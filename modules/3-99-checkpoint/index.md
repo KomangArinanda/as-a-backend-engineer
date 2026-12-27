@@ -51,7 +51,7 @@ cd ~/labs/db
 bash sql/siapkan.sh
 source sql/uji.sh
 ```
-`siapkan.sh` aman diulang: ia membuang dan membangun ulang `idpcheck` dari nol.
+Kalau `siapkan.sh` berhenti dengan `server closed the connection unexpectedly` (terlihat sekali di percobaan kami, penyebab belum diketahui), ulangi saja. `siapkan.sh` aman diulang: ia membuang dan membangun ulang `idpcheck` dari nol.
 Ia butuh `idplab` tanpa sesi lain yang terhubung (tutup `psql` yang masih terbuka
 di `idplab`). Kalau gagal, pesannya menyebut penyebabnya. Waktu kurang lebih
 10 sampai 30 detik. Di akhir ia mencetak `idpcheck siap`. `uji.sh` memuat dua

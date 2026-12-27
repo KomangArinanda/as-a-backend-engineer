@@ -29,8 +29,8 @@ yang tidak dijaga akan lepas lagi. Keduanya hanya menyentuh `idpcheck`.
   CPU database naik. Tidak ada deploy aplikasi. Cari tahu apa yang berubah dan
   perbaiki, lalu pastikan tidak terulang."
 - **Gejala:** `xq q_merchant "EXPLAIN (ANALYZE, COSTS OFF)" -At` kini menampilkan
-  `Parallel Seq Scan on transactions` dan waktu kurang lebih 40 ms (bisa ratusan
-  ms saat pertama kali, tabel belum di memori), dibanding kurang lebih 3 ms tadi.
+  `Parallel Seq Scan on transactions` dan waktu puluhan sampai ratusan ms (run pertama
+  bisa lebih dari satu detik karena tabel belum di memori), dibanding beberapa ms saat sehat.
   Hasil query tetap benar. Tidak ada error. Angka mentee berbeda.
 - **Petunjuk 1 (penuntun):** Plan-nya sama dengan yang kamu lihat saat insiden
   atau berbeda? Apa yang berbeda di node paling dalam?
