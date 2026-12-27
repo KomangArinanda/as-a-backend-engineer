@@ -51,7 +51,7 @@ spring.application.name=checkout
 spring.main.banner-mode=off
 server.port=${APP_PORT:58081}
 
-spring.kafka.bootstrap-servers=localhost:59092
+spring.kafka.bootstrap-servers=${KAFKA_BOOTSTRAP:localhost:59092}
 spring.kafka.producer.value-serializer=org.springframework.kafka.support.serializer.JacksonJsonSerializer
 
 spring.kafka.consumer.auto-offset-reset=earliest

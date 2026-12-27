@@ -23,6 +23,8 @@ Kafka satu node KRaft dan Kafka UI jalan lewat Compose di `~/labs/kafka`, dengan
 | Healthcheck | perintah CLI yang berhasil hanya kalau broker menjawab di `kafka:9092` |
 | Service `kafka-ui` | image `ghcr.io/kafbat/kafka-ui:$UI_TAG` (`.env`), `127.0.0.1:58085` ke port `8080` container, cluster `lab` dengan bootstrap `kafka:9092`, mulai setelah `kafka` healthy |
 
+Kalau `59092` sudah dipakai proses lain, jadikan port itu variabel `KAFKA_PORT` di compose (`${KAFKA_PORT:-59092}`, isi di `.env`) dan `export KAFKA_PORT=<port>` di terminal aplikasi. Properti aplikasi memakai `${KAFKA_BOOTSTRAP:localhost:59092}`, jadi `lab.env.sh` modul 7-02 sampai 7-08 ikut port itu.
+
 ## Langkah
 1. **Bersihkan latihan dan siapkan folder.** `cd ~/labs/kafka-latihan && docker compose down -v`.
    Di `~/labs/kafka` tulis `.env.example` (kunci `KAFKA_TAG` dan `UI_TAG`, tanpa nilai),

@@ -6,6 +6,7 @@
 [ -f ~/labs/db/.env ] || { echo "STOP: ~/labs/db/.env belum ada, kerjakan modul 3-01 dulu"; return 1; }
 cd ~/labs/spring/7-06
 export A=$REPO/modules/7-06-retry-dan-dlq/aset
+export KAFKA_BOOTSTRAP=${KAFKA_BOOTSTRAP:-localhost:${KAFKA_PORT:-59092}}
 export DB_PORT=$(grep '^DB_PORT=' ~/labs/db/.env | cut -d= -f2); export DB_PORT=${DB_PORT:-55432}
 export DB_PASSWORD=$(grep '^POSTGRES_PASSWORD=' ~/labs/db/.env | cut -d= -f2-)
 export APP_PORT=${APP_PORT:-58081}

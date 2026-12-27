@@ -5,6 +5,7 @@
 [ -d ~/labs/kafka ] || { echo "STOP: ~/labs/kafka belum ada, kerjakan modul 7-01 dulu"; return 1; }
 cd ~/labs/spring/7-08
 export A=$REPO/modules/7-08-observability-kafka/aset
+export KAFKA_BOOTSTRAP=${KAFKA_BOOTSTRAP:-localhost:${KAFKA_PORT:-59092}}
 export APP_PORT=${APP_PORT:-58081} APP_PORT_C=${APP_PORT_C:-58082}
 kc() { (cd ~/labs/kafka && docker compose exec -T kafka /opt/kafka/bin/"$@"); }
 bangun() { ./mvnw -q -DskipTests compile; }

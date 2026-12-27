@@ -20,6 +20,7 @@ Windows: pakai WSL2 dengan integrasi Docker. Modul ini **tidak** memakai Compose
 (`~/labs/db`): tiap run tes membawa broker dan database-nya sendiri lewat Testcontainers (port acak), jadi tidak bentrok
 dengan lab lain. Dari 5-05 kamu sudah tahu `@SpringBootTest`, Testcontainers, `@ServiceConnection`, isolasi data, dan
 mutasi manual. Dari 7-05 dan 7-06 kamu tahu dedup dan retry/DLQ. Modul ini hanya menambah yang khusus Kafka.
+Di VPS: port acak container tes terbuka ke semua interface (Docker `-P` terverifikasi mengikat `0.0.0.0`; Testcontainers diperkirakan sama, belum dites). Pastikan firewall VPS menutupnya, dan data tes hanyalah data palsu.
 
 **Level tes modul ini:** unit (logika consumer tanpa broker) dan integration (broker dan database nyata). **Yang nyata:**
 broker Kafka, PostgreSQL, serializer, consumer container, error handler. **Yang di-mock:** hanya di unit (repository

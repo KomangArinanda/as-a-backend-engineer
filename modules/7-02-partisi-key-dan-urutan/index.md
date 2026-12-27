@@ -50,7 +50,7 @@ spring.application.name=checkout
 spring.main.banner-mode=off
 server.port=${APP_PORT:58081}
 
-spring.kafka.bootstrap-servers=localhost:59092
+spring.kafka.bootstrap-servers=${KAFKA_BOOTSTRAP:localhost:59092}
 EOF
 ./mvnw -q -DskipTests compile
 ./mvnw -q dependency:build-classpath -Dmdep.outputFile=cp.txt -DincludeScope=runtime
