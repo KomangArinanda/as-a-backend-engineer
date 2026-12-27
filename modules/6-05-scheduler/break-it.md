@@ -17,7 +17,7 @@ Persiapan terdefinisi. Jangan beri tahu mentee isi berkas sabotase sebelum dia m
   ```
   Beri tahu mentee: "Sejak aplikasi dijalankan dua instance, pelanggan mengeluh emailnya dobel. Di
   laptop developer tidak pernah terjadi."
-- **Gejala:** `order=50`, tetapi `pengingat` mendekati 100.
+- **Gejala:** `order=50`, tetapi `pengingat` lebih besar dari 50. Jumlahnya bergantung pada waktu mulai kedua instance terhadap tick cron (terukur 52, 63, dan mendekati 100 pada percobaan berbeda). Kalau tepat 50, ulangi `cek` sebelum menyimpulkan kodenya aman.
 - **Petunjuk 1 (penuntun):** Kolom apa di `notifications` yang bisa memberi tahu siapa pengirimnya?
 - **Petunjuk 2 (arah):** Kapan instance kedua tahu bahwa order itu sudah diingatkan?
 - **Akar masalah:** dua scheduler menjalankan cron yang sama, tanpa kunci. Keduanya membaca daftar yang

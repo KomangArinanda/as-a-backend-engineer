@@ -94,7 +94,7 @@
   potong --server.shutdown=immediate
   rm -r $L
   ```
-- **Hasil diharapkan:** Bawaan: `selesai` kurang lebih 0 sampai 2 (yang sedang jalan bisa sempat tuntas), `timeout=0`.
+- **Hasil diharapkan:** Bawaan: `selesai` kurang dari 6 (di satu mesin terukur 3; yang sedang jalan bisa sempat tuntas), `timeout=0`.
   Dengan `tunggu` dan 30: `selesai=6`. Dengan batas 2: `selesai` kurang dari 6 dan `timeout=1`.
   Request lambat: `tuntas status 200` secara bawaan, `status 000` dengan `immediate`.
 - **Gerbang 2:** Minta mentee menjelaskan kenapa batas 2 detik tetap kehilangan tugas.

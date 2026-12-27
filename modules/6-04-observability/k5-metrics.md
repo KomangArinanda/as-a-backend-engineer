@@ -60,7 +60,7 @@
   EOF
   nyala --management.endpoints.web.exposure.include=health,metrics
   for i in $(seq 200); do curl -s "localhost:58642/latihan/k5?user=$i"; done
-  for m in baik buruk; do echo "$m: $(curl -s localhost:58642/actuator/metrics/latihan.$m | grep -o '"values":\[[^]]*\]' | tr ',' '\n' | wc -l) nilai tag"; done
+  for m in baik buruk; do echo "$m: $(curl -s localhost:58642/actuator/metrics/latihan.$m | grep -o '"values":\[[^]]*\]' | tr ',' '\n' | wc -l | tr -d ' ') nilai tag"; done
   curl -s localhost:58642/actuator/metrics/latihan.lama | grep -o '"statistic":"[A-Z_]*"'
   mati; rm $L/K5Controller.java; rmdir $L; rm target/classes/lab/idp/pesanan/latihan/K5Controller*.class
   ```

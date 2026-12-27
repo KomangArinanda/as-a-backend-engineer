@@ -22,7 +22,7 @@ kertas. Satu-satunya berkas konsep, `k1-tinjauan-kesiapan.md`, adalah cara menin
 
 **Lingkungan:** `env: any`. Laptop atau VPS dengan JDK, Docker plus Compose, `curl`, `unzip`,
 `openssl`, dan `bash`. Windows: pakai WSL2. Sediakan kurang lebih 1,5 GB RAM kosong. Lab
-memakai port `58690` dan `58691` (aplikasi), `58692` (gateway tiruan), dan `56619` (database).
+memakai port `58690` dan `58691` (aplikasi), `58692` (gateway tiruan), dan `56619` (database). Kalau salah satunya sudah dipakai, cari pemakainya (`lsof -nP -iTCP:56619 -sTCP:LISTEN`) dan hentikan yang memang milikmu.
 Project Compose bernama `idp-lab-6-99`.
 
 **Catatan untuk agen (mentor):**

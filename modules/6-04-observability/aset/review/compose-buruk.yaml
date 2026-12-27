@@ -1,4 +1,4 @@
-# Bahan review Lab 4.18. JANGAN dijalankan. Temukan masalahnya.
+# Bahan review modul 6-04. JANGAN dijalankan. Temukan masalahnya.
 services:
   app:
     image: toko/pesanan:latest

@@ -15,7 +15,7 @@ dua instance, aman diulang, dan aman kalau dibunuh di tengah. Plus `JADWAL.md`.
 - Panggil `jeda.perOrder(id)` (bean `Jeda`, sudah ada) sesudah order dibaca dan sebelum diubah, di luar
   transaksi. Itu meniru pekerjaan lambat.
 - Jadwal: `fixedDelay` dari `app.pembatalan.delay-ms` (default 2000).
-- Kunci ShedLock bernama `batalkanOrderKedaluwarsa`, `lockAtMostFor` dari `app.pembatalan.lock-at-most`
+- Kunci ShedLock bernama `batalkanOrderKedaluwarsa`, `lockAtMostFor` dari `app.pembatalan.lock-at-most` (di anotasi: `lockAtMostFor="${app.pembatalan.lock-at-most}"`, bukan `lockAtMostForString`)
   (default `30s`), `lockAtLeastFor` dari `app.pembatalan.lock-at-least` (default `1s`), memakai jam
   database.
 - Jangan mengubah `Jeda`, `Detak`, dan `schema.sql`. Jangan menambah
