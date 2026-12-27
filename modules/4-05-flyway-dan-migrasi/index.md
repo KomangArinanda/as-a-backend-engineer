@@ -6,7 +6,7 @@ track: 4
 level: W
 env: any
 est_time: 240m
-prereqs: [4-03]
+prereqs: [3-01, 4-03]
 status: draft
 ---
 

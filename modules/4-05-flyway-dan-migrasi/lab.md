@@ -11,7 +11,7 @@ insiden ditangani di salinan lebih dulu, dan `MIGRASI.md` yang menceritakannya.
 ## Langkah
 1. **Mulai bersih.** Kosongkan folder migrasi, pasang entity tambahan, buat database.
   ```
-  rm -f src/main/resources/db/migration/*
+  mkdir -p src/main/resources/db/migration && rm -f src/main/resources/db/migration/*
   cp $REPO/modules/4-05-flyway-dan-migrasi/aset/entitas/Order*.java src/main/java/lab/idp/toko/
   cp $REPO/modules/4-05-flyway-dan-migrasi/aset/data.sql .
   echo "spring.flyway.postgresql.transactional-lock=false" >> src/main/resources/application.properties
@@ -20,7 +20,8 @@ insiden ditangani di salinan lebih dulu, dan `MIGRASI.md` yang menceritakannya.
 2. **`V1__skema_awal.sql`** (tulis sendiri): tiga tabel yang lolos `validate` terhadap ketiga
    entity. Aturan dari 3-02: `id BIGSERIAL`, `email` dan `order_no` unik, `status` `CHECK` hanya
    `PENDING`/`PAID`, uang `NUMERIC`, `quantity > 0`, FK lengkap, waktu `TIMESTAMPTZ`. Jalankan
-   `build && lari`, lalu isi data: `pm < data.sql`.
+   `build && lari`, lalu isi data: `pm < data.sql`. Tulis V2 dan V3 **sesudah** data terisi:
+   kalau datanya belum ada, backfill V3 mengubah 0 baris.
 3. **`V2__tambah_telepon.sql`**: kolom `customers.phone_number` `VARCHAR(20)`, aditif. Petakan juga
    di `Customer` (`phoneNumber`).
 4. **`V3__index_dan_backfill.sql`**: index untuk kedua kolom FK, dan isi `total_amount` yang masih

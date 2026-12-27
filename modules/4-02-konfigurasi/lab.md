@@ -68,13 +68,13 @@ milikmu tersisa.
    ./mvnw -q -DskipTests package
    java -jar target/gerbang-*-SNAPSHOT.jar --server.port=58020 --spring.profiles.active=staging > run.log 2>&1 &
    echo $! > run.pid
-   sleep 6
+   for i in $(seq 30); do curl -s -o /dev/null localhost:58020/konfigurasi && break; sleep 1; done
    curl -s localhost:58020/konfigurasi; echo
    kill $(cat run.pid); sleep 3
    grep -o 'Konfigurasi gateway dimuat.*' run.log
    SPRING_PROFILES_ACTIVE=prod java -jar target/gerbang-*-SNAPSHOT.jar --server.port=58020 > prod.log 2>&1 &
    echo $! > run.pid
-   sleep 6
+   for i in $(seq 30); do curl -s -o /dev/null localhost:58020/konfigurasi && break; sleep 1; done
    curl -s localhost:58020/konfigurasi; echo
    kill $(cat run.pid); sleep 3
    ```

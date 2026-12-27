@@ -70,7 +70,7 @@
   nyala
   api /latihan/lazy/1
   curl -s -o out.json -w 'status %{http_code} byte %{size_download}\n' localhost:$APP_PORT/latihan/penuh/1
-  python3 -m json.tool out.json > /dev/null 2>&1 || echo "JSON RUSAK"
+  python3 -m json.tool out.json > /dev/null 2>&1 && echo "JSON valid, tapi isinya rekursi"
   api /latihan/pelanggan/1
   grep -oE '(Could not initialize proxy|Document nesting depth \([0-9]+\))' app.log | sort | uniq -c
   nyala --spring.jpa.open-in-view=true
@@ -78,8 +78,8 @@
   echo "sql: $(grep -c 'org.hibernate.SQL' app.log)"
   mati; rm -r src/main/java/lab/idp/toko/latihan out.json
   ```
-- **Hasil diharapkan:** A: `status 500`. B: `status 200`, puluhan ribu byte, lalu `JSON RUSAK`
-  (header sudah terkirim sebelum serialisasi gagal). C: `200` dan `internalNote` berisi
+- **Hasil diharapkan:** A: `status 500`. B: `status 200`, puluhan ribu byte, lalu `JSON valid, tapi isinya rekursi`
+  (Jackson memotong di kedalaman 500 dan menutup kurung, jadi JSON-nya tetap valid). C: `200` dan `internalNote` berisi
   `RAHASIA: ...` terlihat. Log menyebut `Could not initialize proxy` dan `Document nesting depth
   (501)`. Dengan `open-in-view=true`: A menjadi `200` (lalu rusak karena rekursi) dan `sql: 3`:
   dua query tambahan lahir dari serialisasi.

@@ -87,7 +87,7 @@ sampai pulih, baru skenario 2.
   ./mvnw -q -DskipTests package
   java -jar target/gerbang-*-SNAPSHOT.jar --server.port=58020 --spring.profiles.active=prod > run.log 2>&1 &
   echo $! > run.pid
-  sleep 6
+  sleep 10   # aplikasi ini memang gagal start, jadi tidak bisa di-poll
   curl -s localhost:58020/laporan; echo
   grep -c 'APPLICATION FAILED' run.log
   kill $(cat run.pid); sleep 3

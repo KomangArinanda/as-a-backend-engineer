@@ -16,7 +16,7 @@ mentee isinya sebelum dia mencoba mendiagnosis. `C=src/main/java/lab/idp/toko/co
   ```
   Beri tahu mentee: "Tim mobile bilang endpoint cetak menjawab `200` tetapi aplikasinya crash
   saat membaca. Tim keamanan juga menanyakan sesuatu tentang isinya. Selidiki `struk.json`."
-- **Gejala:** `200` dengan puluhan ribu byte, `python3 -m json.tool struk.json` gagal, log berisi
+- **Gejala:** `200` dengan puluhan ribu byte, `head -c 300 struk.json` menunjukkan objek yang bersarang berulang (JSON-nya sendiri masih valid), log berisi
   `Document nesting depth (501)`, dan `grep -c internalNote struk.json` bukan `0`.
 - **Petunjuk 1 (penuntun):** Baca 300 byte pertama (`head -c 300`). Field apa yang tidak
   seharusnya ada, dan bentuk apa yang berulang?
