@@ -1,0 +1,15 @@
+type Query {
+  pesananSaya: [Pesanan!]!
+}
+
+type Pesanan {
+  id: ID!
+  status: String!
+  alamat: String!
+  item: [Item!]!
+}
+
+type Item {
+  nama: String!
+  qty: Int!
+}

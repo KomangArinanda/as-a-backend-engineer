@@ -15,7 +15,7 @@ Untuk maintainer. Menutup topik yang belum ada di Track 3-7. Status: `todo` | `d
 | 8-02 | Load Balancing, API Gateway, dan CDN | 8-01 | draft |
 | 8-03 | REST, RPC, dan GraphQL | 8-01 | draft |
 | 8-04 | WebSockets dan SSE | 8-02 | draft |
-| 8-99 | Checkpoint Track 8: Insiden Traffic dan API | 8-01, 8-02, 8-03, 8-04 | todo |
+| 8-99 | Checkpoint Track 8: Insiden Traffic dan API | 8-01, 8-02, 8-03, 8-04 | draft |
 
 ## Track 9. Data Store
 
