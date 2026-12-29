@@ -61,7 +61,6 @@ Satu-satunya tempat versi ditulis. Modul tidak boleh menyebut versi sendiri.
 | PostgreSQL | 18 |
 | Redis | TODO(verify) |
 | MongoDB | TODO(verify) |
-| Elasticsearch | TODO(verify) |
 | Nginx | TODO(verify) |
 | Apache Kafka (image `apache/kafka`, mode KRaft) | 4.4.0 |
 | Kafka UI (image `ghcr.io/kafbat/kafka-ui`) | v1.5.1 |

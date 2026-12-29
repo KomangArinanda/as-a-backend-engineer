@@ -5,6 +5,6 @@ Baca DULU `brief-common.md`, lalu `brief-track4.md`. Konvensi Track 4 berlaku, d
 - Draf slide tidak ada untuk track ini: sumbernya dokumentasi resmi versi referensi. Verifikasi dengan menjalankan.
 - Tiap modul self-contained dengan starter di `aset/`. Tidak ada Kubernetes atau layanan cloud.
 - Port aplikasi 589<n>0 dan DB_PORT 5691<n>, `<n>` = nomor modul (checkpoint memakai 9).
-- Redis, MongoDB, Elasticsearch: tag image dari tabel "Versi referensi" README. Data kecil, memori container dibatasi.
-- Elasticsearch satu node, heap maksimal 512m. Cek `free -m` dulu; jangan jalankan bersamaan dengan lab database lain.
+- Redis dan MongoDB: tag image dari tabel "Versi referensi" README. Data kecil, memori container dibatasi.
+- Elasticsearch (9-04) hanya konsep: jangan jalankan server atau unduh image-nya.
 - Container `redis` milik pengguna jangan disentuh; pakai port host sendiri.

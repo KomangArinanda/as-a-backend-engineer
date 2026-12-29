@@ -4,7 +4,7 @@ Untuk maintainer. Menutup topik yang belum ada di Track 3-7. Status: `todo` | `d
 
 ## Keputusan
 - Redis, MongoDB, dan Elasticsearch masuk Track 9 (menggantikan penundaan di roadmap Track 3-7).
-- Wide-column, CDN hanya konsep. Tanpa Kubernetes dan layanan cloud.
+- Elasticsearch (9-04), wide-column, dan CDN hanya konsep. Tanpa Kubernetes dan layanan cloud.
 - Urutan: Track 8, 9, 10. Track 10 butuh 7-09, 8-02, dan 9-06.
 
 ## Track 8. Traffic dan API
@@ -24,7 +24,7 @@ Untuk maintainer. Menutup topik yang belum ada di Track 3-7. Status: `todo` | `d
 | 9-01 | SQL vs NoSQL: Memilih Penyimpanan | 3-02 | todo |
 | 9-02 | Redis dan Caching | 9-01, 4-06 | todo |
 | 9-03 | MongoDB: Model Dokumen | 9-01 | todo |
-| 9-04 | Elasticsearch: Pencarian Teks | 9-01 | todo |
+| 9-04 | Elasticsearch: Konsep Pencarian Teks | 9-01 | todo |
 | 9-05 | Rate Limiting dan Distributed Lock | 9-02 | todo |
 | 9-06 | Connection Pool | 4-08 | todo |
 | 9-07 | Replikasi Database | 9-06, 3-07 | todo |
