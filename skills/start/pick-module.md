@@ -7,11 +7,11 @@ Jika katalog kosong atau belum ada: katakan terus terang bahwa modul belum
 tersedia, lalu tawarkan Mock interview, Review kerja, atau Cek VPS.
 
 ## Jalur urut
-Urutan ada di `jalur.md`, **bukan** dari nomor modul. Ambil baris `core` atau `intermediate` pertama
+Urutan ada di `jalur.md`, **bukan** dari nomor modul. Ambil baris `core` pertama
 yang belum tuntas dan prasyaratnya sudah tuntas. Tawarkan satu modul itu saja,
 dengan ringkasan dan perkiraan durasi.
-- Baris `advanced`: sebutkan di akhir fase sebagai tambahan, jangan dipaksakan.
-- Mentee yang waktunya sempit: selesaikan semua `core` dulu, baru `intermediate`.
+- Baris `intermediate` dan `advanced`: di luar timeline. Sebutkan di akhir fase sebagai
+  tambahan, dan buka kapan saja mentee membutuhkan atau ingin mendalami.
 - Level per konsep ada di `level-konsep.md`. Pakai untuk memberi tahu mentee mana yang
   paling perlu dikuasai; syarat lulus tetap `[W]`.
 - Baris `rencana`: modulnya belum ada. Katakan terus terang, ajarkan dasarnya

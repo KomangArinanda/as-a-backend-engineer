@@ -32,9 +32,9 @@ def concept_levels(mods, order, problems):
         for page in (R / mods[mid]['folder']).glob('k*.md'):
             levels[f"{mid}/{page.name.split('-')[0]}"] = label
     for line in (R / 'level-konsep.md').read_text().splitlines():
-        if not re.match(r'- \d', line):
+        if not re.match(r'- [a-z0-9]', line):
             continue
-        match = re.match(r'- ([0-9-]+) ((?:k\d+ ?)+): (core|intermediate|advanced)$', line)
+        match = re.match(r'- ([a-z0-9-]+) ((?:k\d+ ?)+): (core|intermediate|advanced)$', line)
         if not match:
             problems.append(f'level-konsep.md, baris tidak dikenali: {line}')
             continue

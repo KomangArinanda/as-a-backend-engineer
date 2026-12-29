@@ -5,11 +5,11 @@ Berkas ini **satu-satunya penentu urutan** belajar. Nomor modul hanya ID tetap, 
 Level menunjukkan **seberapa penting** modul itu bagi associate backend engineer,
 bukan seberapa sulit.
 
-| Level | Arti | Status |
+| Level | Arti | Di timeline 6-9 bulan |
 |---|---|---|
 | `core` | Harus dikuasai sejak hari pertama kerja | wajib |
-| `intermediate` | Penting, pendalaman sesudah dasar | wajib |
-| `advanced` | Bergantung pada kebutuhan sistem atau tim | boleh dilewati |
+| `intermediate` | Penting, pendalaman sesudah dasar | tidak; dipelajari bila perlu |
+| `advanced` | Bergantung pada kebutuhan sistem atau tim | tidak; dipelajari bila perlu |
 
 Prasyarat sebuah modul tidak boleh berlevel lebih tinggi darinya, sehingga semua
 modul `core` bisa diselesaikan tanpa modul lain.
@@ -33,6 +33,8 @@ modul `core` bisa diselesaikan tanpa modul lain.
 
 - core `2-01` Java Dasar
 - core `2-02` Java Modern
+- rencana core `struktur-data` Struktur Data dan Big-O untuk Backend
+- rencana core `uang-waktu-encoding` Uang, Waktu, dan Encoding
 - core `1-01` Maven dan Perannya di Project Spring Boot
 - advanced `1-02` Membuat dan Memakai Library Sendiri
 - advanced `1-03` Publish Library ke GitHub Packages
@@ -67,6 +69,7 @@ modul `core` bisa diselesaikan tanpa modul lain.
 - core `8-01` HTTP Lifecycle
 - intermediate `8-03` REST
 - rencana core `api-design` Pagination, Versioning, OpenAPI
+- rencana core `proyek-mini` Proyek Mini: Satu Aplikasi CRUD Utuh
 
 ## Fase 5: Kualitas kode
 
@@ -78,6 +81,8 @@ modul `core` bisa diselesaikan tanpa modul lain.
 - intermediate `5-06` Automation API
 - intermediate `5-99` Checkpoint Track 5
 - rencana core `kerja-tim` Pull Request, Code Review, Clean Code
+- rencana intermediate `clean-code` Clean Code dan SOLID
+- rencana intermediate `ai-assistant` Bekerja dengan AI Coding Assistant
 
 ## Fase 6: Deploy
 
@@ -86,17 +91,26 @@ modul `core` bisa diselesaikan tanpa modul lain.
 - rencana intermediate `ci-cd` CI/CD dan Rollback
 - rencana intermediate `backup-restore` Backup dan Restore
 - core `6-04` Observability
+- rencana intermediate `menangani-insiden` Menangani Insiden
 
 ## Fase 7: Siap production
 
 - intermediate `6-01` Upload File yang Aman
+- rencana intermediate `object-storage` Object Storage (S3/MinIO)
 - intermediate `6-02` @Async
 - core `6-03` Keamanan JWT Stateless
 - rencana core `password-session-oauth` Password Hashing, Session, OAuth
 - intermediate `6-05` Scheduler yang Aman di Produksi
+- rencana intermediate `job-queue` Job Queue dengan RabbitMQ
+- rencana intermediate `email-notifikasi` Email dan Notifikasi
 - intermediate `6-06` Outbound HTTP dan Resilience
+- rencana intermediate `integrasi-pihak-ketiga` Integrasi Pihak Ketiga dan Webhook
+- rencana advanced `llm-api` Integrasi LLM API di Backend
 - intermediate `6-99` Checkpoint Track 6
+- rencana advanced `tracing` Distributed Tracing (OpenTelemetry)
+- rencana advanced `profiling-java` Profiling Performa Java
 - intermediate `10-03` Security Hardening
+- rencana advanced `multi-tenancy` Multi-tenancy
 - intermediate `9-06` Connection Pool
 - intermediate `9-02` Redis dan Caching
 - intermediate `9-05` Rate Limiting dan Distributed Lock
@@ -109,8 +123,10 @@ modul `core` bisa diselesaikan tanpa modul lain.
 - intermediate `9-07` Replikasi Database
 - intermediate `10-04` Capacity Planning
 - intermediate `10-02` Zero Downtime Deploy
+- rencana advanced `kubernetes-dasar` Dasar Kubernetes (konsep)
 - advanced `9-03` MongoDB
 - advanced `9-04` Elasticsearch
+- rencana advanced `fulltext-postgres` Full-text Search di PostgreSQL
 - advanced `9-08` Sharding dan CAP Theorem
 - advanced `9-99` Checkpoint Track 9
 
@@ -131,3 +147,4 @@ modul `core` bisa diselesaikan tanpa modul lain.
 ## Fase 10: Capstone
 
 - intermediate `10-99` Capstone
+- rencana intermediate `karier` Portofolio, CV, dan Wawancara

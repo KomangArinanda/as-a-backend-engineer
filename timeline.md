@@ -18,10 +18,11 @@ orang berbeda. Lulus gerbang lebih penting daripada tepat tanggal.
 | 6. Deploy | 6-7 | 4 |
 | 7. Siap production | 7-8 | 5 |
 | 8. Skala | 8-9 | 5-6 |
-| 9. Event-driven (pilihan) | bila sempat | bila sempat |
-| 10. Capstone | 9 | 6 |
+| 9. Event-driven | di luar timeline | di luar timeline |
+| 10. Capstone | di luar timeline | di luar timeline |
 
-Modul `advanced` boleh dilewati. Kalau masih tertinggal, dahulukan semua `core`.
+Timeline ini hanya menghitung modul `core`. Modul `intermediate` dan `advanced`
+tetap tersedia untuk yang membutuhkan atau ingin mendalami.
 
 Poin **[W]** wajib. **[S]** dikerjakan bila waktu cukup. **[B]** boleh dilewati.
 Kalau tertinggal, lewati [B] lalu [S], jangan lewati gerbang pemahaman.
