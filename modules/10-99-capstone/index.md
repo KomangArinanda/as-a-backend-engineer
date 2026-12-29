@@ -6,7 +6,7 @@ track: 10
 level: W
 env: any
 est_time: 300m
-prereqs: [10-01, 10-02, 10-03, 10-04, 8-99, 9-99]
+prereqs: [10-02, 10-03, 10-04, 8-99, 9-05, 9-06, 9-07]
 status: draft
 ---
 

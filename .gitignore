@@ -34,3 +34,4 @@ Icon
 /progress.md
 /progress.backup-*.md
 power-point/
+__pycache__/

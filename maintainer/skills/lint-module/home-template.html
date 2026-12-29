@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>As a Backend Engineer · Semua materi</title>
-<!-- Dibuat oleh maintainer/skills/lint-module/make-home.py. Jangan diedit langsung. -->
+<!-- Dibuat dari jalur.md oleh maintainer/skills/lint-module/make-home.py. Jangan diedit langsung. -->
 <script>var t=null;try{t=localStorage.getItem('idp-theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
 <style>
 :root{--bg:#f3f6f4;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--on:#fff}
@@ -26,7 +26,8 @@ header{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px sol
 #search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 12px;margin-bottom:8px}
 #list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
 section{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px;display:flex;flex-direction:column;gap:4px}
-h2{font-size:15px;margin:2px 4px 4px}
+h2{font-size:15px;margin:2px 4px 0}
+section small{color:var(--muted);margin:0 4px 4px}
 section button{text-align:left;border-color:transparent}
 iframe{flex:1;width:100%;border:0;background:var(--bg)}
 @media(max-width:480px){header button{padding:6px 9px}}
@@ -42,15 +43,17 @@ iframe{flex:1;width:100%;border:0;background:var(--bg)}
 </header>
 <nav id="panel" hidden>
   <input id="search" type="search" placeholder="Cari di semua materi" aria-label="Cari materi">
-  <div class="row" id="tracks"></div>
+  <div class="row" id="phases"></div>
   <div id="list"></div>
 </nav>
 <iframe id="frame" title="Halaman materi"></iframe>
 <script>
 const DATA = /*DATA*/[];
-const pages = DATA.flatMap(t => t.modules.flatMap(m => m.pages.map(p => ({ ...p, module: m, track: t }))));
+const pages = DATA.flatMap(t => t.modules.flatMap(m => m.pages.map(p => ({ ...p, module: m, phase: t }))));
+const label = m => `${m.number}. ${m.title}`;
+const code = m => `kode ${m.id}${m.label === 'pilihan' ? ' · pilihan' : ''}`;
 const $ = id => document.getElementById(id);
-let current = 0, track = null;
+let current = 0, phase = null;
 
 function el(tag, text, attrs = {}) {
   const node = document.createElement(tag);
@@ -60,17 +63,17 @@ function el(tag, text, attrs = {}) {
 }
 function draw() {
   const words = $('search').value.trim().toLowerCase();
-  $('tracks').replaceChildren(...DATA.map(t => {
-    const b = el('button', `Track ${t.id} · ${t.name}`, { type: 'button', 'aria-pressed': String(!words && t === track) });
-    b.onclick = () => { track = t; $('search').value = ''; draw(); };
+  $('phases').replaceChildren(...DATA.map(t => {
+    const b = el('button', `Fase ${t.id} · ${t.name}`, { type: 'button', 'aria-pressed': String(!words && t === phase) });
+    b.onclick = () => { phase = t; $('search').value = ''; draw(); };
     return b;
   }));
-  const shown = words ? DATA.flatMap(t => t.modules) : track.modules;
+  const shown = words ? DATA.flatMap(t => t.modules) : phase.modules;
   const cards = shown.map(m => {
-    const hit = m.pages.filter(p => `${m.id} ${m.title} ${p.title}`.toLowerCase().includes(words));
+    const hit = m.pages.filter(p => `${m.id} ${m.title} ${p.title} ${m.label}`.toLowerCase().includes(words));
     if (!hit.length) return null;
     const card = el('section', '');
-    card.append(el('h2', `${m.id} · ${m.title}`), ...hit.map(p => {
+    card.append(el('h2', label(m)), el('small', code(m)), ...hit.map(p => {
       const b = el('button', p.title, { type: 'button' });
       if (p.key === pages[current].key) b.setAttribute('aria-current', 'page');
       b.onclick = () => { location.hash = p.key; toggle(false); };
@@ -78,14 +81,14 @@ function draw() {
     }));
     return card;
   }).filter(Boolean);
-  const active = $('tracks').querySelector('[aria-pressed=true]');
-  if (active) $('tracks').scrollLeft = active.offsetLeft - $('tracks').offsetLeft;
+  const active = $('phases').querySelector('[aria-pressed=true]');
+  if (active) $('phases').scrollLeft = active.offsetLeft - $('phases').offsetLeft;
   $('list').replaceChildren(...(cards.length ? cards : [el('p', 'Tidak ditemukan.')]));
 }
 function toggle(open) {
   $('panel').hidden = !open;
   $('menu').setAttribute('aria-expanded', String(open));
-  if (open) { track = pages[current].track; draw(); }
+  if (open) { phase = pages[current].phase; draw(); }
 }
 function show() {
   const i = pages.findIndex(p => p.key === decodeURIComponent(location.hash.slice(1)));
@@ -95,7 +98,7 @@ function show() {
   const page = pages[current];
   // replace() supaya tombol Back browser hanya mengikuti riwayat halaman home.
   $('frame').contentWindow.location.replace(new URL(page.src, location.href));
-  $('where').replaceChildren(document.createTextNode(page.title), el('small', `${page.module.id} · ${page.module.title}`));
+  $('where').replaceChildren(document.createTextNode(page.title), el('small', `${label(page.module)} · ${code(page.module)}`));
   $('prev').disabled = current === 0;
   $('next').disabled = current === pages.length - 1;
   try { localStorage.setItem('idp-last', page.key); } catch (e) {}

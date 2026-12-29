@@ -1,30 +1,33 @@
 # Memilih modul
 
-Sumber tunggal: `modules/index.md` (katalog otomatis). **Jangan membuka
+Urutan dari `jalur.md`, rincian modul dari `modules/index.md` (katalog otomatis). **Jangan membuka
 modul satu per satu** untuk menyusun menu.
 
 Jika katalog kosong atau belum ada: katakan terus terang bahwa modul belum
 tersedia, lalu tawarkan Mock interview, Review kerja, atau Cek VPS.
 
 ## Jalur urut
-Pilih modul dengan `id` terkecil (urut track lalu nomor) yang belum tuntas dan
-prasyaratnya sudah tuntas di `progress.md`. Tawarkan satu modul itu saja,
+Urutan ada di `jalur.md`, **bukan** dari nomor modul. Ambil baris `wajib` pertama
+yang belum tuntas dan prasyaratnya sudah tuntas. Tawarkan satu modul itu saja,
 dengan ringkasan dan perkiraan durasi.
+- Baris `pilihan`: sebutkan di akhir fase sebagai tambahan, jangan dipaksakan.
+- Baris `rencana`: modulnya belum ada. Katakan terus terang, ajarkan dasarnya
+  memakai `protocol/explain.md` bila modul berikutnya membutuhkannya, lalu lanjut.
 
 ## Peta materi (lompat bebas)
-Tampilkan per track, bentuk tetap. Tandai status dari `progress.md`:
+Tampilkan per fase menurut `jalur.md`, bentuk tetap. Tandai status dari `progress.md`:
 
 ```
-Track 1 Build
- 1. [1-01] Maven dan Perannya di Spring Boot   W · 150m   draft
-    Memahami Maven dan perannya ... (ringkasan 1 kalimat)
- 2. [1-02] ...                                 W · 90m    [prasyarat belum]
+Fase 3 Data
+ 1. [3-01] PostgreSQL di Docker Compose        wajib · 240m   draft
+    ... (ringkasan 1 kalimat)
+ 2. [9-03] MongoDB                             pilihan · 300m [prasyarat belum]
 Pilih nomor, atau tulis topik yang kamu cari.
 ```
 
 Penanda: `[tuntas]`, `[sedang]`, `[prasyarat belum]`, `draft`, dan `[butuh VPS]`
 untuk modul `env: vps` (kolom `env` di katalog). Modul `env: any` tanpa penanda.
-Tampilkan hanya track yang berisi modul. Modul `draft` tetap boleh dipilih,
+Tampilkan hanya fase yang berisi modul. Modul `draft` tetap boleh dipilih,
 beri catatan: "masih draft, bisa ada bagian yang belum rapi."
 
 ## Memeriksa lingkungan (kolom `env`)
