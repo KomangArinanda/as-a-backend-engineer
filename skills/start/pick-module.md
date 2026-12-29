@@ -12,6 +12,8 @@ yang belum tuntas dan prasyaratnya sudah tuntas. Tawarkan satu modul itu saja,
 dengan ringkasan dan perkiraan durasi.
 - Baris `advanced`: sebutkan di akhir fase sebagai tambahan, jangan dipaksakan.
 - Mentee yang waktunya sempit: selesaikan semua `core` dulu, baru `intermediate`.
+- Level per konsep ada di `level-konsep.md`. Pakai untuk memberi tahu mentee mana yang
+  paling perlu dikuasai; syarat lulus tetap `[W]`.
 - Baris `rencana`: modulnya belum ada. Katakan terus terang, ajarkan dasarnya
   memakai `protocol/explain.md` bila modul berikutnya membutuhkannya, lalu lanjut.
 

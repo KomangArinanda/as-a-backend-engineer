@@ -4,7 +4,7 @@ import html, json, re, sys
 from pathlib import Path
 from jalur import R, load
 
-phases, modules, problems = load()
+phases, modules, problems, levels = load()
 if problems:
     sys.exit('\n'.join('FAIL ' + p for p in problems))
 
@@ -22,7 +22,8 @@ for phase in phases:
         pages = sorted((R / module['folder'] / 'pages').glob('k*.html'), key=lambda p: int(re.match(r'k(\d+)', p.stem)[1]))
         count += len(pages)
         cards.append({**item, 'title': module['title'], 'pages': [
-            {'key': f"{item['id']}/{p.stem.split('-')[0]}", 'title': title(p), 'src': p.relative_to(R).as_posix()} for p in pages]})
+            {'key': f"{item['id']}/{p.stem.split('-')[0]}", 'title': title(p), 'src': p.relative_to(R).as_posix(),
+             'level': levels.get(f"{item['id']}/{p.stem.split('-')[0]}", item['label'])} for p in pages]})
     if cards:
         data.append({'id': phase['id'], 'name': phase['name'], 'modules': cards})
 

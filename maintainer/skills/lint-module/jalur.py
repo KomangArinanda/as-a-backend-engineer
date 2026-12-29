@@ -25,6 +25,31 @@ def modules():
     return found
 
 
+def concept_levels(mods, order, problems):
+    """Level tiap konsep: ikut modulnya, kecuali disebut di level-konsep.md."""
+    levels = {}
+    for mid, (_, label) in order.items():
+        for page in (R / mods[mid]['folder']).glob('k*.md'):
+            levels[f"{mid}/{page.name.split('-')[0]}"] = label
+    for line in (R / 'level-konsep.md').read_text().splitlines():
+        if not re.match(r'- \d', line):
+            continue
+        match = re.match(r'- ([0-9-]+) ((?:k\d+ ?)+): (core|intermediate|advanced)$', line)
+        if not match:
+            problems.append(f'level-konsep.md, baris tidak dikenali: {line}')
+            continue
+        mid, keys, level = match.groups()
+        for key in keys.split():
+            name = f'{mid}/{key}'
+            if name not in levels:
+                problems.append(f'level-konsep.md: konsep {name} tidak ada')
+            elif LEVELS.index(level) < LEVELS.index(order[mid][1]):
+                problems.append(f'level-konsep.md: {name} lebih penting daripada modulnya')
+            else:
+                levels[name] = level
+    return levels
+
+
 def load():
     """Kembalikan (fase, modul, daftar masalah)."""
     mods, phases, problems, order = modules(), [], [], {}
@@ -49,11 +74,12 @@ def load():
                 problems.append(f'{mid}: prasyarat {need} berada di urutan sesudahnya')
             elif LEVELS.index(order[need][1]) > LEVELS.index(label):
                 problems.append(f'{mid} ({label}): prasyaratnya {need} berlevel lebih tinggi ({order[need][1]})')
-    return phases, mods, problems
+    levels = concept_levels(mods, order, problems)
+    return phases, mods, problems, levels
 
 
 if __name__ == '__main__':
-    phases, mods, problems = load()
+    phases, mods, problems, levels = load()
     if problems:
         sys.exit('\n'.join('FAIL ' + p for p in problems))
-    print(f'ok    jalur.md: {len(mods)} modul dalam {len(phases)} fase')
+    print(f'ok    jalur.md: {len(mods)} modul dalam {len(phases)} fase, {len(levels)} konsep berlevel')

@@ -29,4 +29,5 @@
   `maintainer/skills/lint-module/make-home.py` dan commit `index.html`.
 - Modul baru wajib diberi baris di `jalur.md` (urutan belajar dan level `core`, `intermediate`, `advanced`). Nomor hanya ID tetap,
   bukan urutan. Periksa dengan `maintainer/skills/lint-module/jalur.py`.
+- Konsep yang levelnya di bawah modulnya dicatat di `level-konsep.md`.
 - Tiap konsep wajib punya halaman materi `pages/<nama-k>.html`. Buat dengan skill `build-lesson`, jangan menulis HTML dari nol. Cap waktu, commit dasar, dan hash sumber dipasang otomatis.
