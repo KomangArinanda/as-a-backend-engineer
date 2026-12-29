@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Biaya koneksi dan ide pool · Modul 9-06 · Connection Pool</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T03:01:57Z">
+<meta name="source-file" content="modules/9-06-connection-pool/k1-biaya-koneksi.md">
+<meta name="source-sha" content="a69e537a39">
+<meta name="base-commit" content="28b1703+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 9-06 · Connection Pool</div>
+<h1>Biaya koneksi dan ide pool</h1>
+<div class="meta">Konsep 1 dari 4 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>apa itu koneksi ke database dan mengapa membukanya mahal;</li><li>cara kerja pool: pinjam, pakai, kembalikan;</li><li>apa arti <code>close()</code> bila koneksi berasal dari pool.</li></ul></div>
+<h2 data-pip="Cerita pendek dulu.">Cerita: satu telepon untuk satu kalimat</h2>
+<div class="story"><p>Bayangkan Anda mengurus acara kampus dan perlu menanyakan banyak hal kepada pengelola gedung. Cara yang Anda pakai seperti ini:</p><ol class="pain"><li>Tekan nomornya, lalu tunggu diangkat.</li><li>Sebutkan nama dan buktikan bahwa Anda panitia.</li><li>Ajukan <b>satu</b> pertanyaan.</li><li>Tutup telepon. Untuk pertanyaan berikutnya, ulangi dari awal.</li></ol><p>Sebagian besar waktu habis untuk menyambung, bukan untuk bertanya. Orang yang waras akan menelepon sekali, lalu bertanya berkali-kali.</p></div>
+<h2 data-pip="Kenali dulu namanya.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Database</b><span>Program yang menyimpan data dan menjawab pertanyaan tentang data itu.</span></div>
+<div class="term"><b>Query</b><span>Satu pertanyaan atau perintah kepada database, misalnya "tampilkan semua produk".</span></div>
+<div class="term"><b>Koneksi</b><span>Sambungan yang terbuka antara aplikasi dan database, tempat query dikirim.</span></div>
+<div class="term"><b>Pool</b><span>Kumpulan koneksi yang sudah dibuka dan dipinjamkan bergantian.</span></div>
+<div class="term"><b>HikariCP</b><span>Pustaka pool yang dipakai Spring Boot secara bawaan.</span></div>
+<div class="term"><b>Request</b><span>Satu permintaan pengguna kepada aplikasi.</span></div>
+</div>
+<h2 data-pip="Satu per satu saja.">Apa yang terjadi saat koneksi dibuka</h2>
+<p>Dari kode, membuka koneksi tampak seperti satu baris saja. Di balik baris itu ada beberapa pekerjaan, dan tiap pekerjaan makan waktu.</p>
+<p><b>Pertama, membuat sambungan jaringan.</b> Aplikasi dan database adalah dua program yang berbeda, sering kali di dua komputer yang berbeda. Keduanya harus saling menyapa dahulu sebelum bisa bertukar pesan. Makin jauh jaraknya, makin lama sapaan itu.</p>
+<p><b>Kedua, memeriksa identitas.</b> Database tidak mau menjawab sembarang program. Aplikasi mengirim nama pengguna dan membuktikan bahwa ia tahu password. Pemeriksaan itu sengaja dibuat agak berat, supaya orang jahat sulit mencoba jutaan password.</p>
+<p><b>Ketiga, menyiapkan petugas.</b> PostgreSQL membuat satu proses khusus untuk setiap koneksi. Proses adalah program yang sedang berjalan dan memakai memori sendiri. Petugas baru harus disiapkan sebelum bisa melayani.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Aplikasi</span><span class="arrow"></span><span class="ns">Database</span></div>
+<ol><li data-a="k" data-s="→">Aplikasi meminta sambungan jaringan.</li><li data-a="s" data-s="←">Database menerima sambungan.</li><li data-a="k" data-s="→">Aplikasi membuktikan identitasnya dengan password.</li><li data-a="s" data-s="←">Database menerima, lalu menyiapkan satu proses untuk koneksi ini.</li><li data-a="k" data-s="→">Baru sekarang query pertama dikirim.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Query yang ringan, misalnya mengambil tiga nama produk, selesai jauh lebih cepat daripada seluruh persiapan itu. Jadi bila setiap request membuka koneksi sendiri, sebagian besar waktunya terbuang untuk persiapan.</p>
+<aside class="bot"><p><b>Bit:</b> Membuka koneksi terdiri atas menyambung, membuktikan identitas, dan menyiapkan proses.</p></aside>
+<h2 data-pip="Ide utamanya di sini.">Ide pool: buka sekali, pinjamkan bergantian</h2>
+<p>Solusinya sama dengan cerita telepon tadi: sambungan yang sudah terbuka jangan ditutup. Aplikasi membuka beberapa koneksi di awal dan menyimpannya. Kumpulan itu disebut pool.</p>
+<div class="flow"><div><b>1. Pinjam</b>ambil satu koneksi kosong</div><div class="ar">→</div><div><b>2. Pakai</b>kirim query, baca jawaban</div><div class="ar">→</div><div><b>3. Kembalikan</b>koneksi siap untuk peminjam lain</div></div>
+<p>Bila semua koneksi sedang dipinjam, peminjam berikutnya menunggu di antrean. Begitu ada yang dikembalikan, ia langsung menerimanya. Dengan cara ini, beberapa koneksi bisa melayani jauh lebih banyak request, asalkan tiap request hanya meminjam sebentar.</p>
+<p>Anggap pool berisi dua koneksi dan tiga request A, B, serta C datang bersamaan. A dan B masing-masing mendapat satu koneksi. C menunggu. A selesai, mengembalikan koneksinya, lalu C memakainya. C tidak pernah membuka koneksi baru.</p>
+<h2 data-pip="Hitung-hitungan kecil.">Kapan biaya ini terasa</h2><p>Satu kali membuka koneksi terasa sepele, hanya sepersekian detik. Masalahnya muncul karena pengulangan. Aplikasi yang ramai melayani banyak request setiap detik, dan setiap request biasanya menjalankan lebih dari satu query.</p><p>Misalkan membuka koneksi memerlukan 50 milidetik dan datang 20 request tiap detik. Bila setiap request membuka koneksi sendiri, ada 20 x 50 = 1.000 milidetik pekerjaan persiapan yang timbul setiap detik. Database harus memeriksa 20 password dan menyiapkan 20 proses baru tiap detik, lalu membuangnya lagi.</p><p>Dengan pool, pekerjaan persiapan itu dikerjakan sekali saat aplikasi menyala. Sesudahnya request hanya membayar biaya query. Database juga lebih tenang, karena jumlah prosesnya tetap dan bisa diperkirakan.</p><p>Keuntungan kedua sering terlupakan: pool membatasi jumlah koneksi. Saat request datang berbondong-bondong, database tidak ikut dibanjiri koneksi baru. Kelebihannya menunggu dengan tertib di aplikasi.</p><h2 data-pip="Kodenya ternyata biasa saja.">Pool di dalam Spring Boot</h2>
+<p>Kabar baiknya, Anda tidak perlu menulis pool sendiri. Spring Boot menyertakan HikariCP saat proyek memakai akses database. Alat bantu Spring bernama <code>JdbcTemplate</code> meminjam dan mengembalikan koneksi untuk Anda.</p>
+<p>Bila Anda memakai Java tanpa alat bantu itu, bentuknya seperti ini:</p>
+<pre><code>try (Connection koneksi = dataSource.getConnection()) {   <span class="c">// pinjam</span>
+    ...                                                    <span class="c">// pakai</span>
+}                                                          <span class="c">// close() = kembalikan</span></code></pre>
+<p><code>dataSource</code> adalah objek yang membagikan koneksi. Blok <code>try (...)</code> disebut try-with-resources: apa pun yang dibuka di dalam kurung akan ditutup sendiri saat blok selesai, termasuk saat terjadi error.</p>
+<p>Ada satu hal yang sering membingungkan. Koneksi dari pool bukan koneksi mentah. Ia dibungkus oleh HikariCP. Ketika Anda memanggil <code>close()</code> pada bungkus itu, sambungan ke database tidak diputus. Bungkus itu hanya mengembalikan koneksinya ke pool.</p>
+<aside class="bot"><p><b>Bit:</b> Pada koneksi dari pool, close() berarti mengembalikan.</p></aside>
+<h2 data-pip="Sambungan lama diganti.">Koneksi juga punya umur</h2>
+<p>Sambungan yang lama terbuka bisa putus tanpa pemberitahuan, misalnya karena jaringan memutus sambungan yang diam terlalu lama atau database dinyalakan ulang. Karena itu pool tidak menyimpan koneksi selamanya.</p>
+<p>Pengaturan <code>max-lifetime</code> menentukan umur terlama sebuah koneksi. Nilai bawaannya 30 menit. Koneksi yang sudah tua ditutup sesudah selesai dipakai, lalu diganti yang baru. Pekerjaan ini berjalan di belakang, sehingga pengguna tidak perlu menunggunya.</p>
+<h2 data-pip="Bayangkan troli belanja.">Analogi dan batasnya</h2>
+<p>Pool mirip deretan troli di toko swalayan. Toko tidak membuat troli baru untuk tiap pembeli. Pembeli mengambil satu, memakainya, lalu mengembalikannya. Bila semua troli terpakai, pembeli berikutnya menunggu.</p>
+<p>Analogi ini berhenti pada satu hal. Troli yang rusak langsung terlihat, sedangkan koneksi bisa putus diam-diam. Itu sebabnya pool memeriksa dan mengganti koneksinya.</p>
+<h2 data-pip="Dua hal yang sering keliru.">Salah kaprah yang umum</h2>
+<div class="box bad"><b>Salah:</b> "Memanggil <code>close()</code> memutus sambungan, jadi lebih baik tidak dipanggil." <b>Benar:</b> pada koneksi pool, <code>close()</code> mengembalikannya. Tanpa itu, koneksi tidak pernah kembali.</div>
+<div class="box bad"><b>Salah:</b> "Simpan saja satu koneksi di sebuah variabel dan pakai selamanya." <b>Benar:</b> banyak request berjalan bersamaan dan perlu giliran yang teratur, dan sambungan bisa putus. Pool mengurus keduanya.</div>
+<h2 data-pip="Saatnya menyelidiki.">Studi kasus: halaman menu yang lambat</h2>
+<h3>Laporan</h3><p>Pemilik kantin mengeluh: halaman menu aplikasinya terasa lambat, padahal datanya hanya beberapa baris.</p>
+<h3>Kode yang berjalan</h3><pre><code>untuk setiap bagian halaman (ada 5):
+    koneksi = DriverManager.getConnection(...)   <span class="c">// sambungan baru</span>
+    jalankan satu query ringan
+    koneksi.close()</code></pre>
+<p><code>DriverManager</code> adalah cara Java membuka koneksi langsung, tanpa pool.</p>
+<h3>Gejala</h3><p>Tidak ada error. Tiap query, bila dijalankan sendiri di alat database, selesai hampir seketika. Halaman tetap lambat.</p>
+<div class="quiz"><b>Tebak dulu:</b> Ke mana waktunya pergi?<div class="opts">
+<button type="button" data-ok="0">Query-nya kurang efisien</button><button type="button" data-ok="1">Membuka koneksi baru berulang kali</button><button type="button" data-ok="0">Datanya terlalu banyak</button>
+</div><p class="why">Hitung berapa kali sambungan baru dibuat untuk satu halaman.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p>Di lab, program <code>BiayaKoneksi.java</code> menjalankan query yang sama 50 kali dengan dua cara. Hasil di mesin uji:</p><pre><code>koneksi baru tiap query : 53.6 ms per query
+satu koneksi dipakai ulang: 0.7 ms per query</code></pre><p>ms berarti milidetik, seperseribu detik. Angka di komputer Anda bisa berbeda.</p>
+<h3>Akar masalah</h3><p>Query-nya sama persis. Selisih waktunya berasal dari membuka koneksi. Lima bagian halaman berarti lima kali membayar biaya itu, kurang lebih 270 milidetik.</p>
+<h3>Perbaikan</h3><p>Ganti <code>DriverManager</code> dengan <code>dataSource</code> milik Spring Boot, sehingga koneksi dipinjam dari pool.</p>
+<h3>Bukti</h3><p>Dengan koneksi yang dipakai ulang, lima query serupa memerlukan kurang lebih 3,5 milidetik menurut pengukuran di atas.</p>
+<h3>Pelajaran</h3><p>Ukur dulu, lalu cari biaya yang tersembunyi di luar query.</p></div>
+<h2 data-pip="Hampir selesai.">Rangkuman</h2>
+<div class="box good"><ol><li>Membuka koneksi terdiri atas beberapa langkah dan mahal dibanding query ringan.</li><li>Pool membuka koneksi di awal, lalu meminjamkannya bergantian.</li><li>Pada koneksi pool, <code>close()</code> berarti mengembalikan.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan satu hal lain di kehidupan sehari-hari yang disiapkan sekali lalu dipinjamkan bergantian.</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada yang masih kabur, tanyakan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 11.01 CST · sumber <code>modules/9-06-connection-pool/k1-biaya-koneksi.md</code> (sha a69e537a39) · commit dasar 28b1703 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti Anda akan bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang periksa apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>

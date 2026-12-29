@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Total koneksi banyak instance dan pooler · Modul 9-06 · Connection Pool</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T03:01:58Z">
+<meta name="source-file" content="modules/9-06-connection-pool/k4-banyak-instance-dan-pooler.md">
+<meta name="source-sha" content="3844757eca">
+<meta name="base-commit" content="28b1703+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 9-06 · Connection Pool</div>
+<h1>Total koneksi banyak instance dan pooler</h1>
+<div class="meta">Konsep 4 dari 4 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>mengapa database harus melihat jumlah seluruh koneksi;</li><li>cara membagi jatah koneksi untuk beberapa instance;</li><li>gambaran singkat tentang pooler.</li></ul></div>
+<h2 data-pip="Satu gedung, banyak pemesan.">Cerita: kursi aula yang dipesan banyak panitia</h2>
+<div class="story"><p>Aula kampus punya 100 kursi. Tiap panitia memesan kursi untuk acaranya sendiri.</p><ol class="pain"><li>Panitia A memesan 40. Wajar.</li><li>Panitia B memesan 40. Juga wajar.</li><li>Panitia C memesan 40, lalu ditolak.</li></ol><p>Tidak ada panitia yang serakah. Masalahnya muncul karena tidak ada yang menjumlahkan.</p></div>
+<h2 data-pip="Beberapa nama lagi.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Instance</b><span>Satu salinan aplikasi yang sedang berjalan, dengan pool miliknya sendiri.</span></div>
+<div class="term"><b>max_connections</b><span>Batas jumlah koneksi yang diterima PostgreSQL.</span></div>
+<div class="term"><b>Superuser</b><span>Akun admin database dengan hak penuh.</span></div>
+<div class="term"><b>Slot cadangan</b><span>Koneksi yang disisihkan agar superuser tetap bisa masuk.</span></div>
+<div class="term"><b>Job</b><span>Pekerjaan yang dijalankan terjadwal, misalnya rekap malam.</span></div>
+<div class="term"><b>Pooler</b><span>Program perantara di antara aplikasi dan database yang berbagi koneksi.</span></div>
+</div>
+<h2 data-pip="Pool tidak saling tahu.">Satu aplikasi, banyak salinan</h2>
+<p>Aplikasi sering dijalankan dalam beberapa instance agar tetap melayani bila salah satu mati, dan agar beban terbagi. Setiap instance punya pool sendiri. Pool di instance A tidak tahu apa pun tentang pool di instance B.</p>
+<p>Database tidak peduli dari instance mana sebuah koneksi datang. Ia menjumlahkan semuanya.</p>
+<pre><code>total koneksi = jumlah instance x ukuran pool + alat lain</code></pre>
+<p>Yang termasuk "alat lain": program admin, job, alat pemantau, dan aplikasi lain yang memakai database yang sama.</p>
+<table><tr><th>Instance</th><th>Pool masing-masing</th><th>Total</th></tr><tr><td>1</td><td>10</td><td>10</td></tr><tr><td>3</td><td>10</td><td>30</td></tr><tr><td>12</td><td>10</td><td>120</td></tr></table>
+<p>Pengaturan yang sama terasa aman pada satu instance dan bermasalah pada dua belas.</p>
+<h2 data-pip="Database punya pagar.">Batas di sisi database</h2>
+<p>PostgreSQL punya pengaturan <code>max_connections</code>. Bila sudah penuh, permintaan koneksi baru ditolak. Sebagian slot disisihkan untuk superuser lewat <code>superuser_reserved_connections</code>, agar admin masih bisa masuk memperbaiki keadaan.</p>
+<p>Di lab, batasnya sengaja kecil: <code>max_connections</code> 20 dan cadangan 3. Jadi pengguna biasa, termasuk akun aplikasi, hanya berbagi 17 koneksi.</p>
+<p>Mengapa batasnya tidak dibuat sangat besar saja? Karena tiap koneksi memiliki proses sendiri yang memakai memori, dan ribuan proses yang aktif berebut CPU. Menaikkan batas perlu dihitung bersama kemampuan mesinnya.</p>
+<aside class="bot"><p><b>Bit:</b> Database menjumlahkan koneksi dari semua instance dan semua alat.</p></aside>
+<h2 data-pip="Diam pun memakai tempat.">Koneksi yang menganggur tetap dihitung</h2>
+<p>Pool HikariCP bawaan mempertahankan jumlah koneksinya tetap sebesar ukuran maksimum. Begitu pool hidup, ia membuka koneksi sampai penuh, walaupun belum ada satu pun request. Koneksi yang menganggur tetap menempati slot database.</p>
+<p>Jadi "aplikasinya sedang sepi" bukan jaminan bahwa database punya banyak slot kosong.</p>
+<h2 data-pip="Hitung dari atas ke bawah.">Membagi jatah</h2>
+<div class="flow"><div><b>1. Batas</b>max_connections</div><div class="ar">→</div><div><b>2. Kurangi</b>cadangan dan alat lain</div><div class="ar">→</div><div><b>3. Bagi</b>dengan instance terbanyak</div></div>
+<p>Contoh: batas 100, cadangan superuser 3, alat lain 17. Sisa untuk aplikasi 80. Bila paling banyak ada 8 instance, tiap pool paling besar 10.</p>
+<p>Pakai jumlah instance <b>terbanyak yang mungkin hidup pada satu saat</b>, bukan jumlah pada hari biasa. Instance bisa ditambah saat ramai. Sesudah itu, bandingkan hasilnya dengan kebutuhan menurut hukum Little. Bila jatah lebih kecil daripada kebutuhan, pool bukan tempat untuk memaksakannya.</p>
+<p>Catat hasil pembagian ini di tempat yang dibaca tim. Saat seseorang menambah instance, ukuran pool harus dihitung lagi.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Instance</span><span class="arrow"></span><span class="ns">Database (17 slot)</span></div>
+<ol><li data-a="k" data-s="→">Instance A membuka 10 koneksi. Tersisa 7.</li><li data-a="k" data-s="→">Instance B meminta 10. Hanya 7 yang diterima.</li><li data-a="s" data-s="←">Permintaan berikutnya ditolak database.</li><li data-a="k" data-s="→">Alat lain yang memakai akun biasa juga tidak bisa masuk.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<h2 data-pip="Jangan menebak, hitung.">Memeriksa keadaan yang sebenarnya</h2><p>Hitungan di kertas perlu dicocokkan dengan kenyataan. Tanyakan kepada database, karena dialah yang memegang semua koneksi. Tiga pertanyaan sudah cukup: berapa batasnya, berapa cadangannya, dan siapa yang sedang memakai.</p><pre><code>SHOW max_connections;
+SHOW superuser_reserved_connections;
+SELECT application_name, state, count(*)
+FROM pg_stat_activity
+WHERE usename = 'kasir'
+GROUP BY application_name, state;</code></pre><p>Kolom <code>application_name</code> berisi nama yang dikirim aplikasi saat menyambung. Beri nama yang berbeda untuk tiap instance, agar terlihat siapa memegang berapa. Kolom <code>state</code> bernilai <code>idle</code> bila koneksi sedang menganggur.</p><p>Lakukan pemeriksaan ini saat sepi dan saat ramai. Bila jumlahnya sama, pool memang mempertahankan koneksinya. Bila ada nama yang tidak Anda kenal, tanyakan pemiliknya sebelum mengubah jatah.</p><h2 data-pip="Bagian tambahan, santai saja.">Pooler [S]</h2>
+<p>Bila instance sangat banyak, pembagian jatah membuat tiap pool terlalu kecil, sementara sebagian besar koneksi sebenarnya menganggur. Di sinilah pooler berguna. PgBouncer adalah salah satu contohnya.</p>
+<p>Aplikasi menyambung ke pooler. Pooler menyimpan sedikit koneksi asli ke database dan meminjamkannya bergantian. Pada mode <i>transaction</i>, koneksi asli hanya dipinjamkan selama satu transaksi, yaitu sekelompok perintah yang berhasil atau gagal bersama.</p>
+<div class="flow"><div><b>Banyak instance</b>banyak koneksi ringan</div><div class="ar">→</div><div><b>Pooler</b>giliran</div><div class="ar">→</div><div><b>Database</b>sedikit koneksi asli</div></div>
+<p>Harganya: transaksi berikutnya bisa memakai koneksi asli yang berbeda. Pengaturan yang menempel pada satu koneksi, misalnya perintah <code>SET</code> untuk sesi, tidak bisa diandalkan. Pooler juga satu komponen lagi yang harus dirawat. Lab ini tidak menjalankan pooler.</p>
+<aside class="bot"><p><b>Bit:</b> Pooler menambah lapisan giliran di depan database, dengan syarat tertentu.</p></aside>
+<h2 data-pip="Bayangkan parkiran.">Analogi dan batasnya</h2>
+<p>Database seperti parkiran gedung yang dipakai beberapa kantor. Tiap kantor boleh punya banyak karyawan, tetapi tempat parkirnya tetap sama. Analogi ini berhenti pada satu hal: koneksi yang tidak sedang dipakai pun tetap "terparkir".</p>
+<h2 data-pip="Perhatikan dua ini.">Salah kaprah yang umum</h2>
+<div class="box bad"><b>Salah:</b> "Pool saya cuma 10, pasti aman." <b>Benar:</b> kalikan dengan jumlah instance, lalu tambahkan alat lain.</div>
+<div class="box bad"><b>Salah:</b> "Kalau penuh, naikkan <code>max_connections</code> setinggi mungkin." <b>Benar:</b> tiap koneksi memakai sumber daya database. Hitung dulu.</div>
+<h2 data-pip="Siapa yang menghabiskan slot?">Studi kasus: alat admin tidak bisa masuk</h2>
+<h3>Laporan</h3><p>Aplikasi kasir ditambah menjadi dua instance. Sore harinya, staf tidak bisa menjalankan alat laporan yang memakai akun database biasa. Toko sedang tutup, jadi tidak ada request sama sekali.</p>
+<h3>Kode yang berjalan</h3><pre><code>spring.datasource.hikari.maximum-pool-size=10   <span class="c"># di kedua instance</span></code></pre>
+<h3>Gejala</h3><pre><code>FATAL:  remaining connection slots are reserved for roles with the SUPERUSER attribute</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> Siapa yang memakai slot, padahal toko tutup?<div class="opts">
+<button type="button" data-ok="0">Request pelanggan yang tertunda</button><button type="button" data-ok="1">Koneksi menganggur di kedua pool</button><button type="button" data-ok="0">Alat laporan itu sendiri</button>
+</div><p class="why">Ingat apa yang dilakukan pool bawaan sebelum ada request.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p>Di lab, koneksi dihitung per instance lewat tabel <code>pg_stat_activity</code>, yang berisi daftar koneksi database:</p><pre><code>kasir-58960|10
+kasir-58961|7</code></pre>
+<h3>Akar masalah</h3><p>10 + 7 = 17, yaitu seluruh slot untuk akun biasa. Sisanya cadangan superuser. Instance kedua bahkan tidak mendapat jatah penuh.</p>
+<h3>Perbaikan</h3><p>Ukuran pool diturunkan menjadi 5 per instance, sesuai kebutuhan kasir ini.</p>
+<h3>Bukti</h3><pre><code>kasir-58960|5
+kasir-58961|5</code></pre><p>Sesudahnya, koneksi dengan akun biasa diterima lagi.</p>
+<h3>Pelajaran</h3><p>Ukuran pool adalah keputusan bersama. Setiap tambahan instance mengubah totalnya.</p></div>
+<h2 data-pip="Sampai di ujung.">Rangkuman</h2>
+<div class="box good"><ol><li>Total koneksi = instance x pool + alat lain.</li><li>Sisakan cadangan, dan hitung dengan jumlah instance terbanyak.</li><li>Pooler membantu bila instance banyak, dengan syarat pada fitur sesi.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Menurut Anda, siapa di sebuah tim yang perlu tahu batas koneksi database?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke mentor untuk mencoba dua instance.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 11.01 CST · sumber <code>modules/9-06-connection-pool/k4-banyak-instance-dan-pooler.md</code> (sha 3844757eca) · commit dasar 28b1703 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti Anda akan bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang periksa apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>

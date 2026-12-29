@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Timeout dan leak detection · Modul 9-06 · Connection Pool</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T03:01:58Z">
+<meta name="source-file" content="modules/9-06-connection-pool/k3-timeout-dan-leak.md">
+<meta name="source-sha" content="80a66a6f53">
+<meta name="base-commit" content="28b1703+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 9-06 · Connection Pool</div>
+<h1>Timeout dan leak detection</h1>
+<div class="meta">Konsep 3 dari 4 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>mengapa setiap tahap menunggu perlu batas;</li><li>cara membaca pesan error pool habis;</li><li>apa itu connection leak dan cara menemukannya.</li></ul></div>
+<h2 data-pip="Pernah menunggu seperti ini?">Cerita: antre tanpa kepastian</h2>
+<div class="story"><p>Anda antre di loket legalisasi ijazah. Tidak ada jam tutup dan tidak ada nomor antrean.</p><ol class="pain"><li>Petugas di dalam sibuk, entah sampai kapan.</li><li>Anda tidak berani pergi karena takut kehilangan giliran.</li><li>Orang di belakang Anda ikut menumpuk sampai lorong penuh.</li></ol><p>Akan lebih baik bila ada aturan: bila dalam sepuluh menit belum dilayani, Anda diberi tahu dan boleh kembali nanti.</p></div>
+<h2 data-pip="Kata-kata kuncinya.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Timeout</b><span>Batas lama menunggu. Bila lewat, penantian dihentikan dengan error.</span></div>
+<div class="term"><b>Error</b><span>Laporan bahwa sebuah pekerjaan gagal.</span></div>
+<div class="term"><b>Thread</b><span>Satu alur kerja di dalam aplikasi. Tiap request dikerjakan oleh satu thread.</span></div>
+<div class="term"><b>Connection leak</b><span>Koneksi yang dipinjam tetapi tidak pernah dikembalikan.</span></div>
+<div class="term"><b>Log</b><span>Catatan kejadian yang ditulis aplikasi.</span></div>
+<div class="term"><b>Stack trace</b><span>Daftar method yang sedang dijalankan saat sesuatu dicatat.</span></div>
+</div>
+<h2 data-pip="Batas itu pelindung.">Mengapa menunggu harus dibatasi</h2>
+<p>Saat semua koneksi dipinjam, thread berikutnya menunggu. Selama menunggu, thread itu tidak bisa melayani orang lain. Jumlah thread aplikasi juga terbatas.</p>
+<p>Bila penantian dibiarkan lama, thread menumpuk. Lama-kelamaan halaman yang tidak memakai database pun bisa ikut lambat, karena tidak ada thread yang bebas. Gagal cepat dengan pesan jelas lebih baik daripada menggantung.</p>
+<p>Ada dua batas yang perlu dibedakan.</p>
+<table><tr><th>Batas</th><th>Yang dibatasi</th><th>Diatur di</th></tr><tr><td><code>connection-timeout</code></td><td>lama menunggu giliran koneksi</td><td>pool di aplikasi</td></tr><tr><td><code>statement_timeout</code></td><td>lama satu query berjalan</td><td>database PostgreSQL</td></tr></table>
+<p>Nilai bawaan <code>connection-timeout</code> adalah 30 detik, dan paling kecil 250 milidetik. Bagi pengguna yang menunggu halaman, 30 detik sangat lama. <code>statement_timeout</code> bawaannya mati.</p>
+<aside class="bot"><p><b>Bit:</b> Batas antre di pool dan batas lama query adalah dua hal yang berbeda.</p></aside>
+<h2 data-pip="Pesannya penuh petunjuk.">Membaca pesan pool habis</h2>
+<p>Bila penantian melewati batas, HikariCP melempar error seperti ini:</p>
+<pre><code>Connection is not available, request timed out after 301ms
+(total=2, active=2, idle=0, waiting=16)</code></pre>
+<table><tr><th>Angka</th><th>Arti</th></tr><tr><td><code>total</code></td><td>koneksi yang dimiliki pool saat itu</td></tr><tr><td><code>active</code></td><td>yang sedang dipinjam</td></tr><tr><td><code>idle</code></td><td>yang menganggur dan siap dipinjam</td></tr><tr><td><code>waiting</code></td><td>peminjam yang masih menunggu</td></tr></table>
+<p>Angka di atas berarti: semua koneksi terpakai, tidak ada yang menganggur, dan masih ada belasan yang antre. Pesan ini memberi tahu <b>bahwa</b> pool habis, belum memberi tahu <b>mengapa</b>.</p>
+<p>Sebabnya bisa beban memang tinggi, query menjadi lambat, atau ada yang tidak mengembalikan koneksi. Menaikkan batas waktu tidak memperbaiki satu pun. Ia hanya membuat pengguna menunggu lebih lama.</p>
+<h2 data-pip="Tidak ada angka ajaib.">Memilih nilai batas</h2><p>Batas yang terlalu pendek membuat request gagal hanya karena antrean sesaat. Batas yang terlalu panjang membuat pengguna menunggu sia-sia. Mulailah dari pertanyaan: berapa lama orang masih mau menunggu halaman ini?</p><p>Halaman yang diklik orang biasanya pantas diberi batas beberapa detik saja. Job malam hari tidak ditunggu siapa pun, sehingga boleh lebih longgar. Karena itu satu angka untuk semua pekerjaan jarang tepat.</p><p>Sesudah memilih, pantau berapa sering batas itu terlampaui. Metrik <code>hikaricp.connections.timeout</code> menghitung peminjaman yang gagal karena batas antre. Angka yang terus naik berarti ada masalah yang perlu dicari, walaupun sebagian pengguna masih terlayani.</p><h3>Urutan memeriksa saat pool habis</h3><p>Pertama, catat angka di pesan error dan waktunya. Kedua, lihat apakah jumlah request memang melonjak. Ketiga, periksa apakah ada query yang menjadi lambat. Keempat, lihat apakah <code>active</code> tetap tinggi saat aplikasi sepi. Koneksi yang tetap dipinjam ketika tidak ada pekerjaan adalah tanda kuat bahwa ada yang tidak mengembalikannya.</p><h2 data-pip="Yang dipinjam harus kembali.">Connection leak</h2>
+<p>Leak terjadi saat kode meminjam koneksi lalu lupa mengembalikannya. Bagi pool, koneksi itu tetap "dipinjam". Tiap kali kode tersebut dijalankan, satu koneksi hilang dari peredaran.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Method</span><span class="arrow"></span><span class="ns">Pool berisi 3</span></div>
+<ol><li data-a="k" data-s="→">Panggilan pertama meminjam dan tidak mengembalikan. Tersisa 2.</li><li data-a="k" data-s="→">Panggilan kedua sama. Tersisa 1.</li><li data-a="k" data-s="→">Panggilan ketiga. Tersisa 0.</li><li data-a="s" data-s="←">Panggilan keempat menunggu, lalu gagal karena timeout.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Gejalanya khas: aplikasi baik-baik saja sesudah dinyalakan, lalu mulai gagal sesudah beberapa lama.</p>
+<p>Penyebab paling sering adalah <code>close()</code> yang tidak dijalankan, misalnya karena ditulis di akhir method dan sebuah error melompatinya.</p>
+<pre><code><span class="c">// Rapuh: bila query gagal, close() dilewati</span>
+Connection koneksi = dataSource.getConnection();
+jalankanQuery(koneksi);
+koneksi.close();
+
+<span class="c">// Aman: ditutup dalam keadaan apa pun</span>
+try (Connection koneksi = dataSource.getConnection()) {
+    jalankanQuery(koneksi);
+}</code></pre>
+<p>Bentuk kedua disebut try-with-resources. Java memanggil <code>close()</code> sendiri saat blok selesai, baik berhasil maupun gagal.</p>
+<aside class="bot"><p><b>Bit:</b> Pinjam di dalam kurung try supaya pasti dikembalikan.</p></aside>
+<h2 data-pip="Biarkan pool membantu mencari.">Leak detection</h2>
+<p>HikariCP bisa mencatat peminjaman yang terlalu lama. Pengaturannya <code>leak-detection-threshold</code>, dalam milidetik. Bawaannya 0, artinya mati. Nilai paling kecil yang diterima 2000.</p>
+<p>Bila sebuah koneksi dipinjam lebih lama daripada batas itu, log memuat <code>Apparent connection leak detected</code> beserta stack trace. Stack trace menunjukkan baris kode yang <b>meminjam</b>. Cari baris milik aplikasi Anda, bukan baris milik Spring atau pustaka.</p>
+<p>Kata "apparent" berarti "tampaknya". Peringatan ini hanya tahu bahwa pinjamannya lama. Ia tidak mengambil kembali koneksi itu. Pekerjaan yang memang panjang juga bisa memunculkannya, sehingga Anda tetap harus memeriksa kodenya.</p>
+<h2 data-pip="Ingat perpustakaan.">Analogi dan batasnya</h2>
+<p>Leak detection seperti petugas perpustakaan yang mencatat buku yang belum kembali lewat batas, beserta nama peminjamnya. Analogi ini berhenti di sini: petugas tidak pergi mengambil bukunya.</p>
+<h2 data-pip="Hati-hati di sini.">Salah kaprah yang umum</h2>
+<div class="box bad"><b>Salah:</b> "Pool habis, naikkan saja <code>connection-timeout</code>." <b>Benar:</b> itu hanya memperpanjang penantian. Cari mengapa koneksi tidak kunjung bebas.</div>
+<div class="box bad"><b>Salah:</b> "Koneksi yang bocor akan diambil kembali oleh leak detection." <b>Benar:</b> ia hanya mencatat.</div>
+<h2 data-pip="Waktunya menyelidiki.">Studi kasus: tombol yang berputar lama</h2>
+<h3>Laporan</h3><p>Petugas mengeluh: saat laporan besar sedang dibuat, tombol lain di aplikasi berputar lama sebelum menampilkan error.</p>
+<h3>Kode yang berjalan</h3><p>Kejadian ini ditiru dengan program kecil. Pool berisi satu koneksi. Koneksi itu sedang dipegang pekerjaan lain, lalu peminjam kedua datang.</p><pre><code>pool.setMaximumPoolSize(1);
+Connection lama = pool.getConnection();   <span class="c">// pekerjaan panjang</span>
+pool.getConnection();                     <span class="c">// peminjam kedua</span></code></pre>
+<h3>Gejala</h3><p>Peminjam kedua diam lama, baru kemudian gagal.</p>
+<div class="quiz"><b>Tebak dulu:</b> Kira-kira berapa lama ia diam bila tidak ada pengaturan apa pun?<div class="opts">
+<button type="button" data-ok="0">Langsung gagal</button><button type="button" data-ok="1">Sekitar 30 detik</button><button type="button" data-ok="0">Selamanya</button>
+</div><p class="why">Ingat nilai bawaan batas antre di pool.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><pre><code>30.0 s: Connection is not available, request timed out after 30003ms (total=1, active=1, idle=0, waiting=0)</code></pre>
+<h3>Akar masalah</h3><p>Batas antre masih bawaan, 30 detik. Pengguna dibiarkan menunggu selama itu untuk akhirnya menerima error.</p>
+<h3>Perbaikan</h3><pre><code>spring.datasource.hikari.connection-timeout=1000</code></pre>
+<h3>Bukti</h3><pre><code>1.0 s: Connection is not available, request timed out after 1000ms (total=1, active=1, idle=0, waiting=0)</code></pre>
+<h3>Pelajaran</h3><p>Batas ini membuat kegagalan cepat dan jelas. Ia tidak menambah koneksi. Sebab pekerjaan panjang itu tetap perlu ditangani.</p></div>
+<h2 data-pip="Tinggal sedikit.">Rangkuman</h2>
+<div class="box good"><ol><li>Beri batas pada antre di pool dan pada lama query.</li><li>Baca <code>total</code>, <code>active</code>, <code>idle</code>, <code>waiting</code> di pesan error.</li><li>Kembalikan koneksi dengan try-with-resources, dan pakai leak detection untuk mencari yang lupa.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Di aplikasi yang pernah Anda pakai, kapan Anda lebih suka diberi pesan gagal daripada layar yang terus berputar?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal bersama mentor.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 11.01 CST · sumber <code>modules/9-06-connection-pool/k3-timeout-dan-leak.md</code> (sha 80a66a6f53) · commit dasar 28b1703 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti Anda akan bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang periksa apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>
