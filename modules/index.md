@@ -5,6 +5,7 @@ Dibuat otomatis oleh `maintainer/skills/lint-module/make-catalog.sh`. Jangan die
 | id | judul | track | level | env | durasi | prasyarat | status | ringkasan |
 |---|---|---|---|---|---|---|---|---|
 | 0-01 | "Terminal dan Filesystem" | 0 | W | any | 180m | [] | draft | Mengenal terminal dan shell, berpindah folder dengan path absolut dan relatif, membuat, menyalin, memindah, serta menghapus berkas dengan aman, lalu membaca isi berkas dan bantuan perintah. |
+| 0-02 | "Java Pertama: Compile dan Run HelloWorld" | 0 | W | any | 180m | [0-01] | draft | Mengenal source code, compiler, bytecode, JVM, dan JDK, lalu meng-compile dan menjalankan satu berkas Java di terminal, membaca pesan error compile, dan memberi argumen pada program. |
 | 0-04 | "Git dan GitHub Dasar" | 0 | W | any | 210m | [0-01] | draft | Menyimpan riwayat pekerjaan dengan Git, memahami working tree, staging, dan commit, membaca log dan diff, mengabaikan berkas, bekerja dengan branch, serta push dan pull ke remote. |
 | 1-01 | Maven dan Perannya di Project Spring Boot | 1 | W | any | 180m | [] | draft | Memahami Maven dan perannya di project Spring Boot: pom, dependency, parent dan starter, build lifecycle, lalu menjalankan executable jar di VPS. |
 | 1-02 | Membuat dan Memakai Library Sendiri | 1 | W | any | 120m | [1-01] | draft | Membuat library Java kecil sebagai project Maven, memasangnya ke repository lokal dengan install, lalu memakainya dari project lain dan mengelola versinya. |
