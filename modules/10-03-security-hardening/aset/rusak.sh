@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Skrip Break-it modul 10-03. Jalankan dari ~/labs/track10/10-03. Jangan baca isinya sebelum diagnosis selesai.
+#   bash rusak.sh 1|2    menerapkan skenario
+#   bash rusak.sh pulih  mengembalikan keadaan lab
+set -euo pipefail
+J=src/main/java/lab/idp/toko
+[ -f "$J/PesananController.java" ] || { echo "jalankan dari folder ~/labs/track10/10-03" >&2; exit 1; }
+case "${1:-}" in
+  1)
+    base64 -d > "$J/StrukController.java" <<'DATA'
+cGFja2FnZSBsYWIuaWRwLnRva287CgppbXBvcnQgamF2YS5zZWN1cml0eS5QcmluY2lwYWw7Cmlt
+cG9ydCBqYXZhLnV0aWwuTWFwOwoKaW1wb3J0IG9yZy5zcHJpbmdmcmFtZXdvcmsuaHR0cC5IdHRw
+U3RhdHVzOwppbXBvcnQgb3JnLnNwcmluZ2ZyYW1ld29yay5qZGJjLmNvcmUuSmRiY1RlbXBsYXRl
+OwppbXBvcnQgb3JnLnNwcmluZ2ZyYW1ld29yay53ZWIuYmluZC5hbm5vdGF0aW9uLkdldE1hcHBp
+bmc7CmltcG9ydCBvcmcuc3ByaW5nZnJhbWV3b3JrLndlYi5iaW5kLmFubm90YXRpb24uUGF0aFZh
+cmlhYmxlOwppbXBvcnQgb3JnLnNwcmluZ2ZyYW1ld29yay53ZWIuYmluZC5hbm5vdGF0aW9uLlJl
+c3RDb250cm9sbGVyOwppbXBvcnQgb3JnLnNwcmluZ2ZyYW1ld29yay53ZWIuc2VydmVyLlJlc3Bv
+bnNlU3RhdHVzRXhjZXB0aW9uOwoKLy8gRml0dXIgYmFydTogY2V0YWsgc3RydWsgcGVzYW5hbi4K
+QFJlc3RDb250cm9sbGVyCnB1YmxpYyBjbGFzcyBTdHJ1a0NvbnRyb2xsZXIgewoKICAgIHByaXZh
+dGUgZmluYWwgSmRiY1RlbXBsYXRlIGpkYmM7CgogICAgcHVibGljIFN0cnVrQ29udHJvbGxlcihK
+ZGJjVGVtcGxhdGUgamRiYykgewogICAgICAgIHRoaXMuamRiYyA9IGpkYmM7CiAgICB9CgogICAg
+QEdldE1hcHBpbmcoIi9hcGkvcGVzYW5hbi97aWR9L3N0cnVrIikKICAgIE1hcDxTdHJpbmcsIE9i
+amVjdD4gc3RydWsoQFBhdGhWYXJpYWJsZSBsb25nIGlkLCBQcmluY2lwYWwgc2lhcGEpIHsKICAg
+ICAgICB2YXIgaGFzaWwgPSBqZGJjLnF1ZXJ5Rm9yTGlzdCgiU0VMRUNUIHAuaWQsIHAuYmFyYW5n
+LCBwLnRvdGFsLCBwLnBlbWlsaWssIGEuamFsYW4gRlJPTSBwZXNhbmFuIHAgIgogICAgICAgICAg
+ICAgICAgKyAiSk9JTiBhbGFtYXQgYSBPTiBhLnBlbWlsaWsgPSBwLnBlbWlsaWsgV0hFUkUgcC5p
+ZCA9ID8iLCBpZCk7CiAgICAgICAgaWYgKGhhc2lsLmlzRW1wdHkoKSkgewogICAgICAgICAgICB0
+aHJvdyBuZXcgUmVzcG9uc2VTdGF0dXNFeGNlcHRpb24oSHR0cFN0YXR1cy5OT1RfRk9VTkQpOwog
+ICAgICAgIH0KICAgICAgICByZXR1cm4gaGFzaWwuZ2V0KDApOwogICAgfQp9Cg==
+DATA
+    echo "Skenario 1 diterapkan. Jalankan nyala lagi agar perubahan dipakai."
+    ;;
+  2)
+    mkdir -p .cadangan
+    [ -f .cadangan/PesananController.java ] || cp "$J/PesananController.java" .cadangan/
+    base64 -d > "$J/PesananController.java" <<'DATA'
+cGFja2FnZSBsYWIuaWRwLnRva287CgppbXBvcnQgamF2YS5zZWN1cml0eS5QcmluY2lwYWw7Cmlt
+cG9ydCBqYXZhLnV0aWwuTGlzdDsKaW1wb3J0IGphdmEudXRpbC5NYXA7CgppbXBvcnQgb3JnLnNw
+cmluZ2ZyYW1ld29yay5odHRwLkh0dHBTdGF0dXM7CmltcG9ydCBvcmcuc3ByaW5nZnJhbWV3b3Jr
+LmpkYmMuY29yZS5KZGJjVGVtcGxhdGU7CmltcG9ydCBvcmcuc3ByaW5nZnJhbWV3b3JrLndlYi5i
+aW5kLmFubm90YXRpb24uR2V0TWFwcGluZzsKaW1wb3J0IG9yZy5zcHJpbmdmcmFtZXdvcmsud2Vi
+LmJpbmQuYW5ub3RhdGlvbi5QYXRoVmFyaWFibGU7CmltcG9ydCBvcmcuc3ByaW5nZnJhbWV3b3Jr
+LndlYi5iaW5kLmFubm90YXRpb24uUmVxdWVzdFBhcmFtOwppbXBvcnQgb3JnLnNwcmluZ2ZyYW1l
+d29yay53ZWIuYmluZC5hbm5vdGF0aW9uLlJlc3RDb250cm9sbGVyOwppbXBvcnQgb3JnLnNwcmlu
+Z2ZyYW1ld29yay53ZWIuc2VydmVyLlJlc3BvbnNlU3RhdHVzRXhjZXB0aW9uOwoKQFJlc3RDb250
+cm9sbGVyCnB1YmxpYyBjbGFzcyBQZXNhbmFuQ29udHJvbGxlciB7CgogICAgcHJpdmF0ZSBmaW5h
+bCBKZGJjVGVtcGxhdGUgamRiYzsKCiAgICBwdWJsaWMgUGVzYW5hbkNvbnRyb2xsZXIoSmRiY1Rl
+bXBsYXRlIGpkYmMpIHsKICAgICAgICB0aGlzLmpkYmMgPSBqZGJjOwogICAgfQoKICAgIEBHZXRN
+YXBwaW5nKCIvYXBpL3Blc2FuYW4iKQogICAgTGlzdDxNYXA8U3RyaW5nLCBPYmplY3Q+PiBkYWZ0
+YXIoQFJlcXVlc3RQYXJhbShkZWZhdWx0VmFsdWUgPSAiaWQiKSBTdHJpbmcgdXJ1dCwgUHJpbmNp
+cGFsIHNpYXBhKSB7CiAgICAgICAgLy8gU2VrYXJhbmcgcGVuZ2d1bmEgYmViYXMgbWVuZ3VydXRr
+YW4gbWVudXJ1dCBrb2xvbSBhcGEgcHVuLgogICAgICAgIHJldHVybiBqZGJjLnF1ZXJ5Rm9yTGlz
+dCgiU0VMRUNUIGlkLCBiYXJhbmcsIHRvdGFsIEZST00gcGVzYW5hbiBXSEVSRSBwZW1pbGlrID0g
+PyBPUkRFUiBCWSAiICsgdXJ1dCwKICAgICAgICAgICAgICAgIHNpYXBhLmdldE5hbWUoKSk7CiAg
+ICB9CgogICAgQEdldE1hcHBpbmcoIi9hcGkvcGVzYW5hbi97aWR9IikKICAgIE1hcDxTdHJpbmcs
+IE9iamVjdD4gc2F0dShAUGF0aFZhcmlhYmxlIGxvbmcgaWQsIFByaW5jaXBhbCBzaWFwYSkgewog
+ICAgICAgIHZhciBoYXNpbCA9IGpkYmMucXVlcnlGb3JMaXN0KCJTRUxFQ1QgaWQsIGJhcmFuZywg
+dG90YWwgRlJPTSBwZXNhbmFuIFdIRVJFIGlkID0gPyBBTkQgcGVtaWxpayA9ID8iLCBpZCwKICAg
+ICAgICAgICAgICAgIHNpYXBhLmdldE5hbWUoKSk7CiAgICAgICAgaWYgKGhhc2lsLmlzRW1wdHko
+KSkgewogICAgICAgICAgICB0aHJvdyBuZXcgUmVzcG9uc2VTdGF0dXNFeGNlcHRpb24oSHR0cFN0
+YXR1cy5OT1RfRk9VTkQpOwogICAgICAgIH0KICAgICAgICByZXR1cm4gaGFzaWwuZ2V0KDApOwog
+ICAgfQp9Cg==
+DATA
+    echo "Skenario 2 diterapkan. Jalankan nyala lagi agar perubahan dipakai."
+    ;;
+  pulih)
+    rm -f "$J/StrukController.java"
+    if [ -f .cadangan/PesananController.java ]; then
+      cp .cadangan/PesananController.java "$J/"
+      rm .cadangan/PesananController.java
+      rmdir .cadangan
+    fi
+    echo "Lab dipulihkan."
+    ;;
+  *)
+    echo "pakai: bash rusak.sh 1|2|pulih" >&2
+    exit 1
+    ;;
+esac

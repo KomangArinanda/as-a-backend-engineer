@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Login bukan izin: OWASP API dan hak atas data · Modul 10-03 · Security Hardening</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T03:04:43Z">
+<meta name="source-file" content="modules/10-03-security-hardening/k1-owasp-dan-kepemilikan.md">
+<meta name="source-sha" content="d15acf983f">
+<meta name="base-commit" content="9eb7d44+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 10-03 · Security Hardening</div>
+<h1>Login bukan izin: OWASP API dan hak atas data</h1>
+<div class="meta">Konsep 1 dari 4 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah membaca ini, Anda akan tahu:</b><ul><li>beda antara membuktikan siapa Anda dan membuktikan Anda berhak</li><li>apa itu OWASP API Security Top 10 dan celah yang disebut BOLA</li><li>cara memeriksa pemilik data dan memilih kolom yang dikirim</li></ul></div>
+<h2 data-pip="Cerita dulu, istilah menyusul.">Cerita: loker yang tidak dikunci</h2>
+<div class="story"><p>Koperasi mahasiswa menyewa satu ruangan. Pintunya terkunci, dan hanya anggota yang memegang kartu masuk.</p>
+<ol class="pain"><li>Seorang anggota masuk untuk mengambil barang titipannya.</li><li>Loker di dalam diberi nomor, tetapi tidak satu pun dikunci.</li><li>Ia membuka loker di sebelah, hanya karena penasaran, dan melihat isinya.</li></ol>
+<p>Penjaga pintu sudah bekerja dengan benar: orang itu memang anggota. Masalahnya, tidak ada yang memeriksa loker mana yang boleh ia buka. Aplikasi mengalami hal yang persis sama.</p></div>
+<h2 data-pip="Tidak perlu dihafal sekarang.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Request</b><span>Satu permintaan yang dikirim ke aplikasi, misalnya "tampilkan alamat nomor 2".</span></div>
+<div class="term"><b>API</b><span>Kumpulan alamat yang disediakan aplikasi agar program lain bisa meminta data.</span></div>
+<div class="term"><b>Endpoint</b><span>Satu alamat di dalam API, misalnya <code>/api/alamat/{id}</code>.</span></div>
+<div class="term"><b>Authentication</b><span>Membuktikan siapa Anda, biasanya dengan login.</span></div>
+<div class="term"><b>Authorization</b><span>Memutuskan apakah Anda boleh melakukan hal ini pada data ini.</span></div>
+<div class="term"><b>OWASP</b><span>Organisasi nirlaba yang menyusun panduan keamanan aplikasi.</span></div>
+<div class="term"><b>BOLA / IDOR</b><span>Celah ketika mengganti nomor data sudah cukup untuk mendapat data milik orang lain.</span></div>
+</div>
+<h2 data-pip="Daftar ini seperti daftar periksa.">Daftar risiko OWASP untuk API</h2>
+<p>Orang yang membuat aplikasi sering mengulang kesalahan yang sama. OWASP mengumpulkan kesalahan itu dan menerbitkan daftar berjudul <b>API Security Top 10</b>. Isinya sepuluh jenis risiko yang paling sering dan paling berdampak pada API.</p>
+<p>Daftar itu bukan jaminan. Aplikasi yang lolos sepuluh butir itu masih bisa punya celah lain. Kegunaannya adalah memberi Anda titik mulai, sehingga Anda tidak memeriksa secara acak. Modul ini memakai beberapa butirnya:</p>
+<table><tr><th>Nama di daftar</th><th>Arti sederhana</th></tr>
+<tr><td>Broken Object Level Authorization</td><td>Data milik orang lain bisa diambil.</td></tr>
+<tr><td>Broken Object Property Level Authorization</td><td>Kolom yang seharusnya tersembunyi ikut terkirim, atau bisa diubah.</td></tr>
+<tr><td>Security Misconfiguration</td><td>Pengaturan keamanan salah atau dimatikan.</td></tr></table>
+<p>Perhatikan kata <b>object</b> pada butir pertama. Object di sini berarti satu data tertentu: satu pesanan, satu alamat, satu berkas. Pemeriksaan harus terjadi per data, bukan hanya per halaman.</p>
+<h2 data-pip="Siapa Anda, lalu bolehkah Anda.">Dua pertanyaan yang berbeda</h2>
+<p>Setiap request yang meminta data pribadi harus menjawab dua pertanyaan, dengan urutan tetap.</p><div class="flow"><div><b>1. Siapa Anda?</b>Username dan password, atau token. Gagal: 401.</div><div class="ar">→</div><div><b>2. Bolehkah Anda?</b>Periksa peran dan pemilik data. Gagal: 403 atau 404.</div><div class="ar">→</div><div><b>3. Kirim seperlunya</b>Hanya kolom yang dibutuhkan.</div></div>
+<p><code>401</code> dan <code>403</code> adalah <b>status code</b>, yaitu angka yang menyatakan hasil sebuah request. <code>401</code> berarti "saya belum tahu siapa Anda". <code>403</code> berarti "saya tahu Anda, tetapi tidak boleh". <code>404</code> berarti "tidak ada".</p>
+<p>Untuk data milik orang lain, banyak aplikasi sengaja menjawab <code>404</code>, bukan <code>403</code>. Sebabnya: jawaban <code>403</code> memberi tahu bahwa data dengan nomor itu memang ada. Jawaban yang sama untuk "tidak ada" dan "bukan milik Anda" tidak membocorkan apa pun.</p>
+<p>Pertanyaan pertama dijawab sekali oleh bagian login. Pertanyaan kedua tidak bisa dijawab di satu tempat saja, karena tiap data punya aturan pemiliknya sendiri. Karena itu pertanyaan kedua paling sering terlupa.</p>
+<aside class="bot"><p><b>Bit:</b> Login menjawab "siapa", belum menjawab "boleh atau tidak".</p></aside>
+<h2 data-pip="Ikuti dari awal sampai akhir.">Menelusuri satu request</h2>
+<p>Budi sudah login. Alamat nomor 1 miliknya, alamat nomor 2 milik Sari. Aplikasi menyimpan keduanya dalam satu <b>tabel</b>, yaitu daftar baris di database, dengan kolom <code>pemilik</code>.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Budi</span><span class="arrow"></span><span class="ns">Aplikasi</span></div>
+<ol><li data-a="k" data-s="→">Budi meminta <code>/api/alamat/2</code> dengan username dan password miliknya.</li><li data-a="s" data-s="·">Aplikasi memeriksa password. Benar, ini Budi.</li><li data-a="s" data-s="·">Aplikasi menjalankan query dengan syarat nomor saja.</li><li data-a="s" data-s="←">Baris alamat Sari ditemukan, lalu dikirim ke Budi.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Tidak ada error di langkah mana pun. Aplikasi mengerjakan persis yang ditulis. <b>Query</b> adalah perintah bertanya ke database, dan query itu tidak pernah diberi tahu siapa yang bertanya.</p>
+<p>Perbandingan keduanya:</p>
+<pre><code><span class="c">-- salah: siapa pun yang login mendapat baris ini</span>
+SELECT jalan FROM alamat WHERE id = 2
+<span class="c">-- benar: baris hanya muncul bila pemiliknya cocok</span>
+SELECT jalan FROM alamat
+WHERE id = 2 AND pemilik = 'budi'</code></pre>
+<p>Pada versi benar, hasilnya kosong, sehingga aplikasi menjawab <code>404</code>. Nama pemilik diambil dari hasil login yang disimpan aplikasi, tidak pernah dari isian pemanggil. Bila pemanggil boleh menyebut namanya sendiri, ia tinggal menyebut nama orang lain.</p>
+<aside class="bot"><p><b>Bit:</b> Taruh syarat pemilik di dalam query, lalu ambil namanya dari hasil login.</p></aside>
+<h2 data-pip="Kirim yang diminta saja.">Kolom yang ikut terbawa</h2>
+<p>Celah kedua lebih halus. Datanya memang milik pemanggil, tetapi isinya terlalu banyak. <code>SELECT *</code> berarti "ambil semua kolom". Hari ini tabel pengguna hanya berisi nama dan email. Bulan depan seseorang menambah kolom hash password atau catatan internal, dan kolom itu otomatis ikut terkirim.</p>
+<p>Layar aplikasi mungkin hanya menampilkan nama. Namun jawaban aslinya tetap bisa dibaca siapa pun yang membuka alat pengembang di browser, atau memakai <code>curl</code>. Aturannya: sebutkan kolom satu per satu. Kolom baru tidak akan bocor tanpa ada yang sengaja menambahkannya.</p>
+<p>Arah sebaliknya juga berlaku. Saat menerima data, tentukan field mana yang boleh diubah pemanggil, dan abaikan sisanya.</p>
+<p>Tiap endpoint berdiri sendiri. Memeriksa pemilik di halaman daftar tidak melindungi halaman detail, halaman cetak, atau halaman hapus. Saat audit, buat daftar semua endpoint yang menerima nomor atau nama data, lalu uji satu per satu dengan akun yang bukan pemiliknya.</p>
+<h2 data-pip="Analogi selalu ada ujungnya.">Analogi dan batasnya</h2>
+<p>Bayangkan resepsionis hotel. Anda menunjukkan identitas, lalu meminta kunci. Resepsionis yang baik memeriksa apakah nomor kamar yang Anda minta memang terdaftar atas nama Anda.</p>
+<p>Analogi ini berhenti di satu hal. Resepsionis punya ingatan dan rasa curiga. Aplikasi tidak. Ia hanya memeriksa hal yang secara tertulis Anda suruh periksa, dan meloloskan sisanya.</p>
+<h2 data-pip="Banyak yang pernah mengira begitu.">Salah kaprah yang umum</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Semua endpoint sudah wajib login, jadi data aman." Login tidak membatasi data mana yang boleh diminta.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Tombolnya tidak tampil di layar, jadi tidak bisa dipanggil." Endpoint bisa dipanggil langsung tanpa membuka layar.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Nomornya diacak, jadi tidak perlu diperiksa." Nomor acak sulit ditebak, tetapi tetap bisa bocor lewat tautan, tangkapan layar, atau catatan server.</div>
+<h2 data-pip="Waktunya menjadi detektif.">Studi kasus: perpanjangan pinjaman yang aneh</h2>
+<h3>Laporan</h3><p>Perpustakaan kampus menerima keluhan: Rina merasa tidak pernah memperpanjang pinjaman, tetapi tanggal kembalinya mundur tujuh hari, dan antrean peminjam berikutnya ikut tertunda.</p>
+<h3>Kode yang berjalan</h3><pre><code>UPDATE pinjaman
+SET kembali = kembali + 7
+WHERE id = ?</code></pre><p>Endpoint ini hanya bisa dipanggil pengguna yang sudah login.</p>
+<h3>Gejala</h3><p>Tidak ada error. Catatan server menunjukkan akun Dodi memanggil perpanjangan untuk pinjaman nomor 7, padahal pinjaman itu milik Rina.</p>
+<div class="quiz"><b>Tebak dulu:</b> Bagaimana Dodi bisa mengubah pinjaman Rina?<div class="opts"><button type="button" data-ok="0">Password Rina dicuri</button><button type="button" data-ok="1">Query hanya melihat nomor pinjaman</button><button type="button" data-ok="0">Database rusak</button></div><p class="why">Dodi login dengan akunnya sendiri. Yang hilang adalah pemeriksaan pemilik pada saat mengubah data.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p>Kami menjalankan query yang sama terhadap tabel latihan dengan dua pinjaman. Hasilnya: <code>baris berubah: 1</code>, dan tanggal kembali milik Rina berubah dari <code>2026-04-10</code> menjadi <code>2026-04-17</code>.</p>
+<h3>Akar masalah</h3><p>Celah ini juga BOLA, tetapi pada operasi mengubah. Banyak orang hanya memikirkan "membaca", padahal mengubah dan menghapus sama berbahayanya.</p>
+<h3>Perbaikan</h3><pre><code>UPDATE pinjaman
+SET kembali = kembali + 7
+WHERE id = ? AND peminjam = ?</code></pre><p>Nilai kedua berasal dari akun yang login. Bila jumlah baris yang berubah nol, aplikasi menjawab <code>404</code>.</p>
+<h3>Bukti</h3><pre><code>dodi -&gt; 7, baris berubah: 0
+dodi -&gt; 8, baris berubah: 1</code></pre><p>Dodi tidak bisa lagi mengubah pinjaman nomor 7, tetapi masih bisa memperpanjang pinjamannya sendiri. Dua sisi itu harus diuji bersama.</p>
+<h3>Pelajaran</h3><p>Setiap operasi yang menerima nomor data perlu syarat pemilik, baik membaca, mengubah, maupun menghapus. Buktikan dengan akun lain.</p></div>
+<h2 data-pip="Tiga poin untuk dibawa pulang.">Rangkuman</h2>
+<div class="box good"><ol><li>Login membuktikan siapa Anda, bukan bahwa data itu milik Anda.</li><li>Periksa pemilik di setiap endpoint, di dalam query.</li><li>Kirim dan terima hanya kolom yang memang dibutuhkan.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Di aplikasi yang sering Anda pakai, data apa yang hanya boleh dilihat oleh Anda?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang masih kabur boleh Anda sebutkan apa adanya.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 11.04 CST · sumber <code>modules/10-03-security-hardening/k1-owasp-dan-kepemilikan.md</code> (sha d15acf983f) · commit dasar 9eb7d44 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang periksa apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+<!-- skala:mulai -->
+<style>#skala{position:fixed;top:60px;right:12px;z-index:10;display:flex;flex-direction:column;gap:6px}#skala button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font:700 14px system-ui}@media (max-width:899px),print{#skala{display:none}}</style>
+<div id="skala"><button type="button" data-z="1.15" title="Perbesar" aria-label="Perbesar">A+</button><button type="button" data-z="0.87" title="Perkecil" aria-label="Perkecil">A−</button></div>
+<script>(function(){
+var user=1;
+function read(){try{user=parseFloat(localStorage.getItem('idp-zoom'))||1}catch(e){}}
+function apply(){
+  // outerWidth tidak berubah oleh zoom browser, jadi Ctrl +/- tetap bekerja.
+  var w=window.outerWidth||innerWidth,z=Math.min(3,Math.max(1,w/1280))*user;
+  z=Math.min(z,Math.max(1,innerWidth/760));
+  document.documentElement.style.zoom=z;
+}
+document.querySelectorAll('#skala button').forEach(function(b){b.onclick=function(){
+  user=Math.min(2.5,Math.max(0.6,user*parseFloat(b.dataset.z)));
+  try{localStorage.setItem('idp-zoom',user)}catch(e){}
+  apply();
+}});
+addEventListener('resize',apply);
+addEventListener('storage',function(e){if(e.key==='idp-zoom'){read();apply()}});
+read();apply();
+})();</script>
+<!-- skala:selesai -->
+</body>
+</html>
