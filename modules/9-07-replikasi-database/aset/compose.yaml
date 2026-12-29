@@ -1,0 +1,40 @@
+name: idp-lab-9-07
+x-server: &server
+  image: postgres:${PG_TAG:?isi PG_TAG di .env}
+  # Data latihan disimpan di memori dan hilang saat container berhenti.
+  tmpfs:
+    - /var/lib/postgresql
+  mem_limit: 256m
+  cpus: 0.5
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U idp -d idplab"]
+    interval: 3s
+    timeout: 3s
+    retries: 20
+
+services:
+  primary:
+    <<: *server
+    environment:
+      POSTGRES_USER: idp
+      POSTGRES_DB: idplab
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-56917}:5432"
+    volumes:
+      - ./primary-init.sh:/docker-entrypoint-initdb.d/primary-init.sh:ro
+
+  replica:
+    <<: *server
+    environment:
+      PGUSER: idp
+      PGDATABASE: idplab
+      PGPASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+    entrypoint: ["bash", "/replica.sh"]
+    ports:
+      - "127.0.0.1:${REPLICA_PORT:-56927}:5432"
+    volumes:
+      - ./replica.sh:/replica.sh:ro
+    depends_on:
+      primary:
+        condition: service_healthy
