@@ -1,0 +1,39 @@
+name: idp-lab-8-04
+x-app: &app
+  image: eclipse-temurin:${JAVA_VERSION}-jre
+  command: ["java", "-Xmx192m", "-XX:+UseSerialGC", "-jar", "/app/toko.jar"]
+  stop_grace_period: 3s
+  volumes: ["./deploy:/app:ro"]
+  mem_limit: 256m
+  cpus: 0.5
+services:
+  app1:
+    <<: *app
+    environment:
+      INSTANCE: app1
+      APP_PENYIAR: ${APP_PENYIAR:-lokal}
+      SPRING_DATA_REDIS_HOST: redis
+    ports: ["127.0.0.1:58840:8080"]
+  app2:
+    <<: *app
+    profiles: ["dua"]
+    environment:
+      INSTANCE: app2
+      APP_PENYIAR: ${APP_PENYIAR:-lokal}
+      SPRING_DATA_REDIS_HOST: redis
+    ports: ["127.0.0.1:58841:8080"]
+  redis:
+    image: ${REDIS_IMAGE}
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    tmpfs: ["/data"]
+    mem_limit: 64m
+    cpus: 0.5
+  web:
+    image: ${NGINX_IMAGE}
+    volumes: ["./nginx/conf.d:/etc/nginx/conf.d:ro"]
+    ports:
+      - "127.0.0.1:58843:80"
+      - "127.0.0.1:58844:81"
+    depends_on: [app1]
+    mem_limit: 64m
+    cpus: 0.5

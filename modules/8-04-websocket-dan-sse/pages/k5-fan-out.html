@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Fan-out antar instance [S] · 8-04 K5</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T01:49:56Z">
+<meta name="source-file" content="modules/8-04-websocket-dan-sse/k5-fan-out.md">
+<meta name="source-sha" content="478ba0e555">
+<meta name="base-commit" content="2112631+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">8-04 K5</div>
+<h1>Fan-out antar instance [S]</h1>
+<div class="meta">WebSockets dan SSE</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>mengapa menambah server bisa membuat kabar tidak sampai;</li><li>cara kerja publish/subscribe;</li><li>apa yang tidak dijamin oleh cara itu.</li></ul></div>
+
+<h2 data-pip="Dua ruangan, satu pengumuman. Di situ masalahnya.">Cerita: pengumuman di dua ruang kelas</h2>
+<div class="story"><p>Kelas Anda dipecah ke dua ruangan karena terlalu penuh. Ketua kelas berdiri di ruang A dan berteriak, "Kuliah dipindah ke jam dua!"</p>
+<ol class="pain"><li>Teman di ruang A mendengar.</li><li>Teman di ruang B tidak mendengar apa pun.</li><li>Tidak ada yang merasa ada yang salah, sampai jam dua tiba.</li></ol>
+<p>Yang dibutuhkan adalah pengeras suara yang terhubung ke semua ruangan.</p></div>
+
+<h2 data-pip="Istilah baru lagi, tetapi gagasannya sudah Anda pahami dari cerita.">Istilah yang dipakai</h2>
+<div class="terms">
+<div class="term"><b>Instance</b><span>Satu salinan aplikasi yang sedang berjalan. Di cerita: satu ruangan.</span></div>
+<div class="term"><b>Load balancer</b><span>Pembagi: menyebarkan client ke beberapa instance. Di lab perannya juga dipegang Nginx.</span></div>
+<div class="term"><b>Fan-out</b><span>Meneruskan satu kabar ke banyak penerima.</span></div>
+<div class="term"><b>Publish</b><span>Mengumumkan pesan ke suatu saluran.</span></div>
+<div class="term"><b>Subscribe</b><span>Mendaftar untuk menerima pesan dari suatu saluran.</span></div>
+<div class="term"><b>Redis</b><span>Program penyimpan data di memori yang juga bisa menjadi pengeras suara antar program.</span></div>
+<div class="term"><b>Sticky session</b><span>Pengaturan load balancer agar client yang sama selalu ke instance yang sama.</span></div>
+</div>
+
+<h2 data-pip="Mengapa satu server tidak selalu cukup.">Mengapa instance ditambah</h2>
+<p>Satu instance punya batas: memori, kemampuan prosesor, dan jumlah koneksi. Selain itu, bila satu-satunya instance mati, seluruh layanan mati. Maka dibuat dua instance atau lebih, dengan load balancer di depannya (ingat modul 8-02).</p>
+<p>Untuk halaman biasa, ini mudah. Request mana pun bisa dijawab instance mana pun. Untuk SSE dan WebSocket ada bedanya: koneksinya <b>menempel</b> pada satu instance selama terbuka.</p>
+
+<h2 data-pip="Ikuti satu pesan chat dari awal sampai hilang.">Di mana kabar tersangkut</h2>
+<p>Ingat daftar client di K2 dan K3. Daftar itu ada di memori satu instance. Memori tidak dibagi antar instance.</p>
+<pre><code>             ┌── app1  daftar: Ani, Budi
+load balancer┤
+             └── app2  daftar: Citra, Dodi</code></pre>
+<div class="stepper"><div class="lanes"><span class="nk">app1</span><span class="arrow"></span><span class="ns">app2</span></div>
+<ol><li data-a="k" data-s="·">Ani, yang tersambung ke app1, mengirim "halo".</li><li data-a="k" data-s="·">app1 membaca daftarnya: Ani dan Budi. Keduanya menerima.</li><li data-a="s" data-s="✕">app2 tidak diberi tahu. Citra dan Dodi tidak menerima apa pun.</li><li data-a="s" data-s="·">Tidak ada pesan kesalahan, karena setiap instance bekerja sesuai kodenya.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Gejalanya membingungkan karena tampak acak. Siapa yang menerima bergantung pada instance mana yang kebetulan dipilih load balancer.</p>
+
+<h2 data-pip="Pengeras suara pusat. Perhatikan arah panahnya.">Publish/subscribe</h2>
+<p>Obatnya adalah perantara bersama. Setiap instance <b>subscribe</b> ke saluran yang sama. Instance yang menerima kabar tidak langsung mengirim ke client miliknya, tetapi <b>publish</b> ke saluran. Redis meneruskan ke semua pelanggan, termasuk si pengirim.</p>
+<pre><code>Ani ─► app1 ── publish "halo" ──► Redis (saluran: chat)
+                                    │
+                    ┌───────────────┴───────────────┐
+                    ▼                               ▼
+                  app1 ─► Ani, Budi               app2 ─► Citra, Dodi</code></pre>
+<p>Instance pengirim juga menerima lewat jalur yang sama. Jadi hanya ada satu jalur pengiriman ke client, dan urutan kabarnya sama di semua tempat.</p>
+<p>Di Redis, perintahnya sederhana:</p>
+<pre><code>redis-cli subscribe pengumuman          <span class="c"># mendengarkan</span>
+redis-cli publish pengumuman "toko buka"  <span class="c"># mengumumkan; jawabannya jumlah pendengar</span></code></pre>
+<p>Di aplikasi lab, semua pengiriman dan penerimaan melewati satu pintu bernama <code>Penyiar</code>:</p>
+<pre><code>public interface Penyiar {
+    void siarkan(String saluran, String pesan);
+    void dengarkan(String saluran, Consumer&lt;String&gt; penerima);
+}</code></pre>
+<p><b>Interface</b> adalah daftar kemampuan tanpa isinya. Kode chat hanya tahu dua kemampuan itu. Cara menyiarkannya bisa diganti tanpa mengubah kode chat.</p>
+<aside class="bot"><p><b>Bit:</b> Daftar client tetap milik tiap instance. Yang dibagi hanya kabarnya.</p></aside>
+
+<h3>Status pesanan punya masalah yang sama</h3>
+<p>Fan-out bukan hanya urusan chat. Misalkan dapur mengubah status pesanan, dan request perubahan itu dibagi load balancer ke app1. Sari, pemilik pesanan, koneksi SSE-nya ada di app2. Tanpa pengumuman bersama, app2 tidak tahu apa pun, dan layar Sari diam.</p>
+<p>Lebih dari itu, catatan status di memori juga berbeda. Bila Sari memuat ulang halaman dan kebetulan dilayani app2, ia melihat status lama. Bila dilayani app1, ia melihat status baru. Dari sisi Sari, aplikasinya seperti berubah pikiran.</p>
+<p>Dengan publish/subscribe, app1 dan app2 sama-sama menerima perubahan itu, sama-sama mencatatnya, dan sama-sama mengirim ke client miliknya. Instance yang baru dinyalakan sesudah perubahan tetap tidak memiliki catatan lamanya. Itulah alasan sistem sungguhan menyimpan status di database, dan memakai pengumuman hanya untuk memberi tahu bahwa ada yang baru.</p>
+<h3>Cara mengujinya</h3>
+<p>Masalah ini tidak terlihat di laptop dengan satu instance. Karena itu, ujilah dengan dua instance. Sambungkan beberapa client, kirim satu kabar, lalu hitung berapa yang menerimanya. Angka yang benar sama dengan jumlah client. Satu client saja tidak cukup untuk menguji, karena ia bisa kebetulan berada di instance yang tepat.</p>
+<p>Uji juga arah sebaliknya: kirim kabar lewat instance kedua, lalu pastikan client di instance pertama menerimanya. Catat angkanya sebelum dan sesudah perbaikan, supaya Anda tahu perbaikan itulah yang membuat perbedaan.</p>
+
+<h2 data-pip="Pengeras suara tidak merekam. Ingat itu.">Yang tidak dijamin</h2>
+<p>Pub/sub Redis hanya meneruskan ke pendengar yang <b>sedang</b> hadir. Pesan tidak disimpan. Bila sebuah instance sedang menyala ulang, atau koneksinya ke Redis putus, kabar pada saat itu tidak pernah ia terima.</p>
+<p>Ini sering cukup untuk hal yang cepat basi, misalnya tanda "sedang mengetik". Untuk hal yang tidak boleh hilang, simpan juga riwayatnya: di database, di Redis Streams (catatan berurutan di Redis), atau di Kafka (sistem pencatat pesan yang dibahas di Track 7).</p>
+<p>Perantara baru juga berarti satu hal lagi yang bisa rusak. Pantau Redis, dan putuskan apa yang terjadi bila ia mati.</p>
+
+<h2 data-pip="Dua jalan pintas yang tidak menyelesaikan masalah.">Salah kaprah</h2>
+<div class="box bad"><b>"Pakai sticky session saja."</b> Ani selalu ke app1, Citra selalu ke app2. Pesan Ani tetap tidak sampai ke Citra.</div>
+<div class="box bad"><b>"Redis menyimpan pesan sampai dibaca."</b> Tidak untuk publish/subscribe.</div>
+
+<h2 data-pip="Pesan diumumkan tetapi tidak ada yang mendengar. Ke mana perginya?">Studi kasus: pemberitahuan kurir hilang</h2>
+<h3>Laporan</h3>
+<p>"Kurir tidak mendapat pemberitahuan paket yang terbit saat aplikasinya dibuka ulang." Ceritanya rekaan, keluarannya hasil lab.</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>redis-cli publish kurir "paket 7 siap diambil"   <span class="c"># penerima belum hadir</span>
+redis-cli subscribe kurir                        <span class="c"># penerima baru hadir</span></code></pre>
+<h3>Gejala</h3>
+<p>Pengirim tidak mendapat error apa pun.</p>
+<div class="quiz"><b>Tebak dulu:</b> apa yang diterima pendengar yang datang belakangan?
+<div class="opts"><button type="button" data-ok="0">Pesan "paket 7", karena Redis menunggu</button><button type="button" data-ok="1">Tidak ada pesan lama sama sekali</button><button type="button" data-ok="0">Pesan error</button></div>
+<p class="why">Publish/subscribe tidak menyimpan pesan.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>0
+subscribe
+kurir
+1</code></pre>
+<p>Angka <code>0</code> berarti tidak ada pendengar saat publish. Pendengar yang datang hanya mendapat tanda bahwa ia terdaftar.</p>
+<h3>Akar masalah</h3>
+<p>Pesan yang diumumkan tanpa pendengar dibuang.</p>
+<h3>Perbaikan</h3>
+<p>Catat pesannya, lalu biarkan penerima membaca catatan. Di Redis Streams, <code>xadd</code> menambah catatan dan <code>xread</code> membacanya mulai dari nomor tertentu (<code>0</code> = dari awal).</p>
+<pre><code>redis-cli xadd antar '*' pesan "paket 7 siap diambil"
+redis-cli xread streams antar 0</code></pre>
+<h3>Bukti</h3>
+<pre><code>1798508405057-0
+antar
+1798508405057-0
+pesan
+paket 7 siap diambil</code></pre>
+<p>Pembaca yang datang belakangan tetap mendapat pesannya. Nomor di depan akan berbeda di komputer Anda.</p>
+<h3>Pelajaran</h3>
+<p>Tentukan dulu apakah kabar boleh hilang. Bila tidak, pengeras suara saja tidak cukup.</p></div>
+
+<h2 data-pip="Anda sudah sampai di konsep terakhir.">Rangkuman</h2>
+<div class="box good"><ol><li>Koneksi SSE dan WebSocket menempel pada satu instance, dan daftar client ada di memorinya.</li><li>Pub/sub membuat semua instance menerima kabar yang sama, lalu meneruskannya ke client masing-masing.</li><li>Pub/sub tidak menyimpan pesan; kabar penting perlu riwayat.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Grup pesan di ponsel Anda: menurut Anda, mengapa pesan tetap ada walaupun ponsel Anda mati semalaman?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan kabari mentor.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 09.49 CST · sumber <code>modules/8-04-websocket-dan-sse/k5-fan-out.md</code> (sha 478ba0e555) · commit dasar 2112631 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>

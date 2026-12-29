@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Polling dan long polling · 8-04 K1</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T01:49:55Z">
+<meta name="source-file" content="modules/8-04-websocket-dan-sse/k1-polling.md">
+<meta name="source-sha" content="0a5ad49ccc">
+<meta name="base-commit" content="2112631+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">8-04 K1</div>
+<h1>Polling dan long polling</h1>
+<div class="meta">WebSockets dan SSE</div>
+<div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa itu client, server, request, dan response;</li><li>mengapa server tidak bisa mengabari Anda begitu saja;</li><li>beda polling dan long polling, dan kapan memakai yang mana.</li></ul></div>
+
+<h2 data-pip="Ceritanya dekat dengan keseharian. Bayangkan Anda yang sedang menunggu.">Cerita: menunggu pesanan</h2>
+<div class="story"><p>Anda memesan nasi goreng di kantin yang ramai. Kasir berkata, "Tunggu ya." Lima menit kemudian Anda belum tahu apa-apa. Anda punya dua pilihan:</p>
+<ol class="pain"><li>Berjalan ke kasir setiap satu menit dan bertanya, "Sudah jadi?"</li><li>Duduk, lalu menunggu sampai kasir memanggil nama Anda.</li></ol>
+<p>Pilihan pertama melelahkan Anda dan kasir. Pilihan kedua lebih enak, tetapi kasir harus punya cara memanggil Anda. Aplikasi pesan antar menghadapi masalah yang persis sama: status pesanan berubah di dapur, dan layar ponsel Anda harus ikut berubah.</p></div>
+
+<h2 data-pip="Istilah dulu, pelan-pelan. Empat kata ini dipakai sepanjang modul.">Istilah yang dipakai</h2>
+<div class="terms">
+<div class="term"><b>Server</b><span>Program yang selalu menyala, menunggu permintaan, lalu menjawabnya. Di cerita: kasir.</span></div>
+<div class="term"><b>Client</b><span>Program yang meminta sesuatu. Di cerita: Anda. Di dunia nyata: browser atau aplikasi di ponsel.</span></div>
+<div class="term"><b>Request</b><span>Satu permintaan dari client ke server.</span></div>
+<div class="term"><b>Response</b><span>Jawaban server untuk satu request.</span></div>
+<div class="term"><b>HTTP</b><span>Aturan bicara yang dipakai client dan server di web.</span></div>
+<div class="term"><b>Koneksi</b><span>Jalur yang tersambung antara client dan server, seperti sambungan telepon.</span></div>
+<div class="term"><b>Status code</b><span>Angka di awal response yang menyebut hasilnya. <code>200</code> berarti berhasil, <code>204</code> berarti berhasil tetapi tidak ada isi.</span></div>
+</div>
+
+<h2 data-pip="Satu aturan HTTP ini menjelaskan hampir semua isi modul.">Server hanya menjawab bila ditanya</h2>
+<p>Dalam HTTP biasa, urutannya selalu sama. Client mengirim request, server menjawab dengan satu response, lalu urusan itu selesai. Server tidak bisa tiba-tiba mengirim kabar ke ponsel Anda bila ponsel Anda tidak sedang menunggu jawaban.</p>
+<p>Mengapa begitu? Server melayani sangat banyak client. Ia tidak tahu kapan ponsel Anda menyala, di jaringan mana, atau apakah halamannya masih dibuka. Yang ia tahu hanyalah request yang sedang ada di hadapannya.</p>
+<p>Seperti kasir tadi: ia bisa menjawab orang yang berdiri di depannya, tetapi tidak bisa mencari Anda di seluruh kampus. Jadi, supaya kabar sampai, client harus lebih dulu membuka jalan. Cara membuka jalan itulah yang berbeda-beda.</p>
+
+<h2 data-pip="Polling itu sederhana. Perhatikan apa yang terbuang di dalamnya.">Cara 1: polling</h2>
+<p><b>Polling</b> berarti client bertanya berulang-ulang dengan jeda tetap, misalnya setiap satu detik. Setiap pertanyaan adalah request baru, dan server langsung menjawab keadaan saat itu.</p>
+<div class="flow"><div><b>1. Tanya</b>"Status pesanan 5?"</div><div class="ar">→</div><div><b>2. Jawab</b>"DITERIMA", langsung</div><div class="ar">→</div><div><b>3. Jeda</b>tunggu 1 detik</div><div class="ar">→</div><div><b>4. Ulangi</b>kembali ke langkah 1</div></div>
+<p>Kelebihannya jelas: mudah dibuat dan mudah dipahami. Server tidak perlu mengingat siapa yang menunggu. Bila satu request gagal, request berikutnya memperbaikinya.</p>
+<p>Kekurangannya juga jelas. Sebagian besar jawaban sama dengan jawaban sebelumnya, jadi sebagian besar kerja tidak menghasilkan kabar. Selain itu, kabar bisa terlambat sampai selama satu jeda. Bila jedanya 10 detik, Anda bisa tahu 10 detik sesudah kejadian.</p>
+<p>Memperpendek jeda mengurangi keterlambatan, tetapi menambah jumlah request. Hitung sederhana: 1.000 pelanggan yang bertanya tiap detik menghasilkan 1.000 request per detik, walaupun tidak ada satu pesanan pun yang berubah.</p>
+<aside class="bot"><p><b>Bit:</b> Jeda pendek berarti cepat tahu tetapi boros. Jeda panjang berarti hemat tetapi terlambat.</p></aside>
+
+<h2 data-pip="Sekarang server boleh diam sebentar sebelum menjawab.">Cara 2: long polling</h2>
+<p><b>Long polling</b> memakai request yang sama, tetapi server tidak langsung menjawab. Ia menahan request itu sampai ada kabar baru. Begitu pesanan berubah, server menjawab, dan client segera mengirim request berikutnya.</p>
+<p>Server tidak boleh menahan selamanya. Ada perantara di jalan yang menutup sambungan yang terlalu lama diam, dan client perlu tahu bahwa sambungannya masih sehat. Karena itu server memberi batas waktu. Bila batasnya lewat tanpa kabar, ia menjawab <code>204</code> (tidak ada isi), lalu client bertanya lagi.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Ponsel</span><span class="arrow"></span><span class="ns">Server</span></div>
+<ol><li data-a="k" data-s="→">Ponsel bertanya: "Ada kabar sesudah nomor 10?"</li><li data-a="s" data-s="…">Server belum punya kabar. Ia menyimpan request itu dan menunggu.</li><li data-a="s" data-s="…">Dapur mengubah status menjadi DIKIRIM. Server memberinya nomor 11.</li><li data-a="s" data-s="←">Server menjawab request yang tertahan: "Nomor 11, DIKIRIM."</li><li data-a="k" data-s="→">Ponsel memperbarui layar, lalu bertanya lagi: "Ada kabar sesudah nomor 11?"</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+
+<h3>Mengapa pertanyaannya membawa nomor?</h3>
+<p>Perhatikan kalimat "sesudah nomor 10". Ada sela waktu antara server menjawab dan ponsel mengirim request berikutnya. Bila status berubah tepat di sela itu, tidak ada request yang sedang menunggu.</p>
+<p>Dengan nomor, masalahnya hilang. Ponsel menyebut kabar terakhir yang ia punya. Server melihat catatannya, menemukan nomor yang lebih baru, lalu langsung menjawab. Ingat ide ini. Ia akan muncul lagi di konsep berikutnya.</p>
+
+<h3>Contoh alamat di lab</h3>
+<pre><code>GET  /api/pesanan/5                     <span class="c"># polling: jawab sekarang juga</span>
+GET  /api/pesanan/5/tunggu?sesudah=10   <span class="c"># long polling: tahan sampai ada kabar</span>
+POST /api/pesanan/5/status?s=DIKIRIM    <span class="c"># dapur mengubah status</span></code></pre>
+<p><code>GET</code> dan <code>POST</code> disebut <b>method</b>, yaitu jenis permintaan. <code>GET</code> berarti "berikan saya data", sedangkan <code>POST</code> berarti "ini ada sesuatu yang baru". Bagian sesudah tanda <code>?</code> adalah tambahan keterangan untuk server.</p>
+
+<h2 data-pip="Tabel ini merangkum dua cara. Coba tutup lalu sebutkan sendiri.">Kapan memakai yang mana</h2>
+<table><tr><th>Pertanyaan</th><th>Polling</th><th>Long polling</th></tr>
+<tr><td>Kapan server menjawab?</td><td>Langsung</td><td>Saat ada kabar atau batas waktu habis</td></tr>
+<tr><td>Seberapa cepat kabar sampai?</td><td>Bisa terlambat satu jeda</td><td>Hampir seketika</td></tr>
+<tr><td>Jumlah request saat sepi</td><td>Banyak</td><td>Sedikit</td></tr>
+<tr><td>Yang harus diingat server</td><td>Tidak ada</td><td>Daftar request yang menunggu</td></tr>
+<tr><td>Kesulitan membuatnya</td><td>Mudah</td><td>Sedang</td></tr></table>
+<p>Pilih dengan dua pertanyaan sederhana. Seberapa sering datanya berubah? Seberapa cepat pengguna harus melihat perubahan itu? Data yang berubah sekali sehari tidak perlu sambungan yang ditahan sepanjang hari.</p>
+
+<h2 data-pip="Dua dugaan ini sering muncul. Wajar bila Anda sempat berpikir begitu.">Salah kaprah</h2>
+<div class="box bad"><b>"Dengan long polling, server yang memulai percakapan."</b> Tidak. Client tetap yang bertanya dulu. Server hanya menunda jawabannya.</div>
+<div class="box bad"><b>"Polling itu cara yang buruk."</b> Untuk data yang jarang berubah dan boleh terlambat, polling adalah pilihan paling sederhana, dan sederhana berarti sedikit yang bisa rusak.</div>
+
+<h2 data-pip="Waktunya menyelidiki. Tebak dulu sebelum membuka jawabannya.">Studi kasus: server sibuk padahal sepi</h2>
+<h3>Laporan</h3>
+<p>Pengelola toko mengeluh: "Server kami sibuk, padahal pesanan hari ini sedikit." Ceritanya rekaan, tetapi angkanya hasil percobaan di lab.</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>for i in $(seq 20); do
+  curl -s $G/api/pesanan/5 | grep -o '"status":"[A-Z]*"'
+  sleep 1
+done | uniq -c</code></pre>
+<p><code>curl</code> adalah program client yang dijalankan dari terminal. Perintah di atas bertanya 20 kali dengan jeda satu detik, lalu <code>uniq -c</code> menghitung jawaban berurutan yang sama. Status diubah satu kali di tengah percobaan.</p>
+<h3>Gejala</h3>
+<p>Setiap client yang membuka halaman pesanan mengirim satu request per detik, baik ada perubahan maupun tidak.</p>
+<div class="quiz"><b>Tebak dulu:</b> dari 20 jawaban, berapa yang benar-benar membawa kabar baru?
+<div class="opts"><button type="button" data-ok="0">Sekitar setengahnya</button><button type="button" data-ok="1">Hanya satu</button><button type="button" data-ok="0">Semuanya, karena semua berhasil</button></div>
+<p class="why">Status hanya berubah satu kali, jadi hanya satu jawaban yang berbeda dari sebelumnya.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>     10 "status":"DITERIMA"
+     10 "status":"DIKIRIM"</code></pre>
+<p>Sepuluh jawaban pertama sama, sepuluh berikutnya sama. Dari 20 request, hanya satu yang membawa perubahan.</p>
+<h3>Akar masalah</h3>
+<p>Client bertanya menurut jam, bukan menurut kejadian. Jumlah request ditentukan oleh jumlah client dan panjang jeda, bukan oleh jumlah pesanan.</p>
+<h3>Perbaikan</h3>
+<p>Ganti dengan long polling: client memakai alamat <code>/tunggu</code> dan menyebut nomor terakhirnya.</p>
+<h3>Bukti</h3>
+<p>Percobaan yang sama diulang pada pesanan 6 dengan long polling:</p>
+<pre><code> 204 8.412107
+{"pesanan":6,"id":1798508356206,"status":"DIKIRIM"} 200 1.585364
+request=2</code></pre>
+<p>Kejadiannya sama, yaitu status berubah sekitar 10 detik sesudah mulai. Long polling hanya butuh 2 request: satu habis waktu sesudah kurang lebih 8 detik (<code>204</code>), satu dijawab begitu status berubah. Angka waktu di komputer Anda akan sedikit berbeda.</p>
+<h3>Pelajaran</h3>
+<p>Ukur berapa banyak jawaban yang benar-benar baru. Bila sebagian besar tidak, pertimbangkan cara yang menunggu kabar.</p></div>
+
+<h2 data-pip="Tiga poin saja. Coba sebutkan sebelum membacanya.">Rangkuman</h2>
+<div class="box good"><ol><li>Dalam HTTP, client bertanya dan server menjawab.</li><li>Polling bertanya berkala: sederhana, tetapi boros dan bisa terlambat.</li><li>Long polling menahan jawaban sampai ada kabar atau batas waktu habis, lalu client bertanya lagi.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan satu aplikasi di ponsel Anda yang layarnya berubah sendiri. Menurut Anda, seberapa cepat perubahan itu harus terlihat?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan kabari mentor. Bagian yang masih kabur boleh ditanyakan.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 09.49 CST · sumber <code>modules/8-04-websocket-dan-sse/k1-polling.md</code> (sha 0a5ad49ccc) · commit dasar 2112631 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Server-Sent Events · 8-04 K2</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T01:49:55Z">
+<meta name="source-file" content="modules/8-04-websocket-dan-sse/k2-sse.md">
+<meta name="source-sha" content="da0482e435">
+<meta name="base-commit" content="2112631+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">8-04 K2</div>
+<h1>Server-Sent Events</h1>
+<div class="meta">WebSockets dan SSE</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa itu Server-Sent Events (SSE);</li><li>bentuk tulisan yang dikirim server di dalamnya;</li><li>cara client melanjutkan sesudah koneksi putus.</li></ul></div>
+
+<h2 data-pip="Bandingkan dua kantin ini. Bedanya kecil tetapi penting.">Cerita: layar antrean</h2>
+<div class="story"><p>Kantin memasang layar antrean. Anda tidak perlu bertanya. Begitu pesanan siap, nomornya muncul di layar. Anda cukup melihat.</p>
+<ol class="pain"><li>Layar hanya memberi tahu. Anda tidak bisa membalas lewat layar.</li><li>Bila Anda pergi ke toilet, nomor yang lewat tidak Anda lihat.</li><li>Layar yang baik menampilkan daftar nomor terakhir, sehingga Anda bisa mengejar.</li></ol>
+<p>Ketiga hal ini persis sifat SSE.</p></div>
+
+<h2 data-pip="Kata-kata baru dikumpulkan di sini. Tidak perlu dihafal sekarang.">Istilah yang dipakai</h2>
+<div class="terms">
+<div class="term"><b>Request dan response</b><span>Permintaan client dan jawaban server (lihat K1).</span></div>
+<div class="term"><b>Header</b><span>Keterangan tambahan di bagian atas request atau response, berbentuk <code>Nama: nilai</code>.</span></div>
+<div class="term"><b>Stream</b><span>Isi response yang datang sedikit demi sedikit, bukan sekaligus.</span></div>
+<div class="term"><b>Event (kejadian)</b><span>Satu kabar utuh yang dikirim server.</span></div>
+<div class="term"><b>SSE</b><span>Server-Sent Events, cara standar web untuk mengirim event lewat satu response yang dibiarkan terbuka.</span></div>
+<div class="term"><b>Reconnect</b><span>Menyambung lagi sesudah koneksi putus.</span></div>
+<div class="term"><b>Emitter</b><span>Di Java (Spring), objek yang mewakili satu koneksi SSE yang sedang terbuka.</span></div>
+</div>
+
+<h2 data-pip="Kuncinya satu: responsnya sengaja tidak diakhiri.">Response yang tidak diakhiri</h2>
+<p>Pada response biasa, server menulis isinya sampai habis, lalu menutup. Client menunggu sampai lengkap, baru memakainya. Contoh: membuka halaman profil.</p>
+<p>Pada SSE, server memulai response lalu <b>tidak</b> menutupnya. Setiap kali ada kabar, ia menambahkan beberapa baris teks ke response yang sama. Client membaca baris itu begitu tiba. Satu request cukup untuk banyak kabar.</p>
+<div class="flow"><div><b>1. Minta</b>Client mengirim <code>GET</code></div><div class="ar">→</div><div><b>2. Buka</b>Server menjawab <code>200</code> dan menyatakan ini stream</div><div class="ar">→</div><div><b>3. Kirim</b>Server menulis event kapan pun ada kabar</div><div class="ar">→</div><div><b>4. Putus?</b>Client menyambung lagi sendiri</div></div>
+<p>Client tahu bahwa ini stream dari header <code>Content-Type</code>, yaitu keterangan jenis isi. Nilainya harus <code>text/event-stream</code>.</p>
+
+<h2 data-pip="Formatnya hanya teks biasa. Anda bisa membacanya dengan mata.">Bentuk tulisannya</h2>
+<pre><code>HTTP/1.1 200
+Content-Type: text/event-stream
+
+retry: 3000            <span class="c"># bila putus, tunggu 3000 milidetik (3 detik)</span>
+
+id: 1                  <span class="c"># nomor kejadian</span>
+event: langkah         <span class="c"># nama kejadian</span>
+data: langkah-1        <span class="c"># isinya</span>
+                       <span class="c"># baris kosong = kejadian selesai</span>
+: detak                <span class="c"># baris berawalan ':' adalah komentar, diabaikan</span></code></pre>
+<p>Mengapa perlu baris kosong? Karena stream tidak pernah selesai, client butuh tanda kapan satu kejadian lengkap. Baris kosong adalah tanda itu.</p>
+<p><code>id</code> memberi nomor, <code>event</code> memberi nama supaya client bisa membedakan jenis kabar, dan <code>data</code> membawa isinya. Isinya teks. Seringnya berbentuk JSON, yaitu cara menulis data sebagai pasangan nama dan nilai, misalnya <code>{"status":"DIKIRIM"}</code>.</p>
+<p>Di browser, client SSE sudah tersedia dengan nama <code>EventSource</code>:</p>
+<pre><code>const sumber = new EventSource("/api/demo/alir");
+sumber.addEventListener("langkah", e => console.log(e.lastEventId, e.data));</code></pre>
+<p>Baris pertama membuka koneksi. Baris kedua berkata: setiap ada kejadian bernama <code>langkah</code>, cetak nomor dan isinya.</p>
+<aside class="bot"><p><b>Bit:</b> Satu kejadian = beberapa baris lalu satu baris kosong.</p></aside>
+
+<h2 data-pip="Bagian ini yang paling sering disalahpahami. Ikuti langkahnya satu per satu.">Bila koneksi putus</h2>
+<p>Koneksi bisa putus karena sinyal hilang, ponsel tidur, atau server dinyalakan ulang. <code>EventSource</code> menyambung lagi sendiri. Saat menyambung, ia menambahkan header <code>Last-Event-ID</code> berisi <code>id</code> terakhir yang ia terima.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Browser</span><span class="arrow"></span><span class="ns">Server</span></div>
+<ol><li data-a="s" data-s="←">Server mengirim kejadian id 1 dan 2.</li><li data-a="k" data-s="✕">Sinyal hilang. Server mencatat kejadian 3 dan 4, tetapi tidak sampai.</li><li data-a="k" data-s="→">Sinyal kembali. Browser menyambung dengan <code>Last-Event-ID: 2</code>.</li><li data-a="s" data-s="←">Server membaca angka 2, mencari catatannya, lalu mengirim 3 dan 4.</li><li data-a="s" data-s="←">Sesudah itu kejadian baru mengalir seperti biasa.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Perhatikan langkah keempat. Browser hanya <b>mengirim</b> nomornya. Yang mencari dan mengirim ulang adalah kode server Anda. Server hanya bisa melakukannya bila menyimpan <b>riwayat</b>, yaitu daftar kejadian lama.</p>
+
+<h3>Satu contoh dari awal sampai akhir</h3>
+<p>Ikuti satu pelanggan bernama Sari. Pukul 12.00 ia membuka halaman pesanan. Browser mengirim satu request, dan server menyimpan koneksi Sari dalam daftarnya. Belum ada yang berubah, jadi tidak ada yang dikirim.</p>
+<p>Pukul 12.02 dapur mengubah status menjadi DIKEMAS. Server mencatat kejadian itu di riwayat dengan nomor 11, lalu menulis tiga baris dan satu baris kosong ke koneksi Sari. Layar Sari berubah, tanpa Sari menekan apa pun.</p>
+<p>Pukul 12.03 Sari masuk lift dan sinyal hilang. Dapur mengubah status menjadi DIKIRIM, nomor 12. Kiriman ke Sari tidak sampai. Pukul 12.04 Sari keluar lift. Browser menyambung lagi dan menyebut nomor 11. Server mengirim nomor 12, dan layar Sari benar kembali.</p>
+<p>Perhatikan dua hal yang membuat cerita ini berhasil: setiap kejadian punya nomor, dan server masih menyimpan kejadian lama. Hilangkan salah satunya, dan Sari akan melihat status basi tanpa mengetahuinya.</p>
+
+<h2 data-pip="Contoh ini memakai nomor antrean. Tugas Anda nanti memakai pola yang mirip.">Menulisnya di Java</h2>
+<p>Aplikasi di lab memakai Spring, kumpulan alat bantu Java untuk membuat server. Kata yang diawali <code>@</code> disebut <b>anotasi</b>, yaitu label yang memberi tahu Spring peran kode di bawahnya. Contoh layar antrean:</p>
+<pre><code>@RestController                                   <span class="c">// class ini menjawab request</span>
+public class AntreanController {
+  private final List&lt;SseEmitter&gt; penonton = new CopyOnWriteArrayList&lt;&gt;();
+
+  @GetMapping("/antrean/alir")                    <span class="c">// untuk GET alamat ini</span>
+  public SseEmitter alir() {
+    SseEmitter e = new SseEmitter(60_000L);       <span class="c">// paling lama 60 detik</span>
+    penonton.add(e);
+    e.onCompletion(() -&gt; penonton.remove(e));
+    e.onTimeout(() -&gt; penonton.remove(e));
+    e.onError(x -&gt; penonton.remove(e));
+    return e;                                     <span class="c">// response tetap terbuka</span>
+  }
+
+  void panggil(int nomor) {
+    for (SseEmitter e : penonton) {
+      try {
+        e.send(SseEmitter.event().id("" + nomor).name("panggil").data(nomor));
+      } catch (IOException | IllegalStateException x) {
+        penonton.remove(e);                       <span class="c">// sudah putus, buang</span>
+      }
+    }
+  }
+}</code></pre>
+<p>Ada tiga gagasan. Pertama, setiap client disimpan dalam daftar. Kedua, saat ada kabar, server mengirim ke semua isi daftar. Ketiga, yang sudah putus dibuang, supaya daftar tidak terus membesar. <code>CopyOnWriteArrayList</code> dipakai karena daftar ini diubah dan dibaca oleh beberapa bagian program sekaligus.</p>
+<p>Untuk menjalankan sesuatu berkala, Spring punya anotasi <code>@Scheduled(fixedRate = 4000)</code>: method di bawahnya dipanggil tiap 4000 milidetik. Untuk membaca header dari request, ada <code>@RequestHeader</code>.</p>
+
+<h2 data-pip="Dua dugaan yang tampak masuk akal. Cek satu per satu.">Salah kaprah</h2>
+<div class="box bad"><b>"Kabar yang terlewat otomatis dikirim ulang."</b> Tidak. Browser hanya membawa nomor terakhir. Pengiriman ulang harus ditulis di server.</div>
+<div class="box bad"><b>"Client bisa mengirim pesan lewat koneksi SSE."</b> Tidak. Arahnya satu, dari server ke client. Bila client ingin mengirim sesuatu, ia membuat request biasa.</div>
+
+<h2 data-pip="Ada pesan yang hilang. Cari jejaknya di angka id.">Studi kasus: langkah yang hilang</h2>
+<h3>Laporan</h3>
+<p>Seorang pengguna berkata, "Di layar saya, langkah 3 tidak pernah muncul." Ceritanya rekaan, keluarannya hasil lab.</p>
+<h3>Kode yang berjalan</h3>
+<p>Server latihan punya lima kejadian. Ia memiliki pilihan <code>abaikan=true</code> yang meniru server yang tidak membaca nomor terakhir, dan hanya mengirim kejadian terbaru.</p>
+<pre><code>curl -s -N -H 'Last-Event-ID: 2' "$D/api/demo/alir?abaikan=true" | grep data</code></pre>
+<p><code>-H</code> menambahkan header ke request. Perintah ini meniru browser yang sudah menerima sampai nomor 2.</p>
+<h3>Gejala</h3>
+<p>Sesudah tersambung lagi, layar langsung meloncat.</p>
+<div class="quiz"><b>Tebak dulu:</b> siapa yang harus diperbaiki?
+<div class="opts"><button type="button" data-ok="0">Browser, karena lupa mengirim nomornya</button><button type="button" data-ok="1">Server, karena tidak mengirim kejadian sesudah nomor itu</button><button type="button" data-ok="0">Jaringan, karena sempat putus</button></div>
+<p class="why">Browser sudah mengirim nomor 2. Jaringan boleh putus kapan saja. Server yang harus melanjutkan dari nomor itu.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>data: langkah-4
+data: langkah-5</code></pre>
+<p>Yang datang mulai dari 4. Langkah 3 tidak ada.</p>
+<h3>Akar masalah</h3>
+<p>Server tidak memakai <code>Last-Event-ID</code>, sehingga kejadian selama koneksi putus hilang.</p>
+<h3>Perbaikan</h3>
+<p>Baca nomornya, lalu mulai dari nomor sesudahnya.</p>
+<pre><code>int mulai = terakhir + 1;   <span class="c">// terakhir = isi header Last-Event-ID</span></code></pre>
+<h3>Bukti</h3>
+<pre><code>data: langkah-3
+data: langkah-4
+data: langkah-5</code></pre>
+<h3>Pelajaran</h3>
+<p>Uji juga keadaan putus lalu tersambung, bukan hanya keadaan normal.</p></div>
+
+<h2 data-pip="Sebutkan tiga poinnya dengan bahasa Anda sendiri.">Rangkuman</h2>
+<div class="box good"><ol><li>SSE adalah satu response yang dibiarkan terbuka dan diisi kejadian demi kejadian.</li><li>Kejadian berupa baris teks (<code>id</code>, <code>event</code>, <code>data</code>) yang ditutup baris kosong.</li><li>Browser menyambung lagi dan membawa <code>Last-Event-ID</code>; server yang harus melanjutkan.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Layar apa di sekitar Anda yang hanya memberi tahu dan tidak pernah menerima balasan?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan kabari mentor.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 09.49 CST · sumber <code>modules/8-04-websocket-dan-sse/k2-sse.md</code> (sha da0482e435) · commit dasar 2112631 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>
