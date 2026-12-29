@@ -4,7 +4,7 @@ Fondasi untuk mahasiswa semester 2, dikerjakan sebelum Track 1. Status: `todo` |
 
 | Id | Modul | Prasyarat | Status |
 |---|---|---|---|
-| 0-01 | Terminal dan Filesystem | - | todo |
+| 0-01 | Terminal dan Filesystem | - | draft |
 | 0-02 | Java Pertama: Compile dan Run HelloWorld | 0-01 | todo |
 | 0-03 | Java Dasar: Variabel sampai Method | 0-02 | todo |
 | 0-04 | Git dan GitHub Dasar | 0-01 | todo |
