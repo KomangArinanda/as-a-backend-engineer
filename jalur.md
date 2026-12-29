@@ -80,7 +80,7 @@ modul `core` bisa diselesaikan tanpa modul lain.
 - core `5-05` Integration Test
 - intermediate `5-06` Automation API
 - intermediate `5-99` Checkpoint Track 5
-- rencana core `kerja-tim` Pull Request, Code Review, Clean Code
+- core `kerja-tim` Pull Request, Code Review, Clean Code
 - rencana intermediate `clean-code` Clean Code dan SOLID
 - rencana intermediate `ai-assistant` Bekerja dengan AI Coding Assistant
 
