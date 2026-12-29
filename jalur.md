@@ -26,7 +26,7 @@ modul `core` bisa diselesaikan tanpa modul lain.
 - core `0-04` Git dan GitHub Dasar
 - core `0-05` Jaringan dan HTTP Dasar
 - core `0-06` Linux dan SSH Dasar
-- rencana core `debugging` Membaca error, log, dan debugger
+- core `debugging` Membaca error, log, dan debugger
 - core `0-99` Checkpoint Track 0
 
 ## Fase 2: Java

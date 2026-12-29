@@ -5,7 +5,7 @@ Jam adalah perkiraan waktu belajar. Gelombang 1 ditulis lebih dulu.
 
 | id | level | judul | cakupan | jam | gelombang | status |
 |---|---|---|---|---|---|---|
-| debugging | core | Membaca error, log, dan debugger | Stack trace, breakpoint, log, mempersempit masalah | 4 | 1 | todo |
+| debugging | core | Membaca error, log, dan debugger | Stack trace, breakpoint, log, mempersempit masalah | 4 | 1 | draft |
 | sql-dasar | core | SQL dari Nol | Tabel, SELECT, filter, INSERT/UPDATE/DELETE, JOIN, agregasi | 6 | 1 | todo |
 | api-design | core | Pagination, Versioning, OpenAPI | Bentuk respons, pagination, versi, dokumentasi API | 4 | 2 | todo |
 | kerja-tim | core | Pull Request, Code Review, Clean Code Dasar | Branch, PR, review, konflik, penamaan | 4 | 2 | todo |
