@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:23:12Z">
+<meta name="generated-at" content="2026-12-29T02:02:13Z">
 <meta name="source-file" content="modules/8-02-load-balancing-gateway-cdn/k3-health-check-failover.md">
-<meta name="source-sha" content="3671d5b3df">
-<meta name="base-commit" content="9c982cc+uncommitted">
+<meta name="source-sha" content="afca28c4d5">
+<meta name="base-commit" content="e15f2a0+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,69 +94,78 @@ td,th,code{overflow-wrap:anywhere}
 <h1>Health check dan failover</h1>
 <div class="meta">Konsep 3 dari 5 · sekitar 13 menit baca · belum perlu mengetik apa pun</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>bagaimana proxy memutuskan sebuah instance tidak sehat</li><li>apa bedanya mengulang request dan mengeluarkan instance</li><li>mengapa timeout menentukan lamanya pengguna menunggu</li></ul></div>
-<h2 data-pip="Dua instance baru berguna bila yang rusak bisa dilewati.">Cerita</h2>
-<div class="story"><p>Anda menjalankan dua instance agar toko tetap buka bila satu rusak. Suatu malam satu instance bermasalah. Yang terjadi bisa sangat berbeda:</p><ol class="pain"><li>pengguna tidak merasakan apa pun;</li><li>separuh request gagal;</li><li>sebagian pengguna menunggu sangat lama.</li></ol><p>Penentunya adalah konfigurasi health check dan failover.</p></div>
-<h2 data-pip="Istilah passive dan active menjadi kunci halaman ini.">Istilah baru</h2>
-<div class="terms"><div class="term"><b>health check</b><span>cara menilai apakah instance layak menerima traffic</span></div><div class="term"><b>passive check</b><span>menilai dari request pengguna yang sungguhan</span></div><div class="term"><b>active check</b><span>mengirim probe berkala sendiri</span></div><div class="term"><b>failover</b><span>memindahkan request ke instance lain</span></div><div class="term"><b>retry</b><span>mencoba request yang sama sekali lagi</span></div><div class="term"><b>timeout</b><span>batas waktu menunggu</span></div><div class="term"><b>idempotent</b><span>diulang berkali-kali, hasil akhirnya sama</span></div></div>
-<h2 data-pip="Ikuti satu request yang gagal pada percobaan pertama.">Cara kerja</h2>
-<div class="flow"><div><b>1. Pilih</b>instance yang tidak dikeluarkan</div><div class="ar">→</div><div><b>2. Kirim</b>tunggu sampai batas waktu</div><div class="ar">→</div><div><b>3. Nilai</b>apakah termasuk gagal</div><div class="ar">→</div><div><b>4. Tindak</b>ulang ke instance lain dan catat kegagalan</div></div>
-<h3>Passive check di Nginx</h3>
-<p>Nginx open source menilai instance dari request yang memang sedang dilayani. Dua parameter pada tiap <code>server</code> mengaturnya:</p>
-<pre><code>server app2:8080 max_fails=1 fail_timeout=10s;  <span class="c"># nilai bawaan</span></code></pre>
-<p>Sesudah <code>max_fails</code> kegagalan dalam rentang <code>fail_timeout</code>, instance dilewati selama <code>fail_timeout</code>. Sesudah itu Nginx mencobanya lagi dengan request sungguhan. Bila berhasil, instance kembali normal; bila gagal, dikeluarkan lagi. <code>max_fails=0</code> mematikan penandaan ini.</p>
-<p>Kelebihannya: tanpa komponen tambahan. Kekurangannya: minimal satu request pengguna harus terkena masalah dulu, dan instance yang sepi traffic tidak diketahui keadaannya.</p>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>bagaimana load balancer mengetahui instance bermasalah</li><li>apa bedanya mengulang request dan melewati instance</li><li>mengapa batas waktu menunggu itu penting</li></ul></div>
+<h2 data-pip="Loket rusak seharusnya tidak membuat antrean berhenti.">Cerita</h2>
+<div class="story"><p>Loket kedua di kantin kehabisan bahan. Petugas di pintu belum tahu, jadi ia terus mengirim orang ke sana.</p><ol class="pain"><li>separuh pembeli pulang dengan tangan kosong;</li><li>bila penjaganya tertidur, pembeli menunggu tanpa kepastian.</li></ol><p>Petugas yang baik akan mengirim pembeli itu ke loket pertama dan berhenti mengarahkan orang ke loket kedua untuk sementara.</p></div>
+<h2 data-pip="Kode angka itu sebentar lagi terasa biasa.">Istilah baru</h2>
+<p>Dari sebelumnya: <b>instance</b> adalah salinan server, dan <b>Nginx</b> adalah perantara (proxy) yang membagi request ke instance.</p>
+<div class="terms"><div class="term"><b>status code</b><span>angka pada jawaban: <code>200</code> berhasil, <code>500</code> ke atas gagal di sisi server</span></div><div class="term"><b>503</b><span>"saya sedang tidak bisa melayani"</span></div><div class="term"><b>health check</b><span>cara menilai apakah instance masih layak dipakai</span></div><div class="term"><b>failover</b><span>memindahkan pekerjaan ke instance lain</span></div><div class="term"><b>retry</b><span>mencoba request yang sama sekali lagi</span></div><div class="term"><b>timeout</b><span>batas lama menunggu</span></div><div class="term"><b>log</b><span>catatan kejadian yang ditulis program</span></div></div>
+<h2 data-pip="Ikuti satu request yang gagal di percobaan pertama.">Cara kerja</h2>
+<div class="flow"><div><b>1. Pilih</b>instance yang tidak sedang dilewati</div><div class="ar">→</div><div><b>2. Kirim</b>dan tunggu</div><div class="ar">→</div><div><b>3. Nilai</b>apakah ini gagal</div><div class="ar">→</div><div><b>4. Tindak</b>coba instance lain, catat kegagalan</div></div>
+<h3>Dua cara memeriksa</h3>
+<p><b>Passive check</b> menilai dari request pengguna yang sungguhan. Tidak ada pemeriksaan tambahan. Kekurangannya, harus ada request yang terkena dahulu.</p>
+<p><b>Active check</b> mengirim pemeriksaan sendiri secara berkala, sebelum pengguna terkena. Nginx versi gratis tidak memilikinya. Jadi lab ini memakai passive check.</p>
+<h3>Masa hukuman</h3>
+<p>Ada dua angka pada tiap instance. Inilah nilai bawaannya, yaitu nilai yang berlaku bila Anda tidak menulis apa pun.</p>
+<pre><code>server app2:8080 max_fails=1 fail_timeout=10s;</code></pre>
+<p><code>max_fails=1</code> berarti satu kegagalan sudah cukup untuk menandai instance. <code>fail_timeout=10s</code> berarti ia dilewati selama 10 detik. Sesudah itu Nginx mencobanya lagi dengan request sungguhan.</p>
+<p><code>max_fails=0</code> mematikan penandaan ini. Instance rusak akan terus mendapat giliran.</p>
 <h3>Apa yang dianggap gagal</h3>
-<p>Nginx tidak menganggap semua response buruk sebagai kegagalan. Daftarnya ditentukan <code>proxy_next_upstream</code>. Nilai bawaannya <code>error timeout</code>: koneksi ditolak, putus, atau terlambat. Response <code>500</code> atau <code>503</code> adalah jawaban yang sah, jadi diteruskan ke pengguna.</p>
+<p>Tidak semua jawaban buruk dianggap gagal. Bawaannya hanya dua: <code>error</code> (koneksi ditolak atau putus) dan <code>timeout</code> (terlalu lama).</p>
+<p>Jawaban <code>503</code> adalah jawaban yang sampai dengan selamat. Karena itu Nginx meneruskannya ke pengguna, kecuali Anda menambah aturan:</p>
 <pre><code>proxy_next_upstream error timeout http_503;</code></pre>
-<p>Dengan <code>http_503</code>, jawaban <code>503</code> dicoba ke instance lain dan dihitung sebagai kegagalan. Pilih kode dengan hati-hati. Bila <code>500</code> ikut dimasukkan, satu request yang memicu bug akan dicoba di semua instance dan bisa membuat semuanya ditandai gagal.</p>
-<aside class="bot"><p><b>Bit:</b> Aturan "gagal" adalah keputusan Anda. Proxy tidak menebaknya.</p></aside>
-<h3>Retry bukan hal yang sama dengan mengeluarkan</h3>
-<p>Ada dua mekanisme yang bekerja bersama. Retry menyelamatkan request yang sedang berjalan. Penandaan gagal melindungi request berikutnya agar tidak membuang waktu pada instance yang sama. Tanpa retry, pengguna melihat error. Tanpa penandaan, pengguna tidak melihat error tetapi setiap request kedua tetap mampir ke instance rusak.</p>
-<h3>Retry dan request yang tidak aman diulang</h3>
-<p>Bila sebuah <code>POST</code> sudah terkirim lalu jawabannya tidak datang, proxy tidak tahu apakah server sudah memprosesnya. Mengulangnya bisa membuat pesanan ganda. Karena itu Nginx, menurut dokumentasinya, tidak meneruskan method tidak idempotent yang sudah terkirim ke instance lain, kecuali Anda menambahkan <code>non_idempotent</code>. Jangan menambahkannya tanpa mekanisme pencegah duplikasi di aplikasi.</p>
-<h3>Timeout menentukan lama menunggu</h3>
-<p>Kegagalan yang cepat mudah ditangani. Proses yang mati di mesin yang masih hidup menolak koneksi seketika. Yang berat adalah instance yang tidak menjawab sama sekali, misalnya mesinnya hilang dari jaringan. Proxy menunggu sampai <code>proxy_connect_timeout</code>, yang bawaannya 60 detik. Pada percobaan penyusunan lab ini, ketika container <code>app2</code> dihentikan seluruhnya, satu request menunggu sekitar 38 detik sebelum dipindahkan ke <code>app1</code>.</p>
+<p>Bacanya: "pindah ke instance berikutnya bila ada error, timeout, atau jawaban 503". Kata <b>upstream</b> berarti kelompok instance di belakang Nginx.</p>
+<aside class="bot"><p><b>Bit:</b> Arti "gagal" Anda yang menentukan. Nginx tidak menebaknya.</p></aside>
+<h3>Mengulang tidak sama dengan melewati</h3>
+<p>Ada dua pekerjaan berbeda. <b>Retry</b> menyelamatkan request yang sedang berjalan. <b>Penandaan gagal</b> melindungi request berikutnya agar tidak mampir ke instance rusak.</p>
+<p>Tanpa retry, pengguna melihat error. Tanpa penandaan, pengguna tidak melihat error, tetapi waktunya terbuang setiap kali giliran instance rusak.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Nginx</span><span class="arrow"></span><span class="ns">Instance</span></div>
+<ol><li data-a="k" data-s="→">Giliran <code>app2</code>. Nginx mengirim request.</li><li data-a="s" data-s="←"><code>app2</code> menolak koneksi.</li><li data-a="k" data-s="→">Itu termasuk <code>error</code>: request yang sama dikirim ke <code>app1</code>.</li><li data-a="s" data-s="←"><code>app1</code> menjawab <code>200</code>. Pengguna tidak sadar ada masalah.</li><li data-a="k" data-s="→">Selama 10 detik berikutnya, <code>app2</code> dilewati.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<h3>Tidak semua request boleh diulang</h3>
+<p>Request punya jenis yang disebut <b>method</b>. <code>GET</code> hanya mengambil data, sehingga mengulangnya aman. <code>POST</code> biasanya membuat sesuatu, misalnya pesanan.</p>
+<p>Bayangkan <code>POST</code> pesanan sudah terkirim, tetapi jawabannya tidak datang. Nginx tidak tahu apakah pesanan sudah tercatat. Mengulangnya bisa membuat dua pesanan, sehingga bawaan Nginx tidak mengulang <code>POST</code> yang sudah terkirim.</p>
+<h3>Berapa lama mau menunggu</h3>
+<p>Kegagalan yang cepat mudah ditangani. Program yang mati di komputer yang masih hidup menolak koneksi seketika.</p>
+<p>Yang merepotkan adalah instance yang diam. Nginx menunggu sampai batas waktu, yang bawaannya 60 detik untuk menyambung. Atur lebih pendek:</p>
 <pre><code>proxy_connect_timeout 1s;
 proxy_read_timeout 5s;</code></pre>
-<p><code>proxy_read_timeout</code> membatasi jeda menunggu jawaban setelah request terkirim. Isi nilainya sedikit di atas response lambat yang masih wajar. Terlalu kecil membuat request sah dianggap gagal; terlalu besar membuat pengguna menunggu.</p>
-<h3>Menelusuri satu kegagalan</h3>
-<div class="stepper"><div class="lanes"><span class="nk">Proxy</span><span class="arrow"></span><span class="ns">Instance</span></div>
-<ol><li data-a="k" data-s="→">Giliran <code>app2</code>; proxy mengirim <code>GET</code>.</li><li data-a="s" data-s="←"><code>app2</code> menolak koneksi.</li><li data-a="k" data-s="→">Itu termasuk <code>error</code>: request yang sama dikirim ke <code>app1</code>, dan <code>app2</code> ditandai gagal.</li><li data-a="s" data-s="←"><code>app1</code> menjawab <code>200</code>. Pengguna tidak melihat masalah.</li><li data-a="k" data-s="→">Selama 10 detik, <code>app2</code> tidak dipilih.</li></ol>
-<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
-<h3>Active check</h3>
-<p>Active check mengirim request khusus secara berkala, misalnya setiap beberapa detik ke <code>/health</code>, lalu mengeluarkan instance sebelum pengguna terkena. Nginx open source tidak memilikinya. NGINX Plus, load balancer lain, dan orchestrator menyediakannya. <code>healthcheck</code> di Compose hanya memberi label status pada container; Nginx tidak membacanya.</p>
-<h3>Jangan biarkan kegagalan tersembunyi</h3>
-<p>Failover yang baik membuat pengguna tidak tahu ada masalah. Itu juga berarti Anda bisa tidak tahu. Satu instance yang mati berminggu-minggu membuat sisanya bekerja tanpa cadangan. Pantau log error proxy, jumlah instance yang dikeluarkan, dan request yang memerlukan percobaan kedua.</p>
-<h3>Menguji failover dengan sengaja</h3>
-<p>Konfigurasi failover yang belum pernah diuji hanyalah dugaan. Uji tiga jenis kerusakan secara terpisah, karena masing-masing lewat jalur yang berbeda. Proses yang mati menguji penanganan koneksi ditolak. Instance yang tidak menjawab menguji timeout. Instance yang menjawab error menguji daftar kode pada <code>proxy_next_upstream</code>.</p>
-<p>Untuk tiap jenis, catat empat hal: berapa request yang gagal, berapa lama request terlambat, kapan instance dikeluarkan, dan kapan ia diterima lagi sesudah pulih. Jalankan beban kecil terus-menerus selama percobaan agar celah singkat tidak terlewat.</p>
-<p>Perhatikan juga kapasitas yang tersisa. Failover memindahkan seluruh beban instance yang rusak ke instance lain. Bila dua instance masing-masing sudah hampir penuh, kematian satu instance membuat yang lain menyusul. Cadangan baru berarti bila sisanya sanggup memikul semuanya.</p>
-<h3>Proxy juga bisa tidak bisa dimuat ulang</h3>
-<p>Nginx menerjemahkan nama seperti <code>app2</code> saat memuat konfigurasi. Bila container itu sama sekali tidak ada, pemuatan ulang gagal dengan <code>host not found in upstream</code> dan konfigurasi lama tetap berjalan. Jalankan <code>nginx -t</code> sebelum <code>reload</code>.</p>
-<div class="box bad"><b>Salah kaprah:</b> "Instance yang menjawab <code>503</code> otomatis dikeluarkan." Tidak, sebelum Anda mendaftarkan <code>http_503</code>.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Ada healthcheck di Compose, jadi Nginx aman." Keduanya tidak berhubungan.</div>
-<h2 data-pip="Cari kode status di log, per instance.">Studi kasus: separuh request dibalas 503</h2>
-<h3>Laporan</h3><p>"Sesudah deploy, kira-kira separuh halaman produk menampilkan error. Instance kedua tetap terlihat running."</p>
-<h3>Kode yang berjalan</h3><pre><code>upstream aplikasi {
-    server app1:8080;
-    server app2:8080;
-}
-<span class="c"># tidak ada proxy_next_upstream</span></code></pre><p><code>app2</code> dibuat sakit lewat <code>/admin/sakit?nyala=true</code>.</p>
+<p>Baris pertama membatasi lama menyambung. Baris kedua membatasi lama menunggu jawaban. Terlalu pendek membuat request yang wajar dianggap gagal; terlalu panjang membuat pengguna menunggu.</p>
+<h3>Jangan sampai tidak ketahuan</h3>
+<p>Bila failover bekerja baik, pengguna tidak merasa apa pun. Anda pun bisa tidak sadar bahwa satu instance sudah mati berhari-hari. Bacalah log Nginx dan cari tanda kegagalan.</p>
+<p>Ingat juga sisa tenaganya. Bila satu instance mati, semua pekerjaannya pindah ke yang lain. Instance yang tersisa harus sanggup menanggungnya.</p>
+<h3>Membaca satu baris log</h3>
+<p>Saat lab berjalan, Anda akan melihat baris seperti ini. Bagian awal dan akhirnya dipotong agar muat.</p>
+<pre><code>"GET /api/produk/1 HTTP/1.1" 200
+upstream=172.22.0.2:8080, 172.22.0.3:8080
+ustatus=503, 200</code></pre>
+<p>Baris pertama: ada request <code>GET</code> untuk produk nomor 1, dan pengguna menerima <code>200</code>. Baris kedua: ada dua alamat instance, artinya Nginx mencoba dua kali.</p>
+<p>Baris ketiga memberi hasil tiap percobaan, dengan urutan yang sama. Percobaan pertama <code>503</code>, percobaan kedua <code>200</code>. Pengguna hanya melihat hasil terakhir.</p>
+<p>Biasakan membaca ketiga bagian itu bersama. Jawaban <code>200</code> di baris pertama bisa menyembunyikan percobaan yang gagal di baris ketiga.</p>
+<h3>Catatan tentang lab</h3>
+<p>Lab memakai <b>Docker Compose</b>, alat untuk menyalakan beberapa program sekaligus, masing-masing dalam <b>container</b> (ruang terpisah). Compose punya fitur bernama <code>healthcheck</code> yang hanya memberi label pada container. Nginx tidak membaca label itu.</p>
+<h3>Analogi</h3>
+<p>Passive check seperti berhenti menelepon nomor yang barusan tidak diangkat, lalu mencobanya lagi nanti. Active check seperti menelepon secara berkala sebelum perlu. Analogi ini berhenti di sini: Nginx bisa mencoba nomor lain dalam sepersekian detik tanpa disadari penelepon.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Instance yang menjawab <code>503</code> otomatis dilewati." Tidak, sebelum <code>http_503</code> didaftarkan.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Sudah ada <code>healthcheck</code> di Compose, jadi Nginx tahu." Keduanya tidak berhubungan.</div>
+<h2 data-pip="Cocokkan angka 200 dan 503.">Studi kasus: separuh halaman error</h2>
+<h3>Laporan</h3><p>"Kira-kira separuh halaman produk menampilkan error. Padahal kedua instance masih menyala."</p>
+<h3>Kode yang berjalan</h3><p>Daftar berisi dua instance, tanpa baris <code>proxy_next_upstream</code>. Lab membuat <code>app2</code> selalu menjawab <code>503</code>. Perintah pendek <code>kode</code> menghitung status code dari 10 request.</p><pre><code>curl -s -X POST \
+ 'http://127.0.0.1:58821/admin/sakit?nyala=true'
+kode</code></pre>
 <h3>Gejala</h3><pre><code>      5 200
       5 503</code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Mengapa passive check tidak mengeluarkan <code>app2</code>?<div class="opts"><button type="button" data-ok="0">Passive check harus diaktifkan lebih dulu</button><button type="button" data-ok="1"><code>503</code> dianggap jawaban sah, bukan kegagalan</button><button type="button" data-ok="0"><code>max_fails</code> bawaannya 0</button></div><p class="why">Bawaannya hanya kesalahan koneksi dan timeout yang dihitung.</p></div>
-<div class="reveal"><h3>Penyelidikan</h3><p>Log akses memperlihatkan <code>upstream=</code> dan <code>ustatus=503</code> selalu pada alamat yang sama. Log error tidak memuat penandaan gagal.</p><h3>Akar masalah</h3><p><code>503</code> tidak termasuk dalam <code>proxy_next_upstream</code>.</p><h3>Perbaikan</h3><pre><code>proxy_next_upstream error timeout http_503;</code></pre><h3>Bukti</h3><pre><code>     10 200
-"GET /api/produk/1 HTTP/1.1" 200
-  upstream=172.22.0.3:8080, 172.22.0.2:8080
-  ustatus=503, 200</code></pre><p>Alamat IP di mesin Anda bisa berbeda. Satu request mencoba dua instance, dan log error menyebut <code>upstream server temporarily disabled</code>.</p><h3>Pelajaran</h3><p>"Container running" bukan bukti instance melayani dengan benar.</p></div>
-<h2 data-pip="Sebutkan beda retry dan penandaan gagal.">Rangkuman</h2>
-<div class="box good"><ol><li>Passive check belajar dari request sungguhan; active check mengirim probe.</li><li><code>proxy_next_upstream</code> menentukan apa yang dihitung gagal dan diulang.</li><li>Timeout koneksi yang panjang membuat failover terasa sangat lambat.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Berapa lama pengguna Anda rela menunggu sebelum instance lain dicoba?</p></details>
-<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang belum jelas, sampaikan saja.</div>
+<div class="quiz"><b>Tebak dulu:</b> Mengapa <code>app2</code> tidak dilewati?<div class="opts"><button type="button" data-ok="0">Passive check harus dinyalakan dahulu</button><button type="button" data-ok="1"><code>503</code> dianggap jawaban biasa, bukan kegagalan</button><button type="button" data-ok="0"><code>app2</code> terlalu cepat menjawab</button></div><p class="why">Bawaannya hanya error koneksi dan timeout yang dihitung.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p>Log Nginx menulis instance mana yang dipakai (<code>upstream=</code>) dan statusnya (<code>ustatus=</code>). <code>503</code> selalu berasal dari alamat yang sama.</p><h3>Akar masalah</h3><p><code>503</code> tidak termasuk daftar kegagalan.</p><h3>Perbaikan</h3><pre><code>proxy_next_upstream error timeout http_503;</code></pre><h3>Bukti</h3><pre><code>     10 200
+upstream=172.22.0.2:8080, 172.22.0.3:8080
+ustatus=503, 200</code></pre><p>Satu request mencoba dua instance: yang pertama <code>503</code>, yang kedua <code>200</code>. Alamat di komputer Anda bisa berbeda.</p><h3>Pelajaran</h3><p>"Masih menyala" belum berarti "melayani dengan benar".</p></div>
+<h2 data-pip="Bedakan mengulang dan melewati.">Rangkuman</h2>
+<div class="box good"><ol><li>Passive check belajar dari request pengguna; active check memeriksa sendiri.</li><li><code>proxy_next_upstream</code> menentukan apa yang dihitung gagal.</li><li>Timeout yang panjang membuat failover terasa lambat.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Berapa detik Anda rela menunggu sebuah halaman sebelum menutupnya?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang masih kabur boleh langsung ditanyakan.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.23 CST · sumber <code>modules/8-02-load-balancing-gateway-cdn/k3-health-check-failover.md</code> (sha 3671d5b3df) · commit dasar 9c982cc (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.02 CST · sumber <code>modules/8-02-load-balancing-gateway-cdn/k3-health-check-failover.md</code> (sha afca28c4d5) · commit dasar e15f2a0 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

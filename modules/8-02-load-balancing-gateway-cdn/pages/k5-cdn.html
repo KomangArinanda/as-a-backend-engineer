@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:23:12Z">
+<meta name="generated-at" content="2026-12-29T02:02:13Z">
 <meta name="source-file" content="modules/8-02-load-balancing-gateway-cdn/k5-cdn.md">
-<meta name="source-sha" content="c52e1af5e6">
-<meta name="base-commit" content="9c982cc+uncommitted">
+<meta name="source-sha" content="6ba552837d">
+<meta name="base-commit" content="e15f2a0+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,21 +94,25 @@ td,th,code{overflow-wrap:anywhere}
 <h1>CDN dan shared cache</h1>
 <div class="meta">Konsep 5 dari 5 · sekitar 12 menit baca · belum perlu mengetik apa pun</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>mengapa jarak membuat halaman lambat dan bagaimana CDN menguranginya</li><li>apa itu cache key dan arti <code>HIT</code>, <code>MISS</code>, <code>EXPIRED</code>, <code>STALE</code></li><li>response mana yang tidak boleh masuk shared cache</li></ul></div>
-<h2 data-pip="Salinan yang dekat menghemat perjalanan jauh.">Cerita</h2>
-<div class="story"><p>Server toko berada di satu kota, pembelinya tersebar. Gambar dan berkas tampilan yang sama dikirim ulang ribuan kali menempuh jarak jauh:</p><ol class="pain"><li>setiap perjalanan menambah waktu;</li><li>server asal sibuk mengirim berkas yang tidak berubah.</li></ol><p>Content Delivery Network (CDN) menaruh salinan di dekat pengguna.</p></div>
-<h2 data-pip="Origin, edge, cache key: tiga kata utamanya.">Istilah baru</h2>
-<div class="terms"><div class="term"><b>CDN</b><span>jaringan shared cache di banyak lokasi</span></div><div class="term"><b>origin</b><span>server Anda yang memegang data asli</span></div><div class="term"><b>edge</b><span>server CDN yang dekat dengan pengguna</span></div><div class="term"><b>cache key</b><span>penanda yang menentukan dua request dianggap sama</span></div><div class="term"><b>TTL</b><span>lama salinan dianggap segar</span></div><div class="term"><b>hit ratio</b><span>bagian request yang dijawab dari cache</span></div><div class="term"><b>purge</b><span>perintah membuang salinan sebelum waktunya</span></div><div class="term"><b>stale</b><span>salinan yang sudah lewat masa segarnya</span></div></div>
-<h2 data-pip="Ikuti request pertama dan kedua.">Cara kerja</h2>
-<div class="flow"><div><b>1. Arahkan</b>pengguna dibawa ke edge terdekat</div><div class="ar">→</div><div><b>2. Cari</b>edge mencocokkan cache key</div><div class="ar">→</div><div><b>3. Hit</b>dijawab langsung</div><div class="ar">→</div><div><b>4. Miss</b>diambil dari origin lalu disimpan</div></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>mengapa salinan yang dekat membuat situs terasa cepat</li><li>arti <code>MISS</code>, <code>HIT</code>, <code>EXPIRED</code>, dan <code>STALE</code></li><li>data mana yang tidak boleh disimpan bersama</li></ul></div>
+<h2 data-pip="Fotokopi dekat kampus, itu gambarannya.">Cerita</h2>
+<div class="story"><p>Ribuan mahasiswa dari banyak kota memerlukan modul yang sama. Aslinya hanya ada di satu toko fotokopi di kota pusat.</p><ol class="pain"><li>tiap orang menempuh perjalanan jauh;</li><li>toko pusat kewalahan menyalin halaman yang sama berulang-ulang.</li></ol><p>Lebih baik tiap kota menyimpan salinannya. Di web, ide itu dipakai oleh cache dan CDN.</p></div>
+<h2 data-pip="Cache itu cuma salinan yang disimpan.">Istilah baru</h2>
+<p>Dari sebelumnya: <b>request</b> adalah permintaan, <b>response</b> jawabannya, <b>path</b> bagian alamat, dan <b>Nginx</b> perantara di depan aplikasi.</p>
+<div class="terms"><div class="term"><b>cache</b><span>salinan jawaban yang disimpan agar bisa dipakai lagi</span></div><div class="term"><b>shared cache</b><span>cache yang dipakai bersama oleh banyak orang</span></div><div class="term"><b>CDN</b><span>jaringan shared cache di banyak kota</span></div><div class="term"><b>origin</b><span>server asli yang memegang data</span></div><div class="term"><b>edge</b><span>server CDN yang dekat dengan pengguna</span></div><div class="term"><b>TTL</b><span>lama salinan dianggap masih segar</span></div><div class="term"><b>cache key</b><span>label untuk mengenali apakah dua request meminta benda yang sama</span></div><div class="term"><b>purge</b><span>perintah membuang salinan sebelum waktunya</span></div></div>
+<h2 data-pip="Bandingkan permintaan pertama dan kedua.">Cara kerja</h2>
+<div class="flow"><div><b>1. Datang</b>request tiba di edge terdekat</div><div class="ar">→</div><div><b>2. Cari</b>salinan dengan cache key itu</div><div class="ar">→</div><div><b>3. Ada</b>jawab langsung</div><div class="ar">→</div><div><b>4. Tidak ada</b>ambil dari origin, simpan</div></div>
 <h3>Mengapa dekat itu penting</h3>
-<p>Setiap pertukaran data memakan satu round trip, dan koneksi baru memerlukan beberapa, untuk TCP dan TLS. Jarak jauh memperbesar setiap round trip. Bila edge berada dekat pengguna, handshake terjadi di jarak pendek, dan berkas yang sudah tersimpan tidak perlu menempuh jalan ke origin sama sekali.</p>
-<p>Edge biasanya dipilih lewat DNS atau anycast, yaitu satu alamat IP yang diumumkan dari banyak lokasi sehingga jaringan membawa pengguna ke yang terdekat.</p>
-<h3>Cache key</h3>
-<p>Cache perlu tahu apakah dua request meminta benda yang sama. Umumnya key terdiri atas skema, host, path, dan query. Di Nginx bawaannya <code>$scheme$proxy_host$request_uri</code>. Karena query ikut, <code>/statis/app.css</code> dan <code>/statis/app.css?v=2</code> adalah dua objek.</p>
-<p>Itu menjadi alat yang berguna: ubah URL saat isi berubah, maka pengguna mendapat salinan baru tanpa menunggu TTL. Perhatikan sebaliknya: header seperti <code>Authorization</code> tidak ikut dalam key bawaan Nginx.</p>
-<h3>Lama salinan berlaku</h3>
-<p>Origin memberi tahu lewat <code>Cache-Control</code>: <code>public</code>, <code>private</code>, <code>no-store</code>, <code>max-age</code>, dan <code>s-maxage</code> yang khusus untuk shared cache. Bila origin tidak memberi petunjuk, pengelola cache bisa menetapkan sendiri:</p>
+<p>Data perlu waktu untuk menempuh jarak. Membuka satu halaman memerlukan beberapa kali bolak-balik antara komputer Anda dan server. Makin jauh servernya, makin lama setiap bolak-balik.</p>
+<p>CDN menaruh edge di banyak kota dan mengarahkan Anda ke yang terdekat. Bila salinannya ada di sana, perjalanan ke origin tidak diperlukan.</p>
+<h3>Cache key: kapan dua request dianggap sama</h3>
+<p>Label itu umumnya dibuat dari alamat yang diminta, termasuk bagian setelah tanda <code>?</code>. Bagian itu disebut <b>query</b>.</p>
+<p>Jadi <code>/statis/app.css</code> dan <code>/statis/app.css?v=2</code> dianggap dua benda berbeda. Ini berguna: saat isi berkas berubah, ganti angkanya, dan semua orang mengambil yang baru.</p>
+<p>Header tidak ikut dalam label bawaan Nginx. Ingat hal ini sebelum membaca studi kasus.</p>
+<h3>Segar dan basi</h3>
+<p>Salinan tidak boleh dipakai selamanya. TTL menentukan batasnya. Server asli bisa mengatur lewat header <code>Cache-Control</code>; bila tidak, pengelola cache yang menentukan.</p>
+<p>Header itu juga bisa melarang penyimpanan: <code>no-store</code> berarti jangan disimpan, <code>private</code> berarti hanya untuk satu pengguna.</p>
+<h3>Konfigurasinya di Nginx</h3>
 <pre><code>proxy_cache_path /var/cache/nginx/toko
     keys_zone=toko:1m max_size=10m;
 
@@ -120,47 +124,51 @@ location /statis/ {
         http_502 http_503 http_504;
     add_header X-Cache $upstream_cache_status;
 }</code></pre>
-<p>Menurut dokumentasinya, Nginx mengutamakan petunjuk dari origin di atas <code>proxy_cache_valid</code>, tidak menyimpan response <code>private</code> atau <code>no-store</code>, dan tidak menyimpan response yang membawa <code>Set-Cookie</code>. Di lab, <code>proxy_cache_valid</code> dipakai karena aplikasi tidak mengirim <code>Cache-Control</code> untuk berkas statis.</p>
-<h3>Menelusuri satu berkas</h3>
+<p>Dua baris teratas menyiapkan tempat salinan bernama <code>toko</code>, paling besar 10 MB. <code>proxy_cache toko</code> menyalakannya hanya untuk path <code>/statis/</code>, yaitu berkas <b>statis</b> yang sama untuk semua orang. <code>proxy_cache_valid 200 10s</code> berarti jawaban berhasil disimpan 10 detik.</p>
+<p><code>proxy_cache_use_stale</code> menyebut keadaan yang membolehkan salinan basi dipakai, misalnya origin tidak bisa dihubungi. <code>add_header X-Cache</code> menempelkan status cache pada jawaban agar Anda bisa melihatnya.</p>
+<h3>Empat status yang akan Anda lihat</h3>
+<table><tr><th>Status</th><th>Artinya</th></tr><tr><td><code>MISS</code></td><td>belum ada salinan; diambil dari origin</td></tr><tr><td><code>HIT</code></td><td>dijawab dari salinan segar</td></tr><tr><td><code>EXPIRED</code></td><td>salinan sudah lewat TTL; diambil lagi</td></tr><tr><td><code>STALE</code></td><td>salinan basi dipakai karena origin gagal</td></tr></table>
 <div class="stepper"><div class="lanes"><span class="nk">Edge</span><span class="arrow"></span><span class="ns">Origin</span></div>
-<ol><li data-a="k" data-s="→">Request pertama: <code>MISS</code>, diambil dari origin.</li><li data-a="k" data-s="←">Request kedua: <code>HIT</code>, origin tidak dihubungi.</li><li data-a="k" data-s="→">Sesudah TTL lewat: <code>EXPIRED</code>, origin ditanya lagi.</li><li data-a="s" data-s="←">Origin mati.</li><li data-a="k" data-s="←"><code>STALE</code>: salinan lama dipakai karena diizinkan.</li></ol>
+<ol><li data-a="k" data-s="→">Permintaan pertama: <code>MISS</code>, bertanya ke origin.</li><li data-a="k" data-s="←">Permintaan kedua: <code>HIT</code>, origin tidak dihubungi.</li><li data-a="k" data-s="→">Sesudah TTL lewat: <code>EXPIRED</code>, bertanya lagi.</li><li data-a="s" data-s="←">Origin kemudian mati.</li><li data-a="k" data-s="←"><code>STALE</code>: salinan lama dipakai.</li></ol>
 <div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
-<p>Di lab, ketika kedua aplikasi dimatikan, <code>/statis/app.css</code> tetap dijawab <code>200</code> dengan <code>X-Cache: STALE</code>, sedangkan <code>/api/produk/1</code> yang tidak di-cache dibalas <code>502</code>. CDN bisa menahan sebagian kegagalan origin, tetapi hanya untuk yang sudah tersimpan.</p>
-<aside class="bot"><p><b>Bit:</b> Cache hanya bisa menyelamatkan sesuatu yang pernah disimpannya.</p></aside>
-<h3>Mengganti salinan sebelum basi</h3>
-<p>Ada tiga cara. Menunggu TTL: paling mudah, tetapi ada masa basi. Purge: cepat, tetapi butuh akses ke pengelola CDN dan tidak menyentuh cache di browser. URL berversi: berkas baru mendapat nama baru, sehingga salinan lama tidak pernah salah. Cara terakhir paling andal untuk aset statis, dengan TTL panjang pada berkasnya dan TTL pendek pada halaman yang merujuknya.</p>
-<h3>Mengukur manfaatnya</h3>
-<p>Ukuran utama CDN adalah hit ratio. Bila 90 dari 100 request dijawab edge, origin hanya melayani 10. Turunnya hit ratio dari 90 ke 80 persen terdengar kecil, tetapi beban origin menjadi dua kali lipat. Pantau angka ini per jenis berkas, bersama jumlah byte yang dikirim origin.</p>
-<p>Hit ratio rendah biasanya berasal dari tiga hal. TTL terlalu pendek, sehingga salinan basi sebelum dipakai lagi. Cache key terlalu rinci, sehingga benda yang sama disimpan berkali-kali. Origin mengirim <code>private</code> atau <code>Set-Cookie</code> pada berkas yang sebenarnya umum, sehingga tidak pernah disimpan.</p>
-<p>TTL adalah keputusan tentang data: berapa lama isi lama boleh terlihat. TTL panjang menghemat lebih banyak, tetapi kesalahan yang terlanjur tersimpan juga bertahan lebih lama. Mulailah pendek, pastikan cara membuang salinan bekerja, baru perpanjang.</p>
-<h3>Apa yang cocok masuk CDN</h3>
-<table><tr><th>Jenis</th><th>Shared cache?</th></tr><tr><td>gambar, CSS, JavaScript berversi</td><td>ya, TTL panjang</td></tr><tr><td>halaman umum yang sama untuk semua</td><td>boleh, TTL pendek</td></tr><tr><td>data akun, keranjang, pesanan</td><td>tidak: <code>private</code> atau <code>no-store</code></td></tr><tr><td><code>POST</code>, <code>PUT</code>, <code>DELETE</code></td><td>tidak disimpan</td></tr></table>
-<h3>Lapisan yang berbeda</h3>
-<p>Urutannya: cache browser, edge CDN, cache di gateway, lalu aplikasi. Setiap lapisan bisa menyimpan salinan menurut aturannya. Saat menyelidiki data basi, periksa lapisan demi lapisan dari luar ke dalam. Header seperti <code>X-Cache</code> atau <code>Age</code> membantu menunjukkan siapa yang menjawab.</p>
-<p>Analoginya: gudang cabang dekat pembeli, sedangkan pabrik hanya mengirim saat stok cabang habis. Analogi berhenti di sini: barang di gudang tidak berubah diam-diam, sedangkan data di origin bisa berubah tanpa gudang tahu.</p>
-<p>Lab ini hanya meniru CDN dengan satu Nginx. Tidak ada banyak lokasi, anycast, atau purge global.</p>
-<div class="box bad"><b>Salah kaprah:</b> "CDN mempercepat semua request." Response pribadi tetap ke origin.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Deploy baru otomatis mengganti salinan." Salinan bertahan sampai basi atau di-purge.</div>
-<h2 data-pip="Perhatikan nama pemilik pada tiap jawaban.">Studi kasus: pengguna melihat akun orang lain</h2>
-<h3>Laporan</h3><p>"Saya membuka akun saya, yang muncul data pelanggan lain." Kejadiannya muncul sesudah seseorang menambahkan cache untuk mempercepat <code>/api/akun</code>.</p>
+<p>Di lab, kedua aplikasi dimatikan. Berkas <code>app.css</code> yang pernah diminta tetap dijawab <code>200</code>. Data produk yang tidak disimpan dibalas <code>502</code>, artinya perantara tidak mendapat jawaban dari aplikasi.</p>
+<aside class="bot"><p><b>Bit:</b> Cache hanya bisa menolong untuk hal yang pernah disimpannya.</p></aside>
+<h3>Membaca konfigurasi sebagai cerita</h3>
+<p>Bayangkan tiga request untuk berkas yang sama. Request pertama datang saat tempat salinan masih kosong. Nginx bertanya ke aplikasi, memberikan jawabannya kepada Anda, dan menyimpan satu salinan.</p>
+<p>Request kedua datang dua detik kemudian. Salinan berumur dua detik, masih di bawah 10 detik, jadi Nginx menjawab sendiri. Aplikasi tidak tahu ada request itu.</p>
+<p>Request ketiga datang setelah 15 detik. Salinan sudah basi, sehingga Nginx bertanya lagi ke aplikasi dan memperbarui salinannya.</p>
+<h3>Untung dan ruginya TTL</h3>
+<p>TTL panjang berarti origin jarang ditanya, sehingga bebannya ringan dan jawaban cepat. Ruginya, isi lama bertahan lebih lama sesudah Anda mengubah berkas.</p>
+<p>TTL pendek membuat perubahan cepat terlihat, tetapi origin lebih sering ditanya. Pilih berdasarkan satu pertanyaan: berapa lama orang boleh melihat versi lama tanpa merugikan siapa pun?</p>
+<p>Bagian dari request yang dijawab cache disebut <b>hit ratio</b>. Bila 9 dari 10 request berstatus <code>HIT</code>, origin hanya melayani satu dari sepuluh.</p>
+<p>Hit ratio yang rendah berarti cache jarang menolong. Penyebab yang umum: TTL terlalu pendek, atau alamat berkas selalu berbeda.</p>
+<h3>Apa yang boleh disimpan bersama</h3>
+<table><tr><th>Jenis</th><th>Shared cache?</th></tr><tr><td>gambar, tampilan (CSS), skrip</td><td>ya</td></tr><tr><td>pengumuman yang sama untuk semua</td><td>boleh, TTL pendek</td></tr><tr><td>nilai, akun, keranjang belanja</td><td>tidak</td></tr><tr><td>request yang mengubah data (<code>POST</code>)</td><td>tidak</td></tr></table>
+<h3>Analogi</h3>
+<p>Edge seperti toko fotokopi cabang: menyalin sekali, melayani banyak orang. Analogi ini berhenti di sini: berkas asli di pusat bisa berubah tanpa cabang tahu, sampai TTL habis atau salinan di-purge.</p>
+<p>Lab hanya meniru satu edge dengan satu Nginx. Tidak ada banyak kota di dalamnya.</p>
+<div class="box bad"><b>Salah kaprah:</b> "CDN mempercepat semua request." Data pribadi tetap ke origin.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Berkas diganti, semua orang langsung melihatnya." Salinan lama masih bertahan.</div>
+<h2 data-pip="Perhatikan nama pemilik di tiap jawaban.">Studi kasus: melihat akun orang lain</h2>
+<h3>Laporan</h3><p>"Saya membuka akun saya, yang muncul data orang lain." Ini terjadi sesudah seseorang menyalakan cache agar halaman akun lebih cepat.</p>
 <h3>Kode yang berjalan</h3><pre><code>location /api/akun {
     proxy_pass http://aplikasi;
     proxy_cache toko;
     proxy_cache_valid 200 30s;
     add_header X-Cache $upstream_cache_status;
-}</code></pre><p>Aplikasi mengenali pengguna dari header <code>Authorization</code>.</p>
-<h3>Gejala</h3><pre><code>token-ani  -> "pemilik":"token-ani"   MISS
+}</code></pre><p>Aplikasi mengenali pengguna dari header <code>Authorization</code>, yang berisi semacam kartu tanda masuk (<b>token</b>).</p>
+<h3>Gejala</h3><p>Ani meminta lebih dahulu, lalu Budi.</p><pre><code>token-ani  -> "pemilik":"token-ani"   MISS
 token-budi -> "pemilik":"token-ani"   HIT</code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Mengapa Budi menerima jawaban Ani?<div class="opts"><button type="button" data-ok="0">Aplikasi menyimpan token di variabel bersama</button><button type="button" data-ok="1">Kedua request mempunyai cache key yang sama</button><button type="button" data-ok="0">Koneksi keep-alive tertukar</button></div><p class="why">Key bawaan tidak memuat <code>Authorization</code>, jadi URL yang sama berarti salinan yang sama.</p></div>
-<div class="reveal"><h3>Penyelidikan</h3><p><code>X-Cache: HIT</code> menunjukkan jawaban kedua tidak pernah sampai ke aplikasi.</p><h3>Akar masalah</h3><p>Data per pengguna disimpan di shared cache dengan key yang tidak membedakan pengguna.</p><h3>Perbaikan</h3><p>Hapus blok <code>location /api/akun</code> sehingga hanya <code>/statis/</code> yang di-cache, lalu buang salinan yang sudah tersimpan. Aplikasi sebaiknya juga mengirim <code>Cache-Control: no-store</code> untuk data akun.</p><h3>Bukti</h3><pre><code>token-ani  -> "pemilik":"token-ani"
-token-budi -> "pemilik":"token-budi"</code></pre><h3>Pelajaran</h3><p>Cache dipasang pada daftar jalur yang jelas aman, bukan pada semua yang lambat.</p></div>
-<h2 data-pip="Bedakan HIT, EXPIRED, dan STALE.">Rangkuman</h2>
-<div class="box good"><ol><li>CDN menaruh salinan dekat pengguna dan mengurangi kerja origin.</li><li>Cache key menentukan request mana yang berbagi salinan.</li><li>Data pribadi tidak boleh masuk shared cache.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Berkas apa di proyek Anda yang paling sering diunduh dan jarang berubah?</p></details>
-<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang belum jelas, sampaikan saja.</div>
+<div class="quiz"><b>Tebak dulu:</b> Mengapa Budi menerima jawaban Ani?<div class="opts"><button type="button" data-ok="0">Budi memakai token Ani</button><button type="button" data-ok="1">Kedua request punya cache key yang sama</button><button type="button" data-ok="0">Aplikasinya lambat</button></div><p class="why">Header tidak ikut dalam label bawaan, sehingga alamat yang sama berarti salinan yang sama.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p><code>HIT</code> pada permintaan Budi berarti aplikasi tidak pernah ditanya.</p><h3>Akar masalah</h3><p>Data pribadi disimpan di shared cache dengan label yang tidak membedakan orang.</p><h3>Perbaikan</h3><p>Hapus blok <code>location /api/akun</code> sehingga hanya <code>/statis/</code> yang disimpan, lalu buang salinan lama. Aplikasi juga sebaiknya mengirim <code>Cache-Control: no-store</code>.</p><h3>Bukti</h3><pre><code>token-ani  -> "pemilik":"token-ani"
+token-budi -> "pemilik":"token-budi"</code></pre><h3>Pelajaran</h3><p>Pasang cache hanya pada alamat yang jelas aman, bukan pada semua yang lambat.</p></div>
+<h2 data-pip="Coba jelaskan HIT dan STALE dengan kata sendiri.">Rangkuman</h2>
+<div class="box good"><ol><li>CDN menyimpan salinan dekat pengguna.</li><li>Cache key menentukan request mana yang berbagi salinan.</li><li>Data pribadi tidak boleh masuk shared cache.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Berkas apa di ponsel Anda yang sering dibuka dan hampir tidak pernah berubah?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang masih kabur boleh langsung ditanyakan.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.23 CST · sumber <code>modules/8-02-load-balancing-gateway-cdn/k5-cdn.md</code> (sha c52e1af5e6) · commit dasar 9c982cc (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.02 CST · sumber <code>modules/8-02-load-balancing-gateway-cdn/k5-cdn.md</code> (sha 6ba552837d) · commit dasar e15f2a0 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

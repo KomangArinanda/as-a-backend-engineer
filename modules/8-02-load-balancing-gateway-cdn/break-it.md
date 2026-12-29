@@ -5,6 +5,11 @@ mandiri sudah lolos review hasil dan fungsi bantu terdefinisi. Jangan beri tahu 
 sebelum ia mendiagnosis. `rusak.sh` menyimpan konfigurasi mentee di `cadangan/`; `pulih` mengembalikannya.
 
 ## Skenario 1: "Pelanggan disuruh login berulang-ulang"
+**Jelaskan dulu, sebelum sabotase:** *Login* adalah membuktikan siapa Anda. Sesudahnya, server memberi browser
+sebuah catatan kecil bernama **cookie**, yang dikirim kembali pada setiap request. **Session** adalah catatan
+"orang ini sudah login". Dalam `curl`, `-c jar` menyimpan cookie ke berkas `jar` dan `-b jar` mengirimnya.
+Status `401` berarti "Anda belum login". **Memori** adalah tempat kerja sementara milik satu program.
+
 - **Prasyarat:** lab berjalan, kedua instance `siap`.
 - **Sabotase (perintah):**
   ```
@@ -16,10 +21,12 @@ sebelum ia mendiagnosis. `rusak.sh` menyimpan konfigurasi mentee di `cadangan/`;
   Beri tahu mentee: "Fitur login baru dirilis. Di laptop developer (satu instance) selalu berhasil."
 - **Gejala:** login berhasil, lalu `/api/saya` bergantian `401` dan `200`.
 - **Petunjuk 1 (penuntun):** Instance mana yang menjawab request yang gagal? Bandingkan dengan yang menerima login.
-- **Petunjuk 2 (arah):** Baca `SesiController.java`. Di mana "sudah login" dicatat?
+- **Petunjuk 2 (arah):** Buka `src/main/java/lab/idp/toko/SesiController.java` bersama-sama. Bacakan baris
+  `getSession` sebagai "simpan catatan di memori program ini". Tanyakan: program yang mana?
 - **Akar masalah:** session disimpan di memori satu instance; instance lain tidak mengenal cookie itu.
 - **Perbaikan benar:** pindahkan keadaan sesi ke tempat yang dikenali semua instance. Contoh lab memakai
-  cookie bertanda tangan dengan secret bersama (session store bersama seperti Redis juga benar).
+  cookie bertanda tangan: isi catatan dibawa oleh cookie, dan server menempelkan cap yang hanya bisa dibuat
+  dengan kata rahasia (*secret*) yang dimiliki kedua instance. Penyimpanan session bersama juga benar.
   ```
   cp $A/perbaikan/SesiController.java src/main/java/lab/idp/toko/
   pasang
@@ -40,6 +47,8 @@ sebelum ia mendiagnosis. `rusak.sh` menyimpan konfigurasi mentee di `cadangan/`;
 - **Pertanyaan pencegahan:** "Keadaan apa lagi di aplikasi Anda yang hanya ada di satu instance?"
 
 ## Skenario 2: "Satu instance mati, separuh pelanggan melihat error"
+Status `502` berarti pengarah tidak mendapat jawaban yang benar dari instance.
+
 - **Prasyarat:** skenario 1 sudah dipulihkan.
 - **Sabotase (perintah):**
   ```

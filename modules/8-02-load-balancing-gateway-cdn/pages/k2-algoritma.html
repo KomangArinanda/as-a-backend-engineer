@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:23:12Z">
+<meta name="generated-at" content="2026-12-29T02:02:13Z">
 <meta name="source-file" content="modules/8-02-load-balancing-gateway-cdn/k2-algoritma.md">
-<meta name="source-sha" content="9204475e8b">
-<meta name="base-commit" content="9c982cc+uncommitted">
+<meta name="source-sha" content="8fba206375">
+<meta name="base-commit" content="e15f2a0+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,81 +94,86 @@ td,th,code{overflow-wrap:anywhere}
 <h1>Round robin dan least connections</h1>
 <div class="meta">Konsep 2 dari 5 · sekitar 11 menit baca · belum perlu mengetik apa pun</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>bagaimana round robin, least connections, dan hash memilih instance</li><li>mengapa jumlah request yang sama belum tentu beban yang sama</li><li>kapan setiap algoritma memberi hasil buruk</li></ul></div>
-<h2 data-pip="Adil menurut siapa? Itu pertanyaannya.">Cerita</h2>
-<div class="story"><p>Dua instance sudah berada di belakang proxy. Masing-masing menerima separuh request, tepat seperti rencana. Namun sebagian pengguna masih menunggu lama. Ternyata dua instance itu tidak sama cepat:</p><ol class="pain"><li>satu berbagi mesin dengan pekerjaan lain;</li><li>sebagian request jauh lebih mahal daripada yang lain.</li></ol><p>Cara memilih instance disebut algoritma load balancing.</p></div>
-<h2 data-pip="Cukup kenali; contohnya ada di bawah.">Istilah baru</h2>
-<div class="terms"><div class="term"><b>round robin</b><span>giliran berurutan: 1, 2, 1, 2</span></div><div class="term"><b>weight</b><span>porsi giliran sebuah instance</span></div><div class="term"><b>least connections</b><span>pilih yang koneksi aktifnya paling sedikit</span></div><div class="term"><b>koneksi aktif</b><span>koneksi proxy ke instance yang sedang dipakai sebuah request</span></div><div class="term"><b>hash</b><span>kunci yang sama selalu menuju instance yang sama</span></div><div class="term"><b>sticky session</b><span>satu pengguna diarahkan terus ke satu instance</span></div><div class="term"><b>throughput</b><span>jumlah request selesai per satuan waktu</span></div></div>
-<h2 data-pip="Bandingkan cara tiap algoritma mengambil keputusan.">Cara kerja</h2>
-<div class="flow"><div><b>1. Request datang</b>proxy sudah membaca request</div><div class="ar">→</div><div><b>2. Daftar kandidat</b>instance yang tidak sedang dikeluarkan</div><div class="ar">→</div><div><b>3. Algoritma</b>memilih satu kandidat</div><div class="ar">→</div><div><b>4. Teruskan</b>hitungan koneksi aktifnya naik</div></div>
-<h3>Round robin</h3>
-<p>Proxy memberikan request secara bergiliran. Ia tidak perlu mengukur apa pun, sehingga murah dan mudah diramalkan. Ini adalah bawaan Nginx bila blok <code>upstream</code> tidak menyebut algoritma.</p>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>cara round robin dan least connections memilih instance</li><li>mengapa jumlah giliran yang sama belum tentu adil</li><li>apa guna weight dan hash</li></ul></div>
+<h2 data-pip="Antrean kasir adalah bekal yang cukup.">Cerita</h2>
+<div class="story"><p>Sebuah minimarket punya dua kasir. Seorang petugas menyuruh pembeli bergantian: satu ke kasir pertama, satu ke kasir kedua.</p><p>Jumlah pembeli yang dikirim sama rata. Namun antrean kasir kedua terus memanjang:</p><ol class="pain"><li>kasir kedua bekerja jauh lebih lambat;</li><li>sebagian pembeli membawa belanjaan jauh lebih banyak.</li></ol><p>Situs web mengalami hal yang sama. Aturan untuk memilih disebut algoritma.</p></div>
+<h2 data-pip="Ingat lagi: instance adalah salinan server.">Istilah baru</h2>
+<p>Dari konsep sebelumnya: <b>instance</b> adalah salinan server yang berjalan, <b>request</b> adalah permintaan, dan <b>load balancer</b> adalah pembagi request. Di halaman ini load balancer itu juga disebut <b>proxy</b> (perantara).</p>
+<div class="terms"><div class="term"><b>algoritma</b><span>aturan langkah demi langkah untuk mengambil keputusan</span></div><div class="term"><b>round robin</b><span>bergiliran: 1, 2, 1, 2</span></div><div class="term"><b>least connections</b><span>pilih yang sedang mengerjakan paling sedikit</span></div><div class="term"><b>koneksi aktif</b><span>sambungan ke instance yang jawabannya belum selesai</span></div><div class="term"><b>weight</b><span>angka porsi: makin besar, makin sering dipilih</span></div><div class="term"><b>hash</b><span>cara mengubah sebuah nilai menjadi pilihan yang selalu sama</span></div><div class="term"><b>latensi</b><span>lama menunggu dari request dikirim sampai dijawab</span></div></div>
+<h2 data-pip="Bandingkan apa yang dilihat tiap algoritma.">Cara kerja</h2>
+<div class="flow"><div><b>1. Request datang</b>ke proxy</div><div class="ar">→</div><div><b>2. Daftar instance</b>yang masih boleh dipakai</div><div class="ar">→</div><div><b>3. Algoritma</b>memilih satu</div><div class="ar">→</div><div><b>4. Catat</b>ia kini mengerjakan satu lagi</div></div>
+<h3>Round robin: bergiliran</h3>
+<p>Proxy memberi request pertama ke <code>app1</code>, kedua ke <code>app2</code>, ketiga ke <code>app1</code> lagi, dan seterusnya. Ia tidak perlu mengukur apa pun, sehingga sederhana dan mudah ditebak.</p>
+<p>Di Nginx, inilah cara bawaan. Daftar instance ditulis seperti ini:</p>
 <pre><code>upstream aplikasi {
     server app1:8080;
     server app2:8080;
 }</code></pre>
-<p>Asumsi tersembunyinya: semua instance setara dan semua request semurah satu sama lain. Bila asumsi itu benar, giliran berarti pemerataan beban. Bila salah, giliran hanya meratakan <b>jumlah</b>.</p>
-<h3>Weight</h3>
-<p>Bila satu mesin memang lebih kuat, beri porsi lebih besar. Dengan <code>weight=3</code> pada <code>app1</code>, dari 20 request di lab, 15 pergi ke <code>app1</code> dan 5 ke <code>app2</code>.</p>
+<p><code>upstream aplikasi</code> memberi nama pada daftar. Tiap baris <code>server</code> menyebut satu instance: nama komputernya, lalu portnya setelah tanda titik dua.</p>
+<p>Round robin mengandaikan semua instance sama cepat dan semua request sama berat. Bila andaian itu salah, yang rata hanya <b>jumlah giliran</b>, bukan bebannya.</p>
+<h3>Weight: porsi tidak sama</h3>
+<p>Bila satu komputer memang lebih kuat, Anda boleh memberinya porsi lebih besar.</p>
 <pre><code>server app1:8080 weight=3;
 server app2:8080;</code></pre>
-<p>Weight adalah angka yang Anda tetapkan di muka. Ia tidak berubah saat keadaan instance berubah.</p>
-<h3>Least connections</h3>
+<p>Dari 20 request di lab, 15 pergi ke <code>app1</code> dan 5 ke <code>app2</code>. Angka ini Anda tetapkan sendiri, dan tidak berubah walaupun keadaan instance berubah.</p>
+<h3>Least connections: pilih yang paling senggang</h3>
 <pre><code>upstream aplikasi {
     least_conn;
     server app1:8080;
     server app2:8080;
 }</code></pre>
-<p>Proxy menghitung koneksi yang sedang aktif ke tiap instance. Request baru diberikan kepada yang angkanya paling kecil, dengan memperhitungkan weight. Proxy tidak membaca CPU atau memori instance. Ia hanya tahu berapa request yang sudah dikirim dan belum selesai.</p>
-<p>Mengapa hitungan itu cukup berguna? Instance yang lambat menahan setiap request lebih lama. Akibatnya hitungan koneksinya turun lebih lambat, sehingga ia lebih jarang menjadi yang paling kecil. Kelambatan terlihat tanpa pengukuran tambahan.</p>
-<aside class="bot"><p><b>Bit:</b> Least connections melihat pekerjaan yang belum selesai, bukan isi mesin.</p></aside>
-<h3>Menelusuri beberapa giliran</h3>
-<p>Misalkan <code>app1</code> menjawab dalam 3 milidetik dan <code>app2</code> dalam 1 detik. Ada empat pengirim yang masing-masing mengirim request berikutnya setelah jawabannya tiba.</p>
+<p>Satu baris baru: <code>least_conn;</code>. Proxy kini menghitung, untuk tiap instance, berapa request yang sudah dikirim tetapi belum dijawab. Request baru diberikan ke hitungan terkecil. Bila weight dipakai, porsinya ikut diperhitungkan.</p>
+<p>Mengapa hitungan sederhana itu cukup? Instance yang lambat menyimpan tiap request lebih lama. Hitungannya turun pelan, sehingga ia lebih jarang menjadi yang terkecil.</p>
+<p>Proxy tidak memeriksa seberapa sibuk komputer instance. Ia hanya tahu hitungan yang ia buat sendiri.</p>
+<aside class="bot"><p><b>Bit:</b> Least connections melihat pekerjaan yang belum selesai, bukan isi komputernya.</p></aside>
+<h3>Contoh: satu cepat, satu lambat</h3>
+<p>Misalkan <code>app1</code> menjawab dalam 3 milidetik (seperseribu detik) dan <code>app2</code> dalam 1 detik.</p>
 <div class="stepper"><div class="lanes"><span class="nk">app1</span><span class="arrow"></span><span class="ns">app2</span></div>
-<ol><li data-a="k" data-s="→">Awal: kedua hitungan 0. Request pertama ke <code>app1</code>.</li><li data-a="s" data-s="→">Request kedua datang saat <code>app1</code> masih 1, jadi ke <code>app2</code>.</li><li data-a="k" data-s="←"><code>app1</code> selesai dalam hitungan milidetik; hitungannya kembali 0.</li><li data-a="k" data-s="→"><code>app2</code> masih 1. Request berikutnya terus ke <code>app1</code>.</li><li data-a="s" data-s="←">Setelah 1 detik <code>app2</code> selesai dan baru layak dipilih lagi.</li></ol>
+<ol><li data-a="k" data-s="→">Awalnya hitungan 0 dan 0. Request pertama ke <code>app1</code>.</li><li data-a="s" data-s="→">Request kedua datang saat <code>app1</code> masih 1, jadi ke <code>app2</code>.</li><li data-a="k" data-s="←"><code>app1</code> selesai dalam sekejap. Hitungannya kembali 0.</li><li data-a="k" data-s="→"><code>app2</code> masih 1. Request berikutnya terus ke <code>app1</code>.</li><li data-a="s" data-s="←">Setelah 1 detik <code>app2</code> selesai dan boleh dipilih lagi.</li></ol>
 <div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
-<p>Dengan round robin, giliran <code>app2</code> datang setiap dua request, tidak peduli ia masih sibuk. Pengirim yang mendapat giliran itu harus menunggu satu detik, dan selama menunggu ia tidak mengirim request lain. Satu instance lambat menurunkan throughput seluruh kelompok.</p>
-<h3>Ketika sedikit request, hasilnya serupa</h3>
-<p>Bila request datang satu per satu dan selalu selesai sebelum berikutnya, semua hitungan bernilai 0 saat pilihan dibuat. Least connections kemudian bergiliran seperti round robin. Perbedaan baru terlihat saat ada request yang berjalan bersamaan. Karena itu uji algoritma harus memakai beban paralel, bukan satu <code>curl</code> berulang.</p>
-<h3>Hash dan sticky session</h3>
-<p>Kadang Anda ingin kunci yang sama selalu menuju instance yang sama, misalnya supaya cache lokal instance terpakai. <code>ip_hash</code> memakai alamat klien, dan <code>hash</code> memakai kunci pilihan Anda.</p>
+<p>Dengan round robin, <code>app2</code> tetap mendapat giliran setiap dua request. Siapa pun yang mendapat giliran itu harus menunggu satu detik.</p>
+<h3>Kalau request datang satu per satu</h3>
+<p>Bila tiap request selesai sebelum yang berikutnya datang, semua hitungan selalu 0 saat memilih. Hasil kedua algoritma lalu terlihat mirip. Bedanya baru muncul saat beberapa request berjalan bersamaan.</p>
+<p>Karena itu, lab mengirim empat request sekaligus, bukan satu demi satu.</p>
+<h3>Hash: orang yang sama ke tempat yang sama</h3>
+<p>Kadang Anda ingin request dari sumber yang sama selalu menuju instance yang sama. Di Nginx, <code>ip_hash;</code> memilih berdasarkan alamat IP klien.</p>
 <pre><code>upstream aplikasi {
-    hash $arg_toko consistent;
+    ip_hash;
     server app1:8080;
     server app2:8080;
 }</code></pre>
-<p>Harga yang dibayar ada dua. Pertama, pemerataan bergantung pada sebaran kunci: satu pelanggan besar bisa memenuhi satu instance. Kedua, saat instance ditambah atau hilang, sebagian kunci berpindah. <code>consistent</code> mengurangi jumlah yang berpindah, tetapi tidak menjadikannya nol. Jadi jangan menggantungkan kebenaran data pada sifat lengket ini.</p>
-<h3>Memilih dengan data</h3>
-<p>Jangan memilih algoritma dari namanya. Kumpulkan dulu tiga angka untuk setiap instance: jumlah request, latensi, dan jumlah request yang sedang berjalan. Di Nginx, tambahkan <code>$upstream_addr</code> dan <code>$upstream_response_time</code> ke format log, lalu kelompokkan per alamat.</p>
-<p>Bila latensi tiap instance mirip dan request seragam, round robin sudah cukup dan paling mudah dijelaskan. Bila satu instance terus lebih lambat, atau biaya request sangat beragam, least connections biasanya lebih baik karena ia menyesuaikan diri sendiri. Bila latensi naik merata di semua instance, algoritma apa pun tidak menolong: kapasitasnya kurang, atau ada dependency bersama yang lambat.</p>
-<p>Uji perubahan dengan beban yang sama sebelum dan sesudah, lalu bandingkan total waktu dan latensi terburuk, bukan hanya rata-rata. Rata-rata bisa terlihat wajar padahal sebagian pengguna selalu menunggu instance yang lambat. Ubah satu hal setiap kali supaya Anda tahu perubahan mana yang berpengaruh.</p>
-<h3>Salah dan benar berdampingan</h3>
-<table><tr><th>Cara berpikir</th><th>Akibat</th></tr><tr><td>"Request terbagi rata, jadi beban rata."</td><td>instance lambat tidak terlihat</td></tr><tr><td>"Ukur latensi dan request aktif per instance."</td><td>ketimpangan ketahuan dan algoritma bisa dipilih dengan alasan</td></tr></table>
-<p>Analoginya: round robin membagikan kartu satu per satu, least connections memilih antrean kasir terpendek. Analogi antrean berhenti di sini: kasir bisa dilihat panjang antreannya oleh semua orang, sedangkan tiap proxy hanya tahu antrean yang ia buat sendiri. Bila ada beberapa proxy, masing-masing punya hitungan sendiri.</p>
+<p>Ada dua risiko. Bila banyak orang tampak memakai satu alamat, misalnya satu Wi-Fi kampus, semuanya menumpuk di satu instance. Bila instance itu mati, orang-orangnya dipindahkan, dan apa pun yang hanya diingat instance itu hilang.</p>
+<h3>Membaca hasil di lab, baris per baris</h3>
+<p>Perintah <code>banyak</code> mencetak tiga baris. Dua baris pertama berbentuk "angka, lalu nama instance". Baris <code>20 X-Instance: app1</code> berarti 20 dari 40 request dijawab <code>app1</code>.</p>
+<p>Baris ketiga, <code>total=</code>, adalah lama dari request pertama dikirim sampai yang terakhir dijawab. Angka ini yang dirasakan pengguna. Pembagian 20 dan 20 terlihat rapi, tetapi totalnya bisa tetap buruk.</p>
+<p>Karena itu bacalah keduanya bersama. Hitungan menunjukkan <b>ke mana</b> request pergi. Total waktu menunjukkan <b>apakah pilihan itu baik</b>.</p>
+<p>Coba pikirkan mengapa lab mengirim empat request bersamaan. Setiap kali satu selesai, satu request baru langsung dikirim, sehingga selalu ada empat yang sedang berjalan. Ini meniru situs yang dibuka banyak orang sekaligus.</p>
+<h3>Cara memilih</h3>
+<table><tr><th>Keadaan</th><th>Pilihan awal</th></tr><tr><td>instance dan request mirip</td><td>round robin</td></tr><tr><td>lama request sangat beragam</td><td>least connections</td></tr><tr><td>satu komputer jelas lebih kuat</td><td>weight</td></tr></table>
+<p>Jangan menebak. Ukur latensi dan jumlah request tiap instance, ubah satu hal, lalu ukur lagi dengan beban yang sama. Bila semua instance sama-sama lambat, mengganti algoritma tidak menolong.</p>
+<h3>Analogi</h3>
+<p>Round robin seperti membagi kartu satu per satu. Least connections seperti memilih antrean kasir terpendek. Analogi ini berhenti di sini: proxy hanya mengetahui antrean yang ia buat sendiri, bukan antrean buatan pihak lain.</p>
 <div class="box bad"><b>Salah kaprah:</b> "Round robin berarti bebannya sama." Yang sama hanya jumlah giliran.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Least connections mengukur CPU." Ia menghitung koneksi aktif.</div>
-<h2 data-pip="Bandingkan total waktunya, bukan hanya hitungannya.">Studi kasus: pembagian rata, layanan lambat</h2>
-<h3>Laporan</h3><p>"Dua instance menerima jumlah request yang sama, tetapi laporan bulanan yang biasanya beberapa detik kini jauh lebih lama."</p>
-<h3>Kode yang berjalan</h3><p>Round robin. <code>app2</code> dibuat lambat 1 detik untuk meniru mesin yang sesak. Lalu 40 request dikirim dengan 4 berjalan bersamaan.</p><pre><code>curl -X POST 'http://127.0.0.1:58821/admin/tunda?ms=1000'
-banyak</code></pre>
+<div class="box bad"><b>Salah kaprah:</b> "Least connections mengukur kesibukan komputer." Ia menghitung request yang belum selesai.</div>
+<h2 data-pip="Perhatikan total waktunya juga, ya.">Studi kasus: giliran rata, situs lambat</h2>
+<h3>Laporan</h3><p>"Kedua instance menerima jumlah request yang sama, tetapi situs terasa lambat."</p>
+<h3>Kode yang berjalan</h3><p>Round robin. Lab membuat <code>app2</code> menunggu 1 detik sebelum menjawab. Lalu <code>banyak</code>, sebuah perintah pendek buatan lab, mengirim 40 request dengan empat berjalan bersamaan.</p><pre><code>curl -s -X POST \
+  'http://127.0.0.1:58821/admin/tunda?ms=1000'
+banyak</code></pre><p>Baris pertama menekan tombol lab di <code>app2</code> (port <code>58821</code>): tunda 1000 milidetik.</p>
 <h3>Gejala</h3><pre><code>     20 X-Instance: app1
      20 X-Instance: app2
-total=6 detik</code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Apa yang membuat total waktunya panjang?<div class="opts"><button type="button" data-ok="1">Separuh request tetap dikirim ke instance yang lambat</button><button type="button" data-ok="0">Proxy kehabisan koneksi</button><button type="button" data-ok="0"><code>app1</code> ikut menjadi lambat</button></div><p class="why">Round robin tidak melihat bahwa <code>app2</code> belum selesai.</p></div>
-<div class="reveal"><h3>Penyelidikan</h3><p>Hitungan 20 dan 20 membuktikan pembagian berjalan sesuai aturan. Memanggil tiap instance langsung menunjukkan <code>app2</code> menambah sekitar satu detik per request.</p><h3>Akar masalah</h3><p>Algoritma meratakan jumlah, padahal kecepatan instance berbeda.</p><h3>Perbaikan</h3><pre><code>upstream aplikasi {
-    least_conn;
-    server app1:8080;
-    server app2:8080;
-}</code></pre><h3>Bukti</h3><pre><code>     38 X-Instance: app1
+total=5 detik</code></pre><p>Angka di kiri adalah jumlah request yang dijawab tiap instance.</p>
+<div class="quiz"><b>Tebak dulu:</b> Apa yang membuat totalnya lama?<div class="opts"><button type="button" data-ok="1">Separuh request tetap dikirim ke instance yang lambat</button><button type="button" data-ok="0"><code>app1</code> ikut menjadi lambat</button><button type="button" data-ok="0">Request terlalu besar</button></div><p class="why">Round robin tidak melihat bahwa <code>app2</code> belum selesai.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p>Hitungan 20 dan 20 menunjukkan giliran berjalan sesuai aturan. Memanggil tiap instance secara langsung menunjukkan hanya <code>app2</code> yang butuh sekitar satu detik.</p><h3>Akar masalah</h3><p>Jumlah giliran sama, padahal kecepatan instance berbeda.</p><h3>Perbaikan</h3><p>Tambahkan <code>least_conn;</code> pada daftar instance.</p><h3>Bukti</h3><pre><code>     38 X-Instance: app1
       2 X-Instance: app2
-total=1 detik</code></pre><p>Angka persisnya bisa sedikit berbeda di mesin Anda.</p><h3>Pelajaran</h3><p>Algoritma menutupi kelambatan, tidak memperbaikinya. Tetap cari sebab <code>app2</code> lambat.</p></div>
-<h2 data-pip="Ingat lagi asumsi tiap algoritma.">Rangkuman</h2>
-<div class="box good"><ol><li>Round robin cocok bila instance dan request setara.</li><li>Least connections mengurangi porsi instance yang lambat.</li><li>Hash membuat kunci lengket, dengan risiko timpang dan berpindah.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Request mana di proyek Anda yang biayanya jauh lebih besar dari yang lain?</p></details>
-<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang belum jelas, sampaikan saja.</div>
+total=1 detik</code></pre><p>Angka di komputer Anda bisa sedikit berbeda.</p><h3>Pelajaran</h3><p>Algoritma menutupi kelambatan, tidak menyembuhkannya. Penyebab <code>app2</code> lambat tetap perlu dicari.</p></div>
+<h2 data-pip="Ingat andaian di balik tiap algoritma.">Rangkuman</h2>
+<div class="box good"><ol><li>Round robin bergiliran tanpa melihat keadaan instance.</li><li>Least connections memilih yang pekerjaannya paling sedikit.</li><li>Weight mengatur porsi; hash membuat pilihan tetap.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan satu antrean yang pernah Anda lihat bergerak tidak sama cepat. Apa penyebabnya?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang masih kabur boleh langsung ditanyakan.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.23 CST · sumber <code>modules/8-02-load-balancing-gateway-cdn/k2-algoritma.md</code> (sha 9204475e8b) · commit dasar 9c982cc (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.02 CST · sumber <code>modules/8-02-load-balancing-gateway-cdn/k2-algoritma.md</code> (sha 8fba206375) · commit dasar e15f2a0 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

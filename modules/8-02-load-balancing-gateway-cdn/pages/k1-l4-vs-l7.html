@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:23:12Z">
+<meta name="generated-at" content="2026-12-29T02:02:13Z">
 <meta name="source-file" content="modules/8-02-load-balancing-gateway-cdn/k1-l4-vs-l7.md">
-<meta name="source-sha" content="00fa6f2f8c">
-<meta name="base-commit" content="9c982cc+uncommitted">
+<meta name="source-sha" content="c3d5cf259e">
+<meta name="base-commit" content="e15f2a0+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,67 +94,76 @@ td,th,code{overflow-wrap:anywhere}
 <h1>Load balancer L4 dan L7</h1>
 <div class="meta">Konsep 1 dari 5 · sekitar 12 menit baca · belum perlu mengetik apa pun</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>mengapa satu alamat bisa dilayani banyak instance</li><li>apa yang dilihat load balancer L4 dan L7</li><li>mengapa membagi koneksi tidak sama dengan membagi request</li></ul></div>
-<h2 data-pip="Satu alamat, lebih dari satu pelayan.">Cerita</h2>
-<div class="story"><p>Toko daring Anda berjalan pada satu proses aplikasi. Saat ramai, antrean request memanjang. Saat Anda melakukan deploy, toko tidak bisa dibuka beberapa detik. Menambah instance kedua terdengar mudah, tetapi muncul dua pertanyaan:</p><ol class="pain"><li>klien hanya mengenal satu alamat, jadi siapa yang memilih instance?</li><li>atas dasar apa pilihan itu dibuat?</li></ol><p>Komponen yang menjawab keduanya disebut load balancer.</p></div>
-<h2 data-pip="Istilah L4 dan L7 akan sering muncul di bawah.">Istilah baru</h2>
-<div class="terms"><div class="term"><b>instance</b><span>satu proses aplikasi yang berjalan</span></div><div class="term"><b>load balancer</b><span>komponen yang membagi traffic ke beberapa instance</span></div><div class="term"><b>upstream</b><span>kelompok instance di belakang proxy</span></div><div class="term"><b>reverse proxy</b><span>server yang menerima request atas nama server di belakangnya</span></div><div class="term"><b>L4</b><span>lapisan transport: alamat IP, port, koneksi TCP</span></div><div class="term"><b>L7</b><span>lapisan aplikasi: method, path, header HTTP</span></div><div class="term"><b>keep-alive</b><span>satu koneksi TCP dipakai untuk banyak request</span></div><div class="term"><b>scale out</b><span>menambah jumlah instance, bukan memperbesar satu mesin</span></div></div>
-<h2 data-pip="Ikuti jalannya satu request dari klien ke instance.">Cara kerja</h2>
-<h3>Mengapa perlu perantara</h3>
-<p>Klien menyimpan satu nama dan satu port. Anda tidak bisa meminta setiap klien memilih sendiri instance mana yang dipakai, apalagi memberi tahu mereka setiap kali instance bertambah atau berkurang. Karena itu diletakkan satu komponen di depan. Klien berbicara kepada komponen itu, dan komponen itu yang berbicara kepada instance.</p>
-<p>Manfaatnya lebih dari sekadar berbagi beban. Instance bisa diganti tanpa klien tahu. Instance yang rusak bisa dilewati. Kapasitas bisa ditambah dengan menyalakan proses baru dan mendaftarkannya. Syaratnya satu: instance harus bisa saling menggantikan, artinya request boleh dijawab oleh instance mana pun.</p>
-<div class="flow"><div><b>1. Klien</b>membuka koneksi ke satu alamat</div><div class="ar">→</div><div><b>2. Load balancer</b>memilih instance</div><div class="ar">→</div><div><b>3. Instance</b>memproses request</div><div class="ar">→</div><div><b>4. Balik</b>response lewat jalur yang sama</div></div>
-<p>Perbedaan terbesar antar load balancer ada pada langkah kedua: informasi apa yang dibaca, dan seberapa sering pilihan dibuat.</p>
-<h3>L4: meneruskan koneksi</h3>
-<p>Load balancer L4 bekerja pada TCP. Saat klien membuka koneksi, ia memilih satu instance, membuka koneksi ke sana, lalu menyalin byte dua arah. Ia tidak tahu apakah byte itu HTTP, protokol database, atau data terenkripsi. Karena tidak perlu memahami isi, pekerjaannya ringan dan berlaku untuk protokol apa pun.</p>
-<p>Akibatnya penting: pilihan dibuat <b>sekali per koneksi</b>. Semua byte berikutnya pada koneksi itu pergi ke instance yang sama sampai koneksi ditutup. L4 juga tidak bisa mengarahkan berdasarkan path, menambah header, atau mengulang satu request yang gagal, karena ia tidak tahu di mana satu request berakhir.</p>
-<h3>L7: membaca request</h3>
-<p>Load balancer L7 menerima koneksi klien sampai tuntas, membaca method, path, dan header, lalu memutuskan tujuan untuk <b>setiap request</b>. Ke instance ia memakai koneksi lain miliknya sendiri. Jadi ada dua koneksi yang terpisah: klien ke proxy, dan proxy ke instance.</p>
-<p>Karena membaca isi, L7 bisa mengirim <code>/api/</code> ke satu kelompok dan <code>/statis/</code> ke kelompok lain, menambah <code>X-Request-Id</code>, menyimpan response, atau membalas <code>429</code> tanpa mengganggu aplikasi. Biayanya: CPU untuk mem-parsing setiap request, memori untuk menahannya, dan bila memakai HTTPS, proxy harus mendekripsi traffic sehingga ia memegang private key.</p>
-<h3>Di Nginx, bedanya ada pada blok</h3>
-<pre><code>http {                      <span class="c"># L7</span>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa itu server, request, dan instance</li><li>apa tugas load balancer</li><li>mengapa membagi koneksi berbeda dengan membagi request</li></ul></div>
+<h2 data-pip="Mulai dari antrean yang pernah Anda lihat.">Cerita</h2>
+<div class="story"><p>Kantin kampus Anda punya satu loket. Saat jam istirahat, antreannya sampai ke luar. Bila penjaga loket pergi sebentar, tidak ada yang bisa membeli.</p><p>Pengelola membuka loket kedua. Sekarang muncul pertanyaan baru:</p><ol class="pain"><li>semua orang masuk dari pintu yang sama, jadi siapa yang mengarahkan mereka?</li><li>atas dasar apa ia memilih loket?</li></ol><p>Situs toko daring menghadapi masalah yang sama, dan jawabannya disebut load balancer.</p></div>
+<h2 data-pip="Istilahnya sedikit demi sedikit. Santai saja.">Istilah baru</h2>
+<p>Pertama, istilah tentang situs web.</p>
+<div class="terms"><div class="term"><b>server</b><span>program yang menunggu permintaan lalu menjawabnya</span></div><div class="term"><b>klien</b><span>program yang meminta, misalnya browser</span></div><div class="term"><b>request</b><span>satu permintaan, misalnya "tampilkan produk nomor 1"</span></div><div class="term"><b>response</b><span>jawaban atas satu request</span></div><div class="term"><b>instance</b><span>satu salinan server yang sedang berjalan</span></div></div>
+<p>Kedua, istilah tentang cara mereka terhubung.</p>
+<div class="terms"><div class="term"><b>alamat IP</b><span>nomor yang menunjuk sebuah komputer di jaringan</span></div><div class="term"><b>port</b><span>nomor yang membedakan program di satu komputer</span></div><div class="term"><b>koneksi</b><span>sambungan antara dua program, seperti panggilan telepon</span></div><div class="term"><b>TCP</b><span>aturan yang dipakai komputer untuk membuat koneksi dan mengirim data dengan urut</span></div><div class="term"><b>HTTP</b><span>bentuk tulisan request dan response di web</span></div><div class="term"><b>path</b><span>bagian alamat yang menyebut apa yang diminta, misalnya <code>/api/produk/1</code></span></div><div class="term"><b>header</b><span>catatan tambahan yang menempel pada request atau response</span></div></div>
+<h2 data-pip="Ikuti satu request dari klien sampai ke instance.">Cara kerja</h2>
+<h3>Satu pintu di depan</h3>
+<p>Klien hanya tahu satu alamat. Ia tidak perlu tahu bahwa di belakangnya ada dua instance. <b>Load balancer</b> adalah program yang berdiri di alamat itu dan membagi pekerjaan ke instance.</p>
+<div class="flow"><div><b>1. Klien</b>menghubungi satu alamat</div><div class="ar">→</div><div><b>2. Load balancer</b>memilih instance</div><div class="ar">→</div><div><b>3. Instance</b>mengerjakan</div><div class="ar">→</div><div><b>4. Jawaban</b>kembali lewat jalur yang sama</div></div>
+<p>Mengapa tidak klien saja yang memilih? Karena jumlah instance bisa berubah kapan saja. Dengan satu pintu di depan, pengelola bisa menambah, mengganti, atau mematikan instance tanpa memberi tahu klien.</p>
+<p>Syaratnya, instance harus bisa saling menggantikan. Request yang sama harus bisa dijawab oleh instance mana pun. Menambah jumlah instance seperti ini disebut <b>scale out</b>.</p>
+<p>Load balancer termasuk <b>reverse proxy</b>, yaitu perantara yang menerima request atas nama server di belakangnya. Di lab, perantara itu bernama <b>Nginx</b>, sebuah program siap pakai.</p>
+<h3>Koneksi dan request itu berbeda</h3>
+<p>Bayangkan menelepon warung. Panggilan teleponnya adalah <b>koneksi</b>. Setiap pesanan yang Anda ucapkan adalah satu <b>request</b>.</p>
+<p>Dalam satu panggilan, Anda bisa memesan satu kali atau enam kali. Web juga begitu. Memakai satu koneksi untuk banyak request disebut <b>keep-alive</b>, dan tujuannya agar tidak perlu menyambung ulang setiap kali.</p>
+<h3>L4: memilih saat menyambung</h3>
+<p>Jaringan sering digambarkan berlapis. <b>L4</b> (layer 4) adalah lapisan koneksi: yang terlihat hanya alamat, port, dan data yang lewat. <b>L7</b> (layer 7) adalah lapisan aplikasi: isi request bisa dibaca.</p>
+<p>Load balancer L4 memilih instance <b>satu kali</b>, saat koneksi dibuka. Sesudah itu ia hanya meneruskan data bolak-balik tanpa membacanya. Semua request di koneksi itu sampai ke instance yang sama.</p>
+<p>Karena tidak membaca isi, L4 bekerja ringan. Ia juga bisa meneruskan data jenis apa pun, bukan hanya web. Sebaliknya, ia tidak bisa memilih berdasarkan path, sebab ia tidak melihat path.</p>
+<h3>L7: memilih untuk setiap request</h3>
+<p>Load balancer L7 membaca setiap request lebih dahulu: path dan header-nya. Baru ia memilih instance. Request berikutnya, walaupun di koneksi yang sama, dipilih lagi.</p>
+<p>Sebenarnya ada dua koneksi terpisah: klien ke load balancer, dan load balancer ke instance. Itu sebabnya L7 bisa menambah header, mengarahkan menurut path, atau menolak request sendiri.</p>
+<p>Bayarannya, L7 bekerja lebih berat. Ia harus membuka dan membaca setiap request. Bila request dikunci dengan <b>HTTPS</b> (HTTP yang diacak agar tidak bisa diintip), L7 harus membuka kuncinya dahulu.</p>
+<aside class="bot"><p><b>Bit:</b> L4 memilih saat koneksi dibuka. L7 memilih saat request dibaca.</p></aside>
+<h3>Contoh: enam request, satu koneksi</h3>
+<p>Ada dua instance bernama <code>app1</code> dan <code>app2</code>. Satu klien membuka satu koneksi dan mengirim enam request.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Klien</span><span class="arrow"></span><span class="ns">Load balancer</span></div>
+<ol><li data-a="k" data-s="→">Klien membuka satu koneksi.</li><li data-a="s" data-s="→">L4 memilih <code>app1</code> sekarang juga, sebelum membaca apa pun.</li><li data-a="k" data-s="→">Klien mengirim enam request di koneksi itu.</li><li data-a="s" data-s="←">Lewat L4: enam jawaban dari <code>app1</code>.</li><li data-a="s" data-s="←">Lewat L7: dipilih ulang tiap request, jawaban berselang-seling <code>app1</code> dan <code>app2</code>.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<h3>Konfigurasinya di Nginx</h3>
+<p><b>Konfigurasi</b> adalah berkas teks berisi aturan untuk sebuah program. Berikut versi pendeknya.</p>
+<pre><code>http {          <span class="c"># bagian L7</span>
   server {
-    location / { proxy_pass http://aplikasi; }
+    location / {
+      proxy_pass http://aplikasi;
+    }
   }
 }
-stream {                    <span class="c"># L4</span>
+stream {        <span class="c"># bagian L4</span>
   server {
     listen 9000;
     proxy_pass aplikasi_l4;
   }
 }</code></pre>
-<p>Blok <code>stream</code> tidak mengenal <code>location</code>. Itu bukan kekurangan konfigurasi: pada lapisan itu memang tidak ada path.</p>
-<aside class="bot"><p><b>Bit:</b> L4 memilih saat koneksi dibuka. L7 memilih saat request dibaca.</p></aside>
-<h3>Menelusuri enam request</h3>
-<p>Ambil satu klien yang membuka satu koneksi, lalu mengirim enam <code>GET</code> berurutan lewat koneksi itu. Ada dua instance, <code>app1</code> dan <code>app2</code>.</p>
-<div class="stepper"><div class="lanes"><span class="nk">Klien</span><span class="arrow"></span><span class="ns">Proxy</span></div>
-<ol><li data-a="k" data-s="→">Klien membuka satu koneksi TCP ke proxy.</li><li data-a="s" data-s="→">Proxy L4 memilih <code>app1</code> saat koneksi ini dibuka, lalu hanya menyalin byte.</li><li data-a="k" data-s="→">Enam request mengalir pada koneksi yang sama.</li><li data-a="s" data-s="←">Lewat L4: enam jawaban dari <code>app1</code>.</li><li data-a="s" data-s="←">Lewat L7: tiap request dipilih ulang, jawaban bergantian <code>app1</code> dan <code>app2</code>.</li></ol>
-<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
-<p>Tidak ada yang rusak pada hasil L4. Ia melakukan persis tugasnya, yaitu membagi koneksi. Masalah baru muncul bila Anda mengira ia membagi request.</p>
-<p>Bila enam request itu dikirim lewat enam koneksi terpisah, L4 pun membaginya: tiga ke tiap instance. Jadi pemerataan L4 bergantung pada kebiasaan klien. Banyak koneksi pendek membuatnya tampak adil. Sedikit koneksi panjang, seperti pada connection pool antar layanan atau HTTP/2, membuatnya timpang.</p>
-<h3>Alamat klien</h3>
-<p>Instance melihat koneksi datang dari load balancer, bukan dari pengguna. Proxy L7 bisa menyertakan alamat asli pada header HTTP, dan aplikasi membacanya dari sana. Load balancer L4 tidak menyentuh isi, sehingga header tidak bisa ditambahkan. Perhatikan hal ini sebelum memakai alamat IP untuk log, pembatasan, atau keamanan.</p>
+<p>Baca dari atas. <code>http</code> membuka aturan L7, <code>location /</code> berarti "semua path", dan <code>proxy_pass</code> berarti "teruskan ke". Di bagian <code>stream</code>, <code>listen 9000</code> berarti menunggu di port 9000. Tidak ada <code>location</code> di sana, karena L4 tidak melihat path.</p>
+<p>Nama <code>aplikasi</code> menunjuk daftar instance. Daftar seperti itu disebut <b>upstream</b>.</p>
 <h3>Kapan memilih yang mana</h3>
-<table><tr><th>Kebutuhan</th><th>Pilihan</th></tr><tr><td>routing menurut path atau host, header, cache</td><td>L7</td></tr><tr><td>protokol selain HTTP, atau traffic tidak boleh dibaca</td><td>L4</td></tr><tr><td>biaya proxy sekecil mungkin</td><td>L4</td></tr><tr><td>membagi request di koneksi panjang secara merata</td><td>L7</td></tr></table>
-<p>Keduanya sering dipakai bersama: L4 di paling depan membagi koneksi ke beberapa proxy L7, lalu L7 membagi request ke instance aplikasi. Susunan ini juga menjawab pertanyaan berikutnya: load balancer sendiri tidak boleh menjadi satu-satunya titik yang bisa mati.</p>
-<p>Analoginya: L4 seperti petugas parkir yang mengarahkan mobil ke lantai tertentu tanpa bertanya isinya. L7 seperti resepsionis yang menanyakan keperluan tiap tamu. Analogi berhenti di sini: resepsionis L7 bisa mengarahkan orang yang sama ke meja berbeda untuk setiap kalimatnya.</p>
-<div class="box bad"><b>Salah kaprah:</b> "L4 membagi request secara merata." Ia membagi koneksi.</div>
-<div class="box bad"><b>Salah kaprah:</b> "L7 selalu lebih baik." Ia lebih mahal dan harus bisa membaca isi.</div>
-<h2 data-pip="Perhatikan angka tiap instance.">Studi kasus: instance kedua menganggur</h2>
-<h3>Laporan</h3><p>"Kami menambah instance, tetapi layanan pemesanan masih lambat. Satu instance sibuk, yang lain hampir diam."</p>
-<h3>Kode yang berjalan</h3><p>Layanan pemanggil membuka satu koneksi keep-alive dan memakainya terus, lewat port L4:</p><pre><code>curl -s -D - -o /dev/null \
-  'http://127.0.0.1:58824/api/produk/[1-6]'</code></pre>
-<h3>Gejala</h3><pre><code>X-Instance: app1 app1 app1 app1 app1 app1</code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Mengapa <code>app2</code> tidak mendapat request?<div class="opts"><button type="button" data-ok="0"><code>app2</code> mati</button><button type="button" data-ok="1">Pilihan instance hanya dibuat sekali, saat koneksi dibuka</button><button type="button" data-ok="0">Path <code>/api/produk</code> hanya ada di <code>app1</code></button></div><p class="why">Enam request itu berada pada satu koneksi TCP, dan L4 tidak memilih ulang di tengah koneksi.</p></div>
-<div class="reveal"><h3>Penyelidikan</h3><p>Kirim enam request lewat enam koneksi terpisah ke port yang sama. Hasilnya <code>3 app1</code> dan <code>3 app2</code>, jadi <code>app2</code> sehat dan terdaftar. Yang membedakan hanyalah jumlah koneksi.</p><h3>Akar masalah</h3><p>Load balancer membagi koneksi, sedangkan klien ini hanya punya satu koneksi panjang.</p><h3>Perbaikan</h3><p>Arahkan klien ke load balancer L7:</p><pre><code>curl -s -D - -o /dev/null \
-  'http://127.0.0.1:58823/api/produk/[1-6]'</code></pre><h3>Bukti</h3><pre><code>X-Instance: app1 app2 app1 app2 app1 app2</code></pre><p>Koneksi klien tetap satu, tetapi request terbagi.</p><h3>Pelajaran</h3><p>Sebelum menyimpulkan beban "terbagi", tanyakan satuan yang dibagi dan berapa banyak satuan itu yang benar-benar dibuat klien.</p></div>
-<h2 data-pip="Coba sebutkan tiga poinnya sebelum membaca.">Rangkuman</h2>
-<div class="box good"><ol><li>Load balancer memberi klien satu alamat dan menyembunyikan jumlah instance.</li><li>L4 memilih per koneksi dan tidak membaca isi.</li><li>L7 memilih per request, bisa mengubah dan menolak, dengan biaya lebih besar.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Klien mana di sistem Anda yang menyimpan koneksi lama?</p></details>
-<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang belum jelas, sampaikan saja.</div>
+<table><tr><th>Kebutuhan</th><th>Pilihan</th></tr><tr><td>memilih menurut path atau header</td><td>L7</td></tr><tr><td>data yang bukan HTTP, atau tidak boleh dibaca</td><td>L4</td></tr><tr><td>pekerjaan perantara seringan mungkin</td><td>L4</td></tr><tr><td>membagi request di koneksi yang panjang</td><td>L7</td></tr></table>
+<h3>Analogi</h3>
+<p>L4 seperti petugas parkir yang menunjuk lantai saat mobil masuk, lalu selesai. L7 seperti petugas yang membaca kertas pesanan Anda satu per satu. Analogi ini berhenti di sini: komputer bisa mengirim ribuan "pesanan" dalam satu detik.</p>
+<div class="box bad"><b>Salah kaprah:</b> "L4 membagi request secara merata." Yang dibagi koneksinya.</div>
+<div class="box bad"><b>Salah kaprah:</b> "L7 selalu lebih baik." Ia bekerja lebih berat dan harus bisa membaca isi.</div>
+<h2 data-pip="Lihat nama instance di tiap jawaban.">Studi kasus: instance kedua menganggur</h2>
+<h3>Laporan</h3><p>"Kami sudah menambah instance, tetapi situs masih lambat. Satu instance sibuk, yang lain diam."</p>
+<h3>Kode yang berjalan</h3><p><code>curl</code> adalah program terminal untuk mengirim request. Klien ini memakai satu koneksi untuk enam request (<code>[1-6]</code>), lewat port L4.</p><pre><code>curl -s -D - -o /dev/null \
+  'http://127.0.0.1:58824/api/produk/[1-6]'</code></pre><p><code>127.0.0.1</code> berarti komputer Anda sendiri, dan <code>58824</code> adalah portnya. <code>-D -</code> menampilkan header jawaban.</p>
+<h3>Gejala</h3><p>Instance menulis namanya pada header <code>X-Instance</code>. Ringkasnya:</p><pre><code>app1 app1 app1 app1 app1 app1</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> Mengapa <code>app2</code> tidak mendapat request?<div class="opts"><button type="button" data-ok="0"><code>app2</code> sedang mati</button><button type="button" data-ok="1">Instance hanya dipilih sekali, saat koneksi dibuka</button><button type="button" data-ok="0">Produk hanya disimpan di <code>app1</code></button></div><p class="why">Keenam request berada di satu koneksi, dan L4 tidak memilih ulang di tengah koneksi.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p>Kirim enam request lewat enam koneksi terpisah ke port yang sama. Hasilnya tiga dari <code>app1</code> dan tiga dari <code>app2</code>, jadi <code>app2</code> sehat.</p><h3>Akar masalah</h3><p>Load balancer membagi koneksi, sedangkan klien ini hanya punya satu koneksi.</p><h3>Perbaikan</h3><p>Arahkan klien ke port L7:</p><pre><code>curl -s -D - -o /dev/null \
+  'http://127.0.0.1:58823/api/produk/[1-6]'</code></pre><h3>Bukti</h3><pre><code>app1 app2 app1 app2 app1 app2</code></pre><p>Koneksinya tetap satu, tetapi request terbagi.</p><h3>Pelajaran</h3><p>Sebelum berkata "bebannya terbagi", tanyakan apa yang dibagi: koneksi atau request.</p></div>
+<h2 data-pip="Coba sebutkan tiga intinya sendiri dulu.">Rangkuman</h2>
+<div class="box good"><ol><li>Load balancer memberi klien satu alamat di depan banyak instance.</li><li>L4 memilih per koneksi dan tidak membaca isi.</li><li>L7 memilih per request, dengan pekerjaan yang lebih berat.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Di kehidupan sehari-hari, kapan Anda melihat seseorang bertugas mengarahkan antrean ke beberapa loket?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang masih kabur boleh langsung ditanyakan.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.23 CST · sumber <code>modules/8-02-load-balancing-gateway-cdn/k1-l4-vs-l7.md</code> (sha 00fa6f2f8c) · commit dasar 9c982cc (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.02 CST · sumber <code>modules/8-02-load-balancing-gateway-cdn/k1-l4-vs-l7.md</code> (sha c3d5cf259e) · commit dasar e15f2a0 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

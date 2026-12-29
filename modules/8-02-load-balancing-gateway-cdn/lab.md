@@ -8,6 +8,8 @@ Satu konfigurasi Nginx yang membagi traffic ke dua instance, bertahan saat satu 
 berperan sebagai gateway, dan menyimpan file statis. Dirangkum di `LAPORAN.md`.
 
 ## Aturan yang harus berlaku
+Semua aturan ini sudah dicoba satu per satu di K1 sampai K5. Buka kembali berkas di `$A/latihan/` bila lupa.
+
 - Kedua instance menerima request.
 - `GET` tetap `200` saat `app2` menjawab `503` atau prosesnya mati.
 - Instance yang tidak menjawab koneksi tidak boleh menahan request lebih dari beberapa detik.
@@ -22,13 +24,15 @@ berperan sebagai gateway, dan menyimpan file statis. Dirangkum di `LAPORAN.md`.
   cp $A/nginx/conf.d/*.conf nginx/conf.d/
   sh $A/uji.sh | tee sebelum.txt
   ```
-2. **Tulis konfigurasi** di `nginx/conf.d/upstream.conf` dan `toko.conf`. Terapkan dengan `muat`.
-  Kode Java tidak perlu diubah.
-3. **Buktikan.**
+2. **Daftarkan kedua instance** di `nginx/conf.d/upstream.conf`. Buka dengan `nano nginx/conf.d/upstream.conf`,
+  simpan dengan `Ctrl+O` lalu Enter, keluar dengan `Ctrl+X`. Jalankan `muat`.
+3. **Tambahkan aturan** di `nginx/conf.d/toko.conf`, satu aturan setiap kali: kegagalan, batas waktu koneksi,
+  header, `/admin/`, ulasan, lalu cache. Sesudah tiap aturan, jalankan `muat`. Kode Java tidak perlu diubah.
+4. **Buktikan.**
   ```
   sh $A/uji.sh | tee sesudah.txt
   ```
-4. **`LAPORAN.md`** (kata sendiri), tiga bagian:
+5. **`LAPORAN.md`** (kata sendiri), tiga bagian:
    - `## Pembagian`: algoritma yang dipilih dan alasannya.
    - `## Kegagalan`: apa yang terjadi pada request saat instance sakit, mati, dan tidak menjawab.
    - `## Gateway`: tiap aturan, risiko yang dicegah, dan apa yang sengaja tidak di-cache.
@@ -47,6 +51,7 @@ batas     besar=413 beruntun=429
 ```
 
 ## Petunjuk khusus modul
+- Batas waktu menghubungi instance ditulis `proxy_connect_timeout 1s;` di dalam blok `server` (dibahas di K3).
 - `sakit gagal` bukan `0`: "Menurut Nginx, apakah `503` termasuk kegagalan?"
 - `statis kedua=` kosong atau `MISS`: "Di mana salinan disimpan, dan berapa lama boleh dipakai?"
 - `salah-orang` bukan `0`: "`location` mana yang saat ini memakai cache?"

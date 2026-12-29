@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:23:12Z">
+<meta name="generated-at" content="2026-12-29T02:02:13Z">
 <meta name="source-file" content="modules/8-02-load-balancing-gateway-cdn/k4-api-gateway.md">
-<meta name="source-sha" content="645ec8ae00">
-<meta name="base-commit" content="9c982cc+uncommitted">
+<meta name="source-sha" content="1225094fbe">
+<meta name="base-commit" content="e15f2a0+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,32 +94,38 @@ td,th,code{overflow-wrap:anywhere}
 <h1>API gateway: routing, header, batas</h1>
 <div class="meta">Konsep 4 dari 5 · sekitar 13 menit baca · belum perlu mengetik apa pun</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa yang dikerjakan API gateway di depan layanan</li><li>header mana yang boleh dipercaya aplikasi, dan mengapa</li><li>bagaimana batas ukuran, laju, dan waktu menolak lebih awal</li></ul></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa tugas API gateway</li><li>mengapa isi kiriman klien tidak boleh langsung dipercaya</li><li>cara menolak request yang terlalu besar atau terlalu sering</li></ul></div>
 <h2 data-pip="Satu pintu, satu tempat memasang aturan.">Cerita</h2>
-<div class="story"><p>Sistem Anda bertambah: layanan produk, pesanan, dan ulasan. Masing-masing menulis sendiri aturan yang sama:</p><ol class="pain"><li>menolak body yang terlalu besar;</li><li>membatasi klien yang terlalu rajin;</li><li>mencatat identitas request.</li></ol><p>Sebagian lupa, sebagian berbeda. API gateway mengumpulkan aturan lintas layanan di satu pintu masuk.</p></div>
-<h2 data-pip="Kenali istilah routing dan rate limit.">Istilah baru</h2>
-<div class="terms"><div class="term"><b>API gateway</b><span>pintu masuk tunggal yang menerapkan aturan sebelum meneruskan request</span></div><div class="term"><b>routing</b><span>memilih tujuan dari host, path, atau method</span></div><div class="term"><b>rewrite</b><span>mengubah path sebelum diteruskan</span></div><div class="term"><b>rate limit</b><span>batas jumlah request per satuan waktu</span></div><div class="term"><b>burst</b><span>lonjakan singkat yang masih diterima di atas laju</span></div><div class="term"><b>429</b><span>terlalu banyak request</span></div><div class="term"><b>413</b><span>body terlalu besar</span></div><div class="term"><b>spoofing</b><span>klien memalsukan nilai agar dipercaya</span></div></div>
-<h2 data-pip="Ikuti request melewati tiap pemeriksaan.">Cara kerja</h2>
-<div class="flow"><div><b>1. Cocokkan</b>path ke sebuah <code>location</code></div><div class="ar">→</div><div><b>2. Periksa</b>ukuran dan laju</div><div class="ar">→</div><div><b>3. Susun header</b>isi, timpa, atau hapus</div><div class="ar">→</div><div><b>4. Teruskan</b>atau jawab sendiri</div></div>
-<p>Gateway adalah reverse proxy L7 yang diberi aturan. Nginx bisa memerankannya untuk sistem kecil. Produk gateway khusus menambahkan pengelolaan API key, dokumentasi, dan dashboard, tetapi mekanisme dasarnya sama.</p>
-<h3>Routing</h3>
-<pre><code>location / { proxy_pass http://aplikasi; }
+<div class="story"><p>Sebuah gedung kampus punya banyak ruang layanan. Setiap ruang memeriksa tamunya sendiri.</p><ol class="pain"><li>ada ruang yang lupa memeriksa;</li><li>ada tamu yang menempelkan sendiri tanda "panitia";</li><li>ada tamu yang datang puluhan kali dalam semenit.</li></ol><p>Akan lebih rapi bila ada satu meja di pintu masuk yang menerapkan aturan untuk semua ruang.</p></div>
+<h2 data-pip="Header itu seperti label pada paket.">Istilah baru</h2>
+<p>Dari sebelumnya: <b>request</b> adalah permintaan, <b>path</b> bagian alamat yang menyebut apa yang diminta, <b>header</b> catatan tambahan pada request, dan <b>Nginx</b> perantara di depan aplikasi.</p>
+<div class="terms"><div class="term"><b>API</b><span>kumpulan alamat yang disediakan program untuk dipakai program lain</span></div><div class="term"><b>API gateway</b><span>satu pintu masuk yang menerapkan aturan sebelum meneruskan request</span></div><div class="term"><b>routing</b><span>memilih tujuan berdasarkan alamat yang diminta</span></div><div class="term"><b>spoofing</b><span>memalsukan keterangan agar dipercaya</span></div><div class="term"><b>rate limit</b><span>batas jumlah request per satuan waktu</span></div><div class="term"><b>burst</b><span>cadangan untuk lonjakan singkat di atas batas</span></div><div class="term"><b>body</b><span>isi yang dikirim bersama request, misalnya teks ulasan</span></div></div>
+<h2 data-pip="Request melewati pemeriksaan satu per satu.">Cara kerja</h2>
+<div class="flow"><div><b>1. Cocokkan</b>path dengan aturan</div><div class="ar">→</div><div><b>2. Periksa</b>ukuran dan seringnya</div><div class="ar">→</div><div><b>3. Rapikan</b>header</div><div class="ar">→</div><div><b>4. Teruskan</b>atau jawab sendiri</div></div>
+<h3>Routing: ke mana request pergi</h3>
+<p>Di Nginx, blok <code>location</code> berarti "aturan untuk path yang berawalan ini".</p>
+<pre><code>location / {
+    proxy_pass http://aplikasi;
+}
 location /v1/produk/ {
     proxy_pass http://aplikasi/api/produk/;
 }
-location /admin/ { return 404; }</code></pre>
-<p>Nginx memilih <code>location</code> dengan awalan paling panjang yang cocok (untuk awalan biasa), jadi urutan penulisan tidak menentukan. <code>location =</code> hanya cocok persis. Bila <code>proxy_pass</code> memuat path, awalan yang cocok diganti dengan path itu: <code>/v1/produk/7</code> sampai di aplikasi sebagai <code>/api/produk/7</code>. Tanpa path, request diteruskan apa adanya.</p>
-<p>Blok <code>/admin/</code> membalas sendiri. Endpoint pengelolaan tidak perlu terlihat dari luar.</p>
-<h3>Header: siapa yang boleh mengisi</h3>
-<p>Aplikasi sering membaca header untuk mengenali alamat klien atau pengguna. Klien bisa menulis header apa saja. Jadi aturannya: header yang dipercaya aplikasi harus <b>selalu</b> diisi atau dihapus oleh gateway.</p>
-<table><tr><th>Konfigurasi</th><th>Yang diterima aplikasi</th></tr><tr><td>tidak diatur</td><td>nilai kiriman klien</td></tr><tr><td><code>proxy_set_header X-User "";</code></td><td>header tidak dikirim</td></tr><tr><td><code>proxy_set_header X-Real-IP $remote_addr;</code></td><td>alamat yang dilihat gateway</td></tr></table>
-<p><code>$proxy_add_x_forwarded_for</code> menambahkan alamat ke daftar yang sudah ada. Itu berguna bila di depan Nginx ada proxy lain yang tepercaya. Bila Nginx adalah pintu pertama, timpa saja dengan <code>$remote_addr</code>, karena daftar lama berasal dari klien.</p>
-<p>Ada syarat kedua yang sering terlupa. Aplikasi hanya boleh dicapai lewat gateway. Bila port instance terbuka ke jaringan umum, penyerang melewati semua aturan. Di lab, port <code>58820</code> dan <code>58821</code> dibuka hanya pada <code>127.0.0.1</code> untuk keperluan latihan.</p>
-<aside class="bot"><p><b>Bit:</b> Header dari luar adalah pernyataan klien, bukan fakta.</p></aside>
+location /admin/ {
+    return 404;
+}</code></pre>
+<p>Blok pertama menangkap semua path dan meneruskannya ke aplikasi. Blok kedua mengganti awalan: <code>/v1/produk/7</code> sampai sebagai <code>/api/produk/7</code>. Blok ketiga menjawab sendiri dengan <code>404</code>, artinya "tidak ada".</p>
+<p>Bila beberapa blok cocok, Nginx memilih awalan yang paling panjang. Karena itu <code>/admin/x</code> masuk blok ketiga, bukan blok pertama. Alat pengelolaan memang tidak perlu terlihat dari luar.</p>
+<h3>Header: jangan percaya begitu saja</h3>
+<p>Aplikasi kadang membaca header untuk tahu siapa pengirimnya. Padahal klien bisa menulis header apa pun. Ini seperti tamu yang membuat sendiri tanda "panitia".</p>
+<p>Aturannya: header yang dipercaya aplikasi harus selalu ditulis atau dihapus oleh gateway.</p>
+<table><tr><th>Aturan</th><th>Yang diterima aplikasi</th></tr><tr><td>tidak ada</td><td>apa pun kiriman klien</td></tr><tr><td><code>proxy_set_header X-User "";</code></td><td>header dibuang</td></tr><tr><td><code>proxy_set_header X-Forwarded-For $remote_addr;</code></td><td>alamat IP yang dilihat gateway</td></tr></table>
+<p><code>proxy_set_header</code> berarti "atur header yang diteruskan". <code>X-User</code> adalah nama header buatan lab. <code>X-Forwarded-For</code> lazim dipakai untuk menyebut alamat asal, dan <code>$remote_addr</code> adalah alamat yang benar-benar menghubungi Nginx.</p>
+<p>Aturan ini hanya berguna bila aplikasi tidak bisa dicapai lewat jalan lain. Bila instance bisa dihubungi langsung, semua pemeriksaan di gateway terlewati.</p>
+<aside class="bot"><p><b>Bit:</b> Header dari luar adalah pengakuan klien, bukan bukti.</p></aside>
 <h3>Batas ukuran</h3>
 <pre><code>client_max_body_size 1k;</code></pre>
-<p>Body yang lebih besar dibalas <code>413</code> oleh Nginx, sebelum aplikasi menghabiskan memori untuk membacanya. Bawaan Nginx adalah 1 MB, sehingga endpoint unggah perlu nilai lebih besar di <code>location</code>-nya sendiri.</p>
-<h3>Batas laju</h3>
+<p>Body lebih dari 1 KB (sekitar seribu huruf) ditolak dengan <code>413</code>, artinya "terlalu besar". Aplikasi tidak perlu repot membacanya. Bila Anda tidak menulis apa pun, batas bawaan Nginx adalah 1 MB.</p>
+<h3>Batas seringnya</h3>
 <pre><code>limit_req_zone $binary_remote_addr
     zone=tulis:1m rate=1r/s;
 
@@ -128,43 +134,48 @@ location = /api/ulasan {
     limit_req_status 429;
     proxy_pass http://aplikasi;
 }</code></pre>
-<p><code>limit_req_zone</code> menentukan kunci, memori untuk hitungan, dan laju. Kunci di sini adalah alamat klien. <code>burst</code> memberi ruang untuk lonjakan singkat, dan <code>nodelay</code> meneruskannya segera tanpa diantrekan. Kelebihannya dibalas <code>429</code>. Bila <code>limit_req_status</code> tidak diatur, Nginx membalas <code>503</code>.</p>
-<p>Hitungan disimpan di memori Nginx itu sendiri. Dua Nginx berarti dua hitungan yang tidak saling tahu.</p>
-<h3>Menelusuri delapan kiriman beruntun</h3>
-<p>Dengan laju 1 per detik dan <code>burst=2</code>, delapan <code>POST</code> yang datang hampir bersamaan memberi hasil kurang lebih <code>200 200 200 429 429 429 429 429</code>. Satu diterima oleh laju, dua oleh ruang burst, sisanya ditolak. Sesudah beberapa detik, ruang burst terisi kembali.</p>
+<p>Baris pertama menyiapkan ingatan bernama <code>tulis</code> yang menghitung tiap alamat IP, dengan laju 1 request per detik (<code>1r/s</code>). <code>location =</code> hanya cocok untuk path yang persis sama. <code>burst=2 nodelay</code> memberi cadangan dua request yang langsung diteruskan.</p>
+<p>Selebihnya ditolak dengan <code>429</code>, artinya "terlalu sering". Alamat IP menunjuk sambungan, bukan orang: satu Wi-Fi bisa dipakai banyak orang dengan satu alamat.</p>
+<p>Hitungan disimpan oleh Nginx itu sendiri. Bila ada dua Nginx, masing-masing punya hitungannya.</p>
+<h3>Contoh: delapan kiriman beruntun</h3>
+<p>Satu klien mengirim delapan ulasan nyaris bersamaan. Hasil di lab: <code>200 200 200 429 429 429 429 429</code>.</p>
 <div class="stepper"><div class="lanes"><span class="nk">Klien</span><span class="arrow"></span><span class="ns">Gateway</span></div>
-<ol><li data-a="k" data-s="→"><code>POST /api/ulasan</code> pertama.</li><li data-a="s" data-s="→">Sesuai laju: diteruskan.</li><li data-a="k" data-s="→">Dua kiriman menyusul seketika.</li><li data-a="s" data-s="→">Memakai ruang burst: diteruskan.</li><li data-a="k" data-s="→">Kiriman keempat.</li><li data-a="s" data-s="←"><code>429</code>. Log mencatat <code>upstream=-</code>: aplikasi tidak disentuh.</li></ol>
+<ol><li data-a="k" data-s="→">Kiriman pertama.</li><li data-a="s" data-s="→">Masih sesuai laju: diteruskan.</li><li data-a="k" data-s="→">Dua kiriman menyusul seketika.</li><li data-a="s" data-s="→">Memakai cadangan: diteruskan.</li><li data-a="k" data-s="→">Kiriman keempat.</li><li data-a="s" data-s="←">Ditolak <code>429</code>. Aplikasi tidak disentuh.</li></ol>
 <div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
-<h3>Batas waktu dan identitas request</h3>
-<p><code>proxy_connect_timeout</code> dan <code>proxy_read_timeout</code> juga aturan gateway: klien tidak boleh menunggu tanpa akhir. Bila terlampaui, gateway membalas <code>504</code>. Sementara itu <code>X-Request-Id $request_id</code> memberi setiap request penanda yang sama di log gateway dan log aplikasi, sehingga satu keluhan bisa ditelusuri.</p>
-<h3>Apa yang ditaruh di gateway, apa yang di aplikasi</h3>
-<p>Gateway cocok untuk aturan yang sama bagi banyak layanan dan bisa diputuskan hanya dari request: alamat tujuan, ukuran, laju, header, dan batas waktu. Aturan yang membutuhkan data bisnis tetap milik aplikasi, karena gateway tidak mempunyai data itu.</p>
-<p>Gateway juga menjadi komponen bersama. Satu baris konfigurasi yang keliru berdampak pada semua layanan di belakangnya. Karena itu simpan konfigurasinya di version control, periksa dengan <code>nginx -t</code>, dan uji tiap aturan dari luar: kirim request yang harus ditolak, lalu pastikan memang ditolak. Aturan keamanan yang tidak pernah diuji bisa hilang saat konfigurasi dirapikan, tanpa seorang pun menyadarinya.</p>
-<p>Perhatikan pula pewarisan <code>proxy_set_header</code>. Bila sebuah <code>location</code> menulis <code>proxy_set_header</code> sendiri, semua baris <code>proxy_set_header</code> dari tingkat di atasnya tidak lagi diwarisi di <code>location</code> itu. Header yang tadinya dihapus bisa kembali diteruskan dari klien.</p>
-<p>Analoginya: meja satpam di lobi gedung mencatat tamu dan memberi kartu pengunjung. Analogi ini berhenti bila ada pintu belakang: kartu pengunjung tidak berarti apa-apa bagi orang yang tidak lewat lobi.</p>
+<p>Di log, baris penolakan memuat <code>upstream=-</code>. Tanda <code>-</code> berarti tidak ada instance yang dihubungi.</p>
+<h3>Nomor pelacak dan batas waktu</h3>
+<p><code>proxy_set_header X-Request-Id $request_id;</code> memberi tiap request nomor unik. Nomor itu tercatat di log gateway dan log aplikasi, sehingga satu keluhan bisa ditelusuri. Gateway juga membatasi lama menunggu, dan menjawab <code>504</code> bila aplikasi terlalu lama.</p>
+<h3>Menguji aturan dari luar</h3>
+<p>Aturan yang belum diuji belum tentu bekerja. Cara mengujinya sederhana: kirim request yang <b>seharusnya ditolak</b>, lalu pastikan memang ditolak. Sesudah itu kirim request yang wajar, lalu pastikan masih diterima.</p>
+<p>Keduanya perlu. Batas yang terlalu ketat menolak pengguna biasa. Batas yang terlalu longgar tidak menahan apa pun.</p>
+<p>Sebelum memuat aturan baru, jalankan <code>nginx -t</code>. Perintah itu memeriksa apakah berkas konfigurasi tertulis dengan benar, tanpa menjalankannya. Fungsi <code>muat</code> di lab sudah melakukannya untuk Anda.</p>
+<p>Ingat bahwa gateway dipakai oleh semua layanan di belakangnya. Satu baris yang salah bisa berdampak pada semuanya, jadi ubah sedikit demi sedikit.</p>
+<p>Catat juga hasil yang Anda harapkan sebelum mencoba. Dengan begitu Anda tahu apakah jawaban yang muncul memang benar, bukan sekadar terlihat wajar.</p>
+<h3>Analogi</h3>
+<p>Gateway seperti meja satpam di lobi: mengarahkan, memberi tanda pengenal, dan menolak. Analogi ini berhenti bila ada pintu belakang. Aturan di meja depan tidak berlaku bagi orang yang tidak melewatinya.</p>
 <div class="box bad"><b>Salah kaprah:</b> "Sudah lewat gateway, jadi semua header benar." Hanya yang ditulis ulang gateway.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Rate limit gateway berlaku global." Hitungannya milik satu instance Nginx.</div>
-<h2 data-pip="Lihat apa yang benar-benar sampai ke aplikasi.">Studi kasus: header identitas palsu</h2>
-<h3>Laporan</h3><p>"Sebuah akun biasa bisa membuka halaman admin." Aplikasi mempercayai header <code>X-User</code> yang menurut rancangan diisi oleh komponen depan.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Batas 1 per detik berlaku untuk satu orang." Yang dihitung alamat, bukan orang.</div>
+<h2 data-pip="Lihat apa yang benar-benar sampai ke aplikasi.">Studi kasus: tanda panitia palsu</h2>
+<h3>Laporan</h3><p>"Akun biasa bisa membuka halaman pengelola." Aplikasi itu percaya pada header <code>X-User</code>.</p>
 <h3>Kode yang berjalan</h3><pre><code>proxy_set_header Host $host;
 proxy_set_header X-Request-Id $request_id;
-location / { proxy_pass http://aplikasi; }</code></pre>
-<h3>Gejala</h3><pre><code>curl -H 'X-User: admin' \
+location / { proxy_pass http://aplikasi; }</code></pre><p>Tidak ada satu baris pun yang mengatur <code>X-User</code>.</p>
+<h3>Gejala</h3><p><code>-H</code> pada <code>curl</code> menambah header buatan sendiri. Path <code>/api/info</code> membalas header yang diterima aplikasi, dan <code>$G</code> adalah singkatan alamat gateway lab.</p><pre><code>curl -H 'X-User: admin' \
      -H 'X-Forwarded-For: 1.2.3.4' $G/api/info
 
 "X-Forwarded-For":"1.2.3.4"
 "X-User":"admin"</code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Mengapa nilai klien sampai ke aplikasi?<div class="opts"><button type="button" data-ok="1">Nginx meneruskan header klien bila tidak diatur ulang</button><button type="button" data-ok="0">Aplikasi salah membaca header</button><button type="button" data-ok="0">Keep-alive mencampur header antar pengguna</button></div><p class="why">Proxy meneruskan header request apa adanya, kecuali yang Anda timpa atau kosongkan.</p></div>
-<div class="reveal"><h3>Penyelidikan</h3><p>Endpoint <code>/api/info</code> menggemakan header yang diterima. Nilai yang dikirim klien muncul utuh.</p><h3>Akar masalah</h3><p>Gateway tidak menulis ulang header yang dipakai untuk keputusan keamanan.</p><h3>Perbaikan</h3><pre><code>proxy_set_header X-User "";
+<div class="quiz"><b>Tebak dulu:</b> Mengapa nilai palsu sampai ke aplikasi?<div class="opts"><button type="button" data-ok="1">Nginx meneruskan header klien bila tidak diatur</button><button type="button" data-ok="0">Aplikasi salah membaca</button><button type="button" data-ok="0">Koneksi dipakai bersama</button></div><p class="why">Header yang tidak ditimpa atau dikosongkan diteruskan apa adanya.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p>Balasan <code>/api/info</code> menunjukkan nilai kiriman klien utuh.</p><h3>Akar masalah</h3><p>Gateway tidak menulis ulang header yang dipakai untuk menentukan hak.</p><h3>Perbaikan</h3><pre><code>proxy_set_header X-User "";
 proxy_set_header X-Forwarded-For $remote_addr;</code></pre><h3>Bukti</h3><pre><code>"X-Forwarded-For":"172.22.0.1"
-"X-User":"null"</code></pre><p>Alamat <code>172.22.0.1</code> adalah gateway jaringan Docker; di mesin Anda bisa berbeda.</p><h3>Pelajaran</h3><p>Identitas harus dibuktikan, misalnya dengan token yang diverifikasi. Header polos hanya aman bila sumbernya dijamin.</p></div>
+"X-User":"null"</code></pre><p><code>null</code> berarti kosong. Alamat <code>172.22.0.1</code> milik jaringan lab, dan di komputer Anda bisa berbeda.</p><h3>Pelajaran</h3><p>Siapa seseorang harus dibuktikan, bukan cukup diakui lewat header.</p></div>
 <h2 data-pip="Sebutkan tiga jenis aturan gateway.">Rangkuman</h2>
-<div class="box good"><ol><li>Gateway mengarahkan menurut path dan bisa menjawab sendiri.</li><li>Header yang dipercaya harus ditimpa atau dihapus gateway.</li><li>Batas ukuran, laju, dan waktu menolak sebelum membebani aplikasi.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Header apa di proyek Anda yang dipercaya begitu saja?</p></details>
-<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang belum jelas, sampaikan saja.</div>
+<div class="box good"><ol><li>Gateway mengarahkan menurut path dan bisa menjawab sendiri.</li><li>Header yang dipercaya harus ditulis atau dihapus gateway.</li><li>Batas ukuran, seringnya, dan waktu melindungi aplikasi.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Aturan apa yang biasanya diperiksa satpam di pintu gedung yang pernah Anda masuki?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang masih kabur boleh langsung ditanyakan.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.23 CST · sumber <code>modules/8-02-load-balancing-gateway-cdn/k4-api-gateway.md</code> (sha 645ec8ae00) · commit dasar 9c982cc (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.02 CST · sumber <code>modules/8-02-load-balancing-gateway-cdn/k4-api-gateway.md</code> (sha 1225094fbe) · commit dasar e15f2a0 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

@@ -27,6 +27,11 @@ Jangan membuka solusi lab, isi `aset/perbaikan/`, dan isi sabotase Break-it sebe
 
 ## Persiapan (sekali saja, sebelum K1)
 
+Anda cukup menyalin perintah ke terminal, satu blok setiap kali. Garis besarnya: membuat folder kerja,
+mengunduh kerangka aplikasi, menyalin berkas lab, membangun aplikasi (`mvnw`), lalu menyalakan tiga
+container (`docker compose up -d`). Aplikasinya sudah ditulis; Anda tidak perlu memahami Java.
+Bila ada pesan error, berhenti dan tunjukkan kepada mentor.
+
 `REPO` adalah folder repo mentoring. Build dan `docker compose up` pertama mengunduh dependency dan
 image, jadi bisa memakan beberapa menit dan memerlukan internet.
 
@@ -75,6 +80,17 @@ pasang() {
 }
 ```
 
+Arti fungsi bantu (nama pendek untuk beberapa perintah):
+
+| Fungsi | Kegunaan |
+|---|---|
+| `siap` | menunggu sampai kedua aplikasi menjawab |
+| `muat` | memeriksa konfigurasi Nginx, lalu memuatnya ulang |
+| `x`, `siapa` | menunjukkan instance mana yang menjawab |
+| `kode`, `waktu` | menunjukkan status code dan lama request |
+| `banyak` | mengirim 40 request, empat bersamaan |
+| `pasang` | membangun ulang aplikasi dan menyalakannya lagi |
+
 Cek cepat: `siap && x $G/api/produk/1` menampilkan `app siap` lalu `app1`.
 
 ## Peralatan lab
@@ -100,20 +116,39 @@ menghentikan prosesnya. Hidupkan lagi dengan `docker compose up -d --force-recre
 
 ## Masalah
 
-Toko Anda berjalan pada satu instance. Saat ramai, response melambat, dan setiap deploy membuat toko mati
-beberapa detik. Tim menambah instance kedua, lalu muncul keluhan yang tidak pernah ada saat instance-nya satu.
+Bayangkan kantin kampus dengan satu loket. Saat jam istirahat antreannya panjang, dan bila penjaganya pergi,
+tidak ada yang bisa membeli. Menambah loket kedua membantu, tetapi muncul pertanyaan baru: siapa yang
+mengarahkan orang ke loket, dan bagaimana bila salah satu loket tutup?
 
-**Pertanyaan pemantik:** klien hanya mengenal satu alamat. Siapa yang memilih instance, dan atas dasar apa?
+Situs toko daring menghadapi hal yang sama. Satu program yang melayani semua pengunjung bisa kewalahan.
+Kita bisa menjalankan dua salinan program itu, lalu butuh pengarah di depannya.
+
+**Pertanyaan pemantik** (sesudah cerita di atas): kalau Anda menjadi petugas di pintu kantin, bagaimana Anda
+memilih loket untuk orang berikutnya? Semua jawaban diterima.
+
+## Bekal dasar (jelaskan sebelum K1)
+
+| Istilah | Arti |
+|---|---|
+| server | program yang menunggu permintaan lalu menjawabnya |
+| klien | program yang meminta, misalnya browser atau `curl` |
+| request dan response | permintaan dan jawabannya |
+| port | nomor yang membedakan program pada satu komputer, seperti nomor loket |
+| `127.0.0.1` | alamat komputer Anda sendiri |
+| instance | satu salinan program yang sedang berjalan |
+| Nginx | program siap pakai yang akan menjadi pengarah di depan aplikasi |
+| Docker, container | cara menjalankan program dalam ruang terpisah di komputer Anda |
+| terminal | jendela tempat mengetik perintah |
 
 ## Gambaran besar
 
 ```text
- klien ──► CDN (edge) ──► gateway / load balancer ──┬──► app1
-           salinan dekat    pilih instance, aturan  └──► app2
-           pengguna         health check, cache
+ klien ──► salinan dekat ──► pengarah ──┬──► app1
+           (CDN, K5)         (K1-K4)    └──► app2
 ```
 
-Di lab, satu Nginx memerankan gateway, load balancer, dan shared cache. CDN sungguhan tidak dipakai.
+K1 pengarah membagi request, K2 cara memilih, K3 saat instance rusak, K4 aturan di pintu masuk, K5 salinan
+dekat pengguna. Di lab, satu Nginx memerankan semuanya; CDN sungguhan tidak dipakai.
 
 ## Catatan mentor
 TODO(mentor): cerita insiden nyata (instance mati atau session hilang sesudah scale out).
