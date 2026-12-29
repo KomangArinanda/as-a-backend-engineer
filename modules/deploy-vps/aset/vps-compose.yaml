@@ -1,0 +1,18 @@
+name: idp-lab-deploy-vps-server
+services:
+  vps:
+    image: idp-lab-deploy-vps-tiruan
+    build:
+      context: .
+      dockerfile: vps-tiruan.Dockerfile
+    hostname: vps
+    mem_limit: 128m
+    cpus: 0.25
+    cap_add: [NET_ADMIN]     # firewall latihan hanya berlaku di dalam container ini
+    ports:
+      - "127.0.0.1:8622:22"
+  klien:                     # "komputer lain" untuk mencoba membuka VPS tiruan
+    image: idp-lab-deploy-vps-tiruan
+    command: ["sleep", "infinity"]
+    mem_limit: 32m
+    cpus: 0.25

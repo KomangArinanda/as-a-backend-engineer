@@ -10,7 +10,7 @@ Jam adalah perkiraan waktu belajar. Gelombang 1 ditulis lebih dulu.
 | api-design | core | Pagination, Versioning, OpenAPI | Bentuk respons, pagination, versi, dokumentasi API | 4 | 2 | todo |
 | kerja-tim | core | Pull Request, Code Review, Clean Code Dasar | Branch, PR, review, konflik, penamaan | 4 | 2 | todo |
 | docker-dasar | core | Image, Container, Dockerfile | Image, container, Dockerfile, volume, Compose | 5 | 1 | draft |
-| deploy-vps | core | Reverse Proxy, Domain, HTTPS, Firewall | VPS, systemd atau Compose, Nginx, DNS, TLS, firewall | 6 | 1 | todo |
+| deploy-vps | core | Reverse Proxy, Domain, HTTPS, Firewall | VPS, systemd atau Compose, Nginx, DNS, TLS, firewall | 6 | 1 | draft |
 | ci-cd | intermediate | CI/CD dan Rollback | Pipeline, build dan test otomatis, deploy, rollback | 5 | 3 | todo |
 | backup-restore | intermediate | Backup dan Restore | pg_dump, jadwal, uji restore, RPO/RTO | 4 | 3 | todo |
 | password-session-oauth | core | Password Hashing, Session, OAuth | Hash dan salt, session vs token, alur OAuth | 5 | 2 | todo |

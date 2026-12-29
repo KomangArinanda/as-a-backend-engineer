@@ -1,0 +1,10 @@
+# Dipakai di VPS. Aplikasi hanya membuka port untuk VPS itu sendiri. Isi bagian ____.
+name: idp-lab-deploy-vps-produksi
+services:
+  app:
+    build: .
+    mem_limit: 128m
+    cpus: 0.25
+    restart: ____
+    ports:
+      - "____:8620:8080"      # alamat yang hanya bisa dijangkau dari VPS itu sendiri

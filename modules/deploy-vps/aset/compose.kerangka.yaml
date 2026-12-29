@@ -1,0 +1,22 @@
+# Latihan lokal: aplikasi di belakang reverse proxy. Isi bagian ____ (lihat lab.md).
+name: idp-lab-deploy-vps
+services:
+  app:
+    build: .
+    mem_limit: 128m
+    cpus: 0.25
+    restart: ____          # aturan menghidupkan ulang
+  proxy:
+    build:
+      context: .
+      dockerfile: proxy.Dockerfile
+    mem_limit: 32m
+    cpus: 0.25
+    restart: ____          # aturan menghidupkan ulang
+    depends_on: [app]
+    ports:
+      - "127.0.0.1:8620:80"
+      - "127.0.0.1:8621:443"
+    volumes:
+      - ./nginx:/etc/nginx/conf.d
+      - ./certs:/etc/nginx/certs

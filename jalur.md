@@ -87,7 +87,7 @@ modul `core` bisa diselesaikan tanpa modul lain.
 ## Fase 6: Deploy
 
 - core `docker-dasar` Image, Container, Dockerfile
-- rencana core `deploy-vps` Reverse Proxy, Domain, HTTPS, Firewall
+- core `deploy-vps` Reverse Proxy, Domain, HTTPS, Firewall
 - rencana intermediate `ci-cd` CI/CD dan Rollback
 - rencana intermediate `backup-restore` Backup dan Restore
 - core `6-04` Observability

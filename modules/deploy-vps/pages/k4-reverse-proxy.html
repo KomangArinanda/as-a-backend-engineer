@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Reverse proxy dengan Nginx · Modul deploy-vps · Reverse Proxy, Domain, HTTPS, Firewall</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T09:51:52Z">
+<meta name="source-file" content="modules/deploy-vps/k4-reverse-proxy.md">
+<meta name="source-sha" content="e0fd7c97ac">
+<meta name="base-commit" content="de5178d+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul deploy-vps · Reverse Proxy, Domain, HTTPS, Firewall</div>
+<h1>Reverse proxy dengan Nginx</h1>
+<div class="meta">Konsep 4 dari 7 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>apa tugas reverse proxy dan mengapa aplikasi ditaruh di belakangnya;</li><li>cara membaca konfigurasi Nginx yang pendek;</li><li>cara menafsirkan pesan seperti 502 dari log.</li></ul></div>
+
+<h2 data-pip="Bayangkan meja depan sebuah kantor. Itu modal Anda untuk konsep ini.">Cerita: satu pintu untuk banyak urusan</h2>
+<div class="story"><p>Aplikasi Anda mendengarkan di port 8080, sehingga peserta harus mengetik <code>:8080</code> di belakang alamat. Bulan depan ada aplikasi kedua di server yang sama, dan port 80 hanya bisa dipakai satu program.</p>
+<p>Selain itu, Anda ingin sambungan terenkripsi, batas ukuran unggahan, dan catatan setiap pengunjung. Menulis semua itu di tiap aplikasi berarti mengulang pekerjaan yang sama.</p>
+<p>Solusinya satu program di pintu depan yang menerima semua tamu lalu mengantar mereka ke ruangan yang tepat. Program itu disebut reverse proxy.</p></div>
+
+<h2 data-pip="Istilah baru, tetapi idenya sudah Anda pahami dari cerita tadi.">Istilah baru</h2>
+<div class="terms"><div class="term"><b>Proxy</b><span>perantara yang meneruskan permintaan atas nama pihak lain.</span></div><div class="term"><b>Reverse proxy</b><span>perantara di sisi server, di depan aplikasi.</span></div><div class="term"><b>Upstream</b><span>aplikasi tujuan yang menerima terusan dari proxy.</span></div><div class="term"><b>Nginx</b><span>program web server yang sering dipakai sebagai reverse proxy.</span></div><div class="term"><b>Header</b><span>keterangan tambahan pada request, berbentuk nama dan nilai.</span></div><div class="term"><b>502 Bad Gateway</b><span>proxy tidak mendapat jawaban yang layak dari upstream.</span></div></div>
+
+<h2 data-pip="Kuncinya: ada dua sambungan, bukan satu. Ingat itu.">Dua sambungan, bukan satu</h2>
+<p>Browser tidak berbicara langsung dengan aplikasi. Browser menyambung ke Nginx, lalu Nginx membuka sambungan lain ke aplikasi. Jawaban aplikasi kembali ke Nginx, baru diteruskan ke browser.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Browser</span><span class="arrow"></span><span class="ns">Nginx → App</span></div>
+<ol><li data-a="k" data-s="→">Browser meminta GET / ke Nginx di port 80.</li><li data-a="s" data-s="→">Nginx mencocokkan aturan, lalu menyambung ke app:8080 dan meneruskan request.</li><li data-a="s" data-s="←">App menjawab Nginx.</li><li data-a="k" data-s="←">Nginx mengirim jawaban itu ke browser.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Analoginya resepsionis: tamu datang ke meja depan, resepsionis menghubungi ruangan yang dituju, lalu menyampaikan jawabannya. Analogi ini berhenti berlaku karena proxy tidak memahami isi urusan. Ia hanya menjalankan aturan yang Anda tulis.</p>
+<p>Keuntungannya, aplikasi tidak perlu membuka port ke internet. Ia cukup menerima sambungan dari proxy, sehingga hanya satu pintu yang harus Anda jaga.</p>
+
+<h2 data-pip="Konfigurasi ini pendek. Baca seperti daftar instruksi.">Membaca konfigurasi Nginx</h2>
+<pre><code>server {                                  <span class="c"># satu situs</span>
+    listen 80;                            <span class="c"># menunggu di port 80</span>
+    server_name latihan.test;             <span class="c"># untuk nama ini</span>
+
+    location / {                          <span class="c"># semua alamat yang diawali /</span>
+        proxy_pass <span class="h">http://app:8080</span>;       <span class="c"># teruskan ke upstream</span>
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}</code></pre>
+<p>Di latihan, <code>app</code> adalah nama service pada Compose. Di VPS, aplikasi biasanya dicapai di <code>127.0.0.1:8620</code>, yaitu port yang hanya terbuka untuk mesin itu sendiri. Perhatikan bahwa <code>localhost</code> di dalam container proxy berarti container proxy itu, bukan container aplikasi.</p>
+<p>Setiap kali mengubah berkas, periksa dulu lalu muat ulang:</p>
+<pre><code>docker compose exec proxy nginx -t          <span class="c"># periksa penulisan</span>
+docker compose exec proxy nginx -s reload   <span class="c"># pakai konfigurasi baru</span></code></pre>
+<p><code>nginx -t</code> memeriksa apakah berkas bisa dibaca. Ia tidak memastikan bahwa aplikasi di tujuan benar-benar menjawab, sehingga Anda tetap perlu mencoba dengan <code>curl</code>.</p>
+<aside class="bot"><p><b>Bit:</b> Ubah, periksa, muat ulang, coba. Berkas yang tersimpan belum tentu sudah dipakai.</p></aside>
+
+<h2 data-pip="Contoh nyata di bawah membuat header tidak lagi abstrak.">Header yang diteruskan</h2>
+<p>Dari sudut pandang aplikasi, pengirim sambungannya adalah proxy. Tanpa bantuan, aplikasi tidak tahu nama yang diketik pengunjung, alamat aslinya, atau apakah ia memakai HTTPS. Proxy menitipkan keterangan itu lewat header.</p>
+<pre><code>$ curl -H 'Host: latihan.test' http://127.0.0.1:8620/info
+Host: latihan.test
+X-Forwarded-For: 172.26.0.1
+X-Forwarded-Proto: http
+pengirim sambungan: 172.26.0.3</code></pre>
+<p><code>pengirim sambungan</code> adalah alamat proxy, sedangkan <code>X-Forwarded-For</code> memuat alamat yang menyambung ke proxy. Di komputer Anda angkanya berbeda. Header hanyalah teks, jadi aplikasi baru boleh memercayainya bila request memang datang dari proxy milik Anda.</p>
+
+<h2 data-pip="Pesan error adalah petunjuk, bukan hukuman.">Saat proxy tidak mendapat jawaban</h2>
+<p>Halaman <code>502 Bad Gateway</code> dibuat oleh proxy, bukan oleh aplikasi. Artinya browser berhasil mencapai Nginx, tetapi langkah berikutnya gagal. Penyebab yang mungkin beragam: aplikasi tidak berjalan, alamat tujuan keliru, atau aplikasi memutus sambungan.</p>
+<p>Jangan menebak. Nginx mencatat alasannya di error log, beserta alamat upstream yang ia coba. Bandingkan alamat itu dengan apa yang benar-benar dilakukan aplikasi.</p>
+<pre><code>docker compose logs proxy           <span class="c"># latihan</span>
+sudo tail /var/log/nginx/error.log  <span class="c"># VPS</span></code></pre>
+<p>Status <code>504 Gateway Time-out</code> berkerabat dekat: proxy sudah menunggu terlalu lama dan menyerah.</p>
+<div class="box bad"><b>Salah kaprah:</b> "502 berarti Nginx rusak, pasang ulang saja." Nginx justru sedang melaporkan bahwa ujung yang lain bermasalah.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Aplikasi harus dibuka ke internet supaya proxy bisa menjangkaunya." Proxy berada di mesin atau jaringan yang sama.</div>
+
+<!--tambahan-->
+<h2 data-pip="Satu request diikuti dari awal sampai akhir. Santai saja.">Menelusuri satu request</h2>
+<p>Seorang peserta mengetik <code>http://latihan.test/info</code>. Browsernya mencari alamat nama itu, lalu menyambung ke port 80 pada alamat tersebut. Di ujung sambungan, yang menunggu adalah Nginx.</p>
+<p>Nginx membaca header <code>Host</code> dan memilih blok <code>server</code> yang cocok. Di dalamnya, ia melihat alamat yang diminta, yaitu <code>/info</code>, lalu memilih blok <code>location</code>. Blok itu menyuruhnya meneruskan ke aplikasi.</p>
+<p>Nginx kemudian membuka sambungan baru ke aplikasi, menambahkan header yang Anda tulis, dan mengirim request. Aplikasi menjawab, Nginx menerima jawaban itu, lalu meneruskannya ke browser. Bagi peserta, semuanya tampak seperti satu percakapan.</p>
+<p>Nginx juga menulis satu baris di access log untuk setiap request. Baris itu memuat alamat pengirim, waktu, alamat yang diminta, dan status code.</p>
+<h2 data-pip="Periksa satu lapis demi satu lapis. Tidak perlu menebak.">Urutan memeriksa</h2>
+<ol><li>Apakah request sampai ke proxy? Lihat access log.</li><li>Apa kata proxy? Lihat error log.</li><li>Apakah aplikasinya berjalan? Lihat status service dan lognya.</li><li>Apakah aplikasi menjawab bila ditanya langsung dari tempat proxy berada?</li></ol>
+<p>Urutan ini membagi jalur menjadi potongan kecil. Begitu satu potongan terbukti baik, Anda tidak perlu mengutak-atiknya lagi. Perbaikan yang dibuat tanpa bukti sering menambah kerusakan kedua.</p>
+<p>Simpan juga salinan konfigurasi yang terakhir berjalan sebelum mengubahnya. Kalau hasilnya lebih buruk, Anda punya jalan pulang.</p>
+
+<!--tambahan2-->
+<h2 data-pip="Satu kebiasaan kecil ini mencegah banyak kejutan.">Aplikasi di belakang pintu</h2>
+<p>Sebuah aplikasi yang ditaruh di belakang proxy sebaiknya tidak bisa didatangi langsung dari luar. Kalau bisa, pengunjung dapat melewati batas ukuran, catatan, dan enkripsi yang sudah Anda pasang di proxy.</p>
+<p>Di Compose, caranya sederhana: jangan beri bagian <code>ports</code> pada service aplikasi. Service lain di jaringan yang sama tetap bisa menjangkaunya lewat namanya. Di VPS tanpa jaringan Compose bersama, batasi port aplikasi ke <code>127.0.0.1</code>.</p>
+<p>Sesudah menyusun semuanya, buktikan dengan mencoba dua jalan. Jalan lewat proxy harus menjawab. Jalan langsung dari luar ke port aplikasi harus gagal.</p>
+
+<h2 data-pip="Kasus ini sering sekali terjadi. Anda akan mengenalinya kelak.">Studi kasus: unggahan yang selalu gagal</h2>
+<h3>Laporan</h3><p>"Mendaftar bisa, tetapi mengunggah poster selalu gagal. Berkas kecil kadang berhasil."</p>
+<h3>Kode yang berjalan</h3><p>Proxy meneruskan ke aplikasi yang menerima unggahan di <code>/unggah</code>. Berkas uji berukuran 2.000.000 byte.</p>
+<h3>Gejala</h3>
+<pre><code>$ curl -i --data-binary @besar.bin http://127.0.0.1:8620/unggah
+HTTP/1.1 413 Request Entity Too Large</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> siapa yang menolak unggahan itu?<div class="opts"><button type="button" data-ok="0">Aplikasi</button><button type="button" data-ok="1">Nginx di pintu depan</button><button type="button" data-ok="0">Jaringan internet</button></div><p class="why">Halaman error bertanda nginx, dan log proxy memberi alasannya.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>[error] ... client intended to send too large body: 2000000 bytes, ... server: latihan.test, request: "POST /unggah HTTP/1.1"</code></pre>
+<h3>Akar masalah</h3><p>Nginx membatasi ukuran isi request, bawaannya 1 MB. Request yang lebih besar ditolak sebelum sampai ke aplikasi.</p>
+<h3>Perbaikan</h3><p>Tambahkan di dalam blok <code>server</code>, lalu periksa dan muat ulang:</p>
+<pre><code>client_max_body_size 5m;</code></pre>
+<h3>Bukti</h3><pre><code>$ curl --data-binary @besar.bin http://127.0.0.1:8620/unggah
+diterima 2000000 byte</code></pre>
+<h3>Pelajaran</h3><p>Bila aplikasi tidak mencatat apa pun tentang sebuah request, periksa apakah request itu sempat sampai. Pilih batas sesuai kebutuhan, jangan dibuat tanpa batas.</p></div>
+
+<h2 data-pip="Pintu depan sudah Anda pahami. Hebat!">Rangkuman</h2>
+<div class="box good"><ol><li>Reverse proxy menerima request lalu meneruskannya ke upstream lewat sambungan lain.</li><li>Header <code>Host</code> dan <code>X-Forwarded-*</code> membawa keterangan request asli.</li><li>Untuk 502 atau 413, baca error log proxy lebih dulu.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Di kampus, siapa yang berperan seperti "meja depan" sebelum Anda sampai ke orang yang dicari?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal dan kabari mentor. Bila ada bagian yang masih kabur, sebutkan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 17.51 CST · sumber <code>modules/deploy-vps/k4-reverse-proxy.md</code> (sha e0fd7c97ac) · commit dasar de5178d (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan muncul lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+<!-- skala:mulai -->
+<style>#skala{position:fixed;top:60px;right:12px;z-index:10;display:flex;flex-direction:column;gap:6px}#skala button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font:700 14px system-ui}@media (max-width:899px),print{#skala{display:none}}</style>
+<div id="skala"><button type="button" data-z="1.15" title="Perbesar" aria-label="Perbesar">A+</button><button type="button" data-z="0.87" title="Perkecil" aria-label="Perkecil">A−</button></div>
+<script>(function(){
+var user=1;
+function read(){try{user=parseFloat(localStorage.getItem('idp-zoom'))||1}catch(e){}}
+function apply(){
+  // outerWidth tidak berubah oleh zoom browser, jadi Ctrl +/- tetap bekerja.
+  var w=window.outerWidth||innerWidth,z=Math.min(3,Math.max(1,w/1280))*user;
+  z=Math.min(z,Math.max(1,innerWidth/760));
+  document.documentElement.style.zoom=z;
+}
+document.querySelectorAll('#skala button').forEach(function(b){b.onclick=function(){
+  user=Math.min(2.5,Math.max(0.6,user*parseFloat(b.dataset.z)));
+  try{localStorage.setItem('idp-zoom',user)}catch(e){}
+  apply();
+}});
+addEventListener('resize',apply);
+addEventListener('storage',function(e){if(e.key==='idp-zoom'){read();apply()}});
+read();apply();
+})();</script>
+<!-- skala:selesai -->
+</body>
+</html>
