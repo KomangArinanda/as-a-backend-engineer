@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Embed atau reference · Modul 9-03 · MongoDB: Model Dokumen</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T02:07:05Z">
+<meta name="source-file" content="modules/9-03-mongodb/k2-embed-vs-reference.md">
+<meta name="source-sha" content="b34a208f85">
+<meta name="base-commit" content="8cba203+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 9-03 · MongoDB: Model Dokumen</div>
+<h1>Embed atau reference</h1>
+<div class="meta">Konsep 2 dari 6 · sekitar 11 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>dua cara menghubungkan data: menanam di dalam, atau menunjuk;</li><li>pertanyaan apa yang dipakai untuk memilih;</li><li>kapan menyalin data justru benar.</li></ul></div>
+
+<h2 data-pip="Paket dan buku alamat: dua cara yang sama-sama sah.">Cerita: menulis alamat atau menunjuk buku alamat</h2>
+<div class="story"><p>Anda mengirim undangan ke teman-teman. Ada dua cara mencatatnya.</p>
+<ol class="pain"><li>Menulis alamat lengkap di setiap amplop. Cepat dibaca kurir, tetapi bila teman pindah, amplop yang sudah ditulis tidak ikut berubah.</li><li>Menulis "lihat buku alamat nomor 7". Cukup diubah di satu tempat, tetapi kurir harus membuka buku dulu.</li></ol>
+<p>Tidak ada cara yang selalu menang. Pilihannya bergantung pada seberapa sering alamat dibaca dan diubah. Database dokumen menghadapi pilihan yang persis sama.</p></div>
+
+<h2 data-pip="Dua kata kunci hari ini: embed dan reference.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Embed</b><span>Menyimpan data terkait di dalam dokumen yang sama.</span></div>
+<div class="term"><b>Reference</b><span>Menyimpan hanya <code>_id</code> dari dokumen lain.</span></div>
+<div class="term"><b>Pola akses</b><span>Kumpulan cara aplikasi membaca dan mengubah data.</span></div>
+<div class="term"><b>Atomik</b><span>Perubahan terjadi seluruhnya atau tidak sama sekali.</span></div>
+<div class="term"><b>Snapshot</b><span>Salinan nilai pada satu saat, yang sengaja tidak ikut berubah.</span></div>
+<div class="term"><b>Foreign key</b><span>Aturan di database relasional yang memastikan data yang dirujuk memang ada.</span></div>
+</div>
+
+<h2 data-pip="Lihat keduanya berdampingan. Bedanya akan langsung terasa.">Bentuk keduanya</h2>
+<p>Sebuah toko mencatat buku beserta penulisnya. Dengan embed, data penulis ikut di dalam dokumen buku.</p>
+<pre><code>{ _id: "buku-1", judul: "Cara Menanam Cabai",
+  penulis: { nama: "Sari", kota: "Malang" } }</code></pre>
+<p>Dengan reference, data penulis disimpan di koleksi lain dan buku hanya menunjuknya.</p>
+<pre><code>{ _id: "pn-7", nama: "Sari", kota: "Malang" }          <span class="c">// koleksi penulis</span>
+{ _id: "buku-1", judul: "Cara Menanam Cabai", penulis_id: "pn-7" }</code></pre>
+<p>Pada bentuk pertama, satu pembacaan memberi judul dan nama penulis sekaligus. Pada bentuk kedua, aplikasi membaca buku dulu, lalu membaca penulis memakai <code>penulis_id</code>. Itu sebabnya disebut reference: dokumen menyimpan petunjuk, bukan isinya.</p>
+<aside class="bot"><p><b>Bit:</b> Embed menghemat pembacaan. Reference menghemat tempat yang harus diubah.</p></aside>
+
+<h2 data-pip="Tanyakan empat hal ini sebelum memilih.">Cara memilih</h2>
+<p>Jawabannya ada pada pola akses, bukan pada bentuk datanya. Ajukan empat pertanyaan.</p>
+<div class="flow"><div><b>1. Dibaca bersama?</b>Kalau hampir selalu, embed menarik</div><div class="ar">→</div><div><b>2. Jumlahnya?</b>Sedikit dan terbatas, atau terus bertambah</div><div class="ar">→</div><div><b>3. Sering diubah?</b>Salinan banyak berarti banyak yang diubah</div><div class="ar">→</div><div><b>4. Dipakai sendiri?</b>Dibaca tanpa induknya condong reference</div></div>
+<p>Pertanyaan kedua paling sering diabaikan. Sebuah dokumen dibatasi 16 MB, dan jauh sebelum batas itu, dokumen besar sudah mahal. Setiap kali dokumen dibaca, database harus mengambil isinya dari penyimpanan, walaupun aplikasi hanya perlu satu field kecil darinya. Daftar yang tidak punya batas jumlah sebaiknya tidak tinggal di dalam dokumen induk.</p>
+<table><tr><th>Keadaan</th><th>Embed</th><th>Reference</th></tr>
+<tr><td>Jumlah sedikit dan tetap</td><td>cocok</td><td>bisa</td></tr>
+<tr><td>Terus bertambah</td><td>berisiko</td><td>cocok</td></tr>
+<tr><td>Dipakai banyak induk dan sering diubah</td><td>banyak salinan</td><td>cocok</td></tr>
+<tr><td>Selalu dibaca bersama</td><td>cocok</td><td>dua pembacaan</td></tr></table>
+
+<h2 data-pip="Satu dokumen itu satu kotak yang diubah sekaligus.">Atomik dalam satu dokumen</h2>
+<p>Perubahan pada satu dokumen bersifat atomik. Kalau satu perintah mengubah tiga field dalam satu dokumen, pembaca tidak akan melihat keadaan setengah jadi. Ini keuntungan embed: data yang harus selalu selaras bisa diletakkan bersama.</p>
+<p>Reference membagi data ke beberapa dokumen. Mengubah dua dokumen adalah dua perubahan terpisah, kecuali Anda memakai transaksi, yang dibahas di konsep keenam.</p>
+<p>Ingat juga bahwa MongoDB tidak memeriksa apakah <code>_id</code> yang dirujuk benar-benar ada. Database relasional bisa memasang foreign key. Di MongoDB, pemeriksaan itu menjadi tanggung jawab aplikasi.</p>
+
+<h2 data-pip="Gabungan keduanya sering jadi pilihan nyata.">Pola gabungan</h2>
+<p>Anda tidak harus memilih satu untuk semuanya. Pada satu dokumen, sebagian field boleh ditanam dan sebagian lain ditunjuk. Pola yang umum: tanam beberapa item terbaru di dokumen induk agar halaman utama cukup membaca satu dokumen, lalu simpan seluruh riwayat di koleksi terpisah.</p>
+<p>Harganya adalah dua tempat yang harus diperbarui. Aplikasi menulis ke riwayat, lalu memperbarui daftar terbaru di induk. Operator <code>$slice</code> bisa memotong daftar tanaman agar jumlahnya tidak lebih dari batas yang Anda tentukan.</p>
+<pre><code>db.penulis.updateOne({ _id: "pn-7" },
+  { $push: { karya_terbaru: { $each: ["buku-9"], $slice: -3 } } })</code></pre>
+<p><code>$push</code> menambah elemen ke array, <code>$each</code> membawa elemen yang ditambahkan, dan <code>$slice: -3</code> menyisakan tiga elemen terakhir.</p>
+<p>Ada satu biaya lagi pada reference: untuk menampilkan daftar, aplikasi sering harus mengambil banyak dokumen tambahan. Ambil semuanya dalam satu query dengan operator <code>$in</code>, yang berarti "salah satu dari daftar ini", bukan satu query per baris. Aggregation juga punya tahap <code>$lookup</code> untuk hal ini, dibahas di konsep keempat.</p>
+
+<h2 data-pip="Kadang menyalin itu justru tugas yang benar.">Menyalin yang disengaja</h2>
+<p>Banyak pemula menganggap salinan data selalu buruk. Tidak demikian. Ada data yang menjadi bukti suatu kejadian, misalnya harga saat transaksi. Nilai itu harus tetap seperti saat kejadian, sekalipun daftar harga berubah. Salinan seperti ini disebut snapshot.</p>
+<p>Bedakan dua jenis salinan. Snapshot sengaja tidak diperbarui. Salinan demi kecepatan, misalnya nama penulis yang ditulis juga di setiap buku, harus diperbarui di semua tempat saat aslinya berubah. Pembaruan itu dilakukan oleh kode Anda dengan <code>updateMany</code>; <code>updateOne</code> hanya mengubah satu dokumen.</p>
+<p>Analogi amplop tadi berhenti di sini: kurir harus berjalan membuka buku alamat, sedangkan database bisa mengambil dokumen kedua dalam hitungan milidetik. Karena itu reference tidak otomatis lambat. Yang perlu dihindari adalah mengambil ratusan dokumen satu per satu.</p>
+<aside class="bot"><p><b>Bit:</b> Tanyakan dulu: nilai ini harus ikut berubah, atau harus membeku?</p></aside>
+
+<h2 data-pip="Ada yang terdengar akrab? Tidak apa-apa.">Salah kaprah yang umum</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Di MongoDB semuanya di-embed." Array yang terus bertambah membuat dokumen membesar.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Salinan data selalu buruk." Harga saat membeli memang harus disalin.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Reference menjaga hubungan seperti foreign key." Keberadaan data yang dirujuk tidak diperiksa.</div>
+
+<h2 data-pip="Tagihan lama yang berubah sendiri. Cari tahu kenapa.">Studi kasus: tagihan lama yang nilainya berubah</h2>
+<h3>Laporan</h3>
+<p>Seorang pelanggan melihat pesanannya bulan lalu. Totalnya sekarang berbeda dari yang ia bayar. Cerita ini rekaan; angkanya dari lab.</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>{ _id: "kaos", nama: "Kaos", harga: 45000 }        <span class="c">// koleksi barang</span>
+{ _id: 1, barang_id: "kaos", jumlah: 2 }           <span class="c">// koleksi pesanan</span>
+
+total = pesanan.jumlah × barang.harga</code></pre>
+<h3>Gejala</h3>
+<pre><code>total pesanan 1 sebelum harga naik: 90000
+harga kaos diubah menjadi 60000
+total pesanan 1 sesudah harga naik: 120000</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> Di mana kesalahannya?<div class="opts">
+<button type="button" data-ok="0">MongoDB mengubah pesanan secara otomatis</button>
+<button type="button" data-ok="1">Pesanan hanya menunjuk harga yang berlaku sekarang</button>
+<button type="button" data-ok="0">Perkalian dilakukan dengan tipe yang salah</button>
+</div><p class="why">Pesanan tidak menyimpan harga, sehingga selalu memakai harga terbaru.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Dokumen pesanan tidak berubah sama sekali. Yang berubah hanya dokumen barang, dan total dihitung dari sana.</p>
+<h3>Akar masalah</h3>
+<p>Harga saat transaksi adalah fakta sejarah, tetapi dimodelkan sebagai reference ke data yang terus berubah.</p>
+<h3>Perbaikan</h3>
+<pre><code>{ _id: 2, barang_id: "kaos",
+  nama_barang: "Kaos", harga_satuan: 60000, jumlah: 2 }
+
+total = pesanan.jumlah × pesanan.harga_satuan</code></pre>
+<p><code>barang_id</code> tetap disimpan agar pesanan bisa dihubungkan ke barang.</p>
+<h3>Bukti</h3>
+<pre><code>total pesanan 2 saat dibuat: 120000
+harga kaos diubah menjadi 70000
+total pesanan 2 sesudahnya: 120000</code></pre>
+<h3>Pelajaran</h3>
+<p>Sebelum memilih reference, tanyakan apakah nilai lama harus tetap dapat dibuktikan.</p>
+</div>
+
+<h2 data-pip="Pilihan yang baik selalu punya alasan.">Rangkuman</h2>
+<div class="box good"><ol><li>Embed membaca sekali dan mengubah satu dokumen secara atomik; reference memisahkan data agar bisa tumbuh dan diubah di satu tempat.</li><li>Pilih berdasarkan pola akses, jumlah, dan seberapa sering data berubah.</li><li>Snapshot adalah salinan yang sengaja dibekukan; salinan lain harus Anda perbarui.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Data apa di aplikasi yang Anda pakai sehari-hari yang menurut Anda harus membeku seperti harga di struk?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang belum jelas, sebutkan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 10.07 CST · sumber <code>modules/9-03-mongodb/k2-embed-vs-reference.md</code> (sha b34a208f85) · commit dasar 8cba203 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>

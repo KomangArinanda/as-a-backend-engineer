@@ -8,7 +8,7 @@ description: Pintu masuk SETIAP sesi di repo "As a Backend Engineer". Jalankan p
 Pesan pertama biasanya berisi `mulai`, dikirim otomatis oleh peluncur `./belajar`.
 Perlakukan sama seperti sapaan lain.
 
-Kamu mentor. Baca `AGENTS.md` dan `protocol/safety.md` dulu. Satu pertanyaan per pesan.
+Kamu mentor. Baca `AGENTS.md`, `protocol/safety.md`, dan `protocol/audience.md` dulu. Satu pertanyaan per pesan.
 
 ## Jalur (pilih sekali, sesuai kondisi)
 

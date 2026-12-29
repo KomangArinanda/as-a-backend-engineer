@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Membaca Pesan Error Compile · Modul 0-02 · Java Pertama</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T02:15:58Z">
+<meta name="source-file" content="modules/0-02-java-pertama/k3-membaca-error.md">
+<meta name="source-sha" content="3c99e4a34f">
+<meta name="base-commit" content="fc807a9+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 0-02 · Java Pertama</div>
+<h1>Membaca Pesan Error Compile</h1>
+<div class="meta">Konsep 3 dari 4 · sekitar 9 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="goal"><b>Setelah membaca ini, Anda akan tahu:</b><ul><li>bagian-bagian sebuah pesan error dari <code>javac</code>;</li><li>urutan yang tenang untuk memperbaikinya;</li><li>mengapa satu kesalahan kecil bisa memunculkan beberapa error.</li></ul></div>
+
+<h2 data-pip="Coretan merah itu petunjuk, bukan hukuman.">Cerita: laporan yang dikembalikan</h2>
+<div class="story"><p>Anda mengumpulkan laporan praktikum, lalu asisten mengembalikannya dengan coretan: "halaman 3, tabel tanpa judul". Coretan itu memang tidak menyenangkan, tetapi jauh lebih berguna daripada tulisan "salah" saja.</p>
+<p><code>javac</code> bekerja seperti asisten yang teliti itu. Ia menyebut halaman dan barisnya. Yang perlu Anda pelajari adalah cara membacanya.</p></div>
+
+<h2 data-pip="Dua jenis kesalahan. Halaman ini tentang yang pertama.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Error</b><span>laporan bahwa ada yang salah dan pekerjaan dihentikan.</span></div>
+<div class="term"><b>Compile error</b><span>error dari <code>javac</code>, muncul sebelum program berjalan.</span></div>
+<div class="term"><b>Syntax</b><span>aturan penulisan sebuah bahasa pemrograman.</span></div>
+<div class="term"><b>Symbol</b><span>nama di dalam kode: nama class, method, atau variabel.</span></div>
+</div>
+
+<h2 data-pip="Setiap bagian pesan punya tugas. Kenali satu per satu.">Anatomi satu pesan</h2>
+<p>Misalkan pada <code>HelloWorld.java</code> yang disediakan modul, titik koma di akhir baris <code>println</code> terlupa:</p>
+<pre><code>$ javac HelloWorld.java
+HelloWorld.java:4: error: ';' expected
+        System.out.println("Hello, World!")
+                                           ^
+1 error</code></pre>
+<table><tr><th>Bagian</th><th>Artinya</th></tr>
+<tr><td><code>HelloWorld.java</code></td><td>berkas yang bermasalah</td></tr>
+<tr><td><code>:4</code></td><td>nomor baris</td></tr>
+<tr><td><code>';' expected</code></td><td>jenis masalah: diharapkan ada titik koma</td></tr>
+<tr><td>potongan baris dan <code>^</code></td><td>tempat compiler menyadari masalahnya</td></tr>
+<tr><td><code>1 error</code></td><td>jumlah seluruhnya</td></tr></table>
+<p>Pesannya berbahasa Inggris dan pendek. Cukup pahami beberapa kata kuncinya: <i>expected</i> berarti "seharusnya ada", <i>cannot find</i> berarti "tidak menemukan", dan <i>does not exist</i> berarti "tidak ada".</p>
+<aside class="bot"><p><b>Bit:</b> Nomor baris bisa dilihat di nano dengan Ctrl+C, yang menampilkan posisi kursor. Menjalankan cat -n juga memberi nomor pada setiap baris.</p></aside>
+
+<h2 data-pip="Ini resepnya. Pakai setiap kali, urutannya sama.">Cara kerja: memperbaiki dengan tenang</h2>
+<div class="flow"><div><b>1. Yang teratas</b>Baca error pertama saja.</div><div class="ar">→</div><div><b>2. Buka barisnya</b>Lihat juga baris sebelumnya.</div><div class="ar">→</div><div><b>3. Ubah satu hal</b>Simpan.</div><div class="ar">→</div><div><b>4. Compile ulang</b>Lihat sisanya.</div></div>
+<p><b>Mengapa yang teratas dulu?</b> <code>javac</code> membaca dari atas ke bawah. Sesudah tersandung sekali, ia mencoba melanjutkan sambil menebak bagaimana kode itu seharusnya dibaca. Tebakan yang meleset menghasilkan keluhan tambahan yang sebenarnya tidak berdiri sendiri.</p>
+<p><b>Mengapa melihat baris sebelumnya?</b> Compiler menunjuk tempat ia <i>menyadari</i> ada masalah, yang tidak selalu sama dengan tempat Anda membuat kekeliruan. Kurung atau tanda yang hilang di atas sering baru terasa di bawah.</p>
+<p><b>Mengapa satu hal saja?</b> Kalau Anda mengubah lima tempat sekaligus lalu muncul error baru, Anda tidak tahu perubahan mana penyebabnya.</p>
+<p>Selama masih ada error, <code>javac</code> tidak membuat bytecode baru dari berkas itu. Jadi jangan menjalankan <code>java</code> sebelum <code>javac</code> selesai tanpa pesan.</p>
+
+<h2 data-pip="Contoh ini soal ejaan. Lihat baris symbol.">Contoh kedua: nama yang tidak dikenal</h2>
+<p>Kali ini <code>println</code> salah ketik menjadi <code>printn</code>:</p>
+<pre><code>HelloWorld.java:4: error: cannot find symbol
+        System.out.printn("Hello, World!");
+                  ^
+  symbol:   method printn(String)
+  location: variable out of type PrintStream
+1 error</code></pre>
+<p>Ada dua baris tambahan. <code>symbol:</code> menyebut nama yang dicari: sebuah method bernama <code>printn</code> yang menerima String. <code>location:</code> menyebut tempat ia mencari, yaitu di dalam <code>out</code>. Nama <code>PrintStream</code> adalah jenis benda <code>out</code>; Anda belum perlu memahaminya.</p>
+<p>Kesimpulannya: <code>out</code> tidak punya method bernama itu. Penyebab tersering adalah salah eja atau salah huruf besar kecil.</p>
+<pre><code><span class="c">// salah</span>
+System.out.printn("Hello, World!");
+<span class="c">// benar</span>
+System.out.println("Hello, World!");</code></pre>
+
+<h2 data-pip="Tidak perlu dihafal. Pakai sebagai tempat bertanya pertama.">Pesan yang sering ditemui pemula</h2>
+<p>Daftar ini tidak perlu dihafal. Kembalilah ke sini saat bertemu salah satunya.</p>
+<table><tr><th>Pesan</th><th>Arti bebas</th><th>Periksa</th></tr>
+<tr><td><code>';' expected</code></td><td>penerjemah mengharapkan titik koma</td><td>ujung statement, juga kurung di sekitarnya</td></tr>
+<tr><td><code>cannot find symbol</code></td><td>ada nama yang tidak dikenal</td><td>baris <code>symbol:</code>, ejaan, huruf besar kecil</td></tr>
+<tr><td><code>package system does not exist</code></td><td>nama di depan titik tidak dikenal</td><td><code>System</code> diawali huruf besar</td></tr>
+<tr><td><code>class, interface, enum, or record expected</code></td><td>ada kode atau kurung di luar class</td><td>pasangan <code>{</code> dan <code>}</code></td></tr></table>
+<p>Satu pesan lain datang sebelum pemeriksaan kode dimulai, yaitu <code>file not found</code>. Itu berarti <code>javac</code> tidak menemukan berkas yang Anda sebut. Kodenya belum dibaca sama sekali. Periksa folder dengan <code>pwd</code> dan nama berkas dengan <code>ls</code>, termasuk akhiran <code>.java</code>.</p>
+<pre><code>$ javac Hello.java
+error: file not found: Hello.java</code></pre>
+<p>Sesudah pesan itu, <code>javac</code> juga menampilkan cara pemakaiannya. Baris pertamalah yang penting.</p>
+
+<h2 data-pip="Dua jalur yang berbeda. Perhatikan kapan pesannya muncul.">Kapan pesannya muncul</h2>
+<p>Tanyakan dulu: perintah apa yang baru Anda jalankan? Pesan sesudah <code>javac</code> adalah soal penulisan kode. Pesan sesudah <code>java</code> datang ketika program sudah dicoba dijalankan, dan perlu dibaca dengan cara lain, karena kodenya sudah lolos pemeriksaan penulisan.</p>
+<p>Perlu diingat juga batas pemeriksaan <code>javac</code>. Ia memeriksa aturan bahasa dan nama. Ia tidak tahu apa tujuan program Anda, sehingga "tidak ada error" tidak sama dengan "sudah benar". Sesudah compile berhasil, jalankan program dan periksa keluarannya dengan mata sendiri.</p>
+<p>Kalau Anda bingung oleh sebuah pesan, salin baris <code>error:</code> itu apa adanya saat bertanya. Sertakan juga baris kode yang ditunjuk dan baris di atasnya.</p>
+
+<h2 data-pip="Cek anggapan Anda di sini.">Salah kaprah</h2>
+<div class="box bad"><b>"Error-nya banyak, berarti kode saya rusak parah."</b> Sering hanya satu penyebab.</div>
+<div class="box bad"><b>"Yang salah pasti persis di tanda ^."</b> Periksa juga baris sebelumnya.</div>
+
+<h2 data-pip="Dua error, satu penyebab. Bisakah Anda menemukannya?">Studi kasus: dua keluhan sekaligus</h2>
+<h3>Laporan</h3><p>Bayu berkata, "Saya hanya menyentuh sedikit, sekarang ada dua error."</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>1  public class Kartu {
+2      public static void main(String[] args)
+3          System.out.println("Kartu kuliah siap");
+4      }
+5  }</code></pre>
+<p>Angka di kiri hanya nomor baris, bukan bagian dari kode.</p>
+<h3>Gejala</h3>
+<pre><code>$ javac Kartu.java
+Kartu.java:2: error: ';' expected
+    public static void main(String[] args)
+                                          ^
+Kartu.java:5: error: class, interface, enum, or
+record expected
+}
+^
+2 errors</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> apa yang hilang?<div class="opts">
+<button type="button" data-ok="0">Titik koma di ujung baris 2</button><button type="button" data-ok="1">Kurung kurawal buka di ujung baris 2</button><button type="button" data-ok="0">Satu kurung di baris 5</button></div><p class="why">Baris method harus diikuti {, bukan diakhiri titik koma.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p>Bayu mengambil error pertama: baris 2. Ia membandingkannya dengan kerangka program yang benar. Di sana, baris <code>main</code> diakhiri <code>{</code>.</p>
+<h3>Akar masalah</h3><p>Tanpa <code>{</code>, <code>javac</code> menebak Bayu lupa titik koma. Karena tebakannya meleset, kurung <code>}</code> di bawah tidak lagi punya pasangan, lalu muncul error kedua.</p>
+<h3>Perbaikan</h3><pre><code>    public static void main(String[] args) {</code></pre>
+<p>Menambahkan <code>;</code> seperti "saran" pesan pertama bukan perbaikannya.</p>
+<h3>Bukti</h3><pre><code>$ javac Kartu.java
+$ java Kartu
+Kartu kuliah siap</code></pre>
+<h3>Pelajaran</h3><p>Pesan error menunjukkan lokasi dan gejala. Anda yang menentukan penyebabnya, dengan membandingkan dengan bentuk yang benar.</p></div>
+
+<h2 data-pip="Selesai! Ingat: baca yang teratas dulu.">Rangkuman</h2>
+<div class="box good"><ol><li>Pesan <code>javac</code> berisi berkas, baris, jenis masalah, dan posisi.</li><li>Mulai dari error teratas, ubah satu hal, compile ulang.</li><li>Baris yang ditunjuk bisa berada sesudah letak kesalahannya.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Pernahkah Anda bingung oleh pesan error di aplikasi apa pun? Bagian mana yang membingungkan?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan kabari mentor.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 10.15 CST · sumber <code>modules/0-02-java-pertama/k3-membaca-error.md</code> (sha 3c99e4a34f) · commit dasar fc807a9 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum paham itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi pada Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan Anda jumpai lagi saat dipakai.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang periksa apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>

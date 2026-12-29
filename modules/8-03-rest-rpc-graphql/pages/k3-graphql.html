@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>GraphQL: schema dan resolver · REST, RPC, dan GraphQL · konsep 3 dari 4</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T02:09:21Z">
+<meta name="source-file" content="modules/8-03-rest-rpc-graphql/k3-graphql.md">
+<meta name="source-sha" content="09fa66968e">
+<meta name="base-commit" content="94bc7ff+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">REST, RPC, dan GraphQL · konsep 3 dari 4</div>
+<h1>GraphQL: schema dan resolver</h1>
+<div class="meta">Modul 8-03 · kurang lebih 15 menit baca</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>bagaimana klien memilih sendiri data yang ia terima</li><li>apa tugas schema, query, dan resolver</li><li>cara membaca jawaban yang berisi kesalahan</li></ul></div>
+
+<h2 data-pip="Ingat saat memesan makanan dengan permintaan sendiri.">Cerita: tiap orang perlu data yang berbeda</h2>
+<div class="story"><p>Panitia acara kampus menyimpan data peserta. Seksi konsumsi hanya perlu nama dan alergi. Seksi sertifikat hanya perlu nama dan jurusan. Kalau setiap seksi meminta lembar khusus, sekretaris terus membuat lembar baru.</p>
+<p>Cara lain: sekretaris menempel daftar kolom yang <b>boleh</b> diminta, lalu setiap seksi menulis sendiri kolom yang ia <b>perlukan</b>.</p></div>
+
+<h2 data-pip="Satu gagasan: klien yang menyebut field-nya.">Idenya: klien menulis bentuk jawabannya</h2>
+<p>Cara kedua itu ada untuk program, namanya <b>GraphQL</b>. GraphQL adalah cara menulis permintaan data, beserta aturan bagaimana server menjawabnya.</p>
+<p>Ingat dua hal dari konsep sebelumnya. Klien meminta, server melayani. Satu pasangan nama dan nilai dalam data disebut field. Pada REST, server memilih field yang dikirim. Pada GraphQL, klien menyebutkan field yang ia mau.</p>
+
+<h2 data-pip="Schema mirip daftar menu. Baca tanda serunya baik-baik.">Schema: daftar yang boleh diminta</h2>
+<p>Server menuliskan semua yang boleh diminta dalam sebuah berkas. Berkas itu disebut <b>schema</b>.</p>
+<pre><code>type Query {
+  buku(id: ID!): Buku
+}
+type Buku {
+  judul: String!
+  halaman: Int!
+  penulis: Penulis!
+}
+type Penulis {
+  nama: String!
+  kota: String
+}</code></pre>
+<p><code>type</code> menjelaskan satu jenis benda beserta field-nya. <code>String</code> berarti teks, <code>Int</code> bilangan bulat, dan <code>ID</code> nomor pengenal. Nilai tunggal seperti ini disebut <b>scalar</b>.</p>
+<p><code>type Query</code> istimewa: ia adalah pintu masuk, yaitu daftar pertanyaan pertama yang boleh diajukan. <code>buku(id: ID!)</code> berarti klien boleh meminta satu buku dengan menyebut <code>id</code>-nya. Masukan dalam kurung itu disebut <b>argument</b>.</p>
+<p>Perhatikan <code>penulis: Penulis!</code>. Nilainya bukan teks, melainkan benda lain yang punya field sendiri. Begitulah data yang saling berhubungan digambarkan.</p>
+<p>Field yang tidak ditulis di schema tidak bisa diminta, sekalipun datanya disimpan server. Permintaan untuk field seperti itu ditolak sebelum server mengambil data apa pun.</p>
+<aside class="bot"><p><b>Bit:</b> Schema adalah daftar menu: yang tidak tertulis tidak bisa dipesan.</p></aside>
+
+<h2 data-pip="Bandingkan bentuk permintaan dan bentuk jawabannya.">Query: permintaan dari klien</h2>
+<p>Permintaan baca yang ditulis klien disebut <b>query</b>.</p>
+<pre><code>{
+  buku(id: 5) {
+    judul
+    penulis { nama }
+  }
+}</code></pre>
+<p>Dibaca: "ambil buku nomor 5; saya perlu judulnya, dan dari penulisnya saya perlu nama saja". Jawabannya JSON dengan bentuk yang sama:</p>
+<pre><code>{"data": {"buku": {"judul": "Kancil", "penulis": {"nama": "Rina"}}}}</code></pre>
+<p><code>halaman</code> dan <code>kota</code> tidak diminta, jadi tidak dikirim. Kalau sebuah field berisi benda, Anda wajib menyebut field mana di dalamnya. Menulis <code>penulis</code> saja tidak cukup.</p>
+<p>Query biasanya dikirim lewat HTTP dengan method <code>POST</code> ke satu alamat, <code>/graphql</code>. <code>POST</code> dipakai karena klien mengirim sebuah isi, yaitu teks query-nya.</p>
+
+<h2 data-pip="Ini bagian yang Anda tulis sendiri di server.">Resolver: siapa yang mengambil datanya</h2>
+<p>Schema hanya janji. Server belum tahu dari mana judul atau penulis berasal. Fungsi di server yang menghasilkan nilai sebuah field disebut <b>resolver</b>.</p>
+<p>Data biasanya disimpan di <b>database</b>, yaitu program khusus untuk menyimpan dan mencari data dalam bentuk tabel. Permintaan kepada database ditulis dalam bahasa bernama <b>SQL</b>. Misalnya <code>SELECT * FROM penulis WHERE id = 3</code> berarti "ambil baris penulis nomor 3".</p>
+<div class="flow"><div><b>1. Periksa</b>apakah semua field ada di schema</div><div class="ar">→</div><div><b>2. Pertanyaan pertama</b>resolver mencari buku</div><div class="ar">→</div><div><b>3. Turun ke dalam</b>resolver mencari penulis buku itu</div><div class="ar">→</div><div><b>4. Susun JSON</b>sesuai bentuk query</div></div>
+<p>Bentuknya dalam Java seperti ini. Baris yang diawali <code>@</code> adalah <i>annotation</i>: label yang memberi tahu framework kegunaan fungsi di bawahnya.</p>
+<pre><code>@QueryMapping                        <span class="c">// untuk field di type Query</span>
+public Buku buku(@Argument long id) {
+    return data.buku(id);
+}
+
+@SchemaMapping                       <span class="c">// untuk field di dalam sebuah benda</span>
+public Penulis penulis(Buku buku) {
+    return data.penulis(buku.penulisId());
+}</code></pre>
+<p>Nama fungsi sama dengan nama field. Parameter <code>Buku buku</code> pada fungsi kedua adalah benda induknya: "untuk buku ini, cari penulisnya". Field sederhana seperti <code>judul</code> tidak perlu fungsi, karena nilainya dibaca langsung dari objek buku.</p>
+<p>Resolver hanya berjalan bila field-nya diminta. Query yang hanya meminta <code>judul</code> tidak menyentuh data penulis.</p>
+<p>Jadi GraphQL tidak membaca database sendiri. Kode Andalah yang melakukannya. Resolver juga boleh mengambil data dari server lain.</p>
+<aside class="bot"><p><b>Bit:</b> Schema berkata apa yang bisa diminta; resolver berkata bagaimana mengambilnya.</p></aside>
+
+<h2 data-pip="Tanda seru kecil ini punya akibat besar.">Tanda seru dan daftar kesalahan</h2>
+<p>Nilai <code>null</code> berarti "tidak ada isinya". Tanda <code>!</code> di schema adalah janji bahwa field itu tidak pernah <code>null</code>. <code>kota: String</code> tanpa tanda seru boleh kosong.</p>
+<p>Bila janji dilanggar, server tidak boleh mengirim <code>null</code> di tempat itu. Server lalu mengosongkan benda yang membungkusnya. Kalau pembungkus itu juga berjanji <code>!</code>, pengosongan naik lagi ke pembungkus di atasnya, sampai bertemu tempat yang boleh kosong. Bila tidak ada, seluruh <code>data</code> menjadi <code>null</code>.</p>
+<p>Penyebabnya ditulis di daftar <code>errors</code>, lengkap dengan <code>path</code>, yaitu urutan nama field menuju tempat yang bermasalah. Status HTTP di server lab tetap <code>200</code>. Karena itu, bacalah <code>errors</code>.</p>
+<p>Daftar ditulis dengan kurung siku. <code>[Buku!]!</code> berarti daftarnya tidak boleh <code>null</code>, dan setiap isinya juga tidak boleh.</p>
+
+<h2>Salah kaprah</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Status 200 berarti semua data lengkap." Periksa juga <code>errors</code>.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Beri tanda <code>!</code> di semua field supaya rapi." Setiap <code>!</code> adalah janji yang harus benar untuk semua data.</div>
+
+<h2 data-pip="Satu isian kosong bisa berdampak jauh. Cari alurnya.">Studi kasus: daftar pesanan hilang seluruhnya</h2>
+<h3>Laporan</h3>
+<p>Budi, pelanggan sebuah toko, melaporkan layar "Pesanan saya" kosong. Sari, pelanggan lain, tidak bermasalah.</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>type Pelanggan {
+  nama: String!
+  telepon: String!
+}</code></pre>
+<h3>Gejala</h3>
+<p>Status HTTP <code>200</code> dan pesanan Budi ada di database. Aplikasi meminta nomor pesanan beserta nama dan telepon pelanggannya. Budi mendaftar tanpa telepon.</p>
+<div class="quiz"><b>Tebak dulu:</b> Setiap field yang membungkus <code>telepon</code> di schema toko ini memakai <code>!</code>. Apa isi <code>data</code>?<div class="opts">
+<button type="button" data-ok="0">Daftar pesanan dengan telepon kosong</button>
+<button type="button" data-ok="0">Daftar pesanan tanpa bagian pelanggan</button>
+<button type="button" data-ok="1"><code>null</code> seluruhnya</button>
+</div><p class="why">Tidak ada pembungkus yang boleh kosong, sehingga pengosongan naik sampai paling atas.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>{"errors":[{"message":"The field at path '/pesananPelanggan[0]/pelanggan/telepon'
+  was declared as a non null type, but ... returned a null value. ...",
+  "path":["pesananPelanggan",0,"pelanggan","telepon"],
+  "extensions":{"classification":"NullValueInNonNullableField"}}],
+<span class="h">"data":null}</span></code></pre>
+<p>Angka <code>0</code> di <code>path</code> berarti isi pertama dari daftar.</p>
+<h3>Akar masalah</h3>
+<p>Schema menjanjikan telepon selalu ada, padahal datanya boleh kosong.</p>
+<h3>Perbaikan</h3>
+<pre><code>telepon: String</code></pre>
+<h3>Bukti</h3>
+<pre><code>{"data":{"pesananPelanggan":[{"id":"106",
+  "pelanggan":{"nama":"Budi Santoso","telepon":null}}]}}</code></pre>
+<h3>Pelajaran</h3>
+<p>Tentukan boleh kosong atau tidaknya sebuah field dari data yang sebenarnya, dan coba dengan data yang tidak lengkap.</p>
+</div>
+
+<h2>Rangkuman</h2>
+<div class="box good"><ol><li>Schema membatasi apa yang boleh diminta; query memilih field.</li><li>Resolver adalah fungsi Anda yang mengisi field.</li><li><code>!</code> adalah janji; pelanggarannya muncul di <code>errors</code>.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Tambahkan di kertas satu field baru ke <code>type Buku</code>. Tipe apa yang cocok?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang masih kabur, sampaikan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 10.09 CST · sumber <code>modules/8-03-rest-rpc-graphql/k3-graphql.md</code> (sha 09fa66968e) · commit dasar 94bc7ff (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak perlu terburu-buru.','Belum paham itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti Anda akan bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sudah sampai. Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: menebak keliru justru membantu Anda mengingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>

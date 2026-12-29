@@ -1,0 +1,59 @@
+name: idp-lab-8-99
+x-app: &app
+  image: eclipse-temurin:${JAVA_VERSION}-jre
+  command: ["java", "-Xmx192m", "-XX:+UseSerialGC", "-jar", "/app/toko.jar"]
+  stop_grace_period: 3s
+  volumes: ["./deploy:/app:ro"]
+  mem_limit: 256m
+  cpus: 0.5
+  depends_on:
+    db:
+      condition: service_healthy
+x-env: &env
+  SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/toko
+  SPRING_DATASOURCE_USERNAME: idp
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+  SPRING_DATA_REDIS_HOST: redis
+services:
+  app1:
+    <<: *app
+    environment:
+      <<: *env
+      INSTANCE: app1
+    ports: ["127.0.0.1:58890:8080"]
+  app2:
+    <<: *app
+    environment:
+      <<: *env
+      INSTANCE: app2
+    ports: ["127.0.0.1:58891:8080"]
+  db:
+    image: postgres:${PG_TAG}
+    environment:
+      POSTGRES_USER: idp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: toko
+    volumes: ["./sql:/docker-entrypoint-initdb.d:ro"]
+    tmpfs: ["/var/lib/postgresql"]
+    ports: ["127.0.0.1:${DB_PORT:-56819}:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U idp -d toko"]
+      interval: 3s
+      retries: 30
+    mem_limit: 192m
+    cpus: 0.5
+  redis:
+    image: ${REDIS_IMAGE}
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    tmpfs: ["/data"]
+    mem_limit: 64m
+    cpus: 0.5
+  web:
+    image: ${NGINX_IMAGE}
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/tambahan:/etc/nginx/tambahan:ro
+    ports: ["127.0.0.1:58893:80"]
+    depends_on: [app1, app2]
+    mem_limit: 64m
+    cpus: 0.5

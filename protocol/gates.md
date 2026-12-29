@@ -11,6 +11,9 @@ konsep ada tiga: **Tuntas**, **Goyah**, **Belum**.
 | **4. Track** | akhir track (`N-99-checkpoint`) | Skenario gabungan lintas modul atau mock interview | Menyelesaikan skenario dengan petunjuk level 1–2 saja |
 
 Aturan uji:
+- Pertanyaan hanya memakai istilah dan mekanisme yang **sudah dijelaskan**. Kalau pertanyaan di modul memakai hal baru, jelaskan dulu atau sederhanakan pertanyaannya tanpa mengubah yang diuji.
+- Mulai dari pertanyaan ringan (ceritakan ulang dengan contoh sendiri), baru pertanyaan penalaran dari modul.
+- Kalau mentee menjawab "tidak tahu", jangan lanjut bertanya. Jelaskan lagi dari sudut lain.
 - Pertanyaan harus menuntut penalaran. Hafalan definisi, "ya/tidak", dan
   "sudah paham?" **bukan** uji yang sah.
 - Jawaban benar hasil tebakan tidak dihitung. Minta alasannya.

@@ -1,8 +1,9 @@
 # As a Backend Engineer
 
-Silabus praktis untuk fresh graduate IT (dan siapa pun) yang ingin menjadi
-backend engineer. Belajar lewat **lab di VPS sendiri**, dipandu **AI agent**.
-Juga berguna bagi mentor sebagai pengingat hal-hal dasar.
+Silabus praktis backend untuk **mahasiswa Computer Science semester awal**
+(misalnya semester 2, baru lulus SMA). Belum perlu pengalaman backend. Dirancang
+untuk **6 sampai 9 bulan**, dipandu **AI agent** yang menjelaskan dari nol.
+Rencana per bulan ada di [`timeline.md`](timeline.md).
 
 ## Prasyarat
 
@@ -13,6 +14,9 @@ Juga berguna bagi mentor sebagai pengingat hal-hal dasar.
 - Satu AI agent yang bisa membaca repo ini (Claude Code atau Codex). Claude Code membaca `CLAUDE.md` (yang mengimpor `AGENTS.md`), Codex membaca `AGENTS.md`.
 
 ## Cara memakai
+
+Untuk membaca semua materi dari satu tempat, buka **`home.html`** di browser. Menu di
+bagian atas memuat halaman asli dari `modules/`; tiap halaman tetap bisa dibuka sendiri.
 
 1. Clone repo ini. Jalankan **`./belajar`**: ia membuka agen (Claude Code atau Codex yang
    terpasang) dengan pesan pertama otomatis, jadi mentor langsung menyapa. Pakai `AGENT=codex ./belajar`
@@ -35,7 +39,7 @@ Benang merah: satu service nyata tumbuh di VPS sepanjang program.
 
 | Track | Fokus |
 |---|---|
-| 0 Fondasi | Linux, shell, SSH dan hardening, jaringan dasar, Git |
+| 0 Dasar | Terminal, Java pertama, Git, jaringan dan HTTP, Linux dan SSH |
 | 1 Build tool | Maven, library sendiri, publish ke repository |
 | 2 Java | Dasar, modern, JVM dan memori, konkurensi, design pattern |
 | 3 Database | PostgreSQL di Compose, data modeling, index, EXPLAIN, SQL lanjutan, transaksi |
@@ -45,7 +49,7 @@ Benang merah: satu service nyata tumbuh di VPS sepanjang program.
 | 7 Kafka | Event-driven, partisi, delivery semantics, idempotency, DLQ |
 
 Track berikutnya (Docker dan Compose lanjut, VPS, reverse proxy, TLS, CI/CD, operasi,
-code review) nomornya menyusul. Rencana Track 3 sampai 7 ada di `maintainer/roadmap-track-3-6.md`.
+code review) nomornya menyusul. Rencana Track 3 sampai 7 ada di `maintainer/roadmap-track-3-6.md`, Track 8 sampai 10 di `maintainer/roadmap-track-8-10.md`.
 
 Daftar modul akan mengisi folder `modules/` (satu file per modul, format di `templates/module.md`).
 
@@ -60,6 +64,8 @@ Satu-satunya tempat versi ditulis. Modul tidak boleh menyebut versi sendiri.
 | Spring Boot | 4.2.1 |
 | PostgreSQL | 18 |
 | Redis | TODO(verify) |
+| MongoDB | TODO(verify) |
+| Nginx | TODO(verify) |
 | Apache Kafka (image `apache/kafka`, mode KRaft) | 4.4.0 |
 | Kafka UI (image `ghcr.io/kafbat/kafka-ui`) | v1.5.1 |
 | Spring for Apache Kafka | 4.2.1 (ikut BOM Spring Boot 4.2.1, terukur di modul 7-04) |
@@ -77,6 +83,7 @@ skills/             skill mentee (sumber tunggal)
 .claude/skills/     symlink ke skills/ untuk Claude Code
 .agents/skills/     symlink ke skills/ untuk Codex
 templates/          progress.md
+home.html           navigasi semua materi (dibuat otomatis)
 modules/            modul, satu folder per modul (diisi bertahap)
 progress.md         milik mentee, tidak di-commit
 maintainer/         area penulis repo, BUKAN untuk mentee

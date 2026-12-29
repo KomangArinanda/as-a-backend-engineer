@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Inverted index dan analyzer · Modul 9-04 · Elasticsearch: Konsep Pencarian Teks</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T02:21:08Z">
+<meta name="source-file" content="modules/9-04-elasticsearch/k1-inverted-index-dan-analyzer.md">
+<meta name="source-sha" content="896401811d">
+<meta name="base-commit" content="73156cb+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 9-04 · Elasticsearch: Konsep Pencarian Teks</div>
+<h1>Inverted index dan analyzer</h1>
+<div class="meta">Konsep 1 dari 5 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>mengapa mesin pencari tidak perlu membaca semua teks setiap kali ditanya;</li><li>apa yang dikerjakan analyzer terhadap sebuah kalimat;</li><li>mengapa dua kata yang tampak sama bisa dianggap berbeda.</li></ul></div>
+
+<h2 data-pip="Ingat tumpukan buku di stan itu. Kita akan membereskannya.">Cerita: mencari resep di tumpukan buku</h2>
+<div class="story"><p>Anda menjaga stan buku bekas. Seorang pembeli mencari buku tentang ikan.</p>
+<ol class="pain"><li>Membaca isi setiap buku satu per satu. Pasti ditemukan, tetapi sangat lama.</li><li>Membuka catatan yang sudah Anda siapkan: "ikan: buku 4, 19, 52". Jawabannya langsung ada.</li></ol>
+<p>Cara kedua membutuhkan persiapan saat buku datang. Imbalannya, setiap pertanyaan sesudahnya menjadi cepat. Alat bernama Elasticsearch bekerja dengan cara kedua.</p></div>
+
+<h2 data-pip="Enam kata baru. Cukup kenali dulu, tidak perlu dihafal.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Elasticsearch</b><span>Program yang menyimpan salinan data supaya bisa dicari lewat kata.</span></div>
+<div class="term"><b>Dokumen</b><span>Satu data yang dicari, misalnya satu produk beserta keterangannya.</span></div>
+<div class="term"><b>Index</b><span>Di Elasticsearch: kumpulan dokumen sejenis, misalnya index produk.</span></div>
+<div class="term"><b>Inverted index</b><span>Daftar kata, dan untuk tiap kata, dokumen mana yang memuatnya.</span></div>
+<div class="term"><b>Analyzer</b><span>Pengolah teks yang menentukan kata apa yang masuk daftar.</span></div>
+<div class="term"><b>Token dan term</b><span>Token adalah potongan teks; term adalah token yang sudah dirapikan dan dicatat.</span></div>
+</div>
+
+<h2 data-pip="Balik arah daftarnya: dari kata ke dokumen. Itu kuncinya.">Daftar yang dibalik</h2>
+<p>Biasanya kita menyimpan data dengan arah "dokumen ke isi". Produk nomor 1 bernama ini, produk nomor 2 bernama itu. Arah ini bagus untuk menampilkan satu produk.</p>
+<pre><code>1 : Sepatu Lari Ringan
+2 : Sepatu Gunung
+3 : Jaket Lari</code></pre>
+<p>Pencarian membutuhkan arah sebaliknya, yaitu "kata ke dokumen". Karena arahnya dibalik, daftar ini disebut inverted index.</p>
+<pre><code>gunung : 2
+jaket  : 3
+lari   : 1, 3
+ringan : 1
+sepatu : 1, 2</code></pre>
+<p>Sekarang pengguna mengetik "sepatu lari". Mesin mengambil daftar untuk <code>sepatu</code> (1, 2) dan daftar untuk <code>lari</code> (1, 3). Ia tidak perlu membuka satu pun judul lain. Dokumen 1 muncul di kedua daftar, sehingga wajar ditempatkan paling atas. Dokumen 2 dan 3 hanya memuat satu kata.</p>
+<p>Mengapa ini cepat? Jumlah kata yang diketik pengguna sedikit, dan tiap kata langsung menunjuk dokumennya. Toko dengan sejuta produk tetap tidak perlu dibaca seluruhnya. Biayanya dibayar di depan: setiap dokumen baru harus diolah dan daftarnya diperbarui, dan daftar itu memakai ruang penyimpanan.</p>
+<aside class="bot"><p><b>Bit:</b> Inverted index menukar kerja saat menyimpan dengan kecepatan saat mencari.</p></aside>
+
+<h2 data-pip="Analyzer itu seperti petugas yang merapikan kata sebelum dicatat.">Analyzer: dari kalimat ke term</h2>
+<p>Komputer membandingkan huruf apa adanya. Baginya, <code>Sepatu</code> dan <code>sepatu</code> berbeda, karena huruf pertamanya berbeda. Tanda koma yang menempel juga membuat kata menjadi berbeda. Karena itu teks harus dirapikan sebelum dicatat.</p>
+<div class="flow"><div><b>1. Teks masuk</b>"Jaket Hujan, Pria!"</div><div class="ar">→</div><div><b>2. Dipotong</b>menjadi token per kata</div><div class="ar">→</div><div><b>3. Dirapikan</b>huruf dikecilkan</div><div class="ar">→</div><div><b>4. Dicatat</b>jaket, hujan, pria</div></div>
+<p>Kata yang diketik pengguna melewati pengolahan yang sama. Alasannya sederhana: daftar berisi <code>jaket</code>, jadi ketikan <code>JAKET</code> harus lebih dulu menjadi <code>jaket</code> supaya keduanya bertemu.</p>
+<p>Analyzer bawaan Elasticsearch bernama <code>standard</code>. Ia memotong teks per kata, membuang sebagian besar tanda baca, dan mengecilkan huruf. Contoh lain, analyzer <code>whitespace</code>, hanya memotong di spasi. Huruf dan tanda baca dibiarkan.</p>
+<table><tr><th>Teks</th><th>standard</th><th>whitespace</th></tr>
+<tr><td>Botol Air, 1 Liter</td><td>botol, air, 1, liter</td><td>Botol, Air<b>,</b> , 1, Liter</td></tr></table>
+<p>Pada kolom kanan, koma ikut menjadi bagian kata <code>Air,</code>. Tabel ini ilustrasi yang disusun dari aturan di dokumentasi.</p>
+
+<h2 data-pip="Data asli aman. Yang dirapikan hanya daftar katanya.">Dua hal yang disimpan</h2>
+<p>Saat sebuah dokumen disimpan, ada dua hal yang perlu Anda bedakan. Pertama, dokumen aslinya, lengkap dengan huruf besar dan tanda bacanya. Inilah yang ditampilkan kepada pengguna. Kedua, daftar term hasil olahan analyzer. Inilah yang dipakai untuk mencari.</p>
+<p>Jadi analyzer tidak mengubah nama produk di layar. Ia hanya menentukan lewat kata apa produk itu bisa ditemukan.</p>
+<p>Pencarian teks biasa juga tidak memahami arti kalimat. Ia mencocokkan term. Kalau pengguna mengetik "alas kaki" sedangkan judul hanya memuat "sepatu", tidak ada term yang sama. Persamaan kata harus diatur secara khusus.</p>
+<p>Bahasa juga berpengaruh. Kata berimbuhan seperti "berlari" dan "lari" adalah term berbeda bagi <code>standard</code>. Tersedia analyzer khusus per bahasa, termasuk <code>indonesian</code>, yang berusaha memangkas imbuhan. Hasil pangkasan tidak selalu sesuai dugaan, sehingga perlu diuji dengan contoh nyata dari toko Anda.</p>
+<p>Analogi catatan di stan buku berhenti pada satu titik. Anda hanya mencatat kata yang menurut Anda penting. Mesin mencatat semua term yang dihasilkan analyzer, tanpa memilih.</p>
+<aside class="bot"><p><b>Bit:</b> Kalau pencarian meleset, tanyakan: term apa yang sebenarnya dicatat?</p></aside>
+
+<h2 data-pip="Satu contoh penuh, dari simpan sampai jawabannya muncul.">Telusuri satu pencarian</h2>
+<p>Sekarang gabungkan semuanya. Toko menyimpan produk nomor 7 bernama "Lampu Tenda LED". Analyzer <code>standard</code> memotongnya menjadi tiga token, lalu mengecilkan hurufnya. Hasilnya, nomor 7 dicatat di bawah <code>lampu</code>, <code>tenda</code>, dan <code>led</code>.</p>
+<p>Esoknya seorang pembeli mengetik "Tenda LED". Ketikan itu diolah menjadi <code>tenda</code> dan <code>led</code>. Mesin membuka kedua daftar, menemukan nomor 7 di keduanya, lalu mengambil dokumen aslinya untuk ditampilkan. Yang muncul di layar tetap "Lampu Tenda LED", lengkap dengan huruf besarnya.</p>
+<p>Bila hasilnya tidak sesuai harapan, periksa dua sisi: term yang dicatat saat menyimpan, dan term yang dihasilkan dari ketikan. Pencarian hanya berhasil bila keduanya bertemu.</p>
+
+<h2 data-pip="Ada yang pernah Anda kira begitu? Wajar.">Salah kaprah yang umum</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Mesin pencari membaca semua teks dengan sangat cepat." Ia membaca daftar term yang sudah disiapkan.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Analyzer mengubah data asli." Dokumen asli tetap utuh.</div>
+
+<h2 data-pip="Saatnya menjadi penyelidik. Tebak dulu sebelum membuka.">Studi kasus: kompor yang tidak bisa ditemukan</h2>
+<h3>Laporan</h3>
+<p>Pemilik toko mengeluh, "Kami menjual Kompor Kemah, tetapi pencarian kompor tidak menemukannya." Cerita ini rekaan dan semua keluaran adalah ilustrasi.</p>
+<h3>Kode yang berjalan</h3>
+<p>Pengaturan index ditulis dalam JSON, yaitu teks berisi pasangan nama dan nilai. Bagian pentingnya:</p>
+<pre><code>"nama": { "type": "text", "analyzer": "whitespace" }</code></pre>
+<p>Ketikan pengguna diolah dengan analyzer yang sama.</p>
+<h3>Gejala</h3>
+<pre><code>nama produk : Kompor Kemah
+cari "kompor" : 0 hasil
+cari "Kompor" : 1 hasil</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> Mengapa hasilnya berbeda?<div class="opts">
+<button type="button" data-ok="0">Produk belum tersimpan</button>
+<button type="button" data-ok="1">Term tercatat dengan huruf besar</button>
+<button type="button" data-ok="0">Pencarian hanya menerima dua kata</button>
+</div><p class="why">Produk tersimpan, terbukti dari ketikan "Kompor". Yang berbeda hanya huruf besarnya.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Elasticsearch menyediakan fitur bernama Analyze API untuk melihat term yang dihasilkan sebuah analyzer. Untuk nama ini hasilnya kurang lebih:</p>
+<pre><code>whitespace : [Kompor] [Kemah]
+standard   : [kompor] [kemah]</code></pre>
+<h3>Akar masalah</h3>
+<p><code>whitespace</code> tidak mengecilkan huruf. Daftar berisi <code>Kompor</code>, sedangkan pengguna mengetik <code>kompor</code>.</p>
+<h3>Perbaikan</h3>
+<pre><code>"nama": { "type": "text", "analyzer": "standard" }</code></pre>
+<p>Analyzer sebuah field yang sudah terisi tidak cukup diganti di tempat. Dibuat index baru dengan pengaturan benar, lalu data lama disalin ke sana agar daftar termnya disusun ulang.</p>
+<h3>Bukti (ilustrasi)</h3>
+<pre><code>cari "kompor" : 1 hasil
+cari "KOMPOR" : 1 hasil</code></pre>
+<h3>Pelajaran</h3>
+<p>Uji analyzer dengan cara orang sungguh mengetik, termasuk huruf kecil semua.</p>
+</div>
+
+<h2 data-pip="Tiga poin saja. Coba sebutkan sebelum membacanya.">Rangkuman</h2>
+<div class="box good"><ol><li>Inverted index memetakan term ke dokumen, sehingga pencarian tidak perlu membaca semuanya.</li><li>Analyzer memotong dan merapikan teks, baik saat menyimpan maupun saat mencari.</li><li>Pencarian mencocokkan term, bukan memahami arti.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Tulis satu nama barang di sekitar Anda, lalu potong menjadi kata-kata huruf kecil. Berapa term yang Anda dapat?</p></details>
+<p>Sumber: <a href="https://www.elastic.co/docs/manage-data/data-store/text-analysis">text analysis</a>, <a href="https://www.elastic.co/docs/reference/text-analysis/analysis-standard-analyzer">standard</a>, <a href="https://www.elastic.co/docs/reference/text-analysis/analysis-whitespace-analyzer">whitespace</a>, <a href="https://www.elastic.co/docs/reference/text-analysis/analysis-lang-analyzer">analyzer bahasa</a>.</p>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang belum jelas, sebutkan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 10.21 CST · sumber <code>modules/9-04-elasticsearch/k1-inverted-index-dan-analyzer.md</code> (sha 896401811d) · commit dasar 73156cb (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti muncul lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang periksa apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>

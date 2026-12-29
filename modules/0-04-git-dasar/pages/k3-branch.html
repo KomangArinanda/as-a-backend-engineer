@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Branch Sederhana · Modul 0-04 · Git dan GitHub Dasar</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T02:14:19Z">
+<meta name="source-file" content="modules/0-04-git-dasar/k3-branch.md">
+<meta name="source-sha" content="b8d469069a">
+<meta name="base-commit" content="4b03583+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 0-04 · Git dan GitHub Dasar</div>
+<h1>Branch Sederhana</h1>
+<div class="meta">Konsep 3 dari 4 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="goal"><b>Setelah membaca ini, Anda akan tahu:</b><ul><li>apa itu branch dan mengapa dipakai;</li><li>cara membuat, berpindah, dan menggabungkan branch;</li><li>apa yang dilakukan saat dua perubahan bertabrakan.</li></ul></div>
+
+<h2 data-pip="Ingin mencoba tanpa takut merusak? Ini jawabannya.">Cerita: ingin mencoba, takut merusak</h2>
+<div class="story"><p>Program kasir warung sudah jalan dan dipakai. Pemilik warung ingin mencoba aturan diskon, tetapi belum pasti jadi.</p>
+<ol class="pain"><li>Kalau langsung diubah, program yang dipakai ikut berubah.</li><li>Kalau folder disalin, nanti bingung mana yang asli.</li><li>Di tengah percobaan, ada harga yang harus segera dibetulkan pada program asli.</li></ol></div>
+<p>Git menyediakan jalur riwayat terpisah untuk keadaan seperti ini. Jalur itu disebut <b>branch</b>.</p>
+
+<h2 data-pip="Empat istilah, semuanya soal jalur.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Branch</b><span>jalur riwayat yang diberi nama.</span></div>
+<div class="term"><b>main</b><span>nama branch utama di modul ini.</span></div>
+<div class="term"><b>Merge</b><span>memasukkan perubahan satu branch ke branch yang sedang aktif.</span></div>
+<div class="term"><b>Conflict</b><span>dua perubahan pada baris yang sama sehingga Git tidak bisa memilih.</span></div>
+</div>
+
+<h2 data-pip="Bayangkan penunjuk yang bergeser maju. Sesederhana itu.">Cara kerja: penunjuk ke sebuah commit</h2>
+<p>Commit tersusun berurutan, tiap commit tahu commit sebelumnya. Branch hanyalah nama yang menunjuk ke salah satu commit. Saat Anda commit, nama branch yang sedang aktif bergeser ke commit baru. Branch lain diam.</p>
+<pre><code>main:    A ── B
+                \
+diskon:          C</code></pre>
+<p>Di gambar ini <code>A</code> dan <code>B</code> ada di kedua branch, sedangkan <code>C</code> hanya di <code>diskon</code>. Branch bukan salinan folder: foldernya tetap satu, dan isinya diganti Git saat Anda berpindah.</p>
+<div class="flow"><div><b>1. Buat</b><code>git switch -c diskon</code></div><div class="ar">→</div><div><b>2. Kerjakan</b>ubah, <code>add</code>, <code>commit</code></div><div class="ar">→</div><div><b>3. Gabungkan</b><code>switch main</code> lalu <code>merge</code></div></div>
+<p>Branch mirip coretan pada lembar terpisah sebelum disalin ke naskah utama. Bedanya, di Git Anda tidak melihat dua lembar sekaligus; yang tampil hanya branch yang sedang aktif.</p>
+
+<h2 data-pip="Perhatikan isi folder berubah saat pindah. Itu bukan sulap.">Contoh nyata</h2>
+<pre><code>$ git switch -c diskon
+Switched to a new branch 'diskon'
+$ echo "Diskon 10 persen" &gt; diskon.txt
+$ git add diskon.txt
+$ git commit -m "Tambah diskon"
+$ git switch main
+Switched to branch 'main'
+$ ls
+debug.log
+menu.txt</code></pre>
+<p><code>-c</code> berarti <i>create</i>: buat branch baru lalu pindah. Sesudah kembali ke <code>main</code>, <code>diskon.txt</code> tidak ada di folder. Ia tidak terhapus: ia tersimpan dalam commit di branch <code>diskon</code>. Berkas <code>debug.log</code> tetap ada karena tidak dilacak Git.</p>
+<pre><code>$ git merge diskon
+Updating c9e6da6..009f82b
+Fast-forward
+ diskon.txt | 1 +
+$ ls
+debug.log
+diskon.txt
+menu.txt</code></pre>
+<p><code>merge</code> dijalankan <b>dari branch penerima</b> (<code>main</code>), dengan menyebut branch yang ingin dimasukkan. <code>Fast-forward</code> berarti <code>main</code> belum punya commit baru, sehingga Git cukup menggeser penunjuk <code>main</code> ke depan.</p>
+<p>Branch yang pekerjaannya sudah masuk boleh dihapus namanya dengan <code>git branch -d diskon</code>. <code>git branch</code> menampilkan daftar branch; tanda <code>*</code> menunjukkan yang aktif.</p>
+<aside class="bot"><p><b>Bit:</b> Sebelum berpindah branch, commit dulu pekerjaan Anda. git status harus bersih.</p></aside>
+
+<h2 data-pip="Conflict terlihat menakutkan, padahal hanya pertanyaan dari Git.">Bila dua perubahan bertabrakan</h2>
+<p>Kalau kedua branch sama-sama punya commit baru dan mengubah <i>bagian berbeda</i>, Git menggabungkannya sendiri dengan membuat commit merge. Kalau mengubah <b>baris yang sama</b>, Git tidak menebak. Contoh: <code>main</code> menaikkan harga es teh menjadi 6000, sedangkan <code>promo</code> menurunkannya menjadi 4000.</p>
+<pre><code>$ git merge promo
+CONFLICT (content): Merge conflict in menu.txt
+Automatic merge failed; fix conflicts and then commit the result.
+$ cat menu.txt
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+Es teh 6000
+=======
+Es teh 4000
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; promo</code></pre>
+<p>Bagian atas adalah versi branch Anda sekarang, bagian bawah versi <code>promo</code>. Anda punya dua pilihan. Batalkan dengan <code>git merge --abort</code>, atau tulis isi yang benar (hapus semua tanda), lalu catat:</p>
+<pre><code>$ echo "Es teh 5500" &gt; menu.txt
+$ git add menu.txt
+$ git commit --no-edit</code></pre>
+<p><code>--no-edit</code> memakai pesan merge bawaan tanpa membuka editor. Menimpa berkas dengan <code>echo</code> hanya cocok untuk berkas satu baris seperti ini; berkas panjang diperbaiki dengan editor teks.</p>
+
+<h2 data-pip="Lihat penunjuk mana yang bergerak di tiap langkah.">Menelusuri penunjuk</h2>
+<p>Misalkan <code>main</code> berada di commit <code>B</code> saat Anda membuat <code>diskon</code>:</p>
+<table><tr><th>Sesudah</th><th><code>main</code> menunjuk</th><th><code>diskon</code> menunjuk</th><th>Yang aktif</th></tr>
+<tr><td><code>switch -c diskon</code></td><td>B</td><td>B</td><td>diskon</td></tr>
+<tr><td><code>commit</code></td><td>B</td><td>C</td><td>diskon</td></tr>
+<tr><td><code>switch main</code></td><td>B</td><td>C</td><td>main</td></tr>
+<tr><td><code>merge diskon</code></td><td>C</td><td>C</td><td>main</td></tr></table>
+<p>Perhatikan bahwa membuat branch tidak membuat commit apa pun; ia hanya menambah satu nama. Karena itu branch murah, dan Anda boleh membuatnya untuk percobaan sekecil apa pun.</p>
+<p><b>Bagaimana dengan perubahan yang belum di-commit?</b> Perubahan itu belum menjadi milik branch mana pun, sehingga bisa terbawa saat Anda berpindah, atau Git menolak berpindah agar tidak menimpanya. Keduanya membingungkan. Kebiasaan yang aman: selesaikan dengan commit, lalu baru berpindah.</p>
+<p>Untuk proyek kecil, pola ini sudah cukup: <code>main</code> selalu berisi program yang jalan, dan setiap hal baru dikerjakan di branch sendiri sampai siap digabungkan.</p>
+
+<h2 data-pip="Cek anggapan Anda di sini.">Salah kaprah</h2>
+<div class="box bad"><b>"Branch adalah salinan folder."</b> Bukan; ia nama yang menunjuk ke commit.</div>
+<div class="box bad"><b>"Berkas hilang setelah pindah branch, berarti terhapus."</b> Berkas yang sudah di-commit tetap ada di branch asalnya.</div>
+<div class="box bad"><b>"merge dijalankan dari branch yang ingin dikirim."</b> Dijalankan dari branch penerima.</div>
+
+<h2 data-pip="Fitur menghilang! Selidiki branch-nya.">Studi kasus: diskon yang lenyap</h2>
+<h3>Laporan</h3><p>Bayu berkata, "Baris diskon di nota sudah saya buat dan commit, tetapi sekarang tidak ada."</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>$ git switch -c diskon
+$ echo "Diskon 10 persen" &gt;&gt; nota.txt
+$ git commit -am "Tambah diskon"
+$ git switch main</code></pre>
+<p><code>-am</code> menggabungkan add dan commit, hanya untuk berkas yang sudah dilacak.</p>
+<h3>Gejala</h3><pre><code>$ cat nota.txt
+Total = harga</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> di mana baris diskon?<div class="opts">
+<button type="button" data-ok="0">Terhapus saat pindah branch</button><button type="button" data-ok="1">Ada di commit pada branch diskon</button><button type="button" data-ok="0">Di staging area main</button></div><p class="why">Pindah branch mengganti isi folder sesuai branch tujuan.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><pre><code>$ git branch
+  diskon
+* main
+$ git log --oneline --all
+3adf667 Tambah diskon
+a93c4ce Nota awal</code></pre>
+<p><code>--all</code> menampilkan commit dari semua branch.</p>
+<h3>Akar masalah</h3><p>Pekerjaan ada di <code>diskon</code> dan belum di-merge ke <code>main</code>.</p>
+<h3>Perbaikan</h3><pre><code>$ git merge diskon</code></pre>
+<h3>Bukti</h3><pre><code>$ cat nota.txt
+Total = harga
+Diskon 10 persen</code></pre>
+<h3>Pelajaran</h3><p>Bila sesuatu "hilang", periksa dulu Anda ada di branch mana.</p></div>
+
+<h2 data-pip="Selesai! Coba gambar dua jalur tadi di kertas.">Rangkuman</h2>
+<div class="box good"><ol><li>Branch adalah jalur riwayat bernama untuk bekerja tanpa mengganggu <code>main</code>.</li><li><code>git switch</code> berpindah, <code>git merge</code> menggabungkan ke branch aktif.</li><li>Conflict diselesaikan dengan memilih isi yang benar, atau dibatalkan.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Percobaan apa yang pernah Anda tunda karena takut merusak tugas? Nama branch apa yang cocok?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan kabari mentor.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 10.14 CST · sumber <code>modules/0-04-git-dasar/k3-branch.md</code> (sha b8d469069a) · commit dasar 4b03583 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum paham itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi pada pekerjaan Anda.'],[/^istilah/i,'Tidak perlu dihafal. Istilah ini akan muncul lagi saat dipakai.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sudah di akhir. Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang periksa apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: tebakan yang keliru biasanya lebih diingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>

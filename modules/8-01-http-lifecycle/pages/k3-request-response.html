@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Isi request, response, dan status code · Modul 8-01 · HTTP Lifecycle</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T01:56:23Z">
+<meta name="source-file" content="modules/8-01-http-lifecycle/k3-request-response.md">
+<meta name="source-sha" content="bd04ddde8b">
+<meta name="base-commit" content="6565625+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 8-01 · HTTP Lifecycle</div>
+<h1>Isi request, response, dan status code</h1>
+<div class="meta">Konsep 3 dari 5 · sekitar 12 menit baca · belum perlu mengetik apa pun</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>bagian-bagian sebuah request dan response</li><li>arti angka status yang dikirim server</li><li>mengapa perantara bisa memberi jawaban yang berbeda dari catatan aplikasi</li></ul></div>
+<h2 data-pip="Ceritanya dulu; istilah teknis menyusul.">Cerita</h2>
+<div class="story"><p>Di warung makan, Anda menulis pesanan di kertas: apa yang diminta, menu mana, dan catatan "tanpa sambal". Pelayan kembali dengan jawaban singkat: "siap", "menu itu tidak ada", atau "dapur sedang bermasalah". Kasir dan pelayan lain bertindak berdasarkan jawaban singkat itu, tanpa mendengar seluruh cerita.</p><ol class="pain"><li>Bila jawaban singkatnya keliru, pesanan yang gagal dianggap berhasil.</li><li>Orang bisa memesan ulang sesuatu yang sebenarnya sudah dimasak.</li></ol></div>
+<h2 data-pip="Pahami idenya dengan bahasa biasa.">Idenya</h2>
+<p>Client (program yang meminta) dan server (program yang menjawab) berkirim pesan dengan susunan yang disepakati. Permintaan disebut <b>request</b>, jawabannya <b>response</b>. Response selalu diawali <b>angka hasil</b>, sehingga program lain bisa mengambil keputusan tanpa memahami isinya. Aturan susunan ini disebut <b>HTTP</b>, dan angka hasilnya disebut <b>status code</b>.</p>
+<h2 data-pip="Tiga bagian pesan.">Istilah: bagian pesan</h2>
+<div class="terms"><div class="term"><b>method</b><span>kata kerja request: <code>GET</code> (ambil), <code>POST</code> (kirim untuk diproses), <code>PUT</code> (tetapkan), <code>DELETE</code> (hapus)</span></div><div class="term"><b>header</b><span>keterangan tambahan berbentuk <code>nama: nilai</code></span></div><div class="term"><b>body</b><span>isi pesan</span></div></div>
+<h2 data-pip="Bandingkan dengan surat.">Analogi</h2>
+<p>Seperti surat: jenis permohonan, tujuan, keterangan di amplop (header), dan isi (body), lalu balasan berstempel. Analogi ini berhenti karena stempel HTTP dibaca mesin yang bertindak otomatis.</p>
+<h2 data-pip="Baca dari atas, satu baris setiap kali.">Cara kerja: satu percakapan</h2>
+<ol><li>Client menyusun request: kata kerja, apa yang diminta, header, dan body bila perlu.</li><li>Server membacanya dan mengerjakan. <i>Mengapa susunannya baku?</i> Supaya server mana pun tahu di mana mencari tiap keterangan.</li><li>Server membalas: status code lebih dulu, lalu header, lalu body. <i>Mengapa status lebih dulu?</i> Pembaca bisa langsung tahu hasilnya.</li></ol>
+<pre><code><span class="c"># request</span>
+GET /api/produk/1 HTTP/2
+Host: toko.lab
+Accept: */*
+
+<span class="c"># response</span>
+HTTP/2 200
+content-type: application/json
+
+{"id":1,"nama":"Kopi Arabika 250g","harga":85000,"versi":1}</code></pre>
+<table><tr><th>Potongan</th><th>Artinya</th></tr><tr><td><code>GET /api/produk/1</code></td><td>ambil data produk nomor 1; bagian <code>/api/produk/1</code> disebut <b>path</b></td></tr><tr><td><code>HTTP/2</code></td><td>versi aturan yang dipakai</td></tr><tr><td><code>Host</code></td><td>nama yang dituju, karena satu komputer bisa melayani banyak nama</td></tr><tr><td><code>Accept</code></td><td>bentuk jawaban yang diterima; <code>*/*</code> berarti apa saja</td></tr><tr><td><code>200</code></td><td>status code: berhasil</td></tr><tr><td><code>content-type</code></td><td>bentuk body</td></tr><tr><td><code>{...}</code></td><td>body berbentuk JSON: teks berisi pasangan nama dan nilai</td></tr></table>
+<p><b>API</b> adalah daftar alamat yang disediakan sebuah program untuk dipakai program lain. Di lab, alamatnya diawali <code>/api/</code>. Perintah <code>curl -i</code> di terminal menampilkan status, header, dan body sekaligus.</p>
+<h2 data-pip="Perhatikan kolom terakhir.">Method adalah janji</h2>
+<p>Sebuah tindakan disebut <b>idempotent</b> bila dilakukan sekali atau berkali-kali, keadaan akhirnya sama. Menyetel alarm ke pukul 06.00 bersifat idempotent. Menambah satu porsi ke pesanan tidak.</p>
+<table><tr><th>Method</th><th>Maksud</th><th>Idempotent</th></tr><tr><td>GET</td><td>membaca saja</td><td>ya</td></tr><tr><td>PUT</td><td>menetapkan keadaan tertentu</td><td>ya</td></tr><tr><td>DELETE</td><td>menghapus</td><td>ya</td></tr><tr><td>POST</td><td>memproses atau membuat sesuatu</td><td>tidak dijamin</td></tr></table>
+<p>Janji ini harus ditepati oleh pembuat program, karena program lain memercayainya.</p>
+<h2 data-pip="Angka pertama sudah memberi petunjuk.">Membaca status code</h2>
+<table><tr><th>Kode</th><th>Arti</th></tr><tr><td><code>200</code></td><td>berhasil</td></tr><tr><td><code>201</code></td><td>berhasil membuat sesuatu</td></tr><tr><td><code>301</code></td><td>sudah pindah; alamat baru ada di header <code>Location</code></td></tr><tr><td><code>400</code></td><td>request tidak bisa dipahami, misalnya bentuk isinya salah</td></tr><tr><td><code>404</code></td><td>yang diminta tidak ada</td></tr><tr><td><code>405</code></td><td>ada, tetapi method itu tidak diizinkan</td></tr><tr><td><code>500</code></td><td>server gagal saat memproses</td></tr><tr><td><code>502</code></td><td>perantara tidak mendapat jawaban yang sah dari aplikasi</td></tr><tr><td><code>504</code></td><td>perantara terlalu lama menunggu aplikasi</td></tr></table>
+<p>Kelompok angka 2 berarti berhasil, 3 perlu langkah lain, 4 masalah pada request, 5 masalah pada server atau perantara. Untuk memilih, tanyakan: berhasilkah? Bila tidak, apakah request-nya yang harus diubah?</p>
+<aside class="bot"><p><b>Bit:</b> Angka 4 menunjuk pada request; angka 5 pada server atau perantara.</p></aside>
+<h2 data-pip="Ada dua percakapan, bukan satu.">Perantara ikut menjawab</h2>
+<p>Di halaman TLS Anda mengenal <b>reverse proxy</b>: perantara di depan aplikasi, di lab bernama Nginx. Jadi ada dua percakapan: client dengan Nginx, lalu Nginx dengan aplikasi. Aplikasi yang ditunggu oleh perantara disebut <b>upstream</b>. Nginx di lab hanya mau menunggu 2 detik. Bila lewat, ia sendiri yang menjawab client.</p>
+<p><b>Log</b> adalah catatan kejadian yang ditulis program. Nginx memberi tiap request sebuah nomor pengenal (<code>x-request-id</code>), dan aplikasi mencatat nomor yang sama. Dengan itu dua catatan bisa dicocokkan.</p>
+<h2 data-pip="Ikuti satu request sampai pulang.">Menelusuri satu request dari awal</h2>
+<p>Anda menjalankan <code>curl -i https://toko.lab/api/produk/1</code>. Perjalanannya:</p>
+<ol><li>Sesudah sambungan dan pengamanan siap, <code>curl</code> mengirim <code>GET /api/produk/1</code> beserta header.</li><li>Nginx menerimanya, memberi nomor pengenal, lalu meneruskan request ke aplikasi.</li><li>Aplikasi mencari produk nomor 1 dan menyusun response berisi status, header, dan data.</li><li>Nginx meneruskan response itu ke <code>curl</code>. Kedua program menuliskan catatan.</li></ol>
+<p>Saat membaca hasil di layar, mulai dari baris pertama: status. Lalu header, lalu satu baris kosong, lalu body. Jangan menebak keberhasilan dari body saja.</p>
+<p>Header dan body mempunyai tugas berbeda. Header menjelaskan pesan: bentuk isinya, panjangnya, dan bagaimana boleh diperlakukan. Body membawa isinya. Tidak semua pesan mempunyai body: <code>GET</code> biasanya tidak membawanya pada request, sedangkan <code>PUT</code> dan <code>POST</code> sering membawanya. Di lab, harga baru dikirim lewat tambahan <code>?nilai=...</code> di ujung alamat, sehingga body tidak diperlukan.</p>
+<h2 data-pip="Wajar bila sempat mengira begitu.">Salah kaprah</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Tulisan galat di body sudah cukup." Program perantara membaca angkanya, bukan tulisannya.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Jawaban 504 berarti tindakannya pasti batal." Perantara hanya berhenti menunggu.</div>
+<h2 data-pip="Dua catatan bisa bercerita berbeda.">Studi kasus: client gagal, aplikasi mengaku berhasil</h2>
+<h3>Laporan</h3><p>Pengguna: "Membuat laporan sering gagal." Pembuat aplikasi: "Di catatan saya semuanya berhasil."</p>
+<h3>Perintah</h3>
+<pre><code><span class="c"># alamat latihan yang sengaja bekerja 3000 ms (3 detik)</span>
+curl ... https://toko.lab/api/lambat?ms=3000</code></pre>
+<h3>Gejala</h3>
+<pre><code>504 2.008210   <span class="c"># status, lalu lama dalam detik</span></code></pre>
+<div class="quiz"><b>Tebak dulu:</b> Status apa yang dicatat aplikasi untuk request itu?<div class="opts"><button type="button" data-ok="0">504</button><button type="button" data-ok="1">200</button><button type="button" data-ok="0">tidak mencatat apa pun</button></div><p class="why">Aplikasi tidak tahu Nginx sudah berhenti menunggu. Ia menyelesaikan pekerjaannya.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><pre><code>web: upstream timed out ... while reading response header from upstream
+web: b178fb22... "GET /api/lambat?ms=3000 HTTP/2.0" 504 rt=2.002
+app: id=b178fb22... GET /api/lambat status=200 ms=3010</code></pre><p><code>web</code> adalah catatan Nginx, <code>app</code> catatan aplikasi. <code>rt</code> adalah lama request menurut Nginx, dalam detik. Nomor pengenalnya sama, jadi ini satu request.</p><h3>Akar masalah</h3><p>Pekerjaan lebih lama daripada batas tunggu perantara.</p><h3>Perbaikan</h3><p>Percepat pekerjaan sampai jauh di bawah batas. Di simulasi ini lamanya diturunkan menjadi 1 detik. Untuk pekerjaan yang memang lama, server bisa menjawab "diterima" dulu, lalu client menanyakan hasilnya kemudian.</p><h3>Bukti</h3><pre><code>selesai 200 1.008628</code></pre><h3>Pelajaran</h3><p>Sebelum mengulang, periksa dulu apakah tindakannya sudah terjadi.</p></div>
+<h2 data-pip="Coba sebutkan tiga poinnya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol><li>Request dan response terdiri atas baris pembuka, header, dan body.</li><li>Status code dibaca program lain untuk mengambil keputusan.</li><li><code>502</code> dan <code>504</code> dibuat oleh perantara.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Pilih satu aplikasi yang Anda pakai. Sebutkan satu tindakan yang idempotent dan satu yang tidak.</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang belum jelas, sampaikan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 09.56 CST · sumber <code>modules/8-01-http-lifecycle/k3-request-response.md</code> (sha bd04ddde8b) · commit dasar 6565625 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum jelas itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi pada Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan dipakai lagi.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 # Panduan halaman materi untuk pemula (template v2)
 
-Pembaca: orang yang belum pernah mendengar topiknya. Jangan mengandaikan apa pun.
+Pembaca: mahasiswa semester 2 yang belum pernah mendengar topiknya (`protocol/audience.md`).
+Jangan mengandaikan apa pun.
 
 ## Urutan halaman (tetap)
 1. **Tujuan** (`.goal`): 3 butir "setelah baca ini, kamu akan tahu".

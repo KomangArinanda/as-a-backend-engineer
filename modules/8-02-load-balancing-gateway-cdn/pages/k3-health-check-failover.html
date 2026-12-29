@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Health check dan failover · Modul 8-02 · Load Balancing, Gateway, CDN</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T02:02:13Z">
+<meta name="source-file" content="modules/8-02-load-balancing-gateway-cdn/k3-health-check-failover.md">
+<meta name="source-sha" content="afca28c4d5">
+<meta name="base-commit" content="e15f2a0+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 8-02 · Load Balancing, Gateway, CDN</div>
+<h1>Health check dan failover</h1>
+<div class="meta">Konsep 3 dari 5 · sekitar 13 menit baca · belum perlu mengetik apa pun</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>bagaimana load balancer mengetahui instance bermasalah</li><li>apa bedanya mengulang request dan melewati instance</li><li>mengapa batas waktu menunggu itu penting</li></ul></div>
+<h2 data-pip="Loket rusak seharusnya tidak membuat antrean berhenti.">Cerita</h2>
+<div class="story"><p>Loket kedua di kantin kehabisan bahan. Petugas di pintu belum tahu, jadi ia terus mengirim orang ke sana.</p><ol class="pain"><li>separuh pembeli pulang dengan tangan kosong;</li><li>bila penjaganya tertidur, pembeli menunggu tanpa kepastian.</li></ol><p>Petugas yang baik akan mengirim pembeli itu ke loket pertama dan berhenti mengarahkan orang ke loket kedua untuk sementara.</p></div>
+<h2 data-pip="Kode angka itu sebentar lagi terasa biasa.">Istilah baru</h2>
+<p>Dari sebelumnya: <b>instance</b> adalah salinan server, dan <b>Nginx</b> adalah perantara (proxy) yang membagi request ke instance.</p>
+<div class="terms"><div class="term"><b>status code</b><span>angka pada jawaban: <code>200</code> berhasil, <code>500</code> ke atas gagal di sisi server</span></div><div class="term"><b>503</b><span>"saya sedang tidak bisa melayani"</span></div><div class="term"><b>health check</b><span>cara menilai apakah instance masih layak dipakai</span></div><div class="term"><b>failover</b><span>memindahkan pekerjaan ke instance lain</span></div><div class="term"><b>retry</b><span>mencoba request yang sama sekali lagi</span></div><div class="term"><b>timeout</b><span>batas lama menunggu</span></div><div class="term"><b>log</b><span>catatan kejadian yang ditulis program</span></div></div>
+<h2 data-pip="Ikuti satu request yang gagal di percobaan pertama.">Cara kerja</h2>
+<div class="flow"><div><b>1. Pilih</b>instance yang tidak sedang dilewati</div><div class="ar">→</div><div><b>2. Kirim</b>dan tunggu</div><div class="ar">→</div><div><b>3. Nilai</b>apakah ini gagal</div><div class="ar">→</div><div><b>4. Tindak</b>coba instance lain, catat kegagalan</div></div>
+<h3>Dua cara memeriksa</h3>
+<p><b>Passive check</b> menilai dari request pengguna yang sungguhan. Tidak ada pemeriksaan tambahan. Kekurangannya, harus ada request yang terkena dahulu.</p>
+<p><b>Active check</b> mengirim pemeriksaan sendiri secara berkala, sebelum pengguna terkena. Nginx versi gratis tidak memilikinya. Jadi lab ini memakai passive check.</p>
+<h3>Masa hukuman</h3>
+<p>Ada dua angka pada tiap instance. Inilah nilai bawaannya, yaitu nilai yang berlaku bila Anda tidak menulis apa pun.</p>
+<pre><code>server app2:8080 max_fails=1 fail_timeout=10s;</code></pre>
+<p><code>max_fails=1</code> berarti satu kegagalan sudah cukup untuk menandai instance. <code>fail_timeout=10s</code> berarti ia dilewati selama 10 detik. Sesudah itu Nginx mencobanya lagi dengan request sungguhan.</p>
+<p><code>max_fails=0</code> mematikan penandaan ini. Instance rusak akan terus mendapat giliran.</p>
+<h3>Apa yang dianggap gagal</h3>
+<p>Tidak semua jawaban buruk dianggap gagal. Bawaannya hanya dua: <code>error</code> (koneksi ditolak atau putus) dan <code>timeout</code> (terlalu lama).</p>
+<p>Jawaban <code>503</code> adalah jawaban yang sampai dengan selamat. Karena itu Nginx meneruskannya ke pengguna, kecuali Anda menambah aturan:</p>
+<pre><code>proxy_next_upstream error timeout http_503;</code></pre>
+<p>Bacanya: "pindah ke instance berikutnya bila ada error, timeout, atau jawaban 503". Kata <b>upstream</b> berarti kelompok instance di belakang Nginx.</p>
+<aside class="bot"><p><b>Bit:</b> Arti "gagal" Anda yang menentukan. Nginx tidak menebaknya.</p></aside>
+<h3>Mengulang tidak sama dengan melewati</h3>
+<p>Ada dua pekerjaan berbeda. <b>Retry</b> menyelamatkan request yang sedang berjalan. <b>Penandaan gagal</b> melindungi request berikutnya agar tidak mampir ke instance rusak.</p>
+<p>Tanpa retry, pengguna melihat error. Tanpa penandaan, pengguna tidak melihat error, tetapi waktunya terbuang setiap kali giliran instance rusak.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Nginx</span><span class="arrow"></span><span class="ns">Instance</span></div>
+<ol><li data-a="k" data-s="→">Giliran <code>app2</code>. Nginx mengirim request.</li><li data-a="s" data-s="←"><code>app2</code> menolak koneksi.</li><li data-a="k" data-s="→">Itu termasuk <code>error</code>: request yang sama dikirim ke <code>app1</code>.</li><li data-a="s" data-s="←"><code>app1</code> menjawab <code>200</code>. Pengguna tidak sadar ada masalah.</li><li data-a="k" data-s="→">Selama 10 detik berikutnya, <code>app2</code> dilewati.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<h3>Tidak semua request boleh diulang</h3>
+<p>Request punya jenis yang disebut <b>method</b>. <code>GET</code> hanya mengambil data, sehingga mengulangnya aman. <code>POST</code> biasanya membuat sesuatu, misalnya pesanan.</p>
+<p>Bayangkan <code>POST</code> pesanan sudah terkirim, tetapi jawabannya tidak datang. Nginx tidak tahu apakah pesanan sudah tercatat. Mengulangnya bisa membuat dua pesanan, sehingga bawaan Nginx tidak mengulang <code>POST</code> yang sudah terkirim.</p>
+<h3>Berapa lama mau menunggu</h3>
+<p>Kegagalan yang cepat mudah ditangani. Program yang mati di komputer yang masih hidup menolak koneksi seketika.</p>
+<p>Yang merepotkan adalah instance yang diam. Nginx menunggu sampai batas waktu, yang bawaannya 60 detik untuk menyambung. Atur lebih pendek:</p>
+<pre><code>proxy_connect_timeout 1s;
+proxy_read_timeout 5s;</code></pre>
+<p>Baris pertama membatasi lama menyambung. Baris kedua membatasi lama menunggu jawaban. Terlalu pendek membuat request yang wajar dianggap gagal; terlalu panjang membuat pengguna menunggu.</p>
+<h3>Jangan sampai tidak ketahuan</h3>
+<p>Bila failover bekerja baik, pengguna tidak merasa apa pun. Anda pun bisa tidak sadar bahwa satu instance sudah mati berhari-hari. Bacalah log Nginx dan cari tanda kegagalan.</p>
+<p>Ingat juga sisa tenaganya. Bila satu instance mati, semua pekerjaannya pindah ke yang lain. Instance yang tersisa harus sanggup menanggungnya.</p>
+<h3>Membaca satu baris log</h3>
+<p>Saat lab berjalan, Anda akan melihat baris seperti ini. Bagian awal dan akhirnya dipotong agar muat.</p>
+<pre><code>"GET /api/produk/1 HTTP/1.1" 200
+upstream=172.22.0.2:8080, 172.22.0.3:8080
+ustatus=503, 200</code></pre>
+<p>Baris pertama: ada request <code>GET</code> untuk produk nomor 1, dan pengguna menerima <code>200</code>. Baris kedua: ada dua alamat instance, artinya Nginx mencoba dua kali.</p>
+<p>Baris ketiga memberi hasil tiap percobaan, dengan urutan yang sama. Percobaan pertama <code>503</code>, percobaan kedua <code>200</code>. Pengguna hanya melihat hasil terakhir.</p>
+<p>Biasakan membaca ketiga bagian itu bersama. Jawaban <code>200</code> di baris pertama bisa menyembunyikan percobaan yang gagal di baris ketiga.</p>
+<h3>Catatan tentang lab</h3>
+<p>Lab memakai <b>Docker Compose</b>, alat untuk menyalakan beberapa program sekaligus, masing-masing dalam <b>container</b> (ruang terpisah). Compose punya fitur bernama <code>healthcheck</code> yang hanya memberi label pada container. Nginx tidak membaca label itu.</p>
+<h3>Analogi</h3>
+<p>Passive check seperti berhenti menelepon nomor yang barusan tidak diangkat, lalu mencobanya lagi nanti. Active check seperti menelepon secara berkala sebelum perlu. Analogi ini berhenti di sini: Nginx bisa mencoba nomor lain dalam sepersekian detik tanpa disadari penelepon.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Instance yang menjawab <code>503</code> otomatis dilewati." Tidak, sebelum <code>http_503</code> didaftarkan.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Sudah ada <code>healthcheck</code> di Compose, jadi Nginx tahu." Keduanya tidak berhubungan.</div>
+<h2 data-pip="Cocokkan angka 200 dan 503.">Studi kasus: separuh halaman error</h2>
+<h3>Laporan</h3><p>"Kira-kira separuh halaman produk menampilkan error. Padahal kedua instance masih menyala."</p>
+<h3>Kode yang berjalan</h3><p>Daftar berisi dua instance, tanpa baris <code>proxy_next_upstream</code>. Lab membuat <code>app2</code> selalu menjawab <code>503</code>. Perintah pendek <code>kode</code> menghitung status code dari 10 request.</p><pre><code>curl -s -X POST \
+ 'http://127.0.0.1:58821/admin/sakit?nyala=true'
+kode</code></pre>
+<h3>Gejala</h3><pre><code>      5 200
+      5 503</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> Mengapa <code>app2</code> tidak dilewati?<div class="opts"><button type="button" data-ok="0">Passive check harus dinyalakan dahulu</button><button type="button" data-ok="1"><code>503</code> dianggap jawaban biasa, bukan kegagalan</button><button type="button" data-ok="0"><code>app2</code> terlalu cepat menjawab</button></div><p class="why">Bawaannya hanya error koneksi dan timeout yang dihitung.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p>Log Nginx menulis instance mana yang dipakai (<code>upstream=</code>) dan statusnya (<code>ustatus=</code>). <code>503</code> selalu berasal dari alamat yang sama.</p><h3>Akar masalah</h3><p><code>503</code> tidak termasuk daftar kegagalan.</p><h3>Perbaikan</h3><pre><code>proxy_next_upstream error timeout http_503;</code></pre><h3>Bukti</h3><pre><code>     10 200
+upstream=172.22.0.2:8080, 172.22.0.3:8080
+ustatus=503, 200</code></pre><p>Satu request mencoba dua instance: yang pertama <code>503</code>, yang kedua <code>200</code>. Alamat di komputer Anda bisa berbeda.</p><h3>Pelajaran</h3><p>"Masih menyala" belum berarti "melayani dengan benar".</p></div>
+<h2 data-pip="Bedakan mengulang dan melewati.">Rangkuman</h2>
+<div class="box good"><ol><li>Passive check belajar dari request pengguna; active check memeriksa sendiri.</li><li><code>proxy_next_upstream</code> menentukan apa yang dihitung gagal.</li><li>Timeout yang panjang membuat failover terasa lambat.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Berapa detik Anda rela menunggu sebuah halaman sebelum menutupnya?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang masih kabur boleh langsung ditanyakan.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 10.02 CST · sumber <code>modules/8-02-load-balancing-gateway-cdn/k3-health-check-failover.md</code> (sha afca28c4d5) · commit dasar e15f2a0 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti ketemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>
