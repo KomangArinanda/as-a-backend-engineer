@@ -1,0 +1,2 @@
+-- Milik Anda: index atau constraint yang menjaga janji di KEBUTUHAN.md.
+-- Tulis perintah yang aman diulang (misalnya memakai IF NOT EXISTS).
