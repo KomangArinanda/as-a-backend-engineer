@@ -100,6 +100,16 @@ function show() {
   $('next').disabled = current === pages.length - 1;
   try { localStorage.setItem('idp-last', page.key); } catch (e) {}
 }
+function scale() {
+  let user = 1;
+  try { user = parseFloat(localStorage.getItem('idp-zoom')) || 1; } catch (e) {}
+  const z = Math.min(Math.min(3, Math.max(1, (outerWidth || innerWidth) / 1280)) * user, Math.max(1, innerWidth / 760));
+  document.querySelector('header').style.zoom = z;
+  $('panel').style.zoom = z;
+}
+addEventListener('resize', scale);
+addEventListener('storage', e => { if (e.key === 'idp-zoom') scale(); });
+scale();
 $('menu').onclick = () => toggle($('panel').hidden);
 $('search').oninput = draw;
 $('prev').onclick = () => { location.hash = pages[current - 1].key; };
