@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Token dibanding session · Modul Password, Session, OAuth</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T10:21:47Z">
+<meta name="source-file" content="modules/password-session-oauth/k3-session-dan-token.md">
+<meta name="source-sha" content="af4d44101d">
+<meta name="base-commit" content="a88d823+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul Password, Session, OAuth</div>
+<h1>Token dibanding session</h1>
+<div class="meta">Konsep 3 dari 4 · sekitar 12 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="goal"><b>Setelah membaca ini, Anda akan tahu:</b><ul><li>apa yang dimaksud token</li><li>bedanya menyimpan keadaan di server dan di dalam token</li><li>cara memilih di antara keduanya</li></ul></div>
+
+<h2 data-pip="Dua jenis tanda masuk dalam satu cerita.">Cerita: gelang konser dan daftar tamu</h2>
+<div class="story"><p>Di sebuah acara ada dua pintu. Di pintu pertama, petugas memegang daftar tamu dan mencari nama atau nomor Anda setiap kali Anda lewat. Di pintu kedua, petugas hanya melihat gelang berstempel resmi yang berlaku sampai tengah malam.</p>
+<ol class="pain"><li>pintu pertama bisa mencoret seorang tamu seketika, tetapi petugas harus selalu membuka daftar</li><li>pintu kedua sangat cepat, tetapi gelang yang sudah dipakai tetap diterima walaupun pemiliknya baru saja diminta pulang</li></ol>
+<p>Dua pintu ini mewakili dua cara server mempercayai sebuah request.</p></div>
+
+<h2 data-pip="Perhatikan kata opaque dan mandiri.">Istilah baru</h2>
+<div class="terms"><div class="term"><b>Token</b><span>teks yang dibawa klien sebagai bukti bahwa ia boleh mengakses sesuatu</span></div>
+<div class="term"><b>Bearer token</b><span>token yang diterima dari siapa pun yang memegangnya</span></div>
+<div class="term"><b>Opaque token</b><span>token acak tanpa arti; server harus mencari artinya</span></div>
+<div class="term"><b>Token mandiri</b><span>token yang memuat informasi dan tanda tangan sehingga bisa diperiksa sendiri</span></div>
+<div class="term"><b>Revocation</b><span>mencabut bukti sebelum masa berlakunya habis</span></div></div>
+
+<h2 data-pip="Satu pertanyaan memisahkan semuanya.">Cara kerja: di mana keadaannya disimpan?</h2>
+<p>Keadaan di sini berarti fakta seperti "nomor ini milik Sari, berlaku sampai pukul sekian, perannya anggota". Fakta itu harus ada di suatu tempat.</p>
+<div class="flow"><div><b>Session atau opaque token</b>fakta di server, klien membawa nomor</div><div class="ar">↔</div><div><b>Token mandiri</b>fakta di dalam token, server memeriksa tanda tangan</div></div>
+<p>Pada cara pertama, server menerima nomor, mencarinya di memori atau database, lalu mendapat faktanya. Pada cara kedua, server membaca fakta dari token itu sendiri sesudah memastikan tanda tangannya sah dan masa berlakunya belum habis.</p>
+<p>Perhatikan bahwa kata "session" dan "token" tidak sepenuhnya berlawanan. Session ID sebenarnya adalah sejenis opaque token yang dikirim lewat cookie. Perbedaan yang benar-benar berpengaruh ada pada dua pertanyaan terpisah: di mana faktanya disimpan, dan bagaimana bukti itu dikirim.</p>
+
+<h3>Satu request, dua cara memeriksa</h3>
+<p>Misalkan server menerima request untuk melihat daftar pinjaman. Pada cara session, server membaca nomor, mencarinya di catatan, dan menemukan bahwa nomor itu milik Sari. Bila catatan tidak ada, request ditolak. Pada cara token mandiri, server memeriksa tanda tangan dengan kuncinya, membaca masa berlaku, lalu percaya bahwa pemiliknya Sari. Tidak ada pencarian. Dua cara itu memberi jawaban yang sama pada keadaan normal. Perbedaannya baru terlihat saat sesuatu berubah di tengah jalan, misalnya hak Sari dikurangi sesudah bukti diterbitkan.</p>
+
+<h2 data-pip="Cookie dan header hanyalah cara mengantar.">Cara mengirim: cookie atau header</h2>
+<p>Cookie dikirim browser secara otomatis. Ini nyaman untuk halaman web, dan dengan <code>HttpOnly</code> nomornya tidak bisa dibaca script. Sisi lainnya, karena otomatis, CSRF perlu dipikirkan.</p>
+<p>Cara lain adalah header yang ditulis sendiri oleh program:</p>
+<pre><code>GET /api/saya
+Authorization: Bearer 8f1c0b7e4a...</code></pre>
+<p>Cara ini lazim pada aplikasi ponsel dan komunikasi antar server, yang tidak punya perilaku browser. Tidak ada pengiriman otomatis, sehingga situs lain tidak bisa menumpang. Namun program harus menyimpan token itu di tempat yang aman. Di halaman web, token yang disimpan di tempat yang dapat dibaca JavaScript akan ikut terbaca oleh script jahat.</p>
+<aside class="bot"><p><b>Bit:</b> Pisahkan dua pertanyaan: di mana faktanya, dan lewat apa buktinya dikirim.</p></aside>
+
+<h2 data-pip="Kemudahan mencabut adalah pembeda terbesar.">Mencabut akses</h2>
+<p>Pada session, mencabut akses mudah: hapus catatannya. Request berikutnya langsung ditolak. Hal yang sama berlaku untuk opaque token yang disimpan di database.</p>
+<p>Pada token mandiri, server tidak mencari apa pun. Token yang sudah terbit akan diterima sampai kedaluwarsa. Untuk mencabutnya lebih awal, server harus menyimpan daftar token yang ditolak dan memeriksanya pada tiap request. Itu berarti keadaan di server kembali ada, dan keunggulan awalnya berkurang.</p>
+<p>Jalan tengah yang umum adalah dua token. <b>Access token</b> berumur pendek dipakai untuk request biasa. <b>Refresh token</b> berumur lebih panjang, disimpan server, dan dipakai hanya untuk meminta access token baru. Mencabut refresh token menghentikan perpanjangan, sehingga akses berakhir paling lambat saat access token habis.</p>
+
+<h2 data-pip="Menyimpan token sama hati-hatinya dengan password.">Menyimpan token di server</h2>
+<p>Opaque token yang berumur panjang berfungsi seperti password: siapa yang memegangnya diterima. Karena itu database sebaiknya hanya menyimpan hash-nya. Saat token datang, server menghitung hash lalu mencarinya.</p>
+<p>Ada perbedaan menarik dengan password. Token dibuat oleh mesin, panjang, dan acak, sehingga tidak bisa ditebak dari daftar kata. Untuk token seperti itu, hash cepat seperti SHA-256 sudah memadai, dan hasil yang tetap untuk masukan yang sama justru diperlukan agar bisa dicari. Password buatan manusia tidak demikian, dan tetap membutuhkan BCrypt atau Argon2id.</p>
+
+<h2 data-pip="Pilih berdasarkan kebutuhan, bukan tren.">Kapan memakai yang mana</h2>
+<table><tr><th>Keadaan</th><th>Pilihan yang wajar</th></tr>
+<tr><td>aplikasi web biasa dengan satu backend</td><td>session dan cookie</td></tr>
+<tr><td>beberapa salinan server</td><td>session di penyimpanan bersama</td></tr>
+<tr><td>program memanggil program</td><td>token lewat header</td></tr>
+<tr><td>banyak layanan harus memeriksa sendiri tanpa bertanya ke pusat</td><td>token mandiri berumur pendek</td></tr></table>
+<p>Mulailah dari yang paling sederhana. Untuk sebagian besar aplikasi web, session sudah cukup, mudah dicabut, dan sulit disalahgunakan bila atribut cookie benar. Token mandiri menyelesaikan masalah penyebaran verifikasi ke banyak layanan, tetapi membawa pekerjaan tambahan: menjaga kunci tanda tangan, memilih masa berlaku, dan merancang pencabutan.</p>
+<p>Bentuk token mandiri yang paling populer adalah JWT. Susunan dan cara memverifikasinya dibahas di modul 6-03, jadi tidak diulang di sini. Untuk saat ini cukup pegang gagasannya: isinya bisa dibaca siapa saja yang memegangnya kecuali dienkripsi, dan tanda tangan hanya menjamin bahwa isinya tidak diubah.</p>
+<h3>Apa pun pilihannya, beberapa aturan sama</h3>
+<p>Kirim hanya lewat HTTPS. Beri masa berlaku. Jangan menaruh bukti di alamat URL, karena alamat tercatat di log server dan riwayat browser. Jangan mencetaknya ke log. Sediakan cara mencabutnya, dan pikirkan cara itu sebelum dibutuhkan.</p>
+<div class="box bad"><b>Salah kaprah:</b> "Token selalu lebih aman daripada session." Keamanannya bergantung pada cara menyimpan, mengirim, dan mencabutnya.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Token bertanda tangan berarti rahasia." Tanda tangan menjaga keutuhan, bukan kerahasiaan.</div>
+
+<h2 data-pip="Kasus ini menunjukkan data basi di session.">Studi kasus: akun dihapus, masih bisa masuk</h2>
+<h3>Laporan</h3><p>"Akun Tono sudah dihapus dari database, tetapi ia masih bisa membuka halaman profilnya."</p>
+<h3>Kode yang berjalan</h3><pre><code>AkunResponse akun = (AkunResponse) session.getAttribute("akun");
+return akun;</code></pre>
+<h3>Gejala</h3><pre><code>$ pm -c "delete from akun where email='tono@contoh.test'"
+DELETE 1
+$ api /api/saya -b t.cookie
+{"id":29,"email":"tono@contoh.test"}   200</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> dari mana data Tono berasal?<div class="opts"><button type="button" data-ok="0">database belum selesai menghapus</button><button type="button" data-ok="1">salinan yang disimpan di session saat login</button></div><p class="why">Method itu tidak bertanya ke database sama sekali.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3><p>Kode di atas hanya membaca isi session. Isinya dibuat saat login dan tidak diperbarui.</p>
+<h3>Akar masalah</h3><p>Keadaan disalin saat login lalu dipercaya terus, mirip token mandiri yang membawa fakta lama.</p>
+<h3>Perbaikan</h3><pre><code>if (!akunRepo.existsById(akun.id())) {
+    session.invalidate();
+    throw new TidakBerhakException("Silakan login");
+}</code></pre>
+<h3>Bukti</h3><pre><code>$ pm -c "delete from akun where email='tono@contoh.test'"
+DELETE 1
+$ api /api/saya -b t.cookie
+{"detail":"Silakan login", ...}        401</code></pre>
+<h3>Pelajaran</h3><p>Setiap salinan fakta bisa basi. Tentukan fakta mana yang harus diperiksa ulang, dan terima biaya pencariannya.</p>
+</div>
+
+<h2 data-pip="Coba jawab: di mana faktanya disimpan?">Rangkuman</h2>
+<div class="box good"><ol><li>Bedakan tempat menyimpan fakta dari cara mengirim bukti.</li><li>Keadaan di server mudah dicabut; token mandiri mudah diperiksa di banyak tempat.</li><li>Bukti apa pun yang dibawa klien harus dijaga seperti kunci.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan satu "tanda bukti" di kehidupan sehari-hari yang bisa dipakai siapa pun yang memegangnya.</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan ketik "sudah baca".</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 18.21 CST · sumber <code>modules/password-session-oauth/k3-session-dan-token.md</code> (sha af4d44101d) · commit dasar a88d823 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan muncul lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang periksa apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+<!-- skala:mulai -->
+<style>#skala{position:fixed;top:60px;right:12px;z-index:10;display:flex;flex-direction:column;gap:6px}#skala button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font:700 14px system-ui}@media (max-width:899px),print{#skala{display:none}}</style>
+<div id="skala"><button type="button" data-z="1.15" title="Perbesar" aria-label="Perbesar">A+</button><button type="button" data-z="0.87" title="Perkecil" aria-label="Perkecil">A−</button></div>
+<script>(function(){
+var user=1;
+function read(){try{user=parseFloat(localStorage.getItem('idp-zoom'))||1}catch(e){}}
+function apply(){
+  // outerWidth tidak berubah oleh zoom browser, jadi Ctrl +/- tetap bekerja.
+  var w=window.outerWidth||innerWidth,z=Math.min(3,Math.max(1,w/1280))*user;
+  z=Math.min(z,Math.max(1,innerWidth/760));
+  document.documentElement.style.zoom=z;
+}
+document.querySelectorAll('#skala button').forEach(function(b){b.onclick=function(){
+  user=Math.min(2.5,Math.max(0.6,user*parseFloat(b.dataset.z)));
+  try{localStorage.setItem('idp-zoom',user)}catch(e){}
+  apply();
+}});
+addEventListener('resize',apply);
+addEventListener('storage',function(e){if(e.key==='idp-zoom'){read();apply()}});
+read();apply();
+})();</script>
+<!-- skala:selesai -->
+</body>
+</html>

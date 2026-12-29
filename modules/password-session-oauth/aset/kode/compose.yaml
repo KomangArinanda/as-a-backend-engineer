@@ -1,0 +1,20 @@
+name: idp-lab-password-session-oauth
+services:
+  db:
+    image: postgres:${PG_TAG}
+    environment:
+      POSTGRES_DB: akun
+      POSTGRES_USER: idp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5650:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U idp -d akun"]
+      interval: 3s
+      retries: 30
+volumes:
+  dbdata:

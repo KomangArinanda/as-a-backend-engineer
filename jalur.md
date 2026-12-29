@@ -99,7 +99,7 @@ modul `core` bisa diselesaikan tanpa modul lain.
 - rencana intermediate `object-storage` Object Storage (S3/MinIO)
 - intermediate `6-02` @Async
 - core `6-03` Keamanan JWT Stateless
-- rencana core `password-session-oauth` Password Hashing, Session, OAuth
+- core `password-session-oauth` Password Hashing, Session, OAuth
 - intermediate `6-05` Scheduler yang Aman di Produksi
 - rencana intermediate `job-queue` Job Queue dengan RabbitMQ
 - rencana intermediate `email-notifikasi` Email dan Notifikasi
