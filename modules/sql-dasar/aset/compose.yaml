@@ -1,0 +1,27 @@
+# Database latihan modul sql-dasar. Anda tidak perlu mengubah berkas ini.
+name: idp-lab-sql-dasar
+
+services:
+  db:
+    image: postgres:${PG_TAG:?isi PG_TAG di berkas .env}
+    environment:
+      POSTGRES_USER: idp
+      POSTGRES_DB: idplab
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di berkas .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5610}:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql
+      - ./sql:/sql:ro
+      - ./sql/data.sql:/docker-entrypoint-initdb.d/data.sql:ro
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      # -h 127.0.0.1: baru "healthy" sesudah data awal selesai dimuat
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "idp", "-d", "idplab"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  dbdata:

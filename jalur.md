@@ -44,7 +44,7 @@ modul `core` bisa diselesaikan tanpa modul lain.
 
 ## Fase 3: Data
 
-- rencana core `sql-dasar` SQL dari Nol
+- core `sql-dasar` SQL dari Nol
 - core `3-01` PostgreSQL di Docker Compose
 - core `3-02` Data Modeling Relasional
 - core `3-03` Membaca EXPLAIN dan EXPLAIN ANALYZE
