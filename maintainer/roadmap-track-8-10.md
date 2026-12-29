@@ -35,7 +35,7 @@ Untuk maintainer. Menutup topik yang belum ada di Track 3-7. Status: `todo` | `d
 
 | Id | Modul | Prasyarat | Status |
 |---|---|---|---|
-| 10-01 | Microservices | 7-09, 8-02 | todo |
+| 10-01 | Microservices | 7-09, 8-02 | draft |
 | 10-02 | Zero Downtime Deploy | 10-01, 4-05 | todo |
 | 10-03 | Security Hardening | 6-03, 6-01 | draft |
 | 10-04 | Capacity Planning | 9-06, 6-04 | todo |
