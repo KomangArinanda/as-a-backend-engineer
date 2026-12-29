@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Sistem Operasi dan Linux · Modul 0-06 · Linux dan SSH Dasar</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T02:45:27Z">
+<meta name="source-file" content="modules/0-06-linux-dan-ssh/k1-sistem-operasi-dan-linux.md">
+<meta name="source-sha" content="b5d9e1e5e3">
+<meta name="base-commit" content="a9cd74a+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 0-06 · Linux dan SSH Dasar</div>
+<h1>Sistem Operasi dan Linux</h1>
+<div class="meta">Konsep 1 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>apa tugas sistem operasi, dan apa itu Linux;</li><li>perbedaan kernel, shell, dan distribusi;</li><li>mengapa nama berkas di Linux perlu diketik persis.</li></ul></div>
+
+<h2 data-pip="Cukup bayangkan komputer Anda sehari-hari. Itu sudah modal yang bagus.">Cerita: satu komputer, banyak keinginan</h2>
+<div class="story"><p>Di laptop Anda, pada saat yang sama mungkin ada pemutar musik, browser dengan banyak tab, dan aplikasi obrolan. Ketiganya ingin memakai prosesor, memori, dan jaringan. Prosesornya terbatas, memorinya terbatas, dan hanya ada satu perangkat suara.</p>
+<ol class="pain"><li>Kalau tiap program bebas mengambil apa saja, satu program yang serakah bisa membuat yang lain macet.</li><li>Kalau tiap program menulis langsung ke media penyimpanan, berkas milik program lain bisa tertimpa.</li><li>Pembuat program harus memahami setiap merek perangkat keras.</li></ol>
+<p>Perlu satu pengatur di tengah. Pengatur itu bernama sistem operasi.</p></div>
+
+<h2 data-pip="Ada lima istilah, dan semuanya muncul lagi nanti. Santai saja.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Sistem operasi</b><span>program yang mengelola komputer dan menjadi perantara antara program lain dan perangkat keras.</span></div>
+<div class="term"><b>Kernel</b><span>bagian inti sistem operasi yang mengatur prosesor, memori, berkas, dan jaringan.</span></div>
+<div class="term"><b>Shell</b><span>program yang membaca perintah yang Anda ketik lalu menjalankannya.</span></div>
+<div class="term"><b>Linux</b><span>sebuah sistem operasi terbuka. Secara ketat, nama ini menunjuk kernelnya.</span></div>
+<div class="term"><b>Distribusi</b><span>kernel Linux yang dikemas bersama program pendukungnya, misalnya Ubuntu atau Debian.</span></div>
+</div>
+
+<h2 data-pip="Ikuti satu permintaan dari atas ke bawah. Pelan-pelan saja.">Cara kerjanya</h2>
+<div class="flow"><div><b>1. Anda mengetik</b>perintah di terminal</div><div class="ar">→</div><div><b>2. Shell</b>membaca dan menyalakan program</div><div class="ar">→</div><div><b>3. Program</b>meminta kepada kernel</div><div class="ar">→</div><div><b>4. Kernel</b>mengurus perangkat, lalu memberi hasil</div></div>
+<p>Misalkan Anda mengetik <code>cat jadwal.txt</code>. Terminal hanyalah jendela yang menampilkan teks. Shell di dalamnya membaca ketikan Anda, mengenali bahwa kata pertama adalah nama program, lalu menyalakan program <code>cat</code>.</p>
+<p>Program <code>cat</code> tidak tahu bagaimana media penyimpanan bekerja. Ia hanya meminta kepada kernel, "tolong berikan isi berkas bernama jadwal.txt". Kernel memeriksa apakah berkas itu ada dan apakah Anda boleh membacanya. Baru sesudah itu kernel mengambil datanya dan memberikannya.</p>
+<p>Mengapa harus lewat kernel? Karena hanya satu pihak yang melihat seluruh komputer. Dengan satu pintu, aturan bisa ditegakkan untuk semua program, dan pembuat program tidak perlu mengurus perangkat keras satu per satu.</p>
+<p>Pembagian waktu prosesor juga dilakukan kernel. Prosesor berpindah dari satu program ke program lain sangat cepat, sehingga di mata Anda semuanya terlihat berjalan bersamaan. Memori pun dipisahkan, supaya satu program tidak membaca isi memori program lain begitu saja.</p>
+<aside class="bot"><p><b>Bit:</b> Program meminta, kernel memutuskan. Itu pembagian kerja yang perlu Anda ingat.</p></aside>
+
+<h2 data-pip="Server terdengar jauh, padahal isinya hal yang sudah Anda pelajari.">Linux dan server</h2>
+<p>Server adalah komputer atau program yang melayani permintaan. Banyak server memakai Linux. Alasannya praktis: tidak memerlukan biaya lisensi untuk dipakai, dapat berjalan tanpa layar, dan hampir semuanya bisa diurus dengan mengetik perintah. Perintah dapat disimpan dan diulang persis, sedangkan urutan klik sulit diulang.</p>
+<p>Banyak penyedia menyewakan komputer virtual yang menyala terus dan bisa diakses dari jauh. Sebutannya VPS (virtual private server). Anda tidak memerlukan VPS untuk modul ini. Komputer Anda sendiri cukup.</p>
+<p>Distribusi berbeda dalam hal yang terlihat oleh pengguna, misalnya alat untuk memasang program dan lokasi sebagian berkas pengaturan. Karena itu panduan untuk Ubuntu tidak selalu berlaku di distribusi lain. Sebelum mengikuti panduan, cari tahu dulu Anda berada di mana.</p>
+<p>macOS bukan Linux. Namun keduanya mirip dalam banyak hal, sehingga perintah seperti <code>ls</code> dan <code>cat</code> juga ada di sana. Pengguna Windows memakai WSL2, yaitu Linux yang berjalan di dalam Windows.</p>
+
+<h2 data-pip="Tiga perintah ini aman: hanya melihat, tidak mengubah apa pun.">Contoh nyata: di mana saya berada?</h2>
+<pre><code>$ uname -s
+Linux
+$ head -n 3 /etc/os-release
+PRETTY_NAME="Ubuntu ..."
+NAME="Ubuntu"
+VERSION_ID="..."
+$ whoami
+ubuntu</code></pre>
+<p><code>uname -s</code> meminta nama kernel. <code>/etc/os-release</code> adalah berkas teks yang dibuat oleh distribusi untuk memperkenalkan dirinya. <code>head -n 3</code> hanya menampilkan tiga baris pertama. <code>whoami</code> menyebut nama user yang sedang Anda pakai. User adalah akun di komputer itu, dan kernel memakai nama ini saat memutuskan apa yang boleh Anda lakukan.</p>
+<p>Di komputer Anda, nama distribusi, angka versi, dan nama user akan berbeda. Berkas <code>/etc/os-release</code> tidak ada di macOS; di sana gunakan <code>sw_vers</code> (kurang lebih, tidak diuji saat halaman ini dibuat).</p>
+
+<h2 data-pip="Banyak orang tersandung di sini sekali. Sesudah itu biasanya ingat.">Nama berkas: huruf besar dan kecil</h2>
+<p>Di Linux, <code>jadwal.txt</code>, <code>Jadwal.txt</code>, dan <code>JADWAL.TXT</code> adalah tiga nama yang berbeda. Kernel membandingkan nama huruf demi huruf, dan huruf besar bukan huruf yang sama dengan huruf kecil.</p>
+<table><tr><th>Anda ketik</th><th>Berkas yang ada: jadwal.txt</th></tr><tr><td><code>cat jadwal.txt</code></td><td>berhasil</td></tr><tr><td><code>cat Jadwal.txt</code></td><td>gagal di Linux</td></tr></table>
+<p>Di macOS, pengaturan bawaannya umumnya tidak membedakan huruf besar dan kecil. Akibatnya, sesuatu yang berjalan di laptop seorang teman bisa gagal saat dipindah ke server Linux.</p>
+
+<h2 data-pip="Satu contoh ditelusuri penuh. Anda sudah punya semua bahannya.">Menelusuri satu perintah sampai selesai</h2>
+<p>Mari ikuti perintah <code>echo "Ujian: Senin" &gt; jadwal.txt</code> dari awal sampai akhir. Perintah ini menulis satu kalimat ke dalam sebuah berkas. Tanda <code>&gt;</code> berarti keluaran yang biasanya muncul di layar dialihkan ke berkas. Bila berkas itu sudah ada, isinya diganti, sehingga periksa namanya sebelum menekan Enter.</p>
+<p>Pertama, shell membaca baris tersebut dan memisahkannya menjadi bagian-bagian. Ia mengenali nama perintah, teks yang akan ditulis, dan tujuan penulisannya. Tanda kutip menjaga agar kalimat yang berisi spasi diperlakukan sebagai satu kesatuan.</p>
+<p>Kedua, shell meminta kepada kernel untuk membuka berkas bernama <code>jadwal.txt</code> di folder tempat Anda berada. Kernel memeriksa apakah Anda boleh menulis di folder itu. Bila boleh, berkas dibuat. Bila tidak, Anda mendapat pesan penolakan dan tidak ada yang berubah.</p>
+<p>Ketiga, teksnya diserahkan kepada kernel, lalu kernel yang menempatkannya di media penyimpanan. Anda tidak perlu tahu di bagian mana tepatnya data itu diletakkan. Nama berkas cukup sebagai alamat yang bisa Anda ingat.</p>
+<p>Keempat, shell menampilkan prompt lagi. Tidak ada tulisan apa pun di layar. Bagi pemula, diam seperti ini sering terasa seperti gagal. Di Linux justru sebaliknya: banyak perintah diam bila berhasil, dan baru berbicara bila ada masalah. Untuk memastikan hasilnya, periksa sendiri dengan <code>ls</code> atau <code>cat</code>.</p>
+<p>Keempat langkah itu menunjukkan pembagian tugas. Shell memahami ketikan Anda, kernel menjaga aturan dan mengurus perangkat, sedangkan berkas menyimpan hasilnya. Saat ada galat, pembagian ini membantu Anda bertanya dengan tepat: apakah perintahnya tidak dikenali, namanya salah, atau aksesnya ditolak? Tiga pertanyaan itu mengarah ke penyelesaian yang berbeda.</p>
+
+<h2 data-pip="Sudah terpikir salah satu? Wajar sekali.">Salah kaprah</h2>
+<div class="box bad"><b>Salah:</b> "Linux itu aplikasi terminal." Terminal hanya jendela. Linux adalah sistem operasi yang bekerja di bawahnya.</div>
+<div class="box bad"><b>Salah:</b> "Semua Linux sama persis." Distribusi berbeda dapat memakai alat dan pengaturan yang berbeda.</div>
+<div class="box bad"><b>Salah:</b> "Shell yang menyimpan berkas." Shell menerjemahkan perintah; penyimpanan diurus kernel atas permintaan program.</div>
+<p>Analogi sistem operasi: pengelola gedung kos. Penghuni tidak menyambung kabel listrik sendiri, tetapi meminta kepada pengelola, yang mengatur supaya semua kebagian. Analogi ini berhenti berlaku pada kecepatan dan ketegasan: kernel melayani permintaan dalam jumlah luar biasa banyak dan tidak bisa dibujuk.</p>
+
+<h2 data-pip="Jadi detektif: lihat dulu apa yang benar-benar ada.">Studi kasus: berkasnya ada, tetapi "tidak ada"</h2>
+<h3>Laporan</h3>
+<p>Rina menulis di grup: "Di laptop saya bisa dibuka. Di server kelompok, katanya berkasnya tidak ada. Padahal sudah saya salin."</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>echo "Ujian: Senin" > jadwal.txt
+cat Jadwal.txt</code></pre>
+<h3>Gejala</h3>
+<pre><code>cat: Jadwal.txt: No such file or directory</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> apa yang paling perlu diperiksa?<div class="opts"><button type="button" data-ok="0">Apakah server kehabisan ruang penyimpanan</button><button type="button" data-ok="1">Nama berkas yang benar-benar ada di folder itu</button><button type="button" data-ok="0">Apakah shell perlu dipasang ulang</button></div><p class="why">Pesan galat menyebut nama. Bandingkan nama itu dengan kenyataan sebelum menduga hal yang lebih besar.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Lihat isi folder apa adanya:</p>
+<pre><code>$ ls
+jadwal.txt</code></pre>
+<p>Berkas ada, tetapi diawali huruf kecil. Perintahnya memakai huruf besar.</p>
+<h3>Akar masalah</h3>
+<p>Kernel Linux menganggap <code>Jadwal.txt</code> dan <code>jadwal.txt</code> sebagai nama yang berbeda. Di laptop Rina, yang umumnya tidak membedakan keduanya, ketidakcocokan ini tidak pernah terlihat.</p>
+<h3>Perbaikan</h3>
+<p>Samakan nama yang diminta dengan nama yang ada. Jangan membuat salinan kedua dengan huruf berbeda, karena dua berkas akan mudah berbeda isinya.</p>
+<h3>Bukti</h3>
+<pre><code>$ cat jadwal.txt
+Ujian: Senin</code></pre>
+<h3>Pelajaran</h3>
+<p>Baca pesan galat sampai nama berkasnya, lalu cocokkan dengan <code>ls</code>. Biasakan nama berkas huruf kecil tanpa spasi.</p>
+</div>
+
+<h2 data-pip="Coba ucapkan tiga poin ini sebelum membacanya.">Rangkuman</h2>
+<div class="box good"><ol><li>Sistem operasi mengatur komputer; intinya disebut kernel.</li><li>Shell membaca perintah; distribusi adalah paket lengkap berbasis kernel Linux.</li><li>Di Linux, huruf besar dan kecil pada nama berkas dibedakan.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan dua hal di laptop Anda yang dipakai bergantian oleh beberapa program.</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang kabur, sebutkan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 10.45 CST · sumber <code>modules/0-06-linux-dan-ssh/k1-sistem-operasi-dan-linux.md</code> (sha b5d9e1e5e3) · commit dasar a9cd74a (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti muncul lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>
