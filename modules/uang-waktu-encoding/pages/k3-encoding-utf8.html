@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Teks: byte, charset, dan UTF-8 · Uang, Waktu, dan Encoding</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T10:12:40Z">
+<meta name="source-file" content="modules/uang-waktu-encoding/k3-encoding-utf8.md">
+<meta name="source-sha" content="cb4e84b69c">
+<meta name="base-commit" content="7824690+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Uang, Waktu, dan Encoding</div>
+<h1>Teks: byte, charset, dan UTF-8</h1>
+<div class="meta">Konsep 3 dari 3 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>bagaimana teks disimpan sebagai byte</li><li>apa itu UTF-8 dan charset</li><li>di mana charset harus disebut dalam program Java</li></ul></div>
+
+<h2 data-pip="Pernah melihat huruf aneh di layar? Itu titik awal kita.">Cerita: nama yang berubah</h2>
+<div class="story"><p>Koperasi Anda mengirim daftar anggota ke mitra lewat sebuah berkas. Di komputer Anda semua nama terbaca. Di komputer mitra, nama beraksen dan tanda kutip berubah menjadi deretan simbol yang tidak bermakna.</p>
+<ol class="pain"><li>Mitra tidak bisa mencocokkan nama anggota dengan data mereka.</li><li>Tidak ada error, sehingga kedua pihak baru sadar setelah data tersimpan.</li><li>Mengganti font tidak mengubah apa pun.</li></ol>
+<p>Masalahnya ada pada cara mengubah huruf menjadi angka, dan sebaliknya. Aturan itu disebut charset.</p></div>
+
+<h2 data-pip="Istilahnya sedikit saja, dan semuanya saling terkait.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Byte</b><span>Satuan penyimpanan berisi angka 0 sampai 255.</span></div>
+<div class="term"><b>Charset</b><span>Aturan yang menghubungkan karakter dengan byte. Proses memakainya disebut encoding dan decoding.</span></div>
+<div class="term"><b>Unicode</b><span>Daftar karakter dari berbagai bahasa, masing-masing diberi nomor.</span></div>
+<div class="term"><b>Code point</b><span>Nomor sebuah karakter di Unicode, ditulis seperti U+0041.</span></div>
+<div class="term"><b>UTF-8</b><span>Cara menyimpan code point sebagai 1 sampai 4 byte.</span></div>
+<div class="term"><b>ASCII</b><span>Charset lama berisi 128 karakter, misalnya huruf Inggris dan angka.</span></div>
+</div>
+
+<h2 data-pip="Satu gagasan: komputer hanya menyimpan angka.">Teks sebenarnya adalah angka</h2>
+<p>Komputer tidak mengenal huruf. Berkas, pesan di jaringan, dan isi memori hanyalah deretan byte. Agar deretan itu bisa dibaca sebagai teks, harus ada kesepakatan: angka berapa berarti karakter apa.</p>
+<p>Encoding adalah mengubah teks menjadi byte, biasanya saat menulis berkas atau mengirim data. Decoding adalah kebalikannya, saat membaca. Keduanya harus memakai charset yang sama. Bayangkan sandi rahasia: pengirim dan penerima perlu buku kode yang sama. Bila buku kodenya berbeda, pesannya menjadi kacau walaupun sandinya sampai dengan utuh.</p>
+<p>Analogi itu berhenti pada satu hal. Bila penulis memakai buku kode yang sama sekali tidak memiliki suatu karakter, karakter tersebut diganti dengan tanda pengganti, dan informasi aslinya hilang. Membaca ulang dengan buku lain tidak akan mengembalikannya.</p>
+<div class="flow"><div><b>1. Teks</b>karakter di program</div><div class="ar">→</div><div><b>2. Encode</b>menjadi byte memakai charset</div><div class="ar">→</div><div><b>3. Decode</b>kembali menjadi teks dengan charset yang sama</div></div>
+
+<h2 data-pip="Angka byte-nya boleh Anda lupakan, polanya yang penting.">Unicode dan UTF-8</h2>
+<p>Dulu banyak charset hanya memuat karakter untuk satu kelompok bahasa. Byte yang sama bisa berarti huruf berbeda di komputer berbeda. Unicode menyelesaikan bagian pertama masalah itu: tiap karakter diberi satu nomor yang sama di seluruh dunia. UTF-8 menyelesaikan bagian kedua: bagaimana nomor itu disimpan sebagai byte.</p>
+<p>UTF-8 memakai panjang yang berubah. Karakter ASCII tetap satu byte, sehingga teks berbahasa Inggris lama tetap terbaca. Karakter lain memakai dua, tiga, atau empat byte. Byte-byte dalam satu karakter punya pola tanda, sehingga pembaca tahu di mana satu karakter mulai dan berakhir.</p>
+<table><tr><th>Karakter</th><th>Code point</th><th>Byte UTF-8 (heksadesimal)</th></tr>
+<tr><td>A</td><td>U+0041</td><td><code>41</code></td></tr>
+<tr><td>é</td><td>U+00E9</td><td><code>c3 a9</code></td></tr>
+<tr><td>€</td><td>U+20AC</td><td><code>e2 82 ac</code></td></tr></table>
+<p>Heksadesimal adalah cara menulis angka dengan 16 simbol, 0 sampai 9 lalu a sampai f, sehingga satu byte cukup ditulis dua simbol. Anda tidak perlu menghafalnya. Yang perlu diingat: satu karakter di layar tidak selalu satu byte.</p>
+<p>Di Java, sebuah <code>String</code> disimpan sebagai unit 16 bit. Method <code>length()</code> menghitung unit tersebut. Untuk sebagian besar huruf, satu unit sama dengan satu karakter, tetapi ada karakter yang membutuhkan dua unit. Untuk menghitung code point, gunakan <code>codePointCount</code>. Untuk menghitung byte, ubah dulu teksnya dengan <code>getBytes</code>, lalu lihat panjang array hasilnya.</p>
+<p>Sebagai tambahan, sesuatu yang tampak sebagai satu lambang bisa terdiri atas beberapa code point, misalnya huruf yang diberi tanda aksen terpisah. Untuk program sederhana, code point sudah cukup, tetapi jangan menganggapnya selalu sama dengan yang dilihat mata.</p>
+<aside class="bot"><p><b>Bit:</b> Tiga hitungan berbeda: length(), jumlah code point, dan jumlah byte.</p></aside>
+
+<h2 data-pip="Sebut charsetnya, dan separuh masalah selesai.">Menyebut charset di Java</h2>
+<p>Aturan praktisnya sederhana: setiap kali teks masuk atau keluar program, sebutkan charsetnya. Masuk berarti membaca berkas, menerima data, atau mengubah byte menjadi <code>String</code>. Keluar berarti menulis berkas, mengirim data, atau mencetak.</p>
+<pre><code>byte[] b =
+    teks.getBytes(StandardCharsets.UTF_8);
+String lagi =
+    new String(b, StandardCharsets.UTF_8);
+List&lt;String&gt; baris = Files.readAllLines(
+    berkas, StandardCharsets.UTF_8);</code></pre>
+<p>Java versi baru menjadikan UTF-8 sebagai charset bawaan untuk banyak operasi. Meski demikian, menyebutnya tetap berguna: pembaca kode langsung tahu kesepakatannya, dan perilaku tidak berubah bila program dijalankan dengan versi atau pengaturan lain.</p>
+<p>Layar terminal adalah pintu keluar tersendiri. <code>System.out</code> mengikuti pengaturan bahasa sistem, sehingga di komputer dengan pengaturan lama, huruf tertentu bisa tampil sebagai tanda tanya. Anda bisa membuat jalur keluaran sendiri:</p>
+<pre><code>PrintStream out = new PrintStream(
+    System.out, true,
+    StandardCharsets.UTF_8);</code></pre>
+<p>Terminal tempat teks ditampilkan juga harus membaca UTF-8. Program hanya mengendalikan byte yang dikirim.</p>
+
+<h2 data-pip="Membaca gejala membantu Anda menebak penyebab dengan tenang.">Mengenali gejala teks rusak</h2>
+<p>Dua gejala yang sering muncul punya arti berbeda. Gejala pertama adalah huruf aneh yang menggantikan satu huruf, misalnya <code>é</code> tampil sebagai <code>Ã©</code>. Dua byte milik satu karakter UTF-8 dibaca sebagai dua karakter terpisah oleh charset lain. Byte aslinya masih ada, sehingga membacanya dengan charset yang benar memulihkannya.</p>
+<p>Gejala kedua adalah tanda tanya atau kotak pengganti. Charset penulis atau pembaca tidak punya cara mewakili karakter itu. Bila penggantian terjadi saat menulis, byte aslinya sudah hilang.</p>
+<p>Saat menyelidiki, lihat byte mentahnya, bukan tampilannya. Perintah berikut hanya membaca berkas:</p>
+<pre><code>xxd anggota.csv | head</code></pre>
+<p>Bandingkan byte yang Anda lihat dengan tabel di atas, lalu tentukan di pintu mana charset yang salah dipakai.</p>
+<aside class="bot"><p><b>Bit:</b> Periksa byte di berkas lebih dulu, baru menyalahkan layar.</p></aside>
+
+<h2 data-pip="Dua anggapan keliru yang sering dipakai orang.">Salah kaprah</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Berkas teks biasa tidak punya encoding." Setiap berkas teks ditulis dengan suatu charset, hanya saja sering tidak dicatat di dalamnya.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Tampilannya rusak, ganti font saja." Font hanya menggambar karakter yang sudah ditentukan oleh decoding.</div>
+
+<h2 data-pip="Waktunya jadi detektif. Tebak dulu sebelum membuka.">Studi kasus: kolom yang hilang padahal ada</h2>
+<h3>Laporan</h3>
+<p>Program impor anggota menolak berkas dari mitra dengan pesan "kolom nama tidak ditemukan", padahal baris pertamanya terlihat benar: <code>nama;kota</code>.</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>String judul = Files.readAllLines(p)
+    .get(0).split(";")[0];
+boolean ada = judul.equals("nama");</code></pre>
+<h3>Gejala</h3>
+<pre><code>judul=nama length=5 sama=false</code></pre>
+<p>Teksnya tampak empat huruf, tetapi panjangnya lima.</p>
+<div class="quiz"><b>Tebak dulu:</b> apa isi satu karakter tambahan itu?<div class="opts"><button type="button" data-ok="0">Spasi di akhir</button><button type="button" data-ok="1">Karakter tidak tampak di awal berkas</button><button type="button" data-ok="0">equals yang tidak teliti</button></div><p class="why">Cetak code point karakter pertama untuk memastikan.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>System.out.printf("U+%04X%n",
+    judul.codePointAt(0));
+<span class="c">// U+FEFF</span></code></pre>
+<h3>Akar masalah</h3>
+<p>Sebagian program menyimpan "CSV UTF-8" dengan penanda bernama BOM (byte order mark) di awal berkas. Java membacanya sebagai karakter biasa.</p>
+<h3>Perbaikan</h3>
+<pre><code>if (judul.startsWith("\uFEFF")) {
+    judul = judul.substring(1);
+}</code></pre>
+<h3>Bukti</h3>
+<pre><code>sesudah: length=4 sama=true</code></pre>
+<h3>Pelajaran</h3>
+<p>Bila dua teks tampak sama tetapi dianggap berbeda, periksa panjang dan code point-nya.</p>
+</div>
+
+<h2 data-pip="Sampai di garis akhir. Tiga poin ini cukup.">Rangkuman</h2>
+<div class="box good"><ol><li>Teks disimpan sebagai byte, dan charset menentukan artinya.</li><li>Pakai UTF-8, dan sebutkan di setiap pintu masuk serta keluar.</li><li><code>length()</code>, jumlah code point, dan jumlah byte adalah tiga hal berbeda.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Di pesan atau berkas mana Anda pernah melihat huruf berubah menjadi simbol aneh?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang masih kabur, sampaikan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 18.12 CST · sumber <code>modules/uang-waktu-encoding/k3-encoding-utf8.md</code> (sha cb4e84b69c) · commit dasar 7824690 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang periksa apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+<!-- skala:mulai -->
+<style>#skala{position:fixed;top:60px;right:12px;z-index:10;display:flex;flex-direction:column;gap:6px}#skala button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font:700 14px system-ui}@media (max-width:899px),print{#skala{display:none}}</style>
+<div id="skala"><button type="button" data-z="1.15" title="Perbesar" aria-label="Perbesar">A+</button><button type="button" data-z="0.87" title="Perkecil" aria-label="Perkecil">A−</button></div>
+<script>(function(){
+var user=1;
+function read(){try{user=parseFloat(localStorage.getItem('idp-zoom'))||1}catch(e){}}
+function apply(){
+  // outerWidth tidak berubah oleh zoom browser, jadi Ctrl +/- tetap bekerja.
+  var w=window.outerWidth||innerWidth,z=Math.min(3,Math.max(1,w/1280))*user;
+  z=Math.min(z,Math.max(1,innerWidth/760));
+  document.documentElement.style.zoom=z;
+}
+document.querySelectorAll('#skala button').forEach(function(b){b.onclick=function(){
+  user=Math.min(2.5,Math.max(0.6,user*parseFloat(b.dataset.z)));
+  try{localStorage.setItem('idp-zoom',user)}catch(e){}
+  apply();
+}});
+addEventListener('resize',apply);
+addEventListener('storage',function(e){if(e.key==='idp-zoom'){read();apply()}});
+read();apply();
+})();</script>
+<!-- skala:selesai -->
+</body>
+</html>

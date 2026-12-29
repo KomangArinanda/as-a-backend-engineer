@@ -34,7 +34,7 @@ modul `core` bisa diselesaikan tanpa modul lain.
 - core `2-01` Java Dasar
 - core `2-02` Java Modern
 - core `struktur-data` Struktur Data dan Big-O untuk Backend
-- rencana core `uang-waktu-encoding` Uang, Waktu, dan Encoding
+- core `uang-waktu-encoding` Uang, Waktu, dan Encoding
 - core `1-01` Maven dan Perannya di Project Spring Boot
 - advanced `1-02` Membuat dan Memakai Library Sendiri
 - advanced `1-03` Publish Library ke GitHub Packages

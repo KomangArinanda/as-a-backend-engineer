@@ -15,7 +15,7 @@ Jam adalah perkiraan waktu belajar. Gelombang 1 ditulis lebih dulu.
 | backup-restore | intermediate | Backup dan Restore | pg_dump, jadwal, uji restore, RPO/RTO | 4 | 3 | todo |
 | password-session-oauth | core | Password Hashing, Session, OAuth | Hash dan salt, session vs token, alur OAuth | 5 | 2 | todo |
 | struktur-data | core | Struktur Data dan Big-O untuk Backend | List, Set, Map, biaya pencarian, loop bersarang | 5 | 2 | draft |
-| uang-waktu-encoding | core | Uang, Waktu, dan Encoding | BigDecimal, pembulatan, zona waktu, UTF-8 | 4 | 2 | todo |
+| uang-waktu-encoding | core | Uang, Waktu, dan Encoding | BigDecimal, pembulatan, zona waktu, UTF-8 | 4 | 2 | draft |
 | proyek-mini | core | Proyek Mini: Satu Aplikasi CRUD Utuh | Dari kebutuhan sampai API jalan dengan database | 10 | 1 | draft |
 | clean-code | intermediate | Clean Code dan SOLID | Refactoring bertahap, SOLID lewat contoh | 5 | 3 | todo |
 | menangani-insiden | intermediate | Menangani Insiden | Gejala, log dan metric, rollback, postmortem | 4 | 3 | todo |
