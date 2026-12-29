@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Dari kebutuhan ke tabel · Modul Proyek Mini</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T09:48:49Z">
+<meta name="source-file" content="modules/proyek-mini/k1-dari-kebutuhan-ke-tabel.md">
+<meta name="source-sha" content="713d5b7ea2">
+<meta name="base-commit" content="2406bec+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul Proyek Mini</div>
+<h1>Dari kebutuhan ke tabel</h1>
+<div class="meta">Konsep 1 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah membaca ini, Anda akan tahu:</b><ul><li>cara mengubah cerita pengguna menjadi daftar tabel</li><li>kapan sesuatu perlu tabel sendiri</li><li>cara menuliskan aturan agar dijaga database</li></ul></div>
+
+<h2 data-pip="Mulai dari cerita dulu; kode datang belakangan.">Cerita: permintaan yang terdengar sederhana</h2>
+<div class="story"><p>Pengurus koperasi berkata, "Buatkan aplikasi persewaan sepeda." Anda langsung membuat satu tabel <code>sepeda</code> dengan kolom <code>penyewa</code>. Seminggu kemudian muncul pertanyaan:</p>
+<ol class="pain"><li>Siapa yang menyewa sepeda S-01 sebelum penyewa sekarang?</li><li>Berapa kali sepeda itu disewa bulan ini?</li><li>Kapan sepeda itu dikembalikan?</li></ol>
+<p>Ketiganya tidak bisa dijawab, karena informasinya tidak pernah disimpan. Kesalahan ini bukan kesalahan kode. Kesalahannya terjadi sebelum kode ditulis, yaitu saat menerjemahkan kebutuhan.</p></div>
+
+<h2 data-pip="Tiga istilah ini cukup untuk memulai.">Istilah baru</h2>
+<div class="terms"><div class="term"><b>Kebutuhan</b><span>hal yang harus bisa dilakukan pengguna, dan aturan yang harus selalu benar</span></div>
+<div class="term"><b>Skema</b><span>susunan tabel, kolom, tipe, dan aturannya di database</span></div>
+<div class="term"><b>Constraint</b><span>aturan yang dijaga database sendiri, misalnya <code>NOT NULL</code> atau foreign key</span></div></div>
+
+<h2 data-pip="Empat langkah, dan tiap langkah punya alasan.">Cara kerja: dari cerita ke tabel</h2>
+<div class="flow"><div><b>1. Pertanyaan</b>apa yang ingin diketahui nanti?</div><div class="ar">→</div><div><b>2. Benda</b>cari kata benda</div><div class="ar">→</div><div><b>3. Hubungan</b>siapa menunjuk siapa</div><div class="ar">→</div><div><b>4. Aturan</b>ubah jadi constraint</div></div>
+
+<h3>Langkah 1: tulis pertanyaan dan tindakan</h3>
+<p>Mulailah dari apa yang dilakukan pengguna: "petugas mendaftarkan sepeda", "petugas mencatat sewa", "petugas mencatat pengembalian", dan "pengurus melihat riwayat". Mengapa mulai dari sini? Karena data yang tidak dipakai oleh satu pun tindakan hanya menambah pekerjaan, sedangkan data yang dibutuhkan tetapi tidak disimpan tidak dapat dibuat kembali.</p>
+<h3>Langkah 2: cari benda dan kejadian</h3>
+<p>Kata benda dalam cerita adalah calon tabel: <i>sepeda</i> dan <i>sewa</i>. Sepeda adalah benda yang ada terus. Sewa adalah <b>kejadian</b>: terjadi pada waktu tertentu, lalu selesai. Kejadian yang berulang dan perlu diingat mendapat tabel sendiri, satu baris untuk tiap kejadian. Kalau kejadian hanya disimpan sebagai kolom di benda, kejadian berikutnya menimpa yang lama.</p>
+<h3>Langkah 3: tentukan hubungan</h3>
+<p>Satu sepeda dapat disewa berkali-kali, tetapi satu catatan sewa hanya untuk satu sepeda. Ini hubungan <b>satu ke banyak</b>. Penunjuknya diletakkan di sisi "banyak": tabel <code>sewa</code> menyimpan <code>sepeda_id</code>. Mengapa tidak sebaliknya? Satu kolom di <code>sepeda</code> hanya memuat satu nilai, sedangkan sewanya bisa puluhan.</p>
+<h3>Langkah 4: ubah aturan menjadi constraint</h3>
+<table><tr><th>Aturan dalam kalimat</th><th>Di database</th></tr>
+<tr><td>Sewa harus punya penyewa</td><td><code>NOT NULL</code></td></tr>
+<tr><td>Sewa harus untuk sepeda yang ada</td><td><code>REFERENCES sepeda (id)</code></td></tr>
+<tr><td>Kode paling panjang 10 karakter</td><td><code>VARCHAR(10)</code></td></tr>
+<tr><td>Tarif tidak boleh negatif</td><td><code>CHECK (tarif &gt;= 0)</code></td></tr></table>
+<aside class="bot"><p><b>Bit:</b> Untuk tiap kolom, tanyakan: boleh kosong tidak, dan apa artinya bila kosong?</p></aside>
+
+<h2 data-pip="Satu contoh ditelusuri sampai selesai.">Contoh yang ditelusuri</h2>
+<p>Ambil kalimat "sepeda bisa disewa, lalu dikembalikan". Ada benda (sepeda), kejadian (sewa), dan dua waktu: mulai dan selesai. Waktu mulai selalu ada. Waktu selesai <b>boleh kosong</b>, dan kekosongan itu punya arti: sepeda masih dibawa. Jadi tidak perlu kolom tambahan bernama "status sedang disewa"; informasi itu sudah terbaca dari <code>selesai IS NULL</code>. Menyimpan hal yang sama di dua tempat membuka peluang keduanya berbeda.</p>
+<pre><code>CREATE TABLE sewa (
+    id        BIGSERIAL PRIMARY KEY,
+    sepeda_id BIGINT NOT NULL REFERENCES sepeda(id),
+    penyewa   VARCHAR(100) NOT NULL,
+    mulai     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    selesai   TIMESTAMPTZ
+);</code></pre>
+<p><code>TIMESTAMPTZ</code> menyimpan titik waktu beserta memperhitungkan zona waktu, sehingga dua komputer di zona berbeda membaca saat yang sama.</p>
+
+<h2 data-pip="Dua pemeriksaan sebelum menulis SQL.">Menguji rancangan sebelum menulis kode</h2>
+<p>Rancangan di kertas murah untuk diubah. Sesudah ada kode dan data, mengubah tabel berarti menulis migrasi, mengubah class, dan memikirkan data lama. Karena itu ujilah rancangan dengan dua cara.</p>
+<h3>Tanyai rancangan itu</h3>
+<p>Ambil daftar pertanyaan pengguna, lalu jawab satu per satu hanya dengan tabel Anda. "Sepeda mana yang sedang dibawa?" terjawab dari sewa yang <code>selesai</code>-nya kosong. "Berapa kali S-01 disewa?" terjawab dengan menghitung baris. "Berapa tarif yang dibayar Sari?" tidak terjawab, karena tarif belum disimpan. Temuan seperti ini kembali menjadi pertanyaan kepada pengguna, bukan tebakan Anda.</p>
+<h3>Isi dengan contoh yang menyebalkan</h3>
+<p>Bayangkan dua orang bernama sama, orang yang sama menyewa dua kali, sepeda yang belum pernah disewa, dan sewa yang belum selesai. Tulis barisnya di kertas. Kalau sebuah kejadian nyata tidak bisa ditulis, atau bisa ditulis dengan dua cara yang bertentangan, rancangannya perlu diperbaiki.</p>
+<h3>Identitas baris</h3>
+<p>Tiap tabel memerlukan primary key, yaitu nilai yang membedakan satu baris dari yang lain. Nama orang dan judul bisa kembar atau berubah, sehingga proyek ini memakai nomor yang dibuat database (<code>BIGSERIAL</code>). Tabel lain menyimpan nomor itu sebagai penunjuk. Bila nama pemilik sepeda diganti, semua catatan sewa tetap menunjuk baris yang sama.</p>
+<h3>Yang dihitung dan yang disimpan</h3>
+<p>Sebagian informasi bisa dihitung dari baris lain, misalnya jumlah sepeda yang tersedia. Menghitungnya selalu benar, tetapi perlu membaca banyak baris. Menyimpannya sebagai angka (stok) cepat dibaca, tetapi setiap tindakan yang mengubah keadaan wajib ikut memperbarui angka itu, di dalam transaksi yang sama. Kalau Anda memilih menyimpannya, tulis daftar tindakan yang mengubahnya.</p>
+
+<div class="box bad"><b>Salah kaprah:</b> "Cukup tambahkan kolom di tabel yang sudah ada." Itu benar untuk sifat benda (warna sepeda), tetapi salah untuk kejadian (sewa).</div>
+<div class="box bad"><b>Salah kaprah:</b> "Aturan cukup diperiksa di aplikasi." Data juga bisa masuk lewat skrip, perbaikan manual, atau bagian aplikasi yang lain.</div>
+
+<h2 data-pip="Waktunya jadi detektif.">Studi kasus: riwayat yang lenyap</h2>
+<h3>Laporan</h3><p>"Sari mengaku sudah mengembalikan sepeda, tetapi kami tidak punya catatan bahwa ia pernah menyewa."</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>UPDATE sepeda SET penyewa = 'Sari' WHERE id = 1;
+UPDATE sepeda SET penyewa = 'Budi' WHERE id = 1;
+SELECT * FROM sepeda;</code></pre>
+<h3>Gejala</h3><p>Kedua perintah <code>UPDATE</code> berhasil, tanpa error.</p>
+<div class="quiz"><b>Tebak dulu:</b> apa isi kolom <code>penyewa</code>?<div class="opts"><button type="button" data-ok="0">Sari dan Budi</button><button type="button" data-ok="1">Budi saja</button><button type="button" data-ok="0">Error, karena sudah terisi</button></div><p class="why">Satu kolom pada satu baris hanya memuat satu nilai. Nilai baru menimpa yang lama.</p></div>
+<div class="reveal">
+<pre><code> id | kode | penyewa
+----+------+---------
+  1 | S-01 | Budi</code></pre>
+<h3>Penyelidikan</h3><p>Tidak ada error di mana pun. Nama Sari tidak tersimpan di tempat lain.</p>
+<h3>Akar masalah</h3><p>Sewa adalah kejadian, tetapi disimpan sebagai sifat sepeda.</p>
+<h3>Perbaikan</h3><p>Pindahkan ke tabel <code>sewa</code> seperti di atas. Sewa baru menambah baris, tidak mengubah baris lama.</p>
+<h3>Bukti</h3>
+<pre><code> id | sepeda_id | penyewa | masih_disewa
+----+-----------+---------+--------------
+  1 |         1 | Sari    | f
+  2 |         1 | Budi    | t</code></pre>
+<p>Menyewakan sepeda nomor 99 yang tidak ada juga ditolak database:</p>
+<pre><code>ERROR:  insert or update on table "sewa" violates foreign key constraint "sewa_sepeda_id_fkey"</code></pre>
+<h3>Pelajaran</h3><p>Sebelum membuat kolom, tanyakan: apakah nilai ini akan berganti, dan apakah nilai lamanya masih ingin diketahui?</p></div>
+
+<h2 data-pip="Tiga poin ini bekal Anda ke terminal.">Rangkuman</h2>
+<div class="box good"><ol><li>Mulai dari pertanyaan dan tindakan pengguna.</li><li>Benda menjadi tabel; kejadian yang perlu diingat juga menjadi tabel.</li><li>Aturan yang selalu benar ditulis sebagai constraint.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Lihat jadwal kuliah Anda. Sebutkan dua kata benda dan satu kejadian di dalamnya.</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan kabari mentor. Bagian yang masih kabur boleh ditanyakan.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 17.48 CST · sumber <code>modules/proyek-mini/k1-dari-kebutuhan-ke-tabel.md</code> (sha 713d5b7ea2) · commit dasar 2406bec (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan muncul lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+<!-- skala:mulai -->
+<style>#skala{position:fixed;top:60px;right:12px;z-index:10;display:flex;flex-direction:column;gap:6px}#skala button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font:700 14px system-ui}@media (max-width:899px),print{#skala{display:none}}</style>
+<div id="skala"><button type="button" data-z="1.15" title="Perbesar" aria-label="Perbesar">A+</button><button type="button" data-z="0.87" title="Perkecil" aria-label="Perkecil">A−</button></div>
+<script>(function(){
+var user=1;
+function read(){try{user=parseFloat(localStorage.getItem('idp-zoom'))||1}catch(e){}}
+function apply(){
+  // outerWidth tidak berubah oleh zoom browser, jadi Ctrl +/- tetap bekerja.
+  var w=window.outerWidth||innerWidth,z=Math.min(3,Math.max(1,w/1280))*user;
+  z=Math.min(z,Math.max(1,innerWidth/760));
+  document.documentElement.style.zoom=z;
+}
+document.querySelectorAll('#skala button').forEach(function(b){b.onclick=function(){
+  user=Math.min(2.5,Math.max(0.6,user*parseFloat(b.dataset.z)));
+  try{localStorage.setItem('idp-zoom',user)}catch(e){}
+  apply();
+}});
+addEventListener('resize',apply);
+addEventListener('storage',function(e){if(e.key==='idp-zoom'){read();apply()}});
+read();apply();
+})();</script>
+<!-- skala:selesai -->
+</body>
+</html>

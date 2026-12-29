@@ -69,7 +69,7 @@ modul `core` bisa diselesaikan tanpa modul lain.
 - core `8-01` HTTP Lifecycle
 - intermediate `8-03` REST
 - rencana core `api-design` Pagination, Versioning, OpenAPI
-- rencana core `proyek-mini` Proyek Mini: Satu Aplikasi CRUD Utuh
+- core `proyek-mini` Proyek Mini: Satu Aplikasi CRUD Utuh
 
 ## Fase 5: Kualitas kode
 
