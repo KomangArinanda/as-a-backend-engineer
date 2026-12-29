@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T00:51:29Z">
+<meta name="generated-at" content="2026-12-29T02:09:04Z">
 <meta name="source-file" content="modules/9-01-sql-vs-nosql/k1-pola-akses.md">
-<meta name="source-sha" content="a3751f8d0e">
-<meta name="base-commit" content="d5aa386+uncommitted">
+<meta name="source-sha" content="ca7f8a4259">
+<meta name="base-commit" content="94bc7ff+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,100 +94,107 @@ td,th,code{overflow-wrap:anywhere}
 <h1>Pola akses menentukan pilihan</h1>
 <div class="meta">Konsep 1 dari 4 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>apa itu pola akses dan cara menuliskannya;</li><li>mengapa bentuk penyimpanan mengikuti cara data dicari;</li><li>pertanyaan apa yang harus dijawab sebelum menyebut nama database.</li></ul></div>
+<div class="goal"><b>Setelah membaca ini, Anda akan bisa:</b><ul><li>menjelaskan apa itu pola akses;</li><li>menuliskan cara sebuah data dicari dan diubah;</li><li>menjelaskan mengapa susunan data memengaruhi kecepatan mencari.</li></ul></div>
 
-<h2 data-pip="Bayangkan rapat ini terjadi di tim Anda.">Cerita: rapat yang langsung menyebut merek</h2>
-<div class="story"><p>Sebuah tim akan membuat aplikasi pemesanan makanan. Di rapat pertama, seseorang berkata, "Pakai NoSQL saja supaya bisa scale." Orang lain menjawab, "Semua di satu database relasional, tidak usah rumit." Rapat berjalan satu jam. Tidak ada keputusan, karena belum ada yang menuliskan:</p>
-<ol class="pain"><li>pertanyaan apa yang akan diajukan aplikasi kepada data, dan seberapa sering;</li><li>data mana yang harus berubah bersama;</li><li>apa akibatnya bila dua salinan data berbeda.</li></ol>
-<p>Ketiga hal itu disebut <b>pola akses</b> beserta tuntutannya. Halaman ini mengajarkan cara menuliskannya.</p></div>
+<h2 data-pip="Mulai dari kejadian yang akrab dulu.">Cerita: catatan peminjaman di kampus</h2>
+<div class="story"><p>Bayangkan Anda membantu perpustakaan kampus. Setiap anggota punya satu lembar kertas berisi namanya dan semua buku yang pernah ia pinjam. Lembar-lembar itu disusun menurut nama.</p>
+<p>Saat Dina bertanya, "Buku apa yang sedang saya pinjam?", petugas langsung mengambil lembar Dina. Cepat.</p>
+<p>Lalu dosen bertanya, "Siapa yang sedang memegang buku Kalkulus?" Petugas harus membuka <b>semua lembar</b> satu per satu.</p>
+<p>Datanya sama, susunannya sama. Hanya pertanyaannya yang berbeda, dan kerjanya menjadi jauh lebih berat.</p></div>
 
-<h2 data-pip="Istilah ini akan sering muncul, santai saja membacanya.">Istilah baru</h2>
+<h2 data-pip="Idenya sederhana, namanya belakangan.">Idenya: tulis pertanyaannya lebih dulu</h2>
+<p>Sebelum memilih cara menyimpan, tuliskan dulu pertanyaan yang akan sering diajukan dan perubahan yang akan sering dilakukan. Daftar itu disebut <b>pola akses</b> (bahasa Inggrisnya <i>access pattern</i>). Kata "akses" berarti membaca atau mengubah data.</p>
+<p>Di dalam aplikasi, catatan seperti lembar anggota tadi disimpan oleh program khusus bernama <b>database</b>. Database menyimpan data dan menjawab pertanyaan tentang data itu.</p>
+
+<h2 data-pip="Tiga istilah saja dulu.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Access pattern</b><span>Pola akses: satu cara aplikasi membaca atau menulis data, lengkap dengan kunci pencarian dan frekuensinya.</span></div>
-<div class="term"><b>Store</b><span>Sistem yang menyimpan data, misalnya database relasional atau cache.</span></div>
-<div class="term"><b>Index</b><span>Struktur tambahan yang membuat pencarian menurut kolom tertentu cepat, dengan biaya ruang dan waktu tulis.</span></div>
-<div class="term"><b>Latency</b><span>Lama waktu satu operasi dari diminta sampai selesai.</span></div>
-<div class="term"><b>Konsistensi</b><span>Aturan tentang data yang harus selalu benar atau selalu sama.</span></div>
-<div class="term"><b>Sequential scan</b><span>Database membaca seluruh baris tabel satu per satu.</span></div>
+<div class="term"><b>Tabel</b><span>Data yang disusun dalam baris dan kolom, mirip spreadsheet. Satu baris mewakili satu hal, misalnya satu pinjaman.</span></div>
+<div class="term"><b>Query</b><span>Satu pertanyaan atau perintah kepada database.</span></div>
+<div class="term"><b>SQL</b><span>Bahasa untuk menulis query. Di halaman ini Anda cukup membacanya.</span></div>
 </div>
+<p>Query sederhana dibaca seperti kalimat:</p>
+<pre><code>SELECT buku                 <span class="c">-- tampilkan kolom buku</span>
+FROM pinjaman               <span class="c">-- dari tabel pinjaman</span>
+WHERE anggota_id = 42;      <span class="c">-- hanya baris anggota nomor 42</span></code></pre>
 
-<h2 data-pip="Ikuti tiga langkahnya, urutannya penting.">Cara kerja memilih penyimpanan</h2>
-<div class="flow"><div><b>1. Daftar</b>tulis setiap cara data dibaca dan ditulis</div><div class="ar">→</div><div><b>2. Tuntutan</b>tambahkan frekuensi, latency, konsistensi, pertumbuhan</div><div class="ar">→</div><div><b>3. Cocokkan</b>baru pilih model dan produk</div></div>
-<p>Urutan ini penting karena database tidak cepat secara umum. Ia cepat ketika jalur fisik penyimpanannya cocok dengan cara Anda mencari. Data tersimpan dalam halaman-halaman di disk. Untuk menemukan sesuatu, database harus tahu halaman mana yang dibuka. Bila tidak tahu, ia membuka semuanya. Jadi pertanyaan "database apa yang cepat?" belum bisa dijawab sebelum Anda menyebut apa yang dicari.</p>
+<h2 data-pip="Index adalah kunci halaman ini.">Mengapa susunan memengaruhi kecepatan</h2>
+<p>Komputer tidak bisa "melihat sekilas" seluruh data. Tanpa bantuan, database memeriksa baris satu per satu untuk menemukan yang cocok. Ini disebut <b>sequential scan</b>, artinya membaca berurutan dari awal sampai akhir. Bila barisnya 20.000, semuanya diperiksa, walaupun jawabannya hanya tiga.</p>
+<p>Bantuannya bernama <b>index</b>: daftar tambahan yang sudah terurut menurut suatu kolom, beserta petunjuk letak barisnya. Cara kerjanya mirip indeks di halaman belakang buku pelajaran. Anda mencari kata, mendapat nomor halaman, lalu langsung membuka halaman itu.</p>
+<p>Analogi itu punya batas. Indeks buku dicetak sekali, sedangkan index database harus ikut diperbarui setiap kali data ditambah atau diubah. Jadi index memakan ruang dan membuat penulisan sedikit lebih lambat. Index juga hanya membantu pencarian yang sesuai dengan urutannya. Indeks kata tidak menolong bila Anda mencari "halaman yang paling banyak gambarnya".</p>
+<aside class="bot"><p><b>Bit:</b> Index menjawab pertanyaan tertentu. Ketahui dulu pertanyaannya, baru buat index.</p></aside>
 
-<h2 data-pip="Enam kolom ini bisa langsung Anda pakai di pekerjaan.">Enam hal untuk setiap pola akses</h2>
-<table><tr><th>Hal</th><th>Pertanyaan</th><th>Mengapa penting</th></tr>
-<tr><td>Masukan dan keluaran</td><td>Dicari dengan apa, mengembalikan apa?</td><td>Menentukan kunci, index, atau bentuk dokumen.</td></tr>
-<tr><td>Frekuensi</td><td>Berapa kali per detik atau per hari?</td><td>Query yang jarang boleh lambat.</td></tr>
-<tr><td>Latency</td><td>Seberapa cepat harus selesai?</td><td>Layar pengguna berbeda dengan laporan malam.</td></tr>
-<tr><td>Konsistensi</td><td>Apa yang tidak boleh berbeda atau hilang?</td><td>Menentukan perlunya transaksi dan constraint.</td></tr>
-<tr><td>Pertumbuhan</td><td>Berapa data setahun lagi?</td><td>Menentukan apakah satu server masih cukup.</td></tr>
-<tr><td>Kepastian pertanyaan</td><td>Apakah semua pertanyaan sudah diketahui?</td><td>Pertanyaan baru butuh model yang fleksibel.</td></tr></table>
-<p>Kolom terakhir sering dilupakan. Model relasional menyimpan fakta secara terpisah, lalu menggabungkannya saat ditanya. Karena itu pertanyaan yang belum terpikirkan pun masih bisa dijawab, meskipun mungkin perlu index baru. Banyak model NoSQL mengambil jalan sebaliknya: data ditata untuk pertanyaan tertentu. Pertanyaan itu menjadi sangat murah, dan pertanyaan lain menjadi mahal. Keduanya sah, asalkan Anda tahu mana yang Anda butuhkan.</p>
-<aside class="bot"><p><b>Bit:</b> Tulis pola akses dalam kalimat pengguna, misalnya "kurir membuka daftar antarannya hari ini". Kalimat itu sudah menyebut kunci pencariannya.</p></aside>
+<h2 data-pip="Enam langkah kecil, ikuti satu per satu.">Cara menulis pola akses</h2>
+<p>Ambil satu pertanyaan, lalu isi enam hal berikut secara berurutan.</p>
+<table><tr><th>Langkah</th><th>Tanyakan</th><th>Alasannya</th></tr>
+<tr><td>1. Kalimat</td><td>Siapa ingin melakukan apa?</td><td>Agar semua orang paham maksudnya.</td></tr>
+<tr><td>2. Kunci</td><td>Apa yang sudah diketahui saat mencari, dan apa yang harus kembali?</td><td>Kunci pencarian menentukan susunan.</td></tr>
+<tr><td>3. Frekuensi</td><td>Berapa kali sehari, dan secepat apa harus selesai?</td><td>Yang jarang boleh lambat.</td></tr>
+<tr><td>4. Harus benar</td><td>Apa yang tidak boleh salah atau berbeda?</td><td>Misalnya satu buku tidak dipinjam dua orang sekaligus.</td></tr>
+<tr><td>5. Pertumbuhan</td><td>Berapa banyak datanya setahun lagi?</td><td>Cara yang cukup untuk 100 baris belum tentu cukup untuk 100 juta.</td></tr>
+<tr><td>6. Belum diketahui</td><td>Apakah akan ada pertanyaan baru?</td><td>Susunan yang lentur membantu.</td></tr></table>
+<p>Lama menunggu sebuah jawaban disebut <b>latency</b>. Aturan yang harus selalu benar disebut aturan <b>konsistensi</b>. Kedua kata itu akan sering Anda dengar.</p>
 
-<h2 data-pip="Contoh ini ditelusuri sampai selesai, ikuti pelan-pelan.">Satu contoh ditelusuri</h2>
-<p>Ambil pola akses "kurir melihat 20 antaran miliknya yang terbaru". Masukannya id kurir. Keluarannya 20 baris, diurutkan menurut waktu. Frekuensinya tinggi, karena aplikasi kurir memuat ulang layar setiap kali dibuka. Latency harus rendah. Datanya boleh tertinggal beberapa detik. Data antaran terus bertambah.</p>
-<p>Dari situ, desainnya terlihat. Index gabungan <code>(kurir_id, dibuat_pada DESC)</code> membuat database melompat ke data kurir itu saja, lalu mengambil yang terbaru. Tanpa index, database membaca seluruh tabel antaran, dan biaya itu membesar setiap hari.</p>
-<pre><code><span class="c">-- salah: index tidak sesuai pola akses</span>
-CREATE INDEX ON antaran (dibuat_pada);
-<span class="c">-- benar: kunci pencarian di depan, urutan di belakang</span>
-CREATE INDEX ON antaran (kurir_id, dibuat_pada DESC);</code></pre>
-<p>Sekarang tambahkan pola kedua: "manajer mencari antaran yang biayanya persis sekian". Index di atas tidak membantu, karena biaya bukan bagian dari kuncinya. Apakah perlu index lagi? Tergantung frekuensi. Bila dipakai sebulan sekali, membaca seluruh tabel masih wajar. Index tambahan akan membebani setiap penulisan antaran.</p>
+<h2 data-pip="Contoh kecil ini dibaca baris per baris.">Contoh nyata: nilai kuliah</h2>
+<p>Kalimatnya: "Mahasiswa melihat nilainya semester ini." Kuncinya nomor mahasiswa dan semester. Yang kembali beberapa baris nilai. Sering dibuka menjelang akhir semester dan harus selesai cepat. Nilai yang tampil tidak boleh milik orang lain.</p>
+<p>Dari catatan itu, susunannya mulai terlihat:</p>
+<pre><code>CREATE INDEX                     <span class="c">-- buat daftar bantu</span>
+ON nilai                         <span class="c">-- untuk tabel nilai</span>
+(mahasiswa_id, semester);        <span class="c">-- urut mahasiswa, lalu semester</span></code></pre>
+<p>Database dapat melompat ke bagian milik satu mahasiswa, lalu memilih semesternya. Bila dosen kemudian bertanya "siapa saja yang nilainya persis 73", index ini tidak membantu, karena nilai tidak ada dalam urutannya. Perlu tidaknya index kedua bergantung pada seberapa sering pertanyaan itu diajukan.</p>
 
-<h2 data-pip="Angka kecil pun sudah sangat membantu.">Dari mana angkanya</h2>
-<p>Untuk aplikasi yang sudah berjalan, jangan menebak. Log query, metrik jumlah request per endpoint, dan statistik database menunjukkan query mana yang paling sering dan paling mahal. Untuk aplikasi baru, buat perkiraan kasar dan tulis sebagai asumsi. Contoh: 500 kurir membuka layar 40 kali sehari berarti 20.000 pembacaan per hari, kurang dari satu per detik bila merata. Jam sibuk bisa beberapa kali lipat, tetapi angkanya masih kecil bagi satu server database.</p>
-<p>Perkiraan seperti itu tidak harus tepat. Gunanya membedakan puluhan dari puluhan ribu per detik. Bedanya cukup besar untuk mengubah desain. Catat juga siapa pengguna data selain pengguna utama: bagian keuangan, layanan pelanggan, dan tim analitik sering membawa pola akses yang terlupa.</p>
-<h2 data-pip="Mana yang pernah Anda dengar di rapat?">Salah kaprah yang umum</h2>
-<div class="box bad"><b>Salah kaprah:</b> "NoSQL lebih cepat." Cepat untuk pola yang memang dirancang baginya. Di luar itu bisa jauh lebih lambat.</div>
-<div class="box bad"><b>Salah kaprah:</b> "API kami mengirim JSON, jadi kami butuh document database." Bentuk data di API tidak sama dengan cara data dicari.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Nanti datanya besar, pilih sekarang yang bisa scale." Tanpa angka, itu tebakan, dan Anda membayar kerumitannya hari ini.</div>
-<p>Analogi yang membantu: menata gudang. Rak menurut nomor pesanan memudahkan mengambil satu pesanan, tetapi menyulitkan pencarian semua barang yang akan kedaluwarsa. Analogi ini berhenti di satu titik: database boleh punya beberapa index, sedangkan gudang hanya punya satu susunan fisik.</p>
+<h2 data-pip="Coba isi sendiri di kepala, pelan saja.">Dari mana mengetahui jawabannya</h2>
+<p>Anda tidak perlu menebak sendirian. Tanyakan kepada orang yang akan memakai aplikasinya: apa yang mereka buka pertama kali, apa yang mereka cari saat ada masalah, dan laporan apa yang diminta atasan mereka. Sering kali pertanyaan yang jarang, misalnya laporan akhir bulan, terlupa karena tidak ada yang mengingatnya saat rapat.</p>
+<p>Untuk angka, perkiraan kasar sudah berguna. Misalnya 500 mahasiswa membuka nilai 4 kali sehari berarti 2.000 pembacaan per hari. Bila dibagi 86.400 detik dalam sehari, hasilnya jauh di bawah satu per detik. Pada jam sibuk angkanya lebih tinggi, tetapi Anda sekarang punya dasar untuk berdiskusi, bukan sekadar perasaan bahwa datanya "banyak". Tulis bahwa itu perkiraan, lalu periksa lagi setelah aplikasinya dipakai.</p>
 
-<h2 data-pip="Waktunya jadi detektif. Tebak dulu sebelum membuka.">Studi kasus: perpustakaan dan satu dokumen per anggota</h2>
+<h2 data-pip="Dua hal yang sering disangka benar.">Salah kaprah</h2>
+<div class="box bad"><b>"Ada database yang selalu paling cepat."</b> Kecepatan bergantung pada cocok tidaknya susunan data dengan pertanyaannya.</div>
+<div class="box bad"><b>"Datanya nanti banyak, pilih yang paling canggih sekarang."</b> Tanpa perkiraan angka, itu tebakan, dan kerumitannya Anda tanggung sejak hari pertama.</div>
+
+<h2 data-pip="Jadi detektif. Tebakan meleset tidak apa-apa.">Studi kasus: lembar anggota di database</h2>
 <h3>Laporan</h3>
-<p>Perpustakaan menyimpan satu dokumen per anggota. Isinya nama dan larik riwayat pinjaman. Layar profil anggota terasa sangat cepat. Lalu petugas meminta fitur baru: "Siapa yang sedang meminjam buku B-7?" Halaman itu lambat.</p>
+<p>Sebuah aplikasi perpustakaan meniru lembar kertas tadi. Tiap anggota disimpan sebagai satu baris berisi satu <b>dokumen</b>: teks bertingkat berisi nama dan daftar pinjaman. Bentuk teks ini bernama <b>JSON</b>. Membuka profil terasa cepat. Fitur "siapa yang memegang buku B-7" terasa lambat.</p>
 <h3>Kode yang berjalan</h3>
-<pre><code>CREATE TABLE lat_anggota_doc (id bigint PRIMARY KEY, doc jsonb NOT NULL);
-<span class="c">-- 20.000 anggota, masing-masing 5 pinjaman</span>
-SELECT id
-FROM lat_anggota_doc d, jsonb_array_elements(d.doc-&gt;'pinjaman') p
-WHERE p-&gt;&gt;'buku' = 'B-7' AND p-&gt;&gt;'kembali' = 'false';</code></pre>
+<pre><code>SELECT id                                  <span class="c">-- nomor anggota</span>
+FROM lat_anggota_doc d,                    <span class="c">-- tabel dokumen anggota</span>
+     jsonb_array_elements(d.doc-&gt;'pinjaman') p  <span class="c">-- pecah daftar pinjaman</span>
+WHERE p-&gt;&gt;'buku' = 'B-7'                   <span class="c">-- bukunya B-7</span>
+  AND p-&gt;&gt;'kembali' = 'false';             <span class="c">-- belum dikembalikan</span></code></pre>
 <h3>Gejala</h3>
-<p>Query mengembalikan 7 anggota, tetapi rencananya membaca seluruh tabel. Pada mesin penulis, profil satu anggota selesai dalam kurang lebih 0,04 ms. Pencarian peminjam butuh kurang lebih 93 ms, sekitar dua ribu kali lebih lama. Angka Anda bisa berbeda.</p>
-<div class="quiz"><b>Tebak dulu:</b> Mengapa pencarian peminjam jauh lebih lambat daripada membuka profil?<div class="opts">
-<button type="button" data-ok="0">Server database kurang memori untuk jsonb</button>
-<button type="button" data-ok="1">Dokumen ditata menurut anggota, sedangkan pencarian menurut buku</button>
-<button type="button" data-ok="0">Larik di dalam jsonb selalu lambat, apa pun querynya</button>
-</div><p class="why">Kuncinya berbeda. Yang dicari adalah buku, tetapi satu-satunya jalur cepat adalah id anggota.</p></div>
+<p>Ada 20.000 anggota dan hasilnya 7 orang. Di mesin penulis, membuka satu profil butuh kurang lebih 0,04 ms (milidetik, seperseribu detik), sedangkan pencarian ini kurang lebih 93 ms. Angka Anda bisa berbeda.</p>
+<div class="quiz"><b>Tebak dulu:</b> Mengapa pencarian ini jauh lebih lama?<div class="opts">
+<button type="button" data-ok="0">Komputernya kekurangan memori</button>
+<button type="button" data-ok="1">Data disusun menurut anggota, sedangkan yang dicari adalah buku</button>
+<button type="button" data-ok="0">Daftar di dalam JSON selalu lambat dibaca</button>
+</div><p class="why">Jalan pintas yang tersedia hanya lewat nomor anggota.</p></div>
 <div class="reveal">
 <h3>Penyelidikan</h3>
-<pre><code>Nested Loop  (rows=7)   Buffers: shared hit=769
-  -&gt;  Seq Scan on lat_anggota_doc d  (rows=20000)
-  -&gt;  Function Scan on jsonb_array_elements p  (loops=20000)</code></pre>
-<p>Database membuka 20.000 dokumen dan memecah lariknya satu per satu untuk menemukan 7 jawaban.</p>
+<p>Database bisa diminta menceritakan cara kerjanya. Ringkasan jawabannya:</p>
+<pre><code>Seq Scan on lat_anggota_doc  (rows=20000)     <span class="c">-- semua anggota dibaca</span>
+Function Scan ...            (loops=20000)    <span class="c">-- daftar dipecah 20.000 kali</span></code></pre>
 <h3>Akar masalah</h3>
-<p>Desain dibuat hanya dari satu pola akses, yaitu membuka profil. Pola "siapa meminjam buku ini" tidak pernah ditulis, padahal jelas akan ditanyakan petugas perpustakaan.</p>
+<p>Susunan dirancang dari satu pertanyaan saja, yaitu membuka profil. Pertanyaan tentang buku tidak pernah ditulis.</p>
 <h3>Perbaikan</h3>
-<p>Simpan pinjaman sebagai baris tersendiri, lalu beri index sesuai pertanyaan baru.</p>
-<pre><code>CREATE TABLE lat_pinjam AS SELECT ...;   <span class="c">-- anggota_id, buku, kembali</span>
-CREATE INDEX ON lat_pinjam (buku) WHERE NOT kembali;
-SELECT anggota_id FROM lat_pinjam WHERE buku = 'B-7' AND NOT kembali;</code></pre>
+<p>Simpan tiap pinjaman sebagai satu baris, lalu beri index pada kolom buku.</p>
+<pre><code>CREATE TABLE lat_pinjam AS SELECT ...;    <span class="c">-- anggota_id, buku, kembali</span>
+CREATE INDEX ON lat_pinjam (buku)
+WHERE NOT kembali;                        <span class="c">-- hanya yang belum kembali</span>
+SELECT anggota_id FROM lat_pinjam
+WHERE buku = 'B-7' AND NOT kembali;</code></pre>
 <h3>Bukti</h3>
-<pre><code>Bitmap Index Scan on lat_pinjam_buku_idx  (rows=7)
-Execution Time: 0.075 ms      <span class="c">-- sebelumnya 92.942 ms</span></code></pre>
-<p>Jumlah peminjam tetap 7. Index parsial hanya memuat pinjaman yang belum kembali, jadi ukurannya kecil.</p>
+<pre><code>Bitmap Index Scan on lat_pinjam_buku_idx  (rows=7)   <span class="c">-- index dipakai</span>
+Execution Time: 0.075 ms                  <span class="c">-- sebelumnya 92.942 ms</span></code></pre>
+<p>Jawabannya tetap 7 orang. Yang berubah hanya cara menemukannya.</p>
 <h3>Pelajaran</h3>
-<p>Ada cara lain, misalnya index GIN pada dokumen. Itu pun keputusan yang lahir dari pola akses. Intinya, daftar pola harus ada sebelum bentuk data dipilih, termasuk pertanyaan dari orang yang bukan pengguna utama.</p>
+<p>Kumpulkan pertanyaan dari semua pemakai data, bukan hanya pemakai utama, sebelum menentukan susunannya.</p>
 </div>
 
-<h2 data-pip="Tiga poin ini bekal Anda untuk tugas mandiri.">Rangkuman</h2>
-<div class="box good"><ol><li>Tulis pola akses lebih dulu: kunci, frekuensi, latency, konsistensi, pertumbuhan, dan pertanyaan yang belum diketahui.</li><li>Kecepatan berasal dari kecocokan jalur penyimpanan dengan cara mencari, bukan dari nama produk.</li><li>Model yang sangat efisien untuk satu pertanyaan bisa mahal untuk pertanyaan lain.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Pilih satu aplikasi yang Anda pakai hari ini. Tulis tiga pola aksesnya. Mana yang menurut Anda paling sering dijalankan, dan dari mana Anda bisa memastikannya?</p></details>
-<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang belum jelas, sebutkan saja.</div>
+<h2 data-pip="Tiga poin ini cukup untuk dibawa pulang.">Rangkuman</h2>
+<div class="box good"><ol><li>Pola akses adalah daftar pertanyaan dan perubahan, lengkap dengan kunci, frekuensi, dan aturan yang harus benar.</li><li>Index adalah jalan pintas untuk pencarian tertentu, dan ada biayanya.</li><li>Tulis pola akses dulu, pilih penyimpanan kemudian.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Pikirkan daftar kontak di ponsel Anda. Tulis satu pertanyaan yang cepat dijawab, dan satu yang membuat Anda harus menggulir satu per satu.</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang masih kabur, sebutkan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 08.51 CST · sumber <code>modules/9-01-sql-vs-nosql/k1-pola-akses.md</code> (sha a3751f8d0e) · commit dasar d5aa386 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.09 CST · sumber <code>modules/9-01-sql-vs-nosql/k1-pola-akses.md</code> (sha ca7f8a4259) · commit dasar 94bc7ff (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

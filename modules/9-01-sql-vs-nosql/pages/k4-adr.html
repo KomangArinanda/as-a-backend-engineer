@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T00:52:38Z">
+<meta name="generated-at" content="2026-12-29T02:09:04Z">
 <meta name="source-file" content="modules/9-01-sql-vs-nosql/k4-adr.md">
-<meta name="source-sha" content="d006af67e3">
-<meta name="base-commit" content="d5aa386+uncommitted">
+<meta name="source-sha" content="9cd0be5f6f">
+<meta name="base-commit" content="94bc7ff+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,112 +94,123 @@ td,th,code{overflow-wrap:anywhere}
 <h1>ADR untuk keputusan penyimpanan</h1>
 <div class="meta">Konsep 4 dari 4 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>apa isi ADR dan mengapa alasan lebih penting daripada keputusan;</li><li>cara menulis konsekuensi dan pemicu tinjau ulang yang bisa diukur;</li><li>apa yang terjadi bila alasan sebuah keputusan hilang.</li></ul></div>
+<div class="goal"><b>Setelah membaca ini, Anda akan bisa:</b><ul><li>menjelaskan apa isi ADR dan mengapa alasan perlu ditulis;</li><li>menulis akibat buruk sebuah keputusan dengan jujur;</li><li>membuat pemicu tinjau ulang yang bisa diperiksa.</li></ul></div>
 
-<h2 data-pip="Pernah menemukan kode yang tidak ada yang tahu alasannya?">Cerita: "kenapa dulu kita begini?"</h2>
-<div class="story"><p>Seorang engineer baru menemukan sebuah constraint di database. Menurutnya aturan itu memperlambat penulisan. Ia bertanya kepada tim.</p>
-<ol class="pain"><li>Yang memasangnya sudah pindah tim.</li><li>Commit-nya hanya bertuliskan "perbaikan".</li><li>Tidak ada yang berani memastikan apa yang rusak bila dihapus.</li></ol>
-<p>Satu halaman catatan akan menjawab semuanya. Catatan itu disebut <b>ADR</b>.</p></div>
+<h2 data-pip="Pernah lupa kenapa sebuah aturan dibuat?">Cerita: "kenapa dulu begini?"</h2>
+<div class="story"><p>Panitia acara kampus punya aturan: uang pendaftaran hanya boleh diterima bendahara. Anggota baru merasa aturan itu merepotkan dan bertanya alasannya.</p>
+<ol class="pain"><li>Ketua lama sudah lulus.</li><li>Di grup chat hanya tertulis "sepakat".</li><li>Tidak ada yang tahu apa yang akan kacau bila aturan itu dihapus.</li></ol>
+<p>Satu halaman catatan akan menolong mereka. Saat membuat aplikasi, masalah yang sama terjadi pada keputusan teknis.</p></div>
 
-<h2 data-pip="Istilahnya sedikit, isinya yang penting.">Istilah baru</h2>
+<h2 data-pip="Singkatannya ADR, isinya sederhana.">Idenya: catat keputusan dan alasannya</h2>
+<p>Tulis satu catatan pendek untuk satu keputusan penting: bagaimana keadaannya, apa yang dipilih, dan apa akibatnya. Catatan ini bernama <b>ADR</b>, singkatan dari <i>Architecture Decision Record</i>. <b>Arsitektur</b> di sini berarti rancangan besar sebuah aplikasi, misalnya di mana datanya disimpan.</p>
+<h2 data-pip="Tiga kata, lalu langsung ke contoh.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>ADR</b><span>Architecture Decision Record: catatan pendek untuk satu keputusan arsitektur.</span></div>
-<div class="term"><b>Konteks</b><span>Keadaan, angka, dan batasan saat keputusan dibuat.</span></div>
-<div class="term"><b>Konsekuensi</b><span>Akibat keputusan, yang menguntungkan maupun merugikan.</span></div>
-<div class="term"><b>Supersede</b><span>Menggantikan keputusan lama dengan ADR baru.</span></div>
-<div class="term"><b>Idempotency key</b><span>Penanda unik agar satu permintaan tidak diproses dua kali.</span></div>
-<div class="term"><b>Pemicu tinjau ulang</b><span>Kondisi terukur yang membuat keputusan harus diperiksa lagi.</span></div>
+<div class="term"><b>Konteks</b><span>Keadaan, angka, dan batasan pada saat memutuskan.</span></div>
+<div class="term"><b>Konsekuensi</b><span>Akibat keputusan, yang baik maupun yang buruk.</span></div>
+<div class="term"><b>Pemicu tinjau ulang</b><span>Kondisi terukur yang membuat keputusan diperiksa lagi.</span></div>
 </div>
 
-<h2 data-pip="Empat langkah, tidak butuh alat khusus.">Cara kerja ADR</h2>
-<div class="flow"><div><b>1. Usulkan</b>tulis konteks dan pilihan</div><div class="ar">→</div><div><b>2. Bahas</b>review seperti kode</div><div class="ar">→</div><div><b>3. Terima</b>status diubah</div><div class="ar">→</div><div><b>4. Gantikan</b>ADR baru bila berubah</div></div>
-<p>ADR disimpan bersama kode, misalnya <code>docs/adr/0001-penyimpanan-pesanan.md</code>. Nomornya berurutan. Satu berkas hanya berisi satu keputusan, sehingga mudah dicari dan dirujuk dari pull request.</p>
+<h2 data-pip="Empat langkah, cukup pakai editor teks.">Cara kerjanya</h2>
+<div class="flow"><div><b>1. Usulkan</b>tulis keadaan dan pilihan</div><div class="ar">→</div><div><b>2. Bahas</b>teman satu tim membaca</div><div class="ar">→</div><div><b>3. Terima</b>ubah status</div><div class="ar">→</div><div><b>4. Ganti</b>bila perlu, catatan baru</div></div>
+<p>ADR adalah berkas teks biasa, disimpan di folder yang sama dengan kode program, misalnya <code>docs/adr/0001-judul.md</code>. Angka di depan memberi urutan. Satu berkas hanya memuat satu keputusan, agar mudah ditemukan.</p>
+<p>Berikut contoh utuh. Tanda <code>##</code> menandai judul bagian. <b>PostgreSQL</b> adalah database (program penyimpan data) yang menyimpan data dalam tabel. <b>Database dokumen</b> menyimpan satu berkas bertingkat per hal. <b>Index</b> adalah daftar bantu agar pencarian cepat.</p>
 <pre><code># 0007. Riwayat notifikasi disimpan di PostgreSQL
 ## Status
 Diterima
 ## Konteks
-Kurang lebih 2.000 notifikasi per hari, dibaca per pengguna,
-disimpan 90 hari. Tim belum punya orang untuk mengelola server kedua.
+Sekitar 2.000 notifikasi per hari, dibaca per pengguna,
+disimpan 90 hari. Belum ada orang yang sanggup
+merawat database kedua.
 ## Keputusan
-Satu tabel, index (pengguna_id, dibuat_pada DESC).
+Satu tabel, dengan index (pengguna_id, dibuat_pada).
 ## Alternatif
-Document database: tidak ada kebutuhan yang belum terlayani.
+Database dokumen: tidak ada kebutuhan yang belum terlayani.
 ## Konsekuensi
-Baik: satu backup. Buruk: penghapusan data lama harus dijadwalkan.
+Baik: cadangan data cukup satu. Buruk: data lama harus
+dihapus secara terjadwal.
 ## Kapan ditinjau ulang
-Bila penulisan melewati 500 per detik atau tabel melewati 100 GB.</code></pre>
+Bila penulisan melewati 500 per detik atau tabel
+melewati 100 GB.</code></pre>
 
-<h2 data-pip="Bandingkan versi lemah dan versi kuat.">Menulis tiap bagian</h2>
+<h2 data-pip="Bandingkan yang lemah dan yang kuat.">Menulis tiap bagian</h2>
 <table><tr><th>Bagian</th><th>Lemah</th><th>Kuat</th></tr>
 <tr><td>Konteks</td><td>"Datanya besar"</td><td>"2.000 per hari, disimpan 90 hari"</td></tr>
 <tr><td>Keputusan</td><td>"Mungkin pakai X"</td><td>"Kami memakai X untuk Y"</td></tr>
 <tr><td>Alternatif</td><td>kosong</td><td>pilihan lain dan alasan ditolak</td></tr>
-<tr><td>Konsekuensi</td><td>hanya keuntungan</td><td>termasuk biaya dan risiko</td></tr>
+<tr><td>Konsekuensi</td><td>hanya untung</td><td>juga biaya dan risiko</td></tr>
 <tr><td>Tinjau ulang</td><td>"nanti"</td><td>angka atau kejadian yang bisa dipantau</td></tr></table>
-<p>Konteks harus berisi angka yang benar-benar diukur atau dinyatakan sebagai asumsi. Bedakan keduanya dengan jujur. Asumsi boleh ada, karena saat desain sering belum ada data. Yang penting, pembaca tahu mana yang perlu diperiksa lagi. Bila Anda membuat percobaan, sebut juga apa yang tidak dibuktikannya, misalnya percobaan di satu pengguna tidak berbicara apa pun tentang beban serentak.</p>
-<aside class="bot"><p><b>Bit:</b> Tulis konsekuensi buruk dengan jujur. ADR tanpa kerugian biasanya belum selesai dipikirkan.</p></aside>
+<p>Angka di Konteks bisa berasal dari pengukuran atau perkiraan. Tulis mana yang mana. Perkiraan boleh, asalkan pembaca tahu bahwa ia perlu diperiksa. Bila Anda mencoba sesuatu, sebutkan juga apa yang tidak diuji. Percobaan oleh satu orang tidak memberi tahu apa yang terjadi bila seribu orang memakainya bersamaan.</p>
+<aside class="bot"><p><b>Bit:</b> Keputusan tanpa satu pun kerugian biasanya belum selesai dipikirkan.</p></aside>
 
-<h2 data-pip="Kenapa tidak diedit saja? Ini jawabannya.">Mengapa ADR lama tidak diedit</h2>
-<p>ADR adalah rekaman waktu. Ia menjelaskan keputusan berdasarkan hal yang diketahui saat itu. Bila isinya diubah mengikuti keadaan sekarang, alasan lama hilang, dan orang tidak bisa melihat asumsi mana yang ternyata salah. Karena itu, keputusan baru ditulis sebagai ADR baru. Status yang lama diubah menjadi "digantikan oleh 0012". Perbaikan salah ketik tetap boleh.</p>
-<p>ADR bukan dokumen desain lengkap. Satu atau dua halaman cukup. Bila terlalu panjang, orang tidak membacanya dan tidak memperbaruinya. ADR juga bukan tempat mencari persetujuan setelah semuanya terlanjur dibangun. Nilai terbesarnya muncul saat ditulis: Anda dipaksa menyebut alternatif dan kerugian sebelum mengubah sistem.</p>
-<p>Keputusan penyimpanan layak dicatat karena mahal dibalik. Memindahkan data berarti migrasi, kode baru, dan masa dua sumber hidup bersamaan.</p>
+<h2 data-pip="Ada alasan mengapa catatan lama dibiarkan.">Mengapa catatan lama tidak ditulis ulang</h2>
+<p>ADR adalah rekaman pada satu waktu. Bila isinya diubah mengikuti keadaan hari ini, alasan lama hilang, dan tidak ada yang bisa melihat perkiraan mana yang meleset. Karena itu, keputusan yang berubah ditulis sebagai ADR baru. Status catatan lama diganti menjadi "digantikan oleh 0012". Memperbaiki salah ketik tetap boleh.</p>
+<p>ADR juga bukan buku panduan yang tebal. Satu atau dua halaman cukup. Manfaat terbesarnya terasa saat menulis: Anda dipaksa menyebut pilihan lain dan kerugiannya sebelum membangun.</p>
 
-<h2 data-pip="Mulai dari keputusan yang mahal dibalik.">Keputusan mana yang perlu ADR</h2>
-<p>Tidak semua pilihan perlu ADR. Nama variabel atau library kecil yang mudah diganti tidak perlu. Tulis ADR bila keputusan mahal dibalik, memengaruhi banyak orang, atau tampak aneh bagi orang baru. Memilih tempat menyimpan data, menyalin data ke store kedua, dan menghapus sebuah jaminan termasuk di dalamnya.</p>
-<h3>Pemicu tinjau ulang yang berguna</h3>
-<p>Pemicu yang baik bisa diperiksa tanpa berdebat. "Bila sudah besar" tidak bisa diperiksa. "Bila latency persentil ke-95 layar riwayat melewati 300 ms selama satu minggu" bisa, karena ada angka, ukuran, dan lama pengamatan. Persentil ke-95 berarti 95 dari 100 permintaan selesai lebih cepat daripada angka itu. Pemicu juga boleh berupa kejadian, misalnya tim analitik mulai meminta pencarian teks bebas, atau aturan hukum mengubah masa penyimpanan data.</p>
-<p>Letakkan pemicu itu di tempat yang benar-benar dilihat, misalnya sebagai alert di monitoring yang menyebut nomor ADR. Catatan yang tidak pernah dibuka tidak melindungi siapa pun. Analoginya catatan dokter: diagnosis, alasan, dan kapan kontrol lagi. Bedanya, ADR dibaca banyak orang, jadi harus ringkas.</p>
-<h2 data-pip="Cek apakah tim Anda pernah begini.">Salah kaprah yang umum</h2>
-<div class="box bad"><b>Salah kaprah:</b> "ADR harus panjang." Yang dibutuhkan alasan yang jelas, bukan banyak halaman.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Cukup tulis keputusannya." Tanpa alasan, tidak ada yang bisa menilai apakah masih benar.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Keputusan harus final." Keputusan yang baik menyebut kapan ia berhenti benar.</div>
+<h2 data-pip="Tidak semua pilihan perlu dicatat.">Keputusan mana yang perlu ADR</h2>
+<p>Warna tombol tidak perlu. Tulis ADR bila keputusannya mahal untuk dibatalkan, memengaruhi banyak orang, atau tampak aneh bagi orang baru. Tempat menyimpan data termasuk di sini, karena memindahkan data berarti menyalin semuanya dengan hati-hati dan mengubah program.</p>
+<h3>Pemicu yang bisa diperiksa</h3>
+<p>"Bila sudah ramai" tidak bisa diperiksa. "Bila halaman riwayat butuh lebih dari 1 detik selama seminggu" bisa: ada angka dan lama pengamatan. Pemicu juga boleh berupa kejadian, misalnya muncul kebutuhan mencari dengan kata bebas.</p>
+<p>Analogi ADR adalah catatan dokter: keluhan, tindakan, dan kapan kontrol. Batasnya: catatan dokter untuk satu pasien, ADR dibaca satu tim.</p>
 
-<h2 data-pip="Satu pembayaran, dua catatan. Tebak sebabnya.">Studi kasus: constraint yang dihapus demi kecepatan</h2>
+<h2 data-pip="Tiga pertanyaan sebelum menyimpan berkasnya.">Memeriksa tulisan Anda</h2>
+<p>Sebelum membagikan ADR, baca ulang sebagai orang yang tidak ikut rapat. Pertama, apakah ia bisa memahami masalahnya tanpa bertanya kepada Anda? Kedua, apakah alasannya berupa hal yang bisa diperiksa, bukan selera seperti "lebih modern" atau "lebih keren"? Ketiga, apakah ia tahu apa yang harus dikorbankan akibat pilihan ini?</p>
+<p>Bila salah satu jawabannya tidak, tambahkan satu atau dua kalimat. Tidak perlu indah. Kalimat pendek yang menyebut angka, alasan, dan kerugian sudah jauh lebih berguna daripada paragraf panjang yang hanya memuji pilihan sendiri.</p>
+
+<h2 data-pip="Mana yang terdengar akrab?">Salah kaprah</h2>
+<div class="box bad"><b>"Cukup tulis hasil keputusannya."</b> Tanpa alasan, tidak ada yang bisa menilai apakah masih benar.</div>
+<div class="box bad"><b>"Sekali diterima, berlaku selamanya."</b> Keputusan yang baik menyebut kapan ia perlu diperiksa lagi.</div>
+
+<h2 data-pip="Satu tagihan tercatat dua kali. Tebak sebabnya.">Studi kasus: tagihan ganda</h2>
 <h3>Laporan</h3>
-<p>Pelanggan ditagih dua kali untuk satu pesanan setelah menekan tombol bayar dua kali. Sebulan sebelumnya, constraint <code>UNIQUE</code> pada kolom idempotency key dihapus "agar penulisan lebih cepat", lalu diganti pemeriksaan di aplikasi.</p>
+<p>Seorang pembeli menekan tombol bayar dua kali dan tertagih dua kali. Tiap pembayaran punya kode unik, disebut <b>idempotency key</b>, agar permintaan yang sama tidak diproses dua kali. Dulu database menolak kode kembar lewat aturan <code>UNIQUE</code>. Sebulan lalu aturan itu dihapus "agar lebih cepat", diganti pemeriksaan di program.</p>
 <h3>Kode yang berjalan</h3>
-<pre><code>BEGIN;
-SELECT count(*) AS n FROM lat_bayar WHERE idem_key = 'K-1' \gset
-SELECT pg_sleep(2);  <span class="c">-- meniru pekerjaan lain</span>
-<span class="c">-- INSERT hanya bila n = 0</span>
-INSERT INTO lat_bayar (idem_key, jumlah) VALUES ('K-1', 50000);
-COMMIT;</code></pre>
+<p>Kode ini ditulis dalam <b>SQL</b>, bahasa perintah database. <b>Transaksi</b> adalah beberapa perintah yang berhasil atau batal bersama.</p>
+<pre><code>BEGIN;                            <span class="c">-- mulai transaksi</span>
+SELECT count(*) AS n FROM lat_bayar
+WHERE idem_key = 'K-1' \gset      <span class="c">-- sudah ada berapa? ingat sebagai n</span>
+SELECT pg_sleep(2);               <span class="c">-- meniru pekerjaan lain</span>
+<span class="c">-- baris berikut hanya dijalankan bila n = 0</span>
+INSERT INTO lat_bayar (idem_key, jumlah)
+VALUES ('K-1', 50000);            <span class="c">-- catat pembayaran</span>
+COMMIT;                           <span class="c">-- simpan</span></code></pre>
 <h3>Gejala</h3>
 <p>Dua permintaan bersamaan menghasilkan dua baris:</p>
 <pre><code> idem_key | count |  sum
 ----------+-------+--------
- K-1      |     2 | 100000</code></pre>
+ K-1      |     2 | 100000     <span class="c">-- tercatat dua kali</span></code></pre>
 <div class="quiz"><b>Tebak dulu:</b> Mengapa pemeriksaan "sudah ada atau belum" gagal?<div class="opts">
-<button type="button" data-ok="0">count(*) tidak akurat di tabel kecil</button>
+<button type="button" data-ok="0">Hitungan pada tabel kecil tidak akurat</button>
 <button type="button" data-ok="1">Keduanya memeriksa sebelum salah satunya menyimpan</button>
-<button type="button" data-ok="0">Idempotency key harus berupa angka</button>
-</div><p class="why">Di antara memeriksa dan menyimpan ada celah, dan permintaan kedua masuk lewat celah itu.</p></div>
+<button type="button" data-ok="0">Kode pembayaran harus berupa angka</button>
+</div><p class="why">Ada celah antara memeriksa dan menyimpan.</p></div>
 <div class="reveal">
 <h3>Penyelidikan</h3>
-<p>Kedua sesi membaca <code>n = 0</code>, karena belum ada baris yang di-commit. Keduanya lalu menyimpan.</p>
+<p>Kedua permintaan mendapat <code>n = 0</code>, karena belum ada yang menyimpan. Keduanya lalu menyimpan.</p>
 <h3>Akar masalah</h3>
-<p>Jaminan yang tadinya dipegang database dipindahkan ke kode yang tidak atomik. Alasan constraint itu dipasang tidak pernah dicatat.</p>
+<p>Jaminan yang dipegang database dipindahkan ke program yang memeriksa dan menyimpan secara terpisah. Alasan aturan itu tidak pernah dicatat.</p>
 <h3>Perbaikan</h3>
-<pre><code>ALTER TABLE lat_bayar
-  ADD CONSTRAINT lat_bayar_idem_key_key UNIQUE (idem_key);
-INSERT INTO lat_bayar (idem_key, jumlah) VALUES ('K-1', 50000)
-ON CONFLICT (idem_key) DO NOTHING;</code></pre>
-<p>Data kembar harus dibersihkan dulu, karena constraint tidak bisa dipasang di atas duplikat. Di lab, kedua baris dihapus; pada data nyata, dana yang tertagih dua kali juga harus dikembalikan.</p>
+<pre><code>ALTER TABLE lat_bayar              <span class="c">-- ubah tabel</span>
+  ADD CONSTRAINT lat_bayar_idem_key_key
+  UNIQUE (idem_key);               <span class="c">-- kode harus unik</span>
+INSERT INTO lat_bayar (idem_key, jumlah)
+VALUES ('K-1', 50000)
+ON CONFLICT (idem_key) DO NOTHING; <span class="c">-- bila kembar, abaikan</span></code></pre>
+<p>Baris kembar harus dibereskan dulu, karena aturan unik tidak bisa dipasang di atasnya. Di lab, keduanya dihapus lalu percobaan diulang. Pada data sungguhan, uang yang tertagih ganda juga harus dikembalikan.</p>
 <h3>Bukti</h3>
 <pre><code> idem_key | count |  sum
 ----------+-------+-------
  K-1      |     1 | 50000</code></pre>
 <h3>Pelajaran</h3>
-<p>Kalimat ADR yang mencegah kejadian ini singkat: "Keunikan idempotency key dijaga database. Menghapusnya membuka tagihan ganda." Keluhan kecepatan lalu bisa dijawab dengan pengukuran, bukan dengan menghapus jaminan.</p>
+<p>Satu kalimat di ADR dapat mencegah kejadian ini: "Keunikan kode pembayaran dijaga database. Menghapusnya membuka tagihan ganda."</p>
 </div>
 
-<h2 data-pip="Selesai. Sekarang Anda siap menulis ADR sendiri.">Rangkuman</h2>
-<div class="box good"><ol><li>ADR menjawab mengapa: konteks berangka, keputusan, alternatif, konsekuensi.</li><li>Tulis pemicu tinjau ulang yang bisa diukur.</li><li>Keputusan yang berubah ditulis sebagai ADR baru, yang lama ditandai digantikan.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Ingat satu keputusan teknis di proyek Anda. Bisakah Anda menyebut satu alternatif yang ditolak dan alasannya dalam dua kalimat?</p></details>
-<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang belum jelas, sebutkan saja.</div>
+<h2 data-pip="Selamat, Anda siap menulis ADR pertama.">Rangkuman</h2>
+<div class="box good"><ol><li>ADR menjawab "mengapa": keadaan, keputusan, pilihan lain, dan akibat.</li><li>Pemicu tinjau ulang harus bisa diperiksa.</li><li>Keputusan yang berubah mendapat catatan baru.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Ingat satu kesepakatan di kelompok Anda. Bisakah Anda menyebut satu pilihan lain yang ditolak dan alasannya?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang masih kabur, sebutkan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 08.52 CST · sumber <code>modules/9-01-sql-vs-nosql/k4-adr.md</code> (sha d006af67e3) · commit dasar d5aa386 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.09 CST · sumber <code>modules/9-01-sql-vs-nosql/k4-adr.md</code> (sha 9cd0be5f6f) · commit dasar 94bc7ff (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

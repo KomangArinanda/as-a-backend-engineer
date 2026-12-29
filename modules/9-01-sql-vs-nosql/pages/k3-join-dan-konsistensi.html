@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T00:51:29Z">
+<meta name="generated-at" content="2026-12-29T02:09:04Z">
 <meta name="source-file" content="modules/9-01-sql-vs-nosql/k3-join-dan-konsistensi.md">
-<meta name="source-sha" content="be9edd7dc6">
-<meta name="base-commit" content="d5aa386+uncommitted">
+<meta name="source-sha" content="b8a81eb6e0">
+<meta name="base-commit" content="94bc7ff+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,104 +94,114 @@ td,th,code{overflow-wrap:anywhere}
 <h1>Join dan konsistensi</h1>
 <div class="meta">Konsep 3 dari 4 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>perbedaan menggabungkan data saat dibaca dan saat ditulis;</li><li>aturan mana yang dijaga database dan mana yang menjadi tugas Anda;</li><li>bagaimana perubahan bisa hilang tanpa satu pun error.</li></ul></div>
+<div class="goal"><b>Setelah membaca ini, Anda akan bisa:</b><ul><li>membedakan menggabungkan data saat dibaca dan menyalin data saat ditulis;</li><li>menyebut aturan mana yang dijaga database;</li><li>menjelaskan bagaimana sebuah perubahan bisa hilang tanpa pesan kesalahan.</li></ul></div>
 
-<h2 data-pip="Dua surat, satu alamat. Bayangkan keduanya.">Cerita: alamat di buku atau di tiap surat</h2>
-<div class="story"><p>Sebuah kantor mengirim surat rutin. Cara pertama: simpan alamat di buku alamat, lalu salin saat menulis amplop. Cara kedua: tempel alamat di setiap berkas pelanggan.</p>
-<ol class="pain"><li>Cara pertama butuh membuka buku setiap kali.</li><li>Cara kedua cepat dibaca, tetapi saat pelanggan pindah, semua berkas harus dicari.</li><li>Sebagian berkas lama memang harus tetap memuat alamat lama, sebagai bukti kirim.</li></ol>
-<p>Di dunia database, cara pertama adalah <b>tabel dan join</b>. Cara kedua adalah <b>dokumen dengan embed</b>.</p></div>
+<h2 data-pip="Pernah menyimpan nomor teman yang sudah ganti?">Cerita: nomor ponsel ketua kelas</h2>
+<div class="story"><p>Sepuluh teman menulis nomor ponsel ketua kelas di catatan masing-masing. Lalu ketua ganti nomor.</p>
+<ol class="pain"><li>Sepuluh catatan harus diubah.</li><li>Satu teman lupa. Ia menelepon nomor lama.</li><li>Sekarang ada dua nomor berbeda, dan tidak jelas mana yang benar.</li></ol>
+<p>Cara lain: semua catatan hanya menulis "ketua kelas", sedangkan nomornya disimpan di satu daftar kontak. Ganti sekali, semua ikut benar. Harganya: setiap mau menelepon, daftar itu harus dibuka.</p></div>
 
-<h2 data-pip="Snapshot dan salinan itu dua hal berbeda, ingat ini.">Istilah baru</h2>
+<h2 data-pip="Dua cara ini punya nama resmi.">Idenya: gabungkan atau salin</h2>
+<p><b>Database</b> (program penyimpan data) menghadapi pilihan yang sama. Pertama, tiap fakta ditulis sekali dalam <b>tabel</b> (baris dan kolom), lalu digabungkan saat dibaca. Kedua, fakta disalin ke dalam satu <b>dokumen</b>, yaitu satu berkas bertingkat berisi semua data tentang satu hal, biasanya berbentuk <b>JSON</b> (teks berisi pasangan nama dan nilai).</p>
+<h2 data-pip="Tiga kata dulu, yang lain menyusul saat dibutuhkan.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Join</b><span>Menggabungkan baris dari beberapa tabel saat query dijalankan.</span></div>
-<div class="term"><b>Embed</b><span>Menyimpan data terkait di dalam dokumen induk.</span></div>
-<div class="term"><b>Foreign key</b><span>Constraint yang menjamin acuan menunjuk baris yang benar-benar ada.</span></div>
-<div class="term"><b>Snapshot</b><span>Salinan yang sengaja dibekukan pada saat tertentu.</span></div>
-<div class="term"><b>Lost update</b><span>Perubahan seseorang tertimpa perubahan orang lain.</span></div>
-<div class="term"><b>Atomic</b><span>Operasi yang terjadi utuh atau tidak sama sekali, tanpa celah di tengahnya.</span></div>
+<div class="term"><b>Join</b><span>Menggabungkan baris dari beberapa tabel saat query (pertanyaan kepada database) dijalankan.</span></div>
+<div class="term"><b>Embed</b><span>Menyalin data terkait ke dalam dokumen saat ditulis.</span></div>
+<div class="term"><b>Snapshot</b><span>Salinan yang sengaja dibekukan pada satu saat.</span></div>
 </div>
 
-<h2 data-pip="Ikuti di mana pekerjaannya dipindahkan.">Cara kerja: kapan data digabung</h2>
-<div class="flow"><div><b>Tabel</b>tulis fakta sekali</div><div class="ar">→</div><div><b>Join</b>gabungkan saat dibaca</div></div>
-<div class="flow"><div><b>Dokumen</b>gabungkan saat ditulis</div><div class="ar">→</div><div><b>Baca</b>ambil satu dokumen</div></div>
-<p>Pekerjaan menggabungkan tidak hilang. Ia hanya berpindah waktu. Join membayar saat membaca: database mengambil baris dari beberapa tabel. Dengan index pada kunci dan sedikit baris, biayanya sangat kecil. Embed membayar saat menulis: setiap salinan harus benar sejak awal, dan harus diperbarui bila aslinya berubah. Bacanya cukup satu akses, karena semua sudah ada di satu tempat.</p>
-<table><tr><th>Operasi</th><th>Tabel</th><th>Dokumen</th></tr>
-<tr><td>Baca satu objek utuh</td><td>Beberapa akses index</td><td>Satu akses</td></tr>
-<tr><td>Ubah fakta yang dipakai bersama</td><td>Satu baris</td><td>Setiap dokumen yang memuatnya</td></tr>
-<tr><td>Laporan lintas objek</td><td>Query biasa</td><td>Bongkar tiap dokumen</td></tr></table>
+<h2 data-pip="Lihat dua bentuk ini berdampingan.">Cara kerjanya</h2>
+<pre><code><span class="c">-- Tabel: nama barang hanya ada di satu tempat</span>
+barang: 1 | Buku
+nota:   101 | barang 1
+nota:   102 | barang 1
 
-<h2 data-pip="Ini inti halaman: siapa penjaganya.">Siapa yang menjaga aturan</h2>
-<p>Pada tabel, Anda bisa mendeklarasikan aturan, dan database menegakkannya untuk semua penulis: aplikasi, skrip, dan orang yang mengetik di konsol. Foreign key menolak acuan ke baris yang tidak ada. <code>UNIQUE</code> menolak data kembar. <code>CHECK</code> menolak nilai di luar daftar.</p>
-<p>Di dalam <code>jsonb</code>, database hanya memastikan teksnya JSON yang sah. Ia tidak tahu bahwa field <code>penulis_id</code> menunjuk ke tabel penulis. Aturan bisa ditambahkan lewat <code>CHECK</code> atas isi dokumen, tetapi foreign key tidak bisa. Jadi penjagaan pindah ke kode aplikasi, dan setiap penulis harus mematuhinya.</p>
-<pre><code><span class="c">-- dijaga database</span>
-pengarang_id bigint NOT NULL REFERENCES pengarang
-<span class="c">-- tidak dijaga database</span>
-doc-&gt;'pengarang'-&gt;&gt;'id'</code></pre>
-<aside class="bot"><p><b>Bit:</b> Sebelum menyalin data, tanya: salinan ini harus selalu sama dengan sumbernya, atau justru harus dibekukan?</p></aside>
+<span class="c">-- Dokumen: nama barang disalin ke tiap nota</span>
+{"nota": 101, "barang_id": 1, "nama": "Buku"}
+{"nota": 102, "barang_id": 1, "nama": "Buku"}</code></pre>
+<p>Pada bentuk tabel, membaca nota berarti membaca dua tempat lalu menyambungkannya lewat nomor barang. Kerjanya sedikit lebih banyak saat membaca. Pada bentuk dokumen, sekali baca semuanya sudah ada. Kerjanya berpindah ke saat menulis: bila sesuatu berubah, tiap salinan harus ditemukan.</p>
+<table><tr><th>Pekerjaan</th><th>Tabel</th><th>Dokumen</th></tr>
+<tr><td>Baca satu nota lengkap</td><td>Gabungkan dulu</td><td>Sekali baca</td></tr>
+<tr><td>Ganti nama barang</td><td>Ubah satu baris</td><td>Ubah tiap salinan</td></tr>
+<tr><td>Hitung penjualan semua nota</td><td>Query biasa</td><td>Buka tiap dokumen</td></tr></table>
 
-<h2 data-pip="Snapshot bukan kesalahan. Yang penting disengaja.">Salinan yang benar dan salinan yang salah</h2>
-<p>Tidak semua salinan itu masalah. Harga pada struk harus tetap seperti saat pembelian, walaupun harga katalog naik. Itu <b>snapshot</b>, dan mengubahnya justru salah. Sebaliknya, nama kategori pada halaman pencarian harus mengikuti nama terbaru. Itu salinan yang harus <b>selalu sama</b>.</p>
-<p>Untuk jenis kedua, tentukan satu sumber kebenaran, satu jalur yang memperbarui salinan, batas keterlambatan yang bisa diterima, dan query untuk menemukan salinan yang berbeda. Bila salinan diperbarui belakangan, sistem disebut <b>eventual consistency</b>: akan sama, tetapi tidak seketika.</p>
+<h2 data-pip="Database bisa jadi penjaga, asal tahu aturannya.">Siapa yang menjaga aturan</h2>
+<p>Pada tabel, Anda bisa menyatakan aturan, lalu database menolak data yang melanggar. Aturan seperti ini disebut <b>constraint</b>. Dua contohnya:</p>
+<ol><li><b>Foreign key</b>: nomor rujukan harus menunjuk baris yang benar-benar ada. Nota untuk barang nomor 99 ditolak bila barang 99 tidak ada.</li><li><b>UNIQUE</b>: nilai tidak boleh kembar, misalnya satu nomor mahasiswa hanya untuk satu orang.</li></ol>
+<pre><code>barang_id int NOT NULL        <span class="c">-- wajib diisi</span>
+  REFERENCES lat_barang       <span class="c">-- harus ada di tabel barang</span></code></pre>
+<p>Di dalam dokumen, database hanya tahu bahwa isinya JSON yang sah. Ia tidak tahu bahwa <code>barang_id</code> di situ menunjuk ke tabel barang. Penjagaan pindah ke program yang Anda tulis.</p>
+<aside class="bot"><p><b>Bit:</b> Sebelum menyalin data, tanyakan: salinan ini harus dibekukan, atau harus selalu sama dengan aslinya?</p></aside>
 
-<h2 data-pip="Bagian ini sering mengejutkan orang.">Transaksi tidak otomatis melindungi</h2>
-<p>Dokumen sering diubah dengan pola: baca seluruh dokumen, ubah di aplikasi, tulis kembali seluruhnya. Dua pengguna bisa membaca versi yang sama. Yang menulis terakhir menimpa yang pertama. Membungkusnya dengan <code>BEGIN</code> dan <code>COMMIT</code> pada isolation level default tidak cukup, karena nilai yang dibaca sudah usang ketika ditulis.</p>
+<h2 data-pip="Tidak semua salinan itu buruk.">Salinan yang dibekukan</h2>
+<p>Struk kantin mencatat harga Rp8.000. Minggu depan harga naik. Struk lama tidak boleh ikut berubah, karena ia bukti transaksi. Itu <b>snapshot</b>, dan menyalinnya benar.</p>
+<p>Sebaliknya, papan menu harus menampilkan harga terbaru. Bila papan menu menyimpan salinan, salinan itu harus disamakan. Tentukan satu tempat yang dipercaya, dan cara menyamakan salinannya. Bila salinan menyusul setelah beberapa saat, keadaan itu disebut <b>eventual consistency</b>: pada akhirnya sama, tetapi tidak seketika.</p>
+
+<h2 data-pip="Pelan-pelan, bagian ini sering mengejutkan.">Perubahan yang tertimpa</h2>
+<p>Dua orang masing-masing memotret daftar belanja di papan. Tiap orang menulis ulang daftar itu dengan tambahan satu barang, lalu menempelkannya menggantikan yang lama. Yang menempel terakhir menang, dan tambahan orang pertama lenyap. Ini disebut <b>lost update</b>.</p>
 <div class="stepper"><div class="lanes"><span class="nk">Ponsel</span><span class="arrow"></span><span class="ns">Laptop</span></div>
-<ol><li data-a="k" data-s="→">Ponsel membaca dokumen: daftar kosong.</li><li data-a="s" data-s="←">Laptop membaca dokumen yang sama: daftar kosong.</li><li data-a="k" data-s="→">Ponsel menulis daftar berisi "sabun".</li><li data-a="s" data-s="←">Laptop menulis daftar berisi "beras". "Sabun" hilang.</li></ol>
+<ol><li data-a="k" data-s="→">Ponsel membaca daftar: masih kosong.</li><li data-a="s" data-s="←">Laptop membaca daftar yang sama: masih kosong.</li><li data-a="k" data-s="→">Ponsel menulis daftar berisi "sabun".</li><li data-a="s" data-s="←">Laptop menulis daftar berisi "beras". "Sabun" hilang.</li></ol>
 <div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Database punya fitur <b>transaksi</b>: beberapa perintah yang diapit <code>BEGIN</code> (mulai) dan <code>COMMIT</code> (simpan) berhasil semua atau batal semua. Fitur itu berguna, tetapi dengan pengaturan bawaan ia tidak melarang dua pihak membaca isi lama yang sama.</p>
 
-<h2 data-pip="Tiga pertanyaan ini cepat dijawab dan sangat berguna.">Memilih antara tabel dan dokumen</h2>
-<p>Tanyakan tiga hal. Apakah data anak selalu dibaca bersama induknya? Apakah data anak pernah dicari atau dihitung tanpa induknya? Apakah ada nilai yang dipakai banyak induk dan bisa berubah? Jawaban "ya, tidak, tidak" mendukung dokumen, misalnya pengaturan tampilan milik satu pengguna. Jawaban "tidak selalu, ya, ya" mendukung tabel, misalnya peserta yang mengikuti banyak kegiatan.</p>
-<p>Keduanya juga bisa digabung dalam satu database. Kolom biasa dipakai untuk data yang dicari, digabung, dan dijaga constraint. Kolom <code>jsonb</code> dipakai untuk bagian yang bentuknya bervariasi atau yang memang dibekukan. Dengan begitu, Anda tidak perlu memilih satu gaya untuk seluruh aplikasi. Ingat juga batas transaksi: perubahan pada satu dokumen mudah dibuat atomik, sedangkan perubahan serentak pada ribuan salinan menjadi operasi besar yang harus dirancang.</p>
-<h2 data-pip="Mana yang pernah Anda anggap benar?">Salah kaprah yang umum</h2>
-<div class="box bad"><b>Salah kaprah:</b> "Join itu lambat." Join ber-index untuk sedikit baris sangat murah. Ukur sebelum menghindarinya.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Dokumen pasti konsisten karena satu tempat." Itu hanya berlaku di dalam satu dokumen.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Sudah pakai transaksi, jadi aman." Pola baca lalu tulis masih bisa menimpa.</div>
+<h2 data-pip="Tiga pertanyaan cepat ini berguna sekali.">Memilih tabel atau dokumen</h2>
+<p>Ajukan tiga pertanyaan. Apakah data di dalamnya selalu dibaca bersama induknya (hal utama yang memuatnya)? Apakah ia pernah dicari tanpa induknya? Apakah ada nilai yang dipakai banyak induk dan bisa berubah? Pengaturan tampilan milik satu akun cocok sebagai dokumen. Daftar peserta berbagai kegiatan lebih cocok sebagai tabel. Keduanya boleh dipakai dalam satu database: kolom biasa untuk yang dicari dan dijaga, kolom <code>jsonb</code> (tipe JSON di PostgreSQL, database di lab ini) untuk yang bentuknya beragam.</p>
 
-<h2 data-pip="Barang belanja menghilang. Coba tebak ke mana.">Studi kasus: isi keranjang yang hilang</h2>
+<h2 data-pip="Kebiasaan kecil yang menyelamatkan banyak waktu.">Bila terpaksa menyalin</h2>
+<p>Kadang menyalin memang pilihan yang masuk akal, misalnya karena halaman itu sangat sering dibuka. Sebelum melakukannya, tulis empat hal. Data mana yang asli. Siapa satu-satunya bagian program yang boleh memperbarui salinan. Berapa lama salinan boleh tertinggal. Bagaimana cara memeriksa apakah ada salinan yang berbeda dari aslinya.</p>
+<p>Hal keempat sering dilupakan. Tanpa pemeriksaan berkala, salinan yang salah bisa bertahan berbulan-bulan, karena tidak ada pesan kesalahan. Orang baru menyadarinya ketika dua laporan menunjukkan angka berbeda.</p>
+
+<h2 data-pip="Mana yang pernah Anda anggap benar?">Salah kaprah</h2>
+<div class="box bad"><b>"Join pasti lambat."</b> Dengan index (daftar bantu untuk mencari) dan sedikit baris, join sangat murah. Ukur dulu.</div>
+<div class="box bad"><b>"Sudah pakai transaksi, pasti aman."</b> Membaca lalu menulis masih bisa menimpa.</div>
+
+<h2 data-pip="Barang belanja hilang. Ke mana perginya?">Studi kasus: isi keranjang berkurang</h2>
 <h3>Laporan</h3>
-<p>Pelanggan menambahkan sabun dari ponsel dan beras dari laptop pada waktu hampir bersamaan. Di keranjang hanya ada satu barang. Tidak ada pesan error.</p>
+<p>Seorang pembeli menambah sabun dari ponsel dan beras dari laptop hampir bersamaan. Di keranjang hanya ada satu barang. Tidak ada pesan kesalahan.</p>
 <h3>Kode yang berjalan</h3>
-<pre><code>BEGIN;
-SELECT doc AS lama FROM lat_keranjang WHERE id = 1 \gset
-SELECT pg_sleep(2);  <span class="c">-- jeda aplikasi mengolah data</span>
-UPDATE lat_keranjang
+<pre><code>BEGIN;                                <span class="c">-- mulai transaksi</span>
+SELECT doc AS lama FROM lat_keranjang
+WHERE id = 1 \gset                    <span class="c">-- baca, ingat sebagai "lama"</span>
+SELECT pg_sleep(2);                   <span class="c">-- diam 2 detik, meniru program bekerja</span>
+UPDATE lat_keranjang                  <span class="c">-- tulis ulang seluruh dokumen</span>
 SET doc = jsonb_set(:'lama'::jsonb, '{items}',
-  (:'lama'::jsonb-&gt;'items') || to_jsonb(:'barang'::text))
+  (:'lama'::jsonb-&gt;'items')
+  || to_jsonb(:'barang'::text))       <span class="c">-- daftar lama + barang baru</span>
 WHERE id = 1;
-COMMIT;</code></pre>
+COMMIT;                               <span class="c">-- simpan</span></code></pre>
 <h3>Gejala</h3>
-<p>Kedua sesi selesai dengan sukses. Isi akhirnya hanya satu barang:</p>
-<pre><code>{"items": ["beras"]}   <span class="c">-- bisa juga "sabun", tergantung siapa terakhir</span></code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Mengapa satu barang hilang walaupun kedua transaksi berhasil?<div class="opts">
-<button type="button" data-ok="1">Keduanya menulis seluruh dokumen berdasarkan isi lama yang sama</button>
-<button type="button" data-ok="0">jsonb tidak mendukung transaksi</button>
-<button type="button" data-ok="0">pg_sleep membatalkan transaksi pertama</button>
-</div><p class="why">Penulis kedua tidak pernah melihat barang penulis pertama.</p></div>
+<p>Kedua perintah sukses, tetapi isinya satu barang:</p>
+<pre><code>{"items": ["beras"]}   <span class="c">-- bisa juga "sabun", tergantung yang terakhir</span></code></pre>
+<div class="quiz"><b>Tebak dulu:</b> Seandainya baris <code>pg_sleep(2)</code> dihapus, apakah masalahnya hilang?<div class="opts">
+<button type="button" data-ok="0">Ya, karena penyebabnya adalah jeda itu</button>
+<button type="button" data-ok="1">Tidak, hanya menjadi lebih jarang terjadi</button>
+<button type="button" data-ok="0">Ya, karena transaksi akan mengunci daftar saat dibaca</button>
+</div><p class="why">Jarak antara membaca dan menulis mengecil, tetapi tetap ada.</p></div>
 <div class="reveal">
 <h3>Penyelidikan</h3>
-<p>Urutannya sama dengan diagram langkah di atas. Kedua <code>SELECT</code> berjalan sebelum ada <code>UPDATE</code>, jadi keduanya memegang daftar kosong.</p>
+<p>Kedua <code>SELECT</code> berjalan sebelum salah satu <code>UPDATE</code>. Keduanya memegang daftar kosong.</p>
 <h3>Akar masalah</h3>
-<p>Perubahan dihitung di luar database dari data yang sudah usang, lalu seluruh dokumen ditimpa.</p>
+<p>Daftar baru dihitung di luar database dari isi yang sudah usang, lalu menimpa seluruhnya.</p>
 <h3>Perbaikan</h3>
-<p>Biarkan database menghitung dari nilai terbaru dalam satu pernyataan:</p>
+<p>Minta database menghitung dari isi terbaru dalam satu perintah. Perintah yang terjadi utuh tanpa celah seperti ini disebut <b>atomic</b>.</p>
 <pre><code>UPDATE lat_keranjang
-SET doc = jsonb_set(doc, '{items}',
+SET doc = jsonb_set(doc, '{items}',          <span class="c">-- pakai doc saat ini</span>
   (doc-&gt;'items') || to_jsonb(:'barang'::text))
 WHERE id = 1;</code></pre>
-<p>Atau simpan tiap barang sebagai baris dengan primary key <code>(keranjang_id, barang)</code> dan <code>ON CONFLICT ... DO UPDATE</code>, sehingga jumlahnya dijaga database.</p>
+<p>Cara lain: satu baris per barang di tabel, dengan aturan unik (keranjang, barang), sehingga barang yang sama hanya menambah jumlah.</p>
 <h3>Bukti</h3>
 <pre><code>{"items": ["sabun", "beras"]}   <span class="c">-- urutannya bisa berbeda</span></code></pre>
 <h3>Pelajaran</h3>
-<p>Pilihan lain adalah version column: tulis hanya bila versinya belum berubah, lalu ulangi bila gagal. Apa pun caranya, penulisan bersamaan adalah bagian dari pola akses dan harus diputuskan sejak desain.</p>
+<p>Ada juga cara memakai nomor versi: tulis hanya bila nomor versi belum berubah; bila sudah, baca ulang. Pikirkan sejak awal apa yang terjadi bila dua orang mengubah data yang sama.</p>
 </div>
 
-<h2 data-pip="Hampir selesai. Coba ingat tiga poinnya.">Rangkuman</h2>
-<div class="box good"><ol><li>Join membayar saat baca, embed membayar saat tulis.</li><li>Constraint menjaga tabel; isi dokumen sebagian besar dijaga kode Anda.</li><li>Bedakan snapshot dari salinan yang harus selalu sama, dan waspadai baca, ubah, tulis seluruh dokumen.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Di sebuah blog, nama penulis tampil di tiap artikel. Menurut Anda, itu snapshot atau harus selalu sama? Siapa yang berhak memutuskan?</p></details>
-<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang belum jelas, sebutkan saja.</div>
+<h2 data-pip="Coba ingat tiga poinnya tanpa melihat.">Rangkuman</h2>
+<div class="box good"><ol><li>Join bekerja saat membaca, embed menambah kerja saat menulis.</li><li>Constraint menjaga kolom tabel, sedangkan isi dokumen sebagian besar dijaga program Anda.</li><li>Bedakan snapshot dari salinan yang harus selalu sama, dan waspadai pola baca lalu tulis ulang.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Di aplikasi obrolan, nama tampilan teman muncul di tiap pesan. Menurut Anda, sebaiknya dibekukan atau ikut berubah?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang masih kabur, sebutkan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 08.51 CST · sumber <code>modules/9-01-sql-vs-nosql/k3-join-dan-konsistensi.md</code> (sha be9edd7dc6) · commit dasar d5aa386 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.09 CST · sumber <code>modules/9-01-sql-vs-nosql/k3-join-dan-konsistensi.md</code> (sha b8a81eb6e0) · commit dasar 94bc7ff (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

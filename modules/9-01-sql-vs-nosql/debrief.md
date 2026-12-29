@@ -9,14 +9,16 @@
    dipindahkan ke dokumen?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** Platform kursus online memiliki: (1) pendaftaran kelas langsung
-  dengan 30 kursi, (2) posisi terakhir video yang ditonton tiap peserta,
-  diperbarui setiap 10 detik, (3) halaman silabus yang dibaca utuh dan jarang
-  diubah, (4) pencarian kursus dari teks bebas. Rekan mengusulkan satu document
-  database untuk semuanya, dengan nama pengajar disalin ke setiap silabus dan
-  daftar peserta disimpan sebagai larik di dokumen kelas. Pilih penyimpanan
-  untuk tiap kebutuhan, sebutkan dua risiko usulan itu, dan tulis satu pemicu
-  yang membuat Anda meninjau keputusan.
+- **Skenario:** Sebuah tempat kursus membuat aplikasi dengan empat kebutuhan:
+  (1) pendaftaran kelas yang kursinya hanya 30, (2) posisi terakhir video yang
+  ditonton tiap peserta, dicatat tiap 10 detik, (3) halaman rencana belajar yang
+  selalu dibaca utuh dan jarang diubah, (4) mencari kursus dengan mengetik kata
+  bebas. Teman Anda mengusulkan satu database dokumen untuk semuanya: nama
+  pengajar disalin ke tiap rencana belajar, dan daftar peserta disimpan sebagai
+  daftar di dalam dokumen kelas.
+  1. Pilih cara penyimpanan untuk tiap kebutuhan dan beri alasan.
+  2. Sebutkan dua hal yang bisa salah dari usulan teman Anda.
+  3. Tulis satu kondisi terukur yang membuat Anda memeriksa keputusan lagi.
 - **Kriteria tuntas:** (1) relasional atau penjaga atomik, karena kursi tidak
   boleh terjual lebih; larik di dokumen rawan lost update atau melewati 30.
   (2) key-value atau tabel sederhana; kehilangan beberapa detik dapat diterima,

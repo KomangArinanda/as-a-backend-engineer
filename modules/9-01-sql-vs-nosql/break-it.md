@@ -4,6 +4,12 @@ Hanya di lab (`~/labs/track9/9-01`). Jalankan skill `preflight` (kategori
 Break-it) dulu. Tugas mandiri harus sudah lolos review hasil. Jangan memberi
 tahu mentee isi `rusak.sh` sebelum ia selesai mendiagnosis.
 
+**Untuk mentee, sebelum mulai:** Break-it adalah latihan mencari penyebab
+masalah yang sengaja dibuat di komputer Anda sendiri. Tidak ada yang rusak
+permanen. **Larik** berarti daftar berurutan di dalam JSON, dan **elemen** adalah
+satu isi daftar itu. Jelaskan cara membaca query gejala: ia memecah daftar
+pesanan di tiap dokumen, memilih toko nomor 7, lalu menghitung per nama.
+
 ## Skenario 1: Satu toko, dua nama di laporan
 - **Prasyarat:** review hasil lolos, `pm` terdefinisi.
 - **Sabotase (perintah):**
@@ -54,6 +60,6 @@ tahu mentee isi `rusak.sh` sebelum ia selesai mendiagnosis.
   pm -c "SELECT nama, to_regclass('pelanggan_doc') IS NULL AS bersih FROM toko WHERE id = 7"
   ```
   Hasil: `Toko 7 | t`.
-- **Pertanyaan pencegahan:** "Bagaimana Anda mendeteksi salinan yang tidak sama
-  sebelum finance menemukannya?" (Query rekonsiliasi terjadwal antara dokumen
+- **Pertanyaan pencegahan:** "Bagaimana Anda mengetahui ada salinan yang tidak
+  sama sebelum bagian keuangan menemukannya?" (Query pencocokan berkala antara dokumen
   dan tabel sumber, satu penulis untuk tiap salinan, atau tidak menyalin.)

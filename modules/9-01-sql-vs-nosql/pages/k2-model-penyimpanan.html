@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T00:51:29Z">
+<meta name="generated-at" content="2026-12-29T02:09:04Z">
 <meta name="source-file" content="modules/9-01-sql-vs-nosql/k2-model-penyimpanan.md">
-<meta name="source-sha" content="9dc6096059">
-<meta name="base-commit" content="d5aa386+uncommitted">
+<meta name="source-sha" content="5ad4a17fa8">
+<meta name="base-commit" content="94bc7ff+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,100 +94,121 @@ td,th,code{overflow-wrap:anywhere}
 <h1>Lima model penyimpanan</h1>
 <div class="meta">Konsep 2 dari 4 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>bentuk data lima model: relasional, key-value, dokumen, wide-column, dan search;</li><li>pertanyaan apa yang murah dan mahal pada masing-masing;</li><li>mengapa satu database sering cukup di awal.</li></ul></div>
+<div class="goal"><b>Setelah membaca ini, Anda akan bisa:</b><ul><li>mengenali lima cara menyusun data;</li><li>menyebut apa yang mudah dan apa yang sulit pada tiap cara;</li><li>menjelaskan mengapa satu database sering cukup di awal.</li></ul></div>
 
-<h2 data-pip="Satu toko, banyak cara bertanya.">Cerita: satu data, lima cara bertanya</h2>
-<div class="story"><p>Sebuah toko buku daring punya satu kumpulan data, tetapi pertanyaannya bermacam-macam:</p>
-<ol class="pain"><li>"Catat pembelian ini dan kurangi stoknya, dua-duanya atau tidak sama sekali."</li><li>"Siapa pemilik token login ini?"</li><li>"Tampilkan seluruh halaman produk."</li><li>"Simpan setiap klik pengunjung, jutaan per hari."</li><li>"Cari 'novel detektif', walaupun saya salah ketik."</li></ol>
-<p>Tidak ada satu susunan data yang paling baik untuk semuanya. Karena itu ada beberapa <b>model penyimpanan</b>.</p></div>
+<h2 data-pip="Anda sebenarnya sudah mengenal idenya.">Cerita: cara menaruh barang</h2>
+<div class="story"><p>Di kampus Anda menemui banyak cara menyimpan sesuatu.</p>
+<ol class="pain"><li><b>Loker bernomor:</b> tahu nomornya, langsung dapat isinya. Tetapi untuk tahu "loker mana yang berisi jas lab", semua harus dibuka.</li><li><b>Map per mahasiswa:</b> semua berkas satu orang ada bersama. Tetapi mengganti nama sebuah jurusan berarti membuka banyak map.</li><li><b>Katalog perpustakaan:</b> ketik sebagian judul, muncul daftar buku yang mirip.</li></ol>
+<p>Tidak ada cara yang terbaik untuk semua keperluan.</p></div>
 
-<h2 data-pip="Kenali dulu namanya, detailnya menyusul.">Istilah baru</h2>
+<h2 data-pip="Namanya model data, artinya cara menyusun.">Idenya: beberapa model data</h2>
+<p>Seperti tempat barang tadi, penyimpanan data di komputer juga punya beberapa cara penyusunan. Kenali dulu tiga kata ini.</p>
+<h2 data-pip="Tiga kata dulu, lalu kita kenalan dengan lima model.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Model data</b><span>Cara data disusun dan operasi apa yang disediakan.</span></div>
-<div class="term"><b>TTL</b><span>Time to live: masa berlaku, setelah lewat data dianggap hilang.</span></div>
-<div class="term"><b>Embed</b><span>Menaruh data terkait di dalam satu dokumen.</span></div>
-<div class="term"><b>Partition key</b><span>Nilai yang menentukan di kelompok atau server mana baris disimpan.</span></div>
-<div class="term"><b>Inverted index</b><span>Daftar dari kata ke dokumen yang memuat kata itu.</span></div>
-<div class="term"><b>Source of truth</b><span>Sumber kebenaran: tempat yang dipercaya bila salinan berbeda.</span></div>
+<div class="term"><b>Database</b><span>Program yang menyimpan data dan menjawab pertanyaan tentangnya.</span></div>
+<div class="term"><b>Model data</b><span>Cara database menyusun data.</span></div>
+<div class="term"><b>Pola akses</b><span>Daftar cara data akan dicari dan diubah. Model dipilih menurut daftar ini.</span></div>
 </div>
+<p>Untuk tiap model, ajukan dua pertanyaan: apa yang menjadi <b>mudah</b> (sedikit kerja), dan apa yang menjadi <b>sulit</b> (banyak kerja).</p>
 
-<h2 data-pip="Perhatikan kolom 'mahal', di situ pilihannya ditentukan.">Cara kerja: apa yang murah dan apa yang mahal</h2>
-<div class="flow"><div><b>Susunan data</b>bagaimana data dikelompokkan</div><div class="ar">→</div><div><b>Jalur cepat</b>pertanyaan yang langsung terjawab</div><div class="ar">→</div><div><b>Harga</b>pertanyaan lain dan aturan yang harus Anda jaga sendiri</div></div>
-<table><tr><th>Model</th><th>Murah</th><th>Mahal atau tidak ada</th></tr>
-<tr><td>Relasional</td><td>Gabungan data, transaksi banyak baris, pertanyaan baru</td><td>Tulis sangat besar di satu server</td></tr>
-<tr><td>Key-value</td><td>Ambil atau tulis lewat satu kunci</td><td>Mencari menurut isi nilai</td></tr>
-<tr><td>Dokumen</td><td>Baca satu objek utuh</td><td>Relasi antar dokumen</td></tr>
-<tr><td>Wide-column [B]</td><td>Tulis besar dan baca per partition</td><td>Query di luar rancangan</td></tr>
-<tr><td>Search</td><td>Teks bebas dan relevansi</td><td>Menjadi sumber kebenaran</td></tr></table>
+<h2 data-pip="Mirip spreadsheet yang saling terhubung.">1. Relasional</h2>
+<p>Data disimpan dalam <b>tabel</b>, yaitu baris dan kolom. Tabel saling merujuk memakai nomor. Tabel pesanan hanya menyimpan nomor pelanggan, sedangkan namanya ada di tabel pelanggan. Menggabungkan keduanya saat ditanya disebut <b>join</b>.</p>
+<pre><code>pelanggan            pesanan
+id | nama            id | pelanggan_id | total
+7  | Sari            1  | 7            | 20000   <span class="c">-- 7 menunjuk Sari</span></code></pre>
+<p>Mudah: menjawab pertanyaan baru yang belum direncanakan, dan menjaga aturan data. Sulit: melayani penulisan yang luar biasa banyak pada satu komputer.</p>
 
-<h2 data-pip="Dua model ini kemungkinan sudah pernah Anda temui.">Relasional dan key-value</h2>
-<p>Model <b>relasional</b> menyimpan data dalam tabel. Setiap fakta ditulis sekali, lalu dihubungkan dengan foreign key dan digabung dengan join. Database menjaga aturan lewat constraint, dan transaksi membuat beberapa perubahan berhasil atau gagal bersama. Harganya: menyusun ulang data saat dibaca butuh kerja, dan menambah server untuk penulisan tidak sederhana.</p>
-<p>Model <b>key-value</b> mirip kamus. Anda memberi kunci, store mengembalikan nilai. Store tidak peduli isi nilai, sehingga operasinya sangat sederhana dan cepat. Sering kali datanya disimpan di memori dengan TTL. Sesi login dan cache adalah contoh khasnya. Harganya jelas: bila Anda ingin mencari "semua sesi milik pengguna ini", Anda harus memeriksa semua nilai atau menyimpan daftar tambahan sendiri.</p>
+<h2 data-pip="Loker bernomor: itulah key-value.">2. Key-value</h2>
+<p>Seperti loker. Anda memberi satu <b>kunci</b> (<i>key</i>), database mengembalikan <b>nilai</b> (<i>value</i>). Database tidak memeriksa isi nilai. Karena pekerjaannya sedikit, sangat cepat.</p>
+<p>Data sering ditaruh di <b>memori</b> (RAM), tempat kerja komputer yang cepat tetapi isinya hilang ketika listrik mati. <b>Disk</b> lebih lambat, tetapi isinya bertahan. Salinan sementara untuk mempercepat pembacaan disebut <b>cache</b>.</p>
+<p>Contoh pemakaian: mengingat siapa yang sedang login (sudah masuk ke akunnya). Catatan itu disebut <b>sesi</b>. Sulit: mencari menurut isi nilai.</p>
 
-<h2 data-pip="Dokumen dan wide-column: datanya ditata untuk dibaca sekaligus.">Dokumen dan wide-column</h2>
-<p>Model <b>dokumen</b> menyimpan objek bersarang, biasanya berbentuk JSON. Data yang dibaca bersama ditaruh bersama. Halaman produk dengan spesifikasi yang berbeda untuk tiap jenis barang cocok di sini, karena tiap dokumen boleh punya field berbeda. Harganya muncul saat data yang sama ada di banyak dokumen. Database tidak otomatis tahu bahwa salinan itu harus sama.</p>
-<p>Model <b>wide-column</b> [B] mengelompokkan baris menurut partition key dan mengurutkannya di dalam kelompok. Penulisan sangat murah dan data mudah disebar ke banyak server. Untuk itu, Anda merancang tabel untuk tiap query dan sering menyalin data dengan sengaja. Ia cocok untuk data berurutan yang sangat banyak, misalnya pembacaan sensor per perangkat.</p>
-<aside class="bot"><p><b>Bit:</b> "Tanpa skema" sebenarnya berarti skemanya dijaga oleh kode aplikasi Anda, bukan oleh database.</p></aside>
+<h2 data-pip="Satu map, semua isi di dalamnya.">3. Dokumen</h2>
+<p>Semua data tentang satu hal ditaruh dalam satu berkas bertingkat bernama <b>dokumen</b>. Bentuk yang umum adalah <b>JSON</b>, teks berisi pasangan nama dan nilai:</p>
+<pre><code>{ "judul": "Kaos Panitia",        <span class="c">-- nama: nilai</span>
+  "ukuran": ["M", "L"],           <span class="c">-- daftar</span>
+  "bahan": {"jenis": "katun"} }   <span class="c">-- objek di dalam objek</span></code></pre>
+<p>Mudah: membaca satu hal secara utuh, apalagi bila tiap barang punya rincian berbeda. Sulit: hubungan antar dokumen harus diurus oleh program yang Anda tulis.</p>
+<aside class="bot"><p><b>Bit:</b> Dokumen "bebas bentuk" berarti aturan bentuknya dijaga oleh program Anda.</p></aside>
 
-<h2 data-pip="Search berbeda dari query biasa, dan Anda akan mencobanya.">Search</h2>
-<p>Query biasa membandingkan nilai apa adanya. <b>Search engine</b> memecah teks menjadi kata atau potongan huruf, lalu membuat inverted index. Dengan itu ia bisa mencari kata dalam urutan apa pun, memberi skor relevansi, dan menoleransi salah ketik. Indeksnya biasanya salinan dari database utama. Salinan itu tertinggal beberapa saat, dan harus bisa dibangun ulang dari sumber kebenaran.</p>
-<p>Banyak database relasional bisa meniru sebagian model lain. PostgreSQL punya <code>jsonb</code> untuk dokumen, full-text search untuk kata, dan extension <code>pg_trgm</code> untuk kemiripan huruf. Sebuah tabel dengan primary key sudah berperilaku seperti key-value. Menambah server baru berarti menambah backup, monitoring, dan sinkronisasi. Lakukan itu setelah ada pola akses yang terbukti tidak terlayani.</p>
+<h2 data-pip="Yang satu ini cukup dikenali dulu.">4. Wide-column [B]</h2>
+<p>Bayangkan buku presensi yang dipisah per kelas, dan di tiap buku barisnya urut menurut tanggal. Model <b>wide-column</b> mengelompokkan baris menurut satu kunci, lalu mengurutkannya di dalam kelompok. Kelompok-kelompok itu bisa disebar ke banyak komputer, sehingga cocok untuk menulis data sangat banyak, misalnya catatan sensor tiap detik. Sebagai gantinya, pertanyaan harus sudah diketahui saat tabel dirancang. Tanda [B] berarti bahan lanjutan.</p>
 
-<h2 data-pip="Gabungan store itu biasa, asal jelas sumbernya.">Memakai lebih dari satu model</h2>
-<p>Banyak sistem besar menggabungkan beberapa model, masing-masing untuk pola aksesnya. Toko buku tadi bisa menyimpan pesanan di database relasional, menaruh halaman produk yang sering dibuka di cache key-value, dan mengirim judul ke search engine. Kuncinya, hanya satu tempat yang menjadi sumber kebenaran untuk tiap data. Yang lain adalah salinan turunan.</p>
-<p>Untuk tiap salinan, jawab tiga pertanyaan. Pertama, siapa yang memperbaruinya saat sumber berubah? Kedua, berapa lama keterlambatan yang masih bisa diterima pengguna? Ketiga, bagaimana membangunnya ulang dari nol bila hilang atau rusak? Bila salah satu tidak bisa dijawab, store tambahan itu belum siap dipasang.</p>
-<p>Analogi yang membantu adalah alat dapur. Pisau, blender, dan oven bisa saling meniru sebagian, tetapi hasilnya buruk. Analogi ini berhenti di satu titik: alat dapur tidak menyimpan salinan bahan yang harus disinkronkan, sedangkan store tambahan menyimpannya.</p>
-<h2 data-pip="Cek apakah Anda pernah mengira hal yang sama.">Salah kaprah yang umum</h2>
-<div class="box bad"><b>Salah kaprah:</b> "NoSQL berarti tanpa transaksi." Banyak produk punya transaksi, dengan cakupan dan biaya berbeda. Baca dokumentasinya.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Search engine bisa menjadi database utama." Ia dibangun untuk mencari, bukan menjaga aturan data.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Setiap jenis pertanyaan butuh server sendiri." Sering kali satu database cukup sampai terbukti sebaliknya.</div>
+<h2 data-pip="Paling mirip mesin pencari yang Anda pakai.">5. Search</h2>
+<p>Pencarian biasa membandingkan teks apa adanya. Mesin <b>search</b> membuat daftar dari tiap kata ke tempat kata itu muncul, disebut <b>inverted index</b>:</p>
+<pre><code>"kaos"    → barang 1, barang 4
+"panitia" → barang 1</code></pre>
+<p>Dengan daftar itu ia bisa mencari kata dalam urutan apa pun, mengurutkan hasil menurut kecocokan (relevansi), dan memaafkan salah ketik. Daftarnya perlu waktu untuk diperbarui setelah data berubah.</p>
 
-<h2 data-pip="Ada pencarian yang hasilnya kosong. Tebak sebabnya.">Studi kasus: pusat bantuan yang tidak menemukan apa pun</h2>
+<h2 data-pip="Bandingkan lima-limanya di satu tabel.">Cara memilih</h2>
+<div class="flow"><div><b>1</b>lihat pola akses</div><div class="ar">→</div><div><b>2</b>cari yang membuatnya mudah</div><div class="ar">→</div><div><b>3</b>periksa yang jadi sulit</div></div>
+<table><tr><th>Model</th><th>Mudah</th><th>Sulit</th></tr>
+<tr><td>Relasional</td><td>Gabungan data dan pertanyaan baru</td><td>Tulis luar biasa banyak</td></tr>
+<tr><td>Key-value</td><td>Ambil lewat kunci</td><td>Cari menurut isi</td></tr>
+<tr><td>Dokumen</td><td>Baca satu hal utuh</td><td>Hubungan antar dokumen</td></tr>
+<tr><td>Wide-column</td><td>Tulis sangat banyak</td><td>Pertanyaan baru</td></tr>
+<tr><td>Search</td><td>Kata bebas</td><td>Menjaga aturan data</td></tr></table>
+<p>Bila data yang sama disimpan di dua tempat, pilih satu yang dipercaya saat keduanya berbeda. Tempat itu disebut <b>sumber kebenaran</b> (<i>source of truth</i>).</p>
+<p>Anda tidak harus memasang lima program. PostgreSQL, database relasional di lab ini, bisa meniru sebagian model lain: tabel berkunci untuk key-value, kolom <code>jsonb</code> (tipe JSON) untuk dokumen, dan fitur pencarian teks. Tiap program tambahan harus dirawat, dan salinan datanya harus disamakan.</p>
+<p>Analoginya alat dapur: satu alat bisa meniru alat lain walau kurang baik. Batasnya: alat dapur tidak menyimpan salinan bahan.</p>
+
+<h2 data-pip="Satu toko, beberapa model. Tidak harus sekaligus.">Contoh: satu toko daring</h2>
+<p>Toko daring mencatat pesanan dan sisa barang. Keduanya harus cocok, jadi model relasional masuk akal sebagai sumber kebenaran. Kemudian halaman barang yang sangat sering dibuka boleh disalin ke cache agar cepat. Bila pembeli mulai sering salah ketik dan tidak menemukan barang, nama barang boleh disalin ke mesin search.</p>
+<p>Perhatikan urutannya. Model tambahan datang setelah ada masalah yang nyata, bukan di hari pertama. Setiap salinan membawa tiga pertanyaan: siapa yang memperbaruinya ketika data asli berubah, berapa lama ia boleh tertinggal, dan bagaimana mengetahui bila isinya sudah berbeda.</p>
+
+<h2 data-pip="Cek apakah Anda pernah mengira begitu.">Salah kaprah</h2>
+<div class="box bad"><b>"NoSQL tidak punya aturan sama sekali."</b> NoSQL adalah sebutan untuk database yang tidak memakai model tabel relasional. Kemampuannya berbeda-beda, jadi baca petunjuk tiap produk.</div>
+<div class="box bad"><b>"Tiap pertanyaan butuh database sendiri."</b> Sering kali satu cukup sampai terbukti tidak.</div>
+
+<h2 data-pip="Pencarian yang hasilnya kosong. Tebak sebabnya.">Studi kasus: pusat bantuan yang diam</h2>
 <h3>Laporan</h3>
-<p>Pengguna pusat bantuan mengetik "gagal pembayaran" dan mendapat halaman kosong, padahal ada banyak artikel tentang hal itu.</p>
+<p>Pengguna sebuah aplikasi mengetik "gagal pembayaran" di halaman bantuan. Hasilnya kosong, padahal artikel tentang itu banyak.</p>
 <h3>Kode yang berjalan</h3>
-<pre><code><span class="c">-- 100.000 artikel; judul seperti:</span>
-<span class="c">-- 'Pembayaran gagal tetapi saldo terpotong (bagian 1)'</span>
-SELECT id FROM lat_artikel WHERE judul ILIKE '%gagal pembayaran%';</code></pre>
+<pre><code>SELECT id FROM lat_artikel                <span class="c">-- ambil nomor artikel</span>
+WHERE judul ILIKE '%gagal pembayaran%';   <span class="c">-- judul memuat teks ini</span>
+<span class="c">-- % = boleh ada teks lain; ILIKE mengabaikan huruf besar</span></code></pre>
+<p>Contoh judul yang ada: "Pembayaran gagal tetapi saldo terpotong".</p>
 <h3>Gejala</h3>
-<p>Hasilnya 0 baris. Ketikan <code>pembayran</code> (kurang satu huruf) juga 0 baris, dan database membaca seluruh tabel.</p>
-<div class="quiz"><b>Tebak dulu:</b> Mengapa "gagal pembayaran" tidak cocok dengan judul tersebut?<div class="opts">
-<button type="button" data-ok="0">ILIKE membedakan huruf besar dan kecil</button>
-<button type="button" data-ok="0">Tabelnya terlalu besar untuk ILIKE</button>
-<button type="button" data-ok="1">ILIKE mencari deretan huruf persis, sedangkan urutan katanya terbalik</button>
-</div><p class="why">ILIKE mengabaikan huruf besar, tetapi tetap menuntut deretan karakter yang sama.</p></div>
+<p>Hasilnya 0 baris. Ketikan <code>pembayran</code> (kurang satu huruf) juga 0 baris.</p>
+<div class="quiz"><b>Tebak dulu:</b> Mengapa "gagal pembayaran" tidak menemukan judul itu?<div class="opts">
+<button type="button" data-ok="0">Huruf besar dan kecilnya berbeda</button>
+<button type="button" data-ok="0">Tabelnya terlalu besar</button>
+<button type="button" data-ok="1">Yang dicari deretan huruf persis, sedangkan urutan katanya terbalik</button>
+</div><p class="why">Huruf besar diabaikan, tetapi urutan huruf tetap harus sama.</p></div>
 <div class="reveal">
 <h3>Penyelidikan</h3>
-<pre><code>Seq Scan on lat_artikel (rows=0)
-  Filter: (judul ~~* '%pembayran%')
-  Rows Removed by Filter: 100000</code></pre>
+<pre><code>Seq Scan on lat_artikel (rows=0)     <span class="c">-- semua dibaca, 0 cocok</span>
+Rows Removed by Filter: 100000       <span class="c">-- 100.000 baris ditolak</span></code></pre>
 <h3>Akar masalah</h3>
-<p>Kebutuhannya adalah search (kata dalam urutan bebas dan salah ketik), tetapi dilayani dengan pencocokan teks biasa.</p>
+<p>Kebutuhannya model search, tetapi yang dipakai pencocokan teks biasa.</p>
 <h3>Perbaikan</h3>
-<p>Pakai kemampuan search yang sudah ada di database. Full-text search menangani urutan kata. <code>pg_trgm</code> menangani salah ketik.</p>
-<pre><code>CREATE INDEX lat_artikel_fts ON lat_artikel
+<p>Pakai dua fitur PostgreSQL. Yang pertama mencari per kata. Yang kedua, tambahan bernama <code>pg_trgm</code>, menilai kemiripan huruf. <code>gin</code> adalah jenis index untuk baris yang berisi banyak kata atau potongan.</p>
+<pre><code><span class="c">-- daftar kata untuk judul</span>
+CREATE INDEX lat_artikel_fts ON lat_artikel
   USING gin (to_tsvector('simple', judul));
+<span class="c">-- hitung judul yang memuat kedua kata</span>
 SELECT count(*) FROM lat_artikel
 WHERE to_tsvector('simple', judul)
   @@ websearch_to_tsquery('simple', 'gagal pembayaran');
-
+<span class="c">-- aktifkan kemiripan huruf, lalu buat daftarnya</span>
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE INDEX lat_artikel_trgm ON lat_artikel
   USING gin (judul gin_trgm_ops);
+<span class="c">-- &lt;% = "mirip dengan bagian dari judul"</span>
 SELECT count(*) FROM lat_artikel WHERE 'pembayran' &lt;% judul;</code></pre>
 <h3>Bukti</h3>
-<p>Kedua query kini mengembalikan 20000 baris. Di mesin penulis, full-text search selesai kurang lebih 19 ms. Pencarian salah ketik butuh kurang lebih 310 ms, lebih lambat daripada <code>ILIKE</code> yang gagal (170 ms), karena banyak sekali judul yang harus diperiksa ulang dan diberi nilai. Index-nya juga memakan ruang, masing-masing kurang lebih 6 MB untuk tabel 8 MB.</p>
+<p>Kedua hitungan kini 20000. Di mesin penulis, pencarian kata butuh kurang lebih 19 ms. Pencarian salah ketik kurang lebih 310 ms, lebih lambat daripada yang gagal tadi (170 ms), karena banyak judul harus dinilai. Tiap index juga memakan ruang kurang lebih 6 MB, untuk tabel 8 MB.</p>
 <h3>Pelajaran</h3>
-<p>Hasil yang benar lebih dulu, lalu ukur. Bila kebutuhan relevansi, bahasa, dan volume tumbuh melewati kemampuan ini, barulah search engine terpisah layak dipertimbangkan, sebagai salinan turunan.</p>
+<p>Pastikan hasilnya benar, lalu ukur biayanya.</p>
 </div>
 
-<h2 data-pip="Satu kalimat per model sudah bagus sekali.">Rangkuman</h2>
-<div class="box good"><ol><li>Tiap model membuat sebagian pertanyaan murah dengan membuat yang lain mahal.</li><li>Key-value untuk akses lewat kunci, dokumen untuk objek utuh, wide-column untuk tulis besar yang polanya pasti, search untuk teks bebas.</li><li>Relasional tetap titik awal yang baik, dan store tambahan berarti salinan yang harus dijaga.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Ambil fitur "pemberitahuan belum dibaca" di aplikasi apa pun. Model mana yang Anda coba lebih dulu, dan apa yang hilang bila datanya lenyap?</p></details>
-<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang belum jelas, sebutkan saja.</div>
+<h2 data-pip="Satu kalimat per model sudah hebat.">Rangkuman</h2>
+<div class="box good"><ol><li>Tiap model data membuat sebagian pertanyaan mudah dan sebagian lain sulit.</li><li>Relasional untuk data yang saling terhubung, key-value untuk ambil lewat kunci, dokumen untuk satu hal utuh, wide-column untuk tulis sangat banyak, search untuk kata bebas.</li><li>Tentukan satu sumber kebenaran.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Lihat satu aplikasi di ponsel Anda. Temukan satu layar yang menurut Anda diambil lewat satu kunci, dan satu layar yang butuh pencarian kata.</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang masih kabur, sebutkan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 08.51 CST · sumber <code>modules/9-01-sql-vs-nosql/k2-model-penyimpanan.md</code> (sha 9dc6096059) · commit dasar d5aa386 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.09 CST · sumber <code>modules/9-01-sql-vs-nosql/k2-model-penyimpanan.md</code> (sha 5ad4a17fa8) · commit dasar 94bc7ff (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

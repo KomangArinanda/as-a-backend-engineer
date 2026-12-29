@@ -27,6 +27,15 @@ dan jangan membocorkan isi `lab.md` yang harus ia tulis sendiri.
 
 ## Persiapan lab (sekali saja, sebelum K1)
 
+Jelaskan dulu dengan bahasa biasa. **Terminal** adalah jendela untuk mengetik
+perintah. **Server database** adalah program yang menyimpan data dan menunggu
+pertanyaan; yang dipakai di sini bernama PostgreSQL. **Docker** menjalankan
+program itu dalam wadah terpisah (**container**) agar komputer Anda tidak perlu
+dipasangi apa-apa lagi. **Port** adalah nomor pintu untuk menghubungi program.
+Berkas `.env` berisi pengaturan. `mkdir` membuat folder, `cd` pindah folder,
+`cp` menyalin, `printf ... > .env` menulis berkas, `docker compose up -d --wait`
+menyalakan container di latar belakang dan menunggu siap.
+
 Salin berkas dari folder modul di repo, lalu buat `.env`. Ganti `<repo>` dengan
 lokasi repo, `<PG_TAG>` dengan tag mayor PostgreSQL dari tabel "Versi referensi",
 dan `<password-latihan>` dengan password acak milik Anda:
@@ -38,7 +47,9 @@ cp <repo>/modules/9-01-sql-vs-nosql/aset/seed.sql sql/
 printf 'PG_TAG=%s\nPOSTGRES_PASSWORD=%s\n' '<PG_TAG>' '<password-latihan>' > .env
 docker compose up -d --wait
 ```
-Jalan pintas `pm` (definisikan lagi di tiap terminal baru), lalu muat data:
+Jalan pintas `pm` adalah nama pendek buatan sendiri untuk "kirim SQL ke database"
+(definisikan lagi di tiap terminal baru). `seed.sql` berisi data contoh toko
+daring: toko, pelanggan, produk, pesanan, dan barang di tiap pesanan.
 ```
 pm() { docker compose exec -T db psql -U idp -d idplab -v ON_ERROR_STOP=1 "$@"; }
 pm -f /sql/seed.sql
@@ -60,34 +71,35 @@ membuat ulang tabelnya, jadi aman diulang (ada pesan `NOTICE`, itu wajar).
 
 ## Masalah
 
-Tim Anda membangun aplikasi transaksi. Di rapat, seorang rekan berkata "kita
-pakai NoSQL saja supaya bisa scale". Rekan lain menjawab "semua di PostgreSQL,
-titik". Tidak ada yang bisa menyebut query apa yang paling sering dijalankan,
-data mana yang harus berubah bersama, dan apa yang terjadi bila dua salinan
-data berbeda.
+Panitia bazar kampus mencatat pesanan makanan. Satu orang mengusulkan buku tulis
+per stan. Yang lain ingin satu lembar per pembeli. Yang ketiga ingin grup chat
+saja karena "paling praktis". Sore harinya muncul pertanyaan: berapa porsi nasi
+goreng terjual, siapa yang belum bayar, dan berapa harga es teh setelah diganti
+siang tadi? Jawabannya bergantung pada cara catatan itu disusun.
 
-**Pertanyaan pemantik:** informasi apa yang harus Anda kumpulkan sebelum berani
-menyebut nama database?
+Aplikasi menghadapi hal yang sama. Orang berdebat soal merek **database**
+(program penyimpan data) sebelum menuliskan pertanyaan apa yang akan diajukan
+kepada data itu.
+
+**Pertanyaan pemantik:** sebelum memilih cara mencatat pesanan bazar, hal apa
+yang ingin Anda tanyakan kepada panitia?
 
 ## Gambaran besar
 
 ```
-  pola akses (siapa membaca/menulis apa, seberapa sering)   ← K1
+  K1  Pertanyaan apa yang diajukan ke data, seberapa sering?
         │
         ▼
-  model penyimpanan: relasional, key-value, dokumen,        ← K2
-                     wide-column [B], search
-        │  apa harganya?
-        ▼
-  join dan konsistensi                                       ← K3
+  K2  Bentuk penyimpanan apa saja yang tersedia?
         │
         ▼
-  ADR: keputusan, alasan, konsekuensi, kapan ditinjau        ← K4
+  K3  Bila data disalin, siapa yang menjaganya tetap sama?
+        │
+        ▼
+  K4  Tulis keputusan dan alasannya
 ```
 
-Nama produk database datang paling akhir. Banyak aplikasi cukup dengan satu
-database relasional dan baru menambah store lain ketika ada pola akses yang
-terbukti tidak terlayani.
+Nama produk database datang paling akhir.
 
 ## Catatan mentor
 TODO(mentor): cerita insiden nyata (pemilihan database karena tren, atau
