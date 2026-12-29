@@ -12,7 +12,7 @@ Untuk maintainer. Menutup topik yang belum ada di Track 3-7. Status: `todo` | `d
 | Id | Modul | Prasyarat | Status |
 |---|---|---|---|
 | 8-01 | HTTP Lifecycle: DNS sampai Response | 4-06 | draft |
-| 8-02 | Load Balancing, API Gateway, dan CDN | 8-01 | todo |
+| 8-02 | Load Balancing, API Gateway, dan CDN | 8-01 | draft |
 | 8-03 | REST, RPC, dan GraphQL | 8-01 | todo |
 | 8-04 | WebSockets dan SSE | 8-02 | todo |
 | 8-99 | Checkpoint Track 8: Insiden Traffic dan API | 8-01, 8-02, 8-03, 8-04 | todo |

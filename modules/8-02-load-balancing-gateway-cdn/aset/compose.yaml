@@ -1,0 +1,34 @@
+name: idp-lab-8-02
+x-app: &app
+  image: eclipse-temurin:${JAVA_VERSION}-jre
+  # bila proses Java berhenti, container tetap hidup: nama DNS tetap ada, port-nya menolak koneksi
+  command: ["sh", "-c", "java -Xmx192m -XX:+UseSerialGC -jar /app/toko.jar; exec sleep infinity"]
+  stop_grace_period: 3s
+  volumes: ["./deploy:/app:ro"]
+  mem_limit: 256m
+  cpus: 0.5
+services:
+  app1:
+    <<: *app
+    environment:
+      INSTANCE: app1
+      TOKO_SECRET: ${TOKO_SECRET}
+    ports: ["127.0.0.1:58820:8080"]
+  app2:
+    <<: *app
+    environment:
+      INSTANCE: app2
+      TOKO_SECRET: ${TOKO_SECRET}
+    ports: ["127.0.0.1:58821:8080"]
+  web:
+    image: ${NGINX_IMAGE}
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/stream.d:/etc/nginx/stream.d:ro
+    ports:
+      - "127.0.0.1:58823:80"
+      - "127.0.0.1:58824:9000"
+    depends_on: [app1, app2]
+    mem_limit: 64m
+    cpus: 0.5
