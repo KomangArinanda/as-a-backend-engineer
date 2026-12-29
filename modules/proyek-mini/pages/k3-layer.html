@@ -148,6 +148,14 @@ td,th,code{overflow-wrap:anywhere}
 <h3>Mengapa jawaban disusun di dalam service</h3>
 <p>Relasi yang dimuat belakangan (lazy) hanya bisa dibaca selama transaksi masih terbuka. Proyek ini mematikan <code>open-in-view</code>, jadi controller tidak bisa lagi memicu query. Dengan mengubah entity menjadi DTO di service, semua pembacaan selesai di dalam transaksi, dan yang keluar hanyalah data biasa.</p>
 
+<h2 data-pip="Spring yang merangkai, Anda yang membagi tugas.">Bagaimana layer saling terhubung</h2>
+<p>Anda tidak menulis <code>new AnggotaService()</code> di dalam controller. Controller cukup meminta service lewat constructor, dan Spring memberikan object yang sudah ia buat. Service meminta repository dengan cara yang sama. Inilah dependency injection yang sudah Anda pakai di modul 4-01.</p>
+<pre><code>AnggotaController(AnggotaService service) {
+    this.service = service;
+}</code></pre>
+<p>Panah ketergantungan berjalan satu arah: controller mengenal service, service mengenal repository, dan tidak sebaliknya. Service tidak tahu siapa yang memanggilnya. Karena itu service dapat dipakai oleh controller, oleh jadwal otomatis, atau oleh test tanpa diubah.</p>
+<p>Pembagian ini juga menolong saat mencari masalah. Status atau path yang keliru dicari di controller. Keputusan "boleh atau tidak" yang keliru dicari di service. Data yang diambil tidak sesuai dicari di repository. Anda tidak perlu membaca seluruh aplikasi untuk menemukan satu kesalahan.</p>
+<p>Salah kaprah yang sering muncul: "layer berarti setiap data harus disalin berkali-kali agar rapi". Tujuannya bukan memperbanyak class. Tujuannya agar setiap keputusan punya satu rumah. Untuk tindakan sederhana, method service boleh hanya beberapa baris, dan itu wajar.</p>
 <div class="box bad"><b>Salah kaprah:</b> "Controller boleh langsung memakai repository supaya pendek." Aturan jadi tercecer di banyak tempat.</div>
 <div class="box bad"><b>Salah kaprah:</b> "Jawaban API sudah benar, berarti data tersimpan." Jawaban dibuat dari object di memori.</div>
 

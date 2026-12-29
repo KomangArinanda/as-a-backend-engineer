@@ -144,6 +144,14 @@ AnggotaResponse daftar(@Valid @RequestBody DaftarRequest r)</code></pre>
 <h3>Batas mana yang benar</h3>
 <p>Angka batas berasal dari kebutuhan. Nol sering sah (stok habis, saldo kosong), sedangkan minus tidak. Untuk tiap angka, tulis nilai terkecil dan terbesar yang masuk akal, lalu uji tepat di batas dan satu langkah di luarnya.</p>
 
+<h2 data-pip="Pesan yang jelas menolong pemakai memperbaiki sendiri.">Menulis penolakan yang berguna</h2>
+<p>Penolakan yang baik menjawab dua pertanyaan: apa yang salah, dan apa yang bisa dilakukan. "Data tidak valid" tidak menjawab keduanya. "nama: panjang maksimal 60 karakter" menunjuk field dan batasnya. Anda dapat menulis pesan sendiri pada anotasi:</p>
+<pre><code>@Size(max = 60, message = "panjang maksimal 60 karakter")
+String nama</code></pre>
+<p>Untuk kegagalan aturan bisnis, tulis keadaan yang menghalangi, misalnya "Kelas sudah penuh". Pemakai jadi tahu bahwa memperbaiki ejaan tidak akan menolong, tetapi memilih kelas lain bisa.</p>
+<p>Perhatikan juga apa yang tidak diubah oleh validasi. Anotasi hanya memeriksa, tidak merapikan. Nama <code>"  Sari "</code> lolos <code>@NotBlank</code> dan tersimpan beserta spasinya. Bila spasi di ujung tidak diinginkan, kode Anda harus membuangnya, dan keputusan itu sebaiknya dibuat dengan sengaja.</p>
+<p>Salah kaprah lain: semakin banyak aturan berarti semakin aman. Aturan yang terlalu sempit menolak orang sungguhan, misalnya nama satu kata atau nama yang memakai tanda petik. Sebelum menambah aturan, cari satu contoh sah yang mungkin ikut tertolak. Uji contoh itu bersama contoh yang memang harus ditolak.</p>
+<p>Ingat pula bahwa satu DTO melayani satu maksud. Data untuk mendaftar dan data untuk memperbarui profil bisa saja berbeda, misalnya kata sandi hanya diminta saat mendaftar. Memaksa keduanya memakai record yang sama membuat aturannya saling mengganggu. Dua record kecil dengan nama yang jelas lebih mudah dibaca daripada satu record dengan aturan yang serba longgar, dan pembaca langsung tahu field mana yang diharapkan pada tiap request.</p>
 <div class="box bad"><b>Salah kaprah:</b> "Database sudah membatasi, tidak perlu validasi." Pemakai mendapat 500 dan tidak tahu apa yang salah.</div>
 <div class="box bad"><b>Salah kaprah:</b> "Halaman web sudah memeriksa." Siapa pun dapat mengirim request langsung dengan <code>curl</code>.</div>
 

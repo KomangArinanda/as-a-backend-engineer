@@ -135,6 +135,14 @@ FROM flyway_schema_history ORDER BY installed_rank;</code></pre>
 <h3>Satu berkas, satu maksud</h3>
 <p>Beri nama yang menjelaskan isinya, dan jangan mencampur perubahan yang tidak berhubungan. Orang yang meninjau dapat menilai satu maksud, dan bila gagal, Anda tahu perubahan mana yang bermasalah.</p>
 
+<h2 data-pip="Tiga tempat harus sepakat tentang bentuk data.">Entity, tabel, dan migrasi</h2>
+<p>Ada dua gambaran tentang bentuk data. Entity adalah gambaran di Java, sedangkan tabel adalah kenyataan di database. Migrasi adalah cara mengubah kenyataan itu. Menulis entity tidak membuat tabel pada proyek ini, dan menulis migrasi tidak mengubah class Java. Keduanya Anda kerjakan sendiri, lalu <code>validate</code> membandingkannya.</p>
+<p>Perbedaan penamaan sering membingungkan. Java biasa menulis <code>tanggalDaftar</code>, sedangkan SQL biasa menulis <code>tanggal_daftar</code>. Pemetaannya sebaiknya jelas di entity:</p>
+<pre><code>@Column(name = "tanggal_daftar")
+private LocalDate tanggalDaftar;</code></pre>
+<p>Perhatikan batas <code>validate</code>. Ia memeriksa apakah tabel dan kolom yang dipakai entity tersedia dengan tipe yang sesuai. Ia tidak menilai apakah aturan data Anda sudah lengkap, misalnya apakah sebuah foreign key sudah dipasang. Lulus <code>validate</code> berarti keduanya cocok untuk dipakai, bukan berarti rancangannya sudah benar.</p>
+<p>Data contoh juga perlu dibedakan dari skema. Skema wajib sama di semua komputer. Data percobaan milik tiap orang boleh berbeda, sehingga jangan menulis migrasi yang hanya berlaku untuk baris percobaan di laptop Anda.</p>
+<p>Sebelum menjalankan migrasi, bacalah seperti Anda membaca perintah yang tidak bisa dibatalkan dengan mudah. Tabel mana yang disentuh? Berapa baris yang sudah ada di dalamnya? Apakah ada perintah yang membuang kolom atau data? Pertanyaan terakhir penting, karena kolom yang dihapus tidak kembali hanya dengan mengembalikan kode Java. Untuk data yang berharga, siapkan cadangan terlebih dahulu dan pastikan cadangan itu memang bisa dipulihkan.</p>
 <div class="box bad"><b>Salah kaprah:</b> "Migrasinya jalan di database kosong saya, berarti aman." Database kosong tidak punya baris lama.</div>
 <div class="box bad"><b>Salah kaprah:</b> "Kalau migrasi bermasalah, hapus saja database-nya." Di lab mungkin bisa; pada data orang lain tidak.</div>
 

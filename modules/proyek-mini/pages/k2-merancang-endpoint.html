@@ -156,6 +156,11 @@ Content-Type: application/json
 <h3>Jangan percayakan nomor dari isi</h3>
 <p>Pada <code>PUT /api/anggota/7</code>, nomor benda diambil dari path. DTO request tidak memerlukan <code>id</code>, sehingga tidak mungkin path menyebut 7 sementara isi menyebut 8. Saat membuat, nomor ditentukan database, bukan pemanggil.</p>
 
+<h2 data-pip="Pikirkan orang yang akan memanggil API Anda.">Merancang dari sisi pemanggil</h2>
+<p>Pemanggil API tidak melihat kode Anda. Ia hanya melihat alamat, data yang ia kirim, status, dan isi jawaban. Karena itu, rancanglah dari layar yang ia buat. Halaman daftar anggota perlu daftar. Halaman rincian perlu satu anggota. Formulir pendaftaran perlu cara membuat. Kalau satu layar tidak bisa diisi oleh endpoint yang ada, rancangan Anda masih kurang.</p>
+<p>Sebaliknya, jangan membuat endpoint hanya karena bisa. Setiap endpoint adalah janji yang harus dijaga, diuji, dan dijelaskan. Bila belum ada satu pun tindakan pengguna yang memerlukannya, tunda dahulu.</p>
+<p>Jaga juga keseragaman. Kalau satu jawaban menamai field <code>nama</code>, jawaban lain jangan menyebutnya <code>namaLengkap</code> untuk hal yang sama. Kalau satu kegagalan "tidak ada" dijawab 404, semua kegagalan sejenis dijawab sama. Pemanggil yang sudah memahami satu endpoint seharusnya dapat menebak cara kerja endpoint berikutnya.</p>
+<p>Salah kaprah yang lain: nama method Java dianggap sebagai bagian dari API. Method boleh bernama apa saja. Yang dilihat dunia luar hanyalah anotasi metode dan path-nya. Mengganti nama method tidak mengganggu pemanggil, sedangkan mengganti path memutus semua pemanggil yang masih memakai path lama.</p>
 <div class="box bad"><b>Salah kaprah:</b> "Selalu 200, hasilnya ditulis di isi." Alat pemantau dan program pemanggil jadi buta terhadap kegagalan.</div>
 <div class="box bad"><b>Salah kaprah:</b> "<code>GET</code> paling mudah dicoba di browser, jadi pakai untuk mengubah data."</div>
 

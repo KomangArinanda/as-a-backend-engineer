@@ -146,6 +146,17 @@ Jalankan database lalu aplikasinya.
 <h3>Dokumentasi bisa basi</h3>
 <p>Endpoint berubah, README tertinggal. Biasakan memperbarui README pada perubahan yang sama dengan kodenya, dan jalankan kembali contoh perintahnya sebelum menyerahkan. Contoh yang gagal membuat pembaca meragukan seluruh isi halaman. Menjalankan ulang hanya perlu beberapa menit, jauh lebih murah daripada menjawab pertanyaan yang sama berulang kali lewat chat.</p>
 
+<h2 data-pip="Bukti lebih kuat daripada ingatan.">Menyimpan bukti, bukan ingatan</h2>
+<p>Kalimat "sudah saya coba" sulit dipercaya, bahkan oleh diri sendiri seminggu kemudian. Buat daftar kecil berisi tindakan, hasil yang diharapkan, dan hasil yang terlihat. Untuk API, satu baris cukup: request apa yang dikirim, status apa yang diharapkan, dan data apa yang seharusnya berubah.</p>
+<pre><code>tindakan                  harapan        hasil
+daftar anggota baru       201, 1 baris   sesuai
+daftar tanpa nama         400, 0 baris   sesuai
+lihat anggota nomor 999   404            sesuai</code></pre>
+<p>Kolom data sama pentingnya dengan status. Jawaban yang tampak berhasil belum membuktikan data tersimpan, dan jawaban yang menolak belum membuktikan tidak ada yang berubah. Baca ulang datanya.</p>
+<p>Sesudah itu, baca perubahan Anda sekali lagi sebagai peninjau. Cari keluaran percobaan yang tertinggal, komentar <code>TODO</code> yang sudah tidak berlaku, dan berkas hasil build yang tidak perlu dibagikan. Hal kecil seperti ini membuat pembaca ragu apakah pekerjaan memang sudah ditutup.</p>
+<p>Salah kaprah yang umum adalah menunda semua pemeriksaan sampai hari terakhir. Periksa setiap kali satu bagian selesai, sehingga sumber kesalahan masih dekat dengan perubahan terbaru Anda.</p>
+<p>Terakhir, tentukan kapan Anda berhenti. Proyek kecil selalu bisa ditambah: tampilan, pencarian, atau fitur lain yang menarik. Bandingkan setiap tambahan dengan kebutuhan yang Anda catat di awal. Bila tidak diminta dan tidak diperlukan agar kebutuhan itu terpenuhi, masukkan ke daftar pengembangan berikutnya, bukan ke pekerjaan hari ini. Dengan begitu, ada satu versi utuh yang benar-benar bisa diserahkan, diperiksa orang lain, dan diperbaiki berdasarkan masukan mereka.</p>
+<p>Daftar itu juga berguna bagi pembaca: ia tahu apa yang sudah Anda pikirkan, apa yang sengaja ditunda, dan dari mana pekerjaan dapat dilanjutkan. Tulis tiap butir sebagai kalimat utuh, lengkap dengan alasan penundaannya, supaya masih bisa dipahami beberapa bulan lagi.</p>
 <div class="box bad"><b>Salah kaprah:</b> "Di komputer saya jalan, berarti selesai."</div>
 <div class="box bad"><b>Salah kaprah:</b> "Kodenya sudah cukup sebagai dokumentasi." Kode tidak menyebut apa yang harus dipasang atau dibuat lebih dulu.</div>
 
