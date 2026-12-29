@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>CAP theorem dan eventual consistency · Modul 9-08 · Sharding dan CAP Theorem</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T05:53:02Z">
+<meta name="source-file" content="modules/9-08-sharding-dan-cap/k4-cap-dan-eventual-consistency.md">
+<meta name="source-sha" content="6cca389e81">
+<meta name="base-commit" content="301a68e+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 9-08 · Sharding dan CAP Theorem</div>
+<h1>CAP theorem dan eventual consistency</h1>
+<div class="meta">Konsep 4 dari 4 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="goal"><b>Setelah membaca ini, Anda akan tahu:</b><ul><li>apa arti jaringan yang terbelah;</li><li>mengapa saat itu Anda harus memilih antara data terbaru dan tetap melayani;</li><li>apa arti eventual consistency.</li></ul></div>
+
+<h2 data-pip="Cerita dua cabang. Bayangkan Anda pengelolanya.">Cerita: telepon antar cabang putus</h2>
+<div class="story"><p>Sebuah toko fotokopi punya dua cabang. Keduanya memegang daftar harga promo yang sama. Setiap kali pusat mengubah harga, ia menelepon cabang kedua.</p><p>Suatu pagi telepon antar cabang putus, sementara pelanggan tetap datang ke keduanya.</p><ol class="pain"><li>Bila cabang kedua terus melayani dengan daftar lamanya, pelanggan bisa mendapat harga yang sudah tidak berlaku.</li><li>Bila cabang kedua menutup pintu sampai telepon pulih, harga tidak pernah salah, tetapi pelanggan pulang.</li></ol><p>Tidak ada pilihan ketiga yang memberi keduanya selama telepon putus.</p></div>
+
+<h2 data-pip="Lima istilah, lalu kita rangkai.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Replica</b><span>salinan data di server lain yang mengikuti sumbernya</span></div>
+<div class="term"><b>Network partition</b><span>jaringan terputus sehingga server yang masih hidup tidak bisa saling berkirim pesan</span></div>
+<div class="term"><b>Consistency</b><span>setiap pembacaan melihat tulisan terakhir yang sudah berhasil, seolah datanya hanya satu</span></div>
+<div class="term"><b>Availability</b><span>setiap permintaan ke server yang hidup mendapat jawaban yang berhasil</span></div>
+<div class="term"><b>Eventual consistency</b><span>bila tidak ada tulisan baru dan jaringan pulih, semua salinan akhirnya sama</span></div>
+</div>
+
+<h2 data-pip="Ini inti halaman. Baca dua kali bila perlu.">CAP theorem</h2>
+<p>CAP theorem adalah pernyataan tentang sistem yang menyimpan data di lebih dari satu server. Tiga hurufnya: <b>C</b> untuk consistency, <b>A</b> untuk availability, dan <b>P</b> untuk partition tolerance, yaitu kemampuan tetap berjalan walau jaringan terbelah.</p>
+<p>Kalimat populernya berbunyi "pilih dua dari tiga". Kalimat itu menyesatkan. Kabel bisa terlepas, perangkat jaringan bisa rusak, dan pusat data bisa terisolasi. Anda tidak bisa memilih agar partisi tidak pernah terjadi. Pertanyaan yang benar adalah: <b>saat partisi terjadi</b>, apakah Anda mengutamakan C atau A?</p>
+<p>Mengapa tidak bisa keduanya? Bayangkan server kedua terputus dari sumbernya lalu menerima pertanyaan. Ia tidak tahu apakah sumber baru saja mengubah data. Bila ia menjawab, jawabannya mungkin usang, jadi C dikorbankan. Bila ia menolak, C terjaga, tetapi A dikorbankan.</p>
+<p>Ada hal lain yang membuat keadaan ini sulit. Dari sisi server kedua, "sumbernya mati" dan "jaringan ke sumbernya putus" terlihat persis sama: tidak ada pesan yang datang.</p>
+<div class="flow"><div><b>1. Normal</b>perubahan di s0 dikirim ke s1</div><div class="ar">→</div><div><b>2. Putus</b>jalur antara keduanya terbelah</div><div class="ar">→</div><div><b>3. Memilih</b>tetap menjawab, atau menahan</div><div class="ar">→</div><div><b>4. Pulih</b>s1 mengambil yang tertinggal</div></div>
+<p>Saat jaringan sehat, sistem bisa memberi jawaban yang konsisten sekaligus selalu tersedia. Namun tetap ada pertukaran lain: menunggu salinan mengonfirmasi membuat setiap tulisan lebih lambat.</p>
+<aside class="bot"><p><b>Bit:</b> Tanyakan "apa yang terjadi saat jaringan putus?", bukan "huruf mana yang saya buang?".</p></aside>
+
+<h2 data-pip="Sekarang lihat pilihan availability dengan mata sendiri.">Contoh yang ditelusuri</h2>
+<p>Di lab, <code>s0</code> menyimpan tabel promo dan mengirim tiap perubahannya ke <code>s1</code> lewat jaringan khusus. Cara mengirim perubahan baris tertentu seperti ini disebut logical replication. Jaringan khusus itu bisa kita putus tanpa mematikan server.</p>
+<div class="stepper"><div class="lanes"><span class="nk">s0 (sumber)</span><span class="arrow"></span><span class="ns">s1 (salinan)</span></div><ol><li data-a="k" data-s="→">Diskon 10 disimpan di s0 lalu sampai ke s1.</li><li data-a="k" data-s="✕">Jaringan replikasi diputus. Kedua server tetap hidup.</li><li data-a="k" data-s="✕">Diskon di s0 diubah menjadi 25. Berhasil.</li><li data-a="s" data-s="←">Aplikasi yang membaca s1 masih mendapat 10.</li><li data-a="k" data-s="→">Jaringan disambungkan. s1 menerima yang tertinggal dan menjadi 25.</li></ol><div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Di sini sistem memilih availability: tulisan di <code>s0</code> diterima, dan <code>s1</code> tetap menjawab walau datanya lama. Setelah tersambung, salinan menyusul. Itulah eventual consistency. Kata "eventual" berarti "pada akhirnya", tanpa janji berapa lama.</p>
+<p>Ada harga yang tersembunyi. Selama terputus, <code>s0</code> harus menyimpan semua catatan perubahan yang belum diambil <code>s1</code>. Bila putusnya sangat lama, tempat penyimpanan <code>s0</code> bisa penuh.</p>
+<h3>Pilihan sebaliknya</h3>
+<p>Database juga bisa diatur agar tulisan baru dianggap selesai setelah salinan mengonfirmasi. Mode ini disebut <b>synchronous</b>, atau sync, seperti di modul 9-07. Lawannya, yaitu tidak menunggu, disebut async. Dengan sync, saat salinan tidak terjangkau, tulisan menunggu. Pengguna tidak diberi tahu "berhasil" untuk sesuatu yang belum ada di dua tempat, tetapi pengguna juga tidak dilayani.</p>
+<table><tr><th>Saat jaringan putus</th><th>Mengutamakan A (async)</th><th>Mengutamakan C (sync)</th></tr><tr><td>Tulisan baru</td><td>diterima</td><td>tertahan</td></tr><tr><td>Salinan</td><td>menjawab data lama</td><td>tidak ada tulisan baru yang terlewat</td></tr><tr><td>Risiko</td><td>keputusan salah dari data usang</td><td>layanan terhenti</td></tr></table>
+<p>Tabel itu menyederhanakan. CAP memakai definisi yang ketat, sedangkan pengaturan database nyata punya banyak tingkat di antaranya.</p>
+<h3>Pilihan per jenis data</h3>
+<p>Satu aplikasi tidak harus memilih satu sikap untuk semua data. Data yang salah sedikit masih bisa diterima, misalnya daftar berita kampus, boleh dibaca dari salinan yang tertinggal. Data yang menyangkut uang atau janji kepada pelanggan lebih baik ditolak daripada salah. Keputusan itu milik pemilik layanan, bukan hanya pemrogram.</p>
+<p>Perlu dicatat, huruf C pada CAP berbeda dari C pada ACID, yang kelak Anda jumpai sebagai aturan transaksi. C pada ACID berarti aturan data tidak dilanggar, sedangkan C pada CAP berarti semua pembaca melihat tulisan terakhir.</p>
+<h3>Hal yang perlu disiapkan</h3>
+<p>Memilih availability berarti aplikasi harus siap dengan data lama. Halaman bisa menuliskan "diperbarui lima menit lalu" agar pengguna tahu umur datanya. Memilih consistency berarti aplikasi harus siap menolak dengan sopan. Permintaan sebaiknya diberi batas waktu, lalu dijawab dengan pesan yang jelas, daripada dibiarkan menunggu tanpa akhir.</p>
+<p>Dalam kedua pilihan, Anda perlu tahu bahwa gangguan sedang terjadi. Pantau jumlah salinan yang tersambung ke sumber dan jarak ketertinggalannya. Tanpa pemantauan, gangguan sering baru diketahui setelah pengguna mengeluh. Latih juga langkah pemulihannya saat keadaan tenang, supaya tidak belajar di tengah kepanikan.</p>
+<aside class="bot"><p><b>Bit:</b> Eventual consistency tidak berarti "boleh salah selamanya". Ia berarti salinan akan menyusul.</p></aside>
+
+<h2 data-pip="Dua kalimat populer yang perlu diluruskan.">Salah kaprah</h2>
+<div class="box bad"><b>"Pilih dua dari tiga, jadi buang saja P."</b> Partisi jaringan tidak bisa dibuang. Pilihannya antara C dan A saat partisi terjadi.</div>
+<div class="box bad"><b>"Salinan selalu sama dengan sumbernya."</b> Salinan bisa tertinggal, terutama saat jaringan terganggu.</div>
+
+<h2 data-pip="Kasus nyata dari angka yang baru Anda lihat.">Studi kasus: diskon yang sudah dicabut</h2>
+<h3>Laporan</h3>
+<p>Pusat menaikkan diskon promo <code>HEMAT</code> dari 10 menjadi 25. Cabang kedua masih memberi 10, dan pelanggan protes.</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>diskon = baca dari s1   <span class="c">-- salinan untuk cabang kedua</span></code></pre>
+<h3>Gejala</h3>
+<p>Kasir pusat melihat 25, kasir cabang melihat 10. Tidak ada pesan kesalahan.</p>
+<div class="quiz"><b>Tebak dulu:</b> Apa yang paling mungkin terjadi?<div class="opts"><button type="button" data-ok="0">Perubahan di pusat sebenarnya gagal</button><button type="button" data-ok="1">Jalur replikasi terputus, dan salinan tetap menjawab dengan data lama</button><button type="button" data-ok="0">Kasir cabang salah mengetik</button></div><p class="why">Salinan yang terputus tetap hidup dan menjawab. Karena itu tidak ada pesan kesalahan.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Kita bandingkan kedua server, lalu periksa apakah sumber masih melihat salinannya.</p>
+<pre><code>s0: 25
+s1: 10
+jumlah salinan yang tersambung ke s0: 0</code></pre>
+<h3>Akar masalah</h3>
+<p>Jaringan replikasi putus. <code>s1</code> memilih tetap menjawab dengan data lama.</p>
+<h3>Perbaikan</h3>
+<p>Sambungkan kembali jaringan. Untuk keputusan yang menyangkut uang, baca dari sumber, dan pasang peringatan saat jumlah salinan tersambung menjadi nol.</p>
+<h3>Bukti</h3>
+<pre><code>s1: 25
+salinan|streaming|async</code></pre>
+<h3>Pelajaran</h3>
+<p>Jawaban yang cepat dan tanpa error belum tentu jawaban yang terbaru. Pantau sambungan salinan, bukan hanya apakah server hidup.</p>
+</div>
+
+<h2 data-pip="Penutup. Anda sudah sampai di ujung modul.">Rangkuman</h2>
+<div class="box good"><ol><li>Partisi jaringan bisa terjadi kapan saja, dan saat itu Anda memilih antara consistency dan availability.</li><li>Eventual consistency berarti salinan akhirnya sama setelah gangguan selesai.</li><li>Pilih sikap per jenis data, dan pantau sambungan antar server.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Aplikasi apa di ponsel Anda yang pernah menampilkan data lama saat sinyal buruk?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang kabur, sampaikan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 13.53 CST · sumber <code>modules/9-08-sharding-dan-cap/k4-cap-dan-eventual-consistency.md</code> (sha 6cca389e81) · commit dasar 301a68e (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti muncul lagi saat dipakai.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang periksa apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+<!-- skala:mulai -->
+<style>#skala{position:fixed;top:60px;right:12px;z-index:10;display:flex;flex-direction:column;gap:6px}#skala button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font:700 14px system-ui}@media (max-width:899px),print{#skala{display:none}}</style>
+<div id="skala"><button type="button" data-z="1.15" title="Perbesar" aria-label="Perbesar">A+</button><button type="button" data-z="0.87" title="Perkecil" aria-label="Perkecil">A−</button></div>
+<script>(function(){
+var user=1;
+function read(){try{user=parseFloat(localStorage.getItem('idp-zoom'))||1}catch(e){}}
+function apply(){
+  // outerWidth tidak berubah oleh zoom browser, jadi Ctrl +/- tetap bekerja.
+  var w=window.outerWidth||innerWidth,z=Math.min(3,Math.max(1,w/1280))*user;
+  z=Math.min(z,Math.max(1,innerWidth/760));
+  document.documentElement.style.zoom=z;
+}
+document.querySelectorAll('#skala button').forEach(function(b){b.onclick=function(){
+  user=Math.min(2.5,Math.max(0.6,user*parseFloat(b.dataset.z)));
+  try{localStorage.setItem('idp-zoom',user)}catch(e){}
+  apply();
+}});
+addEventListener('resize',apply);
+addEventListener('storage',function(e){if(e.key==='idp-zoom'){read();apply()}});
+read();apply();
+})();</script>
+<!-- skala:selesai -->
+</body>
+</html>

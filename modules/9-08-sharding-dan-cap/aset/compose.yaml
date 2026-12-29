@@ -1,0 +1,52 @@
+name: idp-lab-9-08
+x-server: &server
+  image: postgres:${PG_TAG:?isi PG_TAG di .env}
+  command: ["postgres", "-c", "wal_level=logical", "-c", "wal_sender_timeout=10s", "-c", "wal_receiver_timeout=10s"]
+  # Data latihan disimpan di memori dan hilang saat container berhenti.
+  tmpfs:
+    - /var/lib/postgresql
+  mem_limit: 256m
+  cpus: 0.5
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U idp -d idplab"]
+    interval: 3s
+    timeout: 3s
+    retries: 20
+
+services:
+  s0:
+    <<: *server
+    environment:
+      POSTGRES_USER: idp
+      POSTGRES_DB: idplab
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      NOMOR_SHARD: 0
+    ports:
+      - "127.0.0.1:${DB_PORT:-56918}:5432"
+    volumes:
+      - ./init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    networks:
+      default:
+      repl:
+        aliases: [s0-repl]
+
+  s1:
+    <<: *server
+    environment:
+      POSTGRES_USER: idp
+      POSTGRES_DB: idplab
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      NOMOR_SHARD: 1
+    ports:
+      - "127.0.0.1:${DB_PORT_1:-56928}:5432"
+    volumes:
+      - ./init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    networks:
+      default:
+      repl:
+
+networks:
+  default:
+  # Jaringan khusus untuk replikasi. Memutusnya meniru partisi jaringan.
+  repl:
+    internal: true

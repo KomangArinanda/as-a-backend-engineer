@@ -28,7 +28,7 @@ Untuk maintainer. Menutup topik yang belum ada di Track 3-7. Status: `todo` | `d
 | 9-05 | Rate Limiting dan Distributed Lock | 9-02 | draft |
 | 9-06 | Connection Pool | 4-08 | draft |
 | 9-07 | Replikasi Database | 9-06, 3-07 | draft |
-| 9-08 | Sharding dan CAP Theorem | 9-07 | todo |
+| 9-08 | Sharding dan CAP Theorem | 9-07 | draft |
 | 9-99 | Checkpoint Track 9: Insiden Penyimpanan Data | 9-01, 9-02, 9-03, 9-04, 9-05, 9-06, 9-07, 9-08 | todo |
 
 ## Track 10. Arsitektur dan Operasi
