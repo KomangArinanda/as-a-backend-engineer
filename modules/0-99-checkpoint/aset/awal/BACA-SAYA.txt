@@ -1,0 +1,11 @@
+PAPAN PENGUMUMAN
+
+Aturan yang harus dipenuhi program ini:
+
+1. Dinyalakan dari folder proyek dengan perintah ./jalankan.sh
+2. Server mendengar di 127.0.0.1 port 58995.
+3. GET / menjawab 200 berisi judul, lalu SEMUA pengumuman bernomor mulai dari 1.
+   Alamat selain / menjawab 404.
+4. Pengumuman disimpan di data/pengumuman.txt, satu pengumuman per baris.
+5. Git: berkas hasil compile tidak dicatat. Semua perbaikan di-commit dan
+   di-push ke gudang, sehingga clone yang baru langsung bisa dijalankan.
