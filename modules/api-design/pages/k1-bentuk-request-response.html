@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Bentuk request dan response yang konsisten · API Design</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T10:29:28Z">
+<meta name="source-file" content="modules/api-design/k1-bentuk-request-response.md">
+<meta name="source-sha" content="73b7d0b849">
+<meta name="base-commit" content="3f1740a+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">API Design</div>
+<h1>Bentuk request dan response yang konsisten</h1>
+<div class="meta">Konsep 1 dari 5</div>
+<div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul>
+<li>apa saja yang termasuk "bentuk" sebuah request dan response;</li>
+<li>mengapa daftar sebaiknya dibungkus amplop dan error dibuat seragam;</li>
+<li>cara memilih status HTTP yang jujur.</li></ul></div>
+
+<h2 data-pip="Mulai dari cerita dulu. Anda tidak perlu hafal apa pun di bagian ini.">Cerita: tiga loket, tiga aturan</h2>
+<div class="story">
+<p>Bayangkan kantor kemahasiswaan punya tiga loket. Di loket pertama, nomor induk ditulis di pojok kanan formulir. Di loket kedua, namanya "NIM" dan ditulis di tengah. Di loket ketiga, petugas hanya berkata "salah" tanpa menyebut bagian mana yang salah.</p>
+<p>Mahasiswa yang datang berkali-kali tetap harus menebak. Yang membuat lelah bukan formulirnya, melainkan tidak adanya pola. Aplikasi yang saling berbicara mengalami hal yang sama, bahkan lebih parah, karena program tidak bisa menebak.</p>
+<p>Di modul ini aplikasinya adalah papan pengumuman, dan "loket" itu adalah API-nya.</p>
+</div>
+
+<h2 data-pip="Enam istilah saja. Baca pelan, semuanya dipakai terus sesudah ini.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>API</b><span>Daftar permintaan yang boleh dikirim program lain kepada aplikasi, beserta bentuk jawabannya.</span></div>
+<div class="term"><b>Client</b><span>Program yang meminta, misalnya aplikasi ponsel, halaman web, atau <code>curl</code>.</span></div>
+<div class="term"><b>Kontrak</b><span>Janji tentang bentuk request dan response yang diandalkan client.</span></div>
+<div class="term"><b>JSON</b><span>Format teks berisi pasangan nama dan nilai, dipakai untuk mengirim data.</span></div>
+<div class="term"><b>Amplop</b><span>Objek pembungkus di sekeliling data, sehingga informasi tambahan punya tempat.</span></div>
+<div class="term"><b>Problem Details</b><span>Format standar untuk menjelaskan error, dikirim sebagai <code>application/problem+json</code>.</span></div>
+</div>
+
+<h2 data-pip="Ikuti satu request dari kiri ke kanan. Urutannya selalu sama.">Cara kerja</h2>
+<div class="flow"><div><b>1. Request</b>metode, path, parameter, dan isi JSON</div><div class="ar">→</div><div><b>2. Pemeriksaan</b>format input dan aturan</div><div class="ar">→</div><div><b>3. Status</b>angka yang menyebut hasil</div><div class="ar">→</div><div><b>4. Body</b>data atau penjelasan error</div></div>
+<p>Keempat langkah itu terjadi pada setiap request. Desain API berarti memutuskan pola untuk tiap langkah satu kali, lalu memakainya di semua endpoint. Alasannya praktis: setiap pengecualian harus ditulis, diingat, dan diuji secara terpisah oleh siapa pun yang membuat client.</p>
+
+<h2 data-pip="Nama dan bentuk field adalah janji. Perhatikan contohnya.">Bentuk satu benda dan satu daftar</h2>
+<p>Satu pengumuman dikembalikan sebagai satu objek. Nama field dipilih sekali, dalam satu bahasa dan satu gaya penulisan. Di aplikasi ini dipakai bahasa Indonesia dengan gaya camelCase, sehingga waktu terbit selalu bernama <code>dibuatPada</code> di mana pun ia muncul.</p>
+<pre><code>{"id":1,"judul":"Pengumuman 01",
+ "isi":"Isi pengumuman nomor 1",
+ "kategori":"BEASISWA",
+ "dibuatPada":"2026-01-01T01:00:00Z"}</code></pre>
+<p>Perhatikan waktu ditulis dalam format ISO 8601 dan diakhiri <code>Z</code>, artinya waktu universal. Tanpa keterangan zona, client di Makassar dan client di Jakarta bisa menafsirkan angka yang sama sebagai dua saat yang berbeda. Server mengirim waktu yang jelas, lalu client yang menampilkannya sesuai zona pengguna.</p>
+<p>Daftar lebih rawan. Cara paling singkat adalah mengirim array begitu saja. Masalahnya baru terasa belakangan, ketika tim ingin menambahkan jumlah total data. Array tidak punya tempat untuk itu, sehingga bentuk luarnya harus berubah dari array menjadi objek, dan semua client yang sudah membaca array akan gagal.</p>
+<table><tr><th>Array telanjang</th><th>Amplop</th></tr>
+<tr><td><code>[ {..}, {..} ]</code></td><td><code>{"data":[..], "totalData":30}</code></td></tr>
+<tr><td>Tidak bisa ditambah keterangan</td><td>Tambah field kapan saja</td></tr></table>
+<p>Amplop bukan berarti semua response dibungkus berlapis. Objek tunggal sudah berbentuk objek, jadi ia sudah bisa ditambah field. Yang perlu amplop adalah daftar.</p>
+<aside class="bot"><p><b>Bit:</b> Daftar dibungkus objek supaya besok masih ada tempat untuk informasi tambahan.</p></aside>
+
+<h2 data-pip="Status adalah kalimat pertama jawaban server. Buat ia jujur.">Status HTTP yang jujur</h2>
+<p>Status adalah hal pertama yang dibaca client. Banyak library di client bahkan memutuskan berhasil atau gagal hanya dari angka ini, tanpa membuka body.</p>
+<table><tr><th>Status</th><th>Arti bagi client</th></tr>
+<tr><td><code>200</code></td><td>berhasil, ini datanya</td></tr>
+<tr><td><code>201</code></td><td>berhasil dibuat; header <code>Location</code> menunjuk alamatnya</td></tr>
+<tr><td><code>204</code></td><td>berhasil, tidak ada isi</td></tr>
+<tr><td><code>400</code></td><td>request Anda keliru; perbaiki sebelum mengulang</td></tr>
+<tr><td><code>404</code></td><td>benda yang diminta tidak ada</td></tr>
+<tr><td><code>409</code></td><td>bertabrakan dengan keadaan data saat ini</td></tr>
+<tr><td><code>500</code></td><td>server gagal; bukan salah client</td></tr></table>
+<p>Menjawab <code>200</code> disertai <code>"success":false</code> terlihat rapi, tetapi merusak semua alat di sepanjang jalan. Pemantau menghitungnya sebagai sukses, cache bisa menyimpannya, dan client yang hanya memeriksa status akan melanjutkan proses seolah data sudah tersimpan. Sebaliknya, menjawab <code>500</code> untuk input yang salah membuat tim server mengejar gangguan yang tidak ada.</p>
+<p>Cara memutuskannya sederhana. Tanyakan: siapa yang harus berubah agar request berikutnya berhasil? Bila client yang harus memperbaiki request, pakai kelompok <code>4xx</code>. Bila server yang harus diperbaiki, itu <code>5xx</code>.</p>
+<h3>Contoh yang ditelusuri</h3>
+<p>Aplikasi ponsel meminta pengumuman nomor 999. Server mencari ke database, tidak menemukan apa pun, lalu menjawab <code>404</code> dengan body berikut.</p>
+<pre><code>{"detail":"Pengumuman 999 tidak ditemukan",
+ "status":404,
+ "title":"Not Found"}</code></pre>
+<p>Client membaca <code>404</code> dan tahu bahwa mengulang request yang sama tidak akan membantu. Ia menampilkan <code>detail</code> atau pesan buatannya sendiri, lalu menghapus entri itu dari daftar di layar. Body yang sama bentuknya dipakai untuk <code>400</code>, sehingga kode penanganan error di client cukup satu.</p>
+
+<h2 data-pip="Bagian request sama pentingnya dengan response.">Bentuk request</h2>
+<p>Tiap bagian request punya tugas. Path menyebut benda (<code>/api/pengumuman/12</code>). Metode menyebut tindakan. Parameter query, yaitu bagian sesudah tanda tanya, mengatur cara membaca daftar: saringan, urutan, dan potongan. Body membawa data yang akan disimpan.</p>
+<p>Body request tidak sama dengan baris database. Client tidak mengirim <code>id</code> atau waktu terbit, karena keduanya ditentukan server. Itu sebabnya aplikasi ini punya DTO request yang hanya berisi tiga field, dan DTO response yang berisi lima (4-06). Bila entity diterima atau dikirim langsung, perubahan kolom database diam-diam mengubah kontrak.</p>
+<aside class="bot"><p><b>Bit:</b> Bentuk di luar boleh berbeda dari bentuk di database, dan memang sebaiknya dipisahkan.</p></aside>
+
+<h2 data-pip="Dua kesalahan ini sangat umum. Mengenalinya sudah setengah jalan.">Salah kaprah</h2>
+<div class="box bad"><b>"Semua dijawab 200 saja, hasilnya ada di body."</b> Client dan alat pemantau membaca status lebih dulu. Status yang bohong membuat kegagalan tersembunyi.</div>
+<div class="box bad"><b>"Kalau entity sudah berbentuk JSON yang bagus, kirim langsung."</b> Field sensitif atau kolom baru akan ikut terkirim tanpa keputusan siapa pun.</div>
+
+<h2 data-pip="Studi kasus ini dari aplikasi lab yang sama. Tebak dulu sebelum membuka.">Studi kasus: "isian mana yang salah?"</h2>
+<h3>Laporan</h3>
+<p>Pembuat aplikasi ponsel mengeluh. Saat admin salah mengisi formulir pengumuman, aplikasinya hanya bisa menampilkan "Permintaan tidak sah". Ia tidak tahu kotak mana yang harus diberi warna merah.</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>@NotBlank @Size(max = 150) String judul,
+@NotBlank @Size(max = 2000) String isi,
+@NotNull Kategori kategori</code></pre>
+<h3>Gejala</h3>
+<p>Judul diisi spasi dan isi dikosongkan:</p>
+<pre><code>{"detail":"Invalid request content.",
+ "status":400,"title":"Bad Request"}</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> validasi sudah berjalan. Mengapa client tetap tidak tahu field yang salah?
+<div class="opts"><button type="button" data-ok="0">Validasi hanya memeriksa field pertama.</button><button type="button" data-ok="1">Jawaban bawaan tidak memuat daftar field; server harus menambahkannya.</button></div>
+<p class="why">Status dan format sudah benar. Yang hilang adalah rinciannya di body.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Status <code>400</code> membuktikan validasi menolak. Body bawaan hanya berisi kalimat umum. Informasi field ada di dalam exception di server, tetapi tidak disalin ke jawaban. Percobaan pertama menambahkan handler di kelas advice tidak mengubah jawaban sama sekali, karena penangan bawaan Problem Details lebih dulu dipilih.</p>
+<h3>Akar masalah</h3>
+<p>Detail error tidak pernah menjadi bagian kontrak, dan urutan penangan belum ditetapkan.</p>
+<h3>Perbaikan</h3>
+<p>Beri kelas advice prioritas tertinggi, lalu tambahkan daftar <code>errors</code>.</p>
+<pre><code>@Order(Ordered.HIGHEST_PRECEDENCE)
+@RestControllerAdvice
+public class ApiExceptionHandler {
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  ProblemDetail validasi(
+      MethodArgumentNotValidException e) {
+    ProblemDetail p = ProblemDetail.forStatusAndDetail(
+        HttpStatus.BAD_REQUEST, "Input tidak valid");
+    p.setProperty("errors", e.getFieldErrors().stream()
+        .map(f -&gt; Map.of("field", f.getField(),
+            "pesan", f.getDefaultMessage()))
+        .toList());
+    return p;
+  }
+}</code></pre>
+<h3>Bukti</h3>
+<pre><code>{"detail":"Input tidak valid","status":400,
+ "title":"Bad Request",
+ "errors":[{"pesan":"must not be blank","field":"isi"},
+   {"pesan":"must not be blank","field":"judul"}]}</code></pre>
+<h3>Pelajaran</h3>
+<p>Error juga bagian dari kontrak. Tentukan bentuknya, lalu buktikan dengan memanggil API, bukan dengan membaca kode saja.</p>
+</div>
+
+<h2 data-pip="Tiga poin ini cukup untuk dibawa ke lab.">Rangkuman</h2>
+<ol><li>Pilih satu pola nama, waktu, daftar, dan error, lalu pakai di semua endpoint.</li><li>Daftar dibungkus amplop agar bisa berkembang.</li><li>Status menyebut hasil dengan jujur; body menjelaskannya.</li></ol>
+<details><summary>Pemanasan kecil</summary><p>Buka satu aplikasi yang sering Anda pakai. Saat formulirnya ditolak, apakah ia menunjuk kotak yang salah? Kira-kira apa yang harus dikirim server agar itu bisa terjadi?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Ada bagian yang kabur? Sampaikan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 18.29 CST · sumber <code>modules/api-design/k1-bentuk-request-response.md</code> (sha 73b7d0b849) · commit dasar 3f1740a (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+<!-- skala:mulai -->
+<style>#skala{position:fixed;top:60px;right:12px;z-index:10;display:flex;flex-direction:column;gap:6px}#skala button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font:700 14px system-ui}@media (max-width:899px),print{#skala{display:none}}</style>
+<div id="skala"><button type="button" data-z="1.15" title="Perbesar" aria-label="Perbesar">A+</button><button type="button" data-z="0.87" title="Perkecil" aria-label="Perkecil">A−</button></div>
+<script>(function(){
+var user=1;
+function read(){try{user=parseFloat(localStorage.getItem('idp-zoom'))||1}catch(e){}}
+function apply(){
+  // outerWidth tidak berubah oleh zoom browser, jadi Ctrl +/- tetap bekerja.
+  var w=window.outerWidth||innerWidth,z=Math.min(3,Math.max(1,w/1280))*user;
+  z=Math.min(z,Math.max(1,innerWidth/760));
+  document.documentElement.style.zoom=z;
+}
+document.querySelectorAll('#skala button').forEach(function(b){b.onclick=function(){
+  user=Math.min(2.5,Math.max(0.6,user*parseFloat(b.dataset.z)));
+  try{localStorage.setItem('idp-zoom',user)}catch(e){}
+  apply();
+}});
+addEventListener('resize',apply);
+addEventListener('storage',function(e){if(e.key==='idp-zoom'){read();apply()}});
+read();apply();
+})();</script>
+<!-- skala:selesai -->
+</body>
+</html>

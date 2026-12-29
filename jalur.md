@@ -68,7 +68,7 @@ modul `core` bisa diselesaikan tanpa modul lain.
 - core `4-99` Checkpoint Track 4
 - core `8-01` HTTP Lifecycle
 - intermediate `8-03` REST
-- rencana core `api-design` Pagination, Versioning, OpenAPI
+- core `api-design` Pagination, Versioning, OpenAPI
 - core `proyek-mini` Proyek Mini: Satu Aplikasi CRUD Utuh
 
 ## Fase 5: Kualitas kode
