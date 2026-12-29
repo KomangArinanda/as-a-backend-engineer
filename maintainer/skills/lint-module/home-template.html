@@ -27,7 +27,9 @@ header{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px sol
 #list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
 section{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px;display:flex;flex-direction:column;gap:4px}
 h2{font-size:15px;margin:2px 4px 0}
-section small{color:var(--muted);margin:0 4px 4px}
+section small{align-self:flex-start;margin:2px 4px 4px;padding:1px 8px;border:2px solid var(--accent);border-radius:6px;font-weight:700}
+small.core{background:var(--accent);color:var(--on)}
+small.advanced{border-style:dashed;border-color:var(--muted);color:var(--muted)}
 section button{text-align:left;border-color:transparent}
 iframe{flex:1;width:100%;border:0;background:var(--bg)}
 @media(max-width:480px){header button{padding:6px 9px}}
@@ -51,7 +53,8 @@ iframe{flex:1;width:100%;border:0;background:var(--bg)}
 const DATA = /*DATA*/[];
 const pages = DATA.flatMap(t => t.modules.flatMap(m => m.pages.map(p => ({ ...p, module: m, phase: t }))));
 const label = m => `${m.number}. ${m.title}`;
-const code = m => `kode ${m.id}${m.label === 'pilihan' ? ' · pilihan' : ''}`;
+const LEVEL = { core: 'Core', intermediate: 'Intermediate', advanced: 'Advanced' };
+const code = m => `${LEVEL[m.label]} · kode ${m.id}`;
 const $ = id => document.getElementById(id);
 let current = 0, phase = null;
 
@@ -73,7 +76,7 @@ function draw() {
     const hit = m.pages.filter(p => `${m.id} ${m.title} ${p.title} ${m.label}`.toLowerCase().includes(words));
     if (!hit.length) return null;
     const card = el('section', '');
-    card.append(el('h2', label(m)), el('small', code(m)), ...hit.map(p => {
+    card.append(el('h2', label(m)), el('small', code(m), { class: m.label }), ...hit.map(p => {
       const b = el('button', p.title, { type: 'button' });
       if (p.key === pages[current].key) b.setAttribute('aria-current', 'page');
       b.onclick = () => { location.hash = p.key; toggle(false); };

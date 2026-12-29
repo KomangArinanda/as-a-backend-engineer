@@ -27,6 +27,6 @@
 - Jalankan `make-catalog.sh` setelah menambah atau mengubah frontmatter modul.
 - Sesudah menambah halaman atau mengubah judulnya, `git add` modulnya lalu jalankan
   `maintainer/skills/lint-module/make-home.py` dan commit `index.html`.
-- Modul baru wajib diberi baris di `jalur.md` (urutan belajar). Nomor hanya ID tetap,
+- Modul baru wajib diberi baris di `jalur.md` (urutan belajar dan level `core`, `intermediate`, `advanced`). Nomor hanya ID tetap,
   bukan urutan. Periksa dengan `maintainer/skills/lint-module/jalur.py`.
 - Tiap konsep wajib punya halaman materi `pages/<nama-k>.html`. Buat dengan skill `build-lesson`, jangan menulis HTML dari nol. Cap waktu, commit dasar, dan hash sumber dipasang otomatis.

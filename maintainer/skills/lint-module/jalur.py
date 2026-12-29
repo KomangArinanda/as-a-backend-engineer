@@ -5,8 +5,9 @@ from pathlib import Path
 
 R = Path(__file__).resolve().parents[3]
 PHASE = re.compile(r'^## Fase (\d+): (.+?)\s*$')
-ENTRY = re.compile(r'^- (wajib|pilihan) `([a-z0-9-]+)`')
-PLANNED = re.compile(r'^- rencana (wajib|pilihan) `([a-z0-9-]+)` (.+?)\s*$')
+LEVELS = ('core', 'intermediate', 'advanced')
+ENTRY = re.compile(r'^- (core|intermediate|advanced) `([a-z0-9-]+)`')
+PLANNED = re.compile(r'^- rencana (core|intermediate|advanced) `([a-z0-9-]+)` (.+?)\s*$')
 
 
 def modules():
@@ -46,8 +47,8 @@ def load():
                 problems.append(f'{mid}: prasyarat {need} tidak ada di jalur')
             elif order[need][0] > position:
                 problems.append(f'{mid}: prasyarat {need} berada di urutan sesudahnya')
-            elif label == 'wajib' and order[need][1] == 'pilihan':
-                problems.append(f'{mid} (wajib): prasyaratnya {need} hanya pilihan')
+            elif LEVELS.index(order[need][1]) > LEVELS.index(label):
+                problems.append(f'{mid} ({label}): prasyaratnya {need} berlevel lebih tinggi ({order[need][1]})')
     return phases, mods, problems
 
 

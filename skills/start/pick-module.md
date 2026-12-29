@@ -7,10 +7,11 @@ Jika katalog kosong atau belum ada: katakan terus terang bahwa modul belum
 tersedia, lalu tawarkan Mock interview, Review kerja, atau Cek VPS.
 
 ## Jalur urut
-Urutan ada di `jalur.md`, **bukan** dari nomor modul. Ambil baris `wajib` pertama
+Urutan ada di `jalur.md`, **bukan** dari nomor modul. Ambil baris `core` atau `intermediate` pertama
 yang belum tuntas dan prasyaratnya sudah tuntas. Tawarkan satu modul itu saja,
 dengan ringkasan dan perkiraan durasi.
-- Baris `pilihan`: sebutkan di akhir fase sebagai tambahan, jangan dipaksakan.
+- Baris `advanced`: sebutkan di akhir fase sebagai tambahan, jangan dipaksakan.
+- Mentee yang waktunya sempit: selesaikan semua `core` dulu, baru `intermediate`.
 - Baris `rencana`: modulnya belum ada. Katakan terus terang, ajarkan dasarnya
   memakai `protocol/explain.md` bila modul berikutnya membutuhkannya, lalu lanjut.
 
@@ -19,9 +20,9 @@ Tampilkan per fase menurut `jalur.md`, bentuk tetap. Tandai status dari `progres
 
 ```
 Fase 3 Data
- 1. [3-01] PostgreSQL di Docker Compose        wajib · 240m   draft
+ 1. [3-01] PostgreSQL di Docker Compose        core · 240m   draft
     ... (ringkasan 1 kalimat)
- 2. [9-03] MongoDB                             pilihan · 300m [prasyarat belum]
+ 2. [9-03] MongoDB                             advanced · 300m [prasyarat belum]
 Pilih nomor, atau tulis topik yang kamu cari.
 ```
 

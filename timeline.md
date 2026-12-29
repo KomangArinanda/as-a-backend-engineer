@@ -21,7 +21,7 @@ orang berbeda. Lulus gerbang lebih penting daripada tepat tanggal.
 | 9. Event-driven (pilihan) | bila sempat | bila sempat |
 | 10. Capstone | 9 | 6 |
 
-Modul `pilihan` boleh dilewati kalau waktunya tidak cukup.
+Modul `advanced` boleh dilewati. Kalau masih tertinggal, dahulukan semua `core`.
 
 Poin **[W]** wajib. **[S]** dikerjakan bila waktu cukup. **[B]** boleh dilewati.
 Kalau tertinggal, lewati [B] lalu [S], jangan lewati gerbang pemahaman.
