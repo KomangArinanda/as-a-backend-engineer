@@ -17,5 +17,7 @@ Cara melanjutkan roadmap (`maintainer/roadmap-track-3-6.md`) dengan satu subagen
 
 - Track 8-10: `roadmap-track-8-10.md`, `brief-track<n>.md`, `specs/`. Berpasangan 8-02/03, 9-02/03, 9-04/06; sisanya ikuti prasyarat. 9-04 hanya konsep (tanpa server).
 
+- Track 0: `roadmap-track-0.md`, `brief-track0.md`, `specs/0-*.md`; urut 0-01, lalu 0-02 dan 0-04.
+
 ## Sumber di luar repo
 Draf slide IDP 2027 Week 2/3/4/6 ada di `maintainer/drafts/idp-2027/week-<n>.pptx.txt`. Koreksi untuk draf itu sudah dicatat di roadmap.

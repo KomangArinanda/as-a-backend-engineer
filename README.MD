@@ -36,7 +36,7 @@ Benang merah: satu service nyata tumbuh di VPS sepanjang program.
 
 | Track | Fokus |
 |---|---|
-| 0 Fondasi | Linux, shell, SSH dan hardening, jaringan dasar, Git |
+| 0 Dasar | Terminal, Java pertama, Git, jaringan dan HTTP, Linux dan SSH |
 | 1 Build tool | Maven, library sendiri, publish ke repository |
 | 2 Java | Dasar, modern, JVM dan memori, konkurensi, design pattern |
 | 3 Database | PostgreSQL di Compose, data modeling, index, EXPLAIN, SQL lanjutan, transaksi |

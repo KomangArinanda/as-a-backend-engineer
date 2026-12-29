@@ -10,7 +10,7 @@ orang berbeda. Lulus gerbang lebih penting daripada tepat tanggal.
 
 | Fase | Bulan (santai) | Bulan (intensif) | Isi | Hasil |
 |---|---|---|---|---|
-| 0. Dasar | 1 | 1 (pekan 1-3) | Terminal, Git, jaringan dasar, Java dasar | Nyaman di terminal |
+| 0. Dasar | 1 | 1 (pekan 1-3) | Track 0: terminal, Java dasar, Git, jaringan, Linux | Nyaman di terminal |
 | 1. Bangun program | 2-3 | 1-2 | Track 1 dan 2 | Menulis dan mengemas program Java |
 | 2. Data | 3-4 | 2-3 | Track 3 | Merancang tabel dan query |
 | 3. Aplikasi web | 5-6 | 3-4 | Track 4 dan 5 | Service Spring Boot yang teruji |
@@ -20,5 +20,5 @@ orang berbeda. Lulus gerbang lebih penting daripada tepat tanggal.
 Poin **[W]** wajib. **[S]** dikerjakan bila waktu cukup. **[B]** boleh dilewati.
 Kalau tertinggal, lewati [B] lalu [S], jangan lewati gerbang pemahaman.
 
-> Materi Fase 0 (Track 0) **belum tersedia** sebagai modul. Sementara itu mentor
+> Modul Track 0 sedang ditulis. Untuk yang belum ada di `modules/index.md`, mentor
 > mengajarkan dasarnya saat dibutuhkan, memakai `protocol/explain.md`.
