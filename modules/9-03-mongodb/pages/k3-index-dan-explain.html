@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Index dan explain · Modul 9-03 · MongoDB: Model Dokumen</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T02:07:06Z">
+<meta name="source-file" content="modules/9-03-mongodb/k3-index-dan-explain.md">
+<meta name="source-sha" content="ec5b98d729">
+<meta name="base-commit" content="8cba203+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 9-03 · MongoDB: Model Dokumen</div>
+<h1>Index dan explain</h1>
+<div class="meta">Konsep 3 dari 6 · sekitar 11 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>mengapa pencarian tanpa index harus memeriksa semuanya;</li><li>cara membaca hasil <code>explain</code>;</li><li>mengapa urutan field pada index berpengaruh.</li></ul></div>
+
+<h2 data-pip="Mencari satu nama di tumpukan kertas. Terbayang lelahnya?">Cerita: daftar hadir tanpa urutan</h2>
+<div class="story"><p>Panitia kegiatan kampus menyimpan formulir pendaftaran dalam satu kardus, ditumpuk sesuai urutan datang.</p>
+<ol class="pain"><li>Seseorang bertanya apakah Rina sudah mendaftar.</li><li>Panitia harus membuka lembar satu per satu sampai habis.</li><li>Makin banyak pendaftar, makin lama jawabannya.</li></ol>
+<p>Kalau panitia punya daftar nama terurut abjad beserta nomor lembarnya, jawabannya didapat dalam beberapa detik. Daftar bantu seperti itu disebut <b>index</b>.</p></div>
+
+<h2 data-pip="Enam istilah ini akan Anda lihat di layar.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>Index</b><span>Daftar terurut nilai field beserta penunjuk ke dokumennya.</span></div>
+<div class="term"><b>Collection scan</b><span>Memeriksa dokumen satu per satu. Tandanya <code>COLLSCAN</code>.</span></div>
+<div class="term"><b>Index scan</b><span>Membaca bagian index yang cocok. Tandanya <code>IXSCAN</code>.</span></div>
+<div class="term"><b>explain</b><span>Perintah yang memperlihatkan cara database menjalankan query.</span></div>
+<div class="term"><b>Compound index</b><span>Index atas lebih dari satu field, berurutan.</span></div>
+<div class="term"><b>Sort</b><span>Mengurutkan hasil. Tahap terpisah bernama <code>SORT</code>.</span></div>
+</div>
+
+<h2 data-pip="Bayangkan database sebagai panitia yang sangat rajin.">Tanpa index, dengan index</h2>
+<p>Tanpa index yang cocok, database tidak tahu dokumen mana yang memenuhi syarat sebelum memeriksanya. Jadi ia membaca setiap dokumen, mencocokkan syarat, dan membuang yang tidak cocok. Untuk 100.000 produk, itu 100.000 pemeriksaan, bahkan bila hanya sepuluh yang cocok.</p>
+<p>Index menyimpan nilai field dalam keadaan terurut. Karena terurut, database bisa melompat langsung ke bagian yang dicari, membaca entri yang cocok secara berurutan, lalu berhenti. Setiap entri menunjuk ke dokumen aslinya, sehingga database tinggal mengambil dokumen itu.</p>
+<div class="stepper"><div class="lanes"><span class="nk">Index</span><span class="arrow"></span><span class="ns">Koleksi</span></div>
+<ol><li data-a="k" data-s="→">Database membuka index dan melompat ke nilai pertama yang cocok.</li><li data-a="k" data-s="→">Entri yang cocok dibaca berurutan. Setiap entri berisi nilai dan penunjuk.</li><li data-a="s" data-s="→">Untuk tiap penunjuk, database mengambil dokumennya. Tahap ini bernama FETCH.</li><li data-a="s" data-s="←">Syarat lain yang tidak ada di index diperiksa pada dokumen, lalu hasil dikembalikan.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<pre><code>db.buku.createIndex({ penulis: 1 })    <span class="c">// 1 berarti urutan menaik</span></code></pre>
+
+<h2 data-pip="Tiga angka ini adalah detektor kerja yang terbuang.">Membaca explain</h2>
+<p>Tambahkan <code>.explain("executionStats")</code> setelah query. Hasilnya panjang, tetapi Anda cukup melihat nama tahap dan tiga angka.</p>
+<table><tr><th>Angka</th><th>Arti</th></tr>
+<tr><td><code>nReturned</code></td><td>dokumen yang dikembalikan</td></tr>
+<tr><td><code>totalKeysExamined</code></td><td>entri index yang dibaca</td></tr>
+<tr><td><code>totalDocsExamined</code></td><td>dokumen yang dibaca dari koleksi</td></tr></table>
+<p>Bandingkan dengan <code>nReturned</code>. Bila database memeriksa 100.000 dokumen untuk mengembalikan 10, hampir semua kerjanya terbuang. Bila memeriksa 10 untuk mengembalikan 10, index bekerja dengan baik. Di lab ini ada fungsi <code>ringkas</code> yang menampilkan angka itu dalam satu baris.</p>
+<p>Ada juga angka waktu, <code>executionTimeMillis</code>. Angka ini berguna, tetapi berubah antar percobaan karena data di memori, beban mesin, dan hal lain. Jumlah yang diperiksa lebih stabil untuk menilai rancangan.</p>
+<aside class="bot"><p><b>Bit:</b> Bandingkan yang diperiksa dengan yang dikembalikan, bukan hanya waktunya.</p></aside>
+
+<h2 data-pip="Urutan huruf di kamus juga punya aturan.">Compound index dan urutan field</h2>
+<p>Index <code>{ penulis: 1, tahun: 1 }</code> diurutkan menurut penulis, lalu di dalam penulis yang sama diurutkan menurut tahun. Ini mirip buku telepon yang diurutkan menurut nama keluarga, lalu nama depan. Anda mudah mencari semua orang bernama keluarga tertentu, tetapi sulit mencari semua orang dengan nama depan tertentu.</p>
+<p>Karena itu query yang hanya menyaring <code>tahun</code> tidak banyak terbantu index tersebut. Sebaliknya, query yang menyaring penulis lalu mengurutkan menurut tahun sangat terbantu: di dalam bagian penulis itu, entri sudah urut, sehingga tidak perlu diurutkan lagi.</p>
+<p>Patokan yang umum dipakai: taruh lebih dulu field yang dicari sama persis, lalu field yang dipakai mengurutkan, lalu field yang dicari dalam rentang (misalnya lebih kecil dari). Patokan ini bukan hukum. Selalu buktikan dengan <code>explain</code>.</p>
+
+<h2 data-pip="Index tidak gratis. Pilih yang benar-benar dipakai.">Biaya index</h2>
+<p>Setiap penambahan, perubahan, dan penghapusan dokumen juga harus memperbarui semua index koleksi itu. Index juga memakan tempat di penyimpanan dan memori. Koleksi dengan banyak index membayar biaya itu pada setiap penulisan.</p>
+<p>Buat index untuk query yang benar-benar dijalankan, lalu periksa apakah dipakai. Index pada field yang hanya punya sedikit nilai berbeda sering kurang berguna, karena setiap nilai menunjuk ke sebagian besar dokumen. Analogi daftar nama tadi berhenti di sini: daftar di kertas ditulis sekali, sedangkan index harus ikut berubah setiap kali data berubah.</p>
+<p>Index juga bisa menjadi penjaga aturan. <b>Unique index</b> menolak penyimpanan bila nilainya sudah ada, misalnya <code>createIndex({ isbn: 1 }, { unique: true })</code> pada koleksi buku. Bila index dibuat atas dua field, yang tidak boleh ganda adalah gabungan keduanya.</p>
+<p>Satu hal lain: index atas field bertipe array membuat satu entri untuk setiap elemen, disebut multikey index. Dengan itu pencarian satu label di dalam daftar label juga bisa cepat.</p>
+
+<h2 data-pip="Satu contoh kecil, ditelusuri sampai selesai.">Contoh yang ditelusuri</h2>
+<p>Misalkan sebuah koleksi buku berisi enam dokumen, dan Anda mencari buku karya Sari. Penulis keenam buku itu, menurut urutan disimpan, adalah: Budi, Sari, Tono, Sari, Ayu, Budi.</p>
+<p>Tanpa index, database membaca keenamnya dan menyimpan dua yang cocok. Yang diperiksa enam, yang dikembalikan dua.</p>
+<p>Dengan index pada <code>penulis</code>, database punya daftar terurut berikut.</p>
+<pre><code>Ayu  → buku 5
+Budi → buku 1
+Budi → buku 6
+Sari → buku 2     <span class="h">mulai di sini</span>
+Sari → buku 4
+Tono → buku 3     <span class="h">berhenti: nama sudah berbeda</span></code></pre>
+<p>Database melompat ke entri Sari pertama, membaca sampai nama berubah, lalu mengambil buku 2 dan buku 4. Yang diperiksa dua, yang dikembalikan dua. Mengapa ia boleh berhenti? Karena daftar itu terurut, sehingga tidak mungkin ada nama Sari lagi sesudah Tono.</p>
+<p>Daftar yang sama juga berguna untuk rentang. Mencari semua penulis dari huruf B sampai S cukup membaca satu potongan yang bersambungan. Sebaliknya, mencari nama yang <i>mengandung</i> huruf tertentu di tengah tidak bisa melompat, karena nama-nama seperti itu tersebar di seluruh daftar.</p>
+<p>Perlu diketahui pula bahwa setiap koleksi selalu punya index pada <code>_id</code>. Itu sebabnya mencari menurut <code>_id</code> cepat tanpa Anda membuat apa pun.</p>
+
+<h2 data-pip="Yang mana pernah Anda bayangkan?">Salah kaprah yang umum</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Sudah ada index, pasti cepat." Lihat berapa dokumen yang diperiksa.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Makin banyak index makin baik." Setiap index memperlambat penulisan.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Satu percobaan waktu sudah cukup." Waktu naik turun; lihat juga jumlah yang diperiksa.</div>
+
+<h2 data-pip="Ada index, tapi masih lambat. Menarik.">Studi kasus: daftar termurah yang tetap lambat walau berindex</h2>
+<h3>Laporan</h3>
+<p>Tim sudah membuat index pada <code>merek</code>, tetapi halaman "sepuluh produk termurah merek Tirta" masih terasa berat. Cerita ini rekaan; angkanya dari lab dengan 100.000 produk.</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>db.produk.createIndex({ merek: 1 })
+db.produk.find({ merek: "Tirta" }).sort({ harga: 1 }).limit(10)</code></pre>
+<h3>Gejala</h3>
+<pre><code>SORT &gt; FETCH &gt; IXSCAN | dikembalikan=10 kunci=12500 dokumen=12500</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> Mengapa 12.500 dokumen dibaca untuk mengembalikan 10?<div class="opts">
+<button type="button" data-ok="0">Index pada merek rusak</button>
+<button type="button" data-ok="1">Semua produk Tirta harus diambil dan diurutkan dulu</button>
+<button type="button" data-ok="0"><code>limit</code> tidak didukung bersama index</button>
+</div><p class="why">Index hanya mengelompokkan menurut merek. Harga di dalamnya tidak terurut.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Ada tahap <code>SORT</code> di atas <code>FETCH</code>. Artinya pengurutan dilakukan setelah semua dokumen Tirta diambil. <code>limit</code> baru bisa memotong sesudah diurutkan.</p>
+<h3>Akar masalah</h3>
+<p>Index tidak memuat field pengurutan.</p>
+<h3>Perbaikan</h3>
+<pre><code>db.produk.createIndex({ merek: 1, harga: 1 })
+db.produk.dropIndex("merek_1")</code></pre>
+<p>Index lama tidak dibutuhkan lagi, karena awalan index baru sudah bisa mencari menurut merek.</p>
+<h3>Bukti</h3>
+<pre><code>LIMIT &gt; FETCH &gt; IXSCAN | dikembalikan=10 kunci=10 dokumen=10</code></pre>
+<p>Database membaca sepuluh entri pertama di bagian Tirta, yang sudah urut harga, lalu berhenti.</p>
+<h3>Pelajaran</h3>
+<p>Rancang index mengikuti seluruh query: syarat, urutan, dan batas jumlah.</p>
+</div>
+
+<h2 data-pip="Anda sekarang bisa membaca jejak sebuah query.">Rangkuman</h2>
+<div class="box good"><ol><li>Tanpa index yang cocok, database melakukan collection scan.</li><li>Di <code>explain</code>, bandingkan jumlah yang diperiksa dengan yang dikembalikan, dan cari tahap <code>SORT</code>.</li><li>Urutan field compound index menentukan hasil, dan setiap index punya biaya penulisan.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Daftar terurut apa yang Anda pakai sehari-hari untuk menemukan sesuatu dengan cepat?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang belum jelas, sebutkan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 10.07 CST · sumber <code>modules/9-03-mongodb/k3-index-dan-explain.md</code> (sha ec5b98d729) · commit dasar 8cba203 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum nyambung itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>
