@@ -1,19 +1,21 @@
 # K3. GraphQL: schema dan resolver [W]
 
 ## Penjelasan (sumber kebenaran untuk Langkah 3a)
-- **Inti:** Schema mendaftar tipe dan field yang boleh diminta. Klien menulis query berisi field yang ia perlukan, dan resolver di server mengambil nilai untuk field itu.
-- **Mekanisme:** Server memvalidasi query terhadap schema, lalu menjalankan resolver dari akar ke daun. Field tanpa resolver khusus dibaca dari property objek. Tanda `!` berarti tidak boleh `null`; pelanggaran membuat `null` merambat ke induk. Kegagalan dilaporkan di `errors`, sering dengan status HTTP `200`.
-- **Analogi:** Seperti memesan dari menu: hanya yang tertulis di menu yang bisa dipesan, dan Anda memilih sendiri isinya.
-- **Salah kaprah umum:** (1) "GraphQL mengambil data langsung dari database." Resolver adalah kode Anda. (2) "Status `200` berarti berhasil." Periksa `errors`.
-- **Pendalaman:** [S] Mutation, variables, fragment. [B] Subscription dan federation.
+Kirim bertahap: schema dan query, lalu resolver (beserta database dan SQL), lalu `!` dan `errors`.
+- **Inti:** Schema mendaftar apa yang boleh diminta. Query dari klien menyebut field yang ia mau. Resolver adalah fungsi di server yang mengambil nilainya.
+- **Mekanisme:** (1) Server memeriksa query terhadap schema. (2) Resolver dijalankan dari pertanyaan pertama menuju bagian dalam, hanya untuk field yang diminta. (3) `!` berarti tidak boleh kosong (`null`); bila dilanggar, pembungkusnya ikut dikosongkan sampai tempat yang boleh kosong. (4) Kegagalan ditulis di `errors`, sering dengan status HTTP `200`.
+- **Analogi:** Daftar menu: yang tidak tertulis tidak bisa dipesan. Batasnya: di GraphQL Anda juga memilih bagian mana dari hidangan yang dikirim.
+- **Salah kaprah umum:** (1) "GraphQL mengambil data sendiri dari database." Resolver adalah kode Anda. (2) "Status `200` berarti lengkap." Periksa `errors`.
+- **Pendalaman:** [S] Mutation (mengubah data) dan variables. [B] Subscription dan federation.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Field `telepon` hanya boleh dilihat oleh pemilik akun. Di mana pemeriksaan hak akses ditaruh pada API GraphQL, dan mengapa mengamankan URL `/graphql` saja tidak cukup?
-- **Pertanyaan varian:** Bagaimana Anda menghapus sebuah field dari schema tanpa merusak klien lama?
-- **Kriteria tuntas:** Semua query memakai satu URL, dan objek yang sama bisa dicapai lewat beberapa jalur; periksa di resolver atau service berdasarkan identitas dan objek yang diminta, dengan autentikasi di URL sebagai lapisan awal. Varian: tandai `@deprecated`, ukur pemakaian per field, beri tahu pemakai, hapus sesudah pemakaian habis.
+- **Pertanyaan:** Schema: `type Query { buku: Buku }`, `type Buku { judul: String!  penulis: Penulis }`, `type Penulis { nama: String! }`. Query: `{ buku { judul penulis { nama } } }`. Ternyata nama penulisnya tidak ada di database. Apa isi `data`, dan apa yang juga muncul?
+- **Pertanyaan varian:** Dengan schema lab, tulis query yang hanya meminta total tiap pesanan pelanggan 2 beserta nama produk tiap itemnya.
+- **Kriteria tuntas:** `judul` tetap terisi, `penulis` menjadi `null` (tempat pertama yang boleh kosong), dan ada `errors` yang menunjuk `buku/penulis/nama`. Varian: `{ pesananPelanggan(pelangganId: 2) { total item { produk { nama } } } }`.
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Apa yang terjadi bila query meminta field yang tidak ada di schema, misalnya `catatanInternal`?
+- **Sebelum perintah:** blok pertama menulis schema, blok kedua menulis resolver. `@Controller` menandai kelas berisi resolver; `@Argument` mengambil masukan dari query; `List<X>` berarti daftar berisi X. Sesudah `mulai`, `gql '...'` mengirim query, dan `head -c 300` hanya menampilkan 300 karakter pertama.
 - **Perintah:**
   ```
   cd ~/labs/track8/8-03

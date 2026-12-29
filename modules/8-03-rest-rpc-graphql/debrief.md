@@ -1,25 +1,25 @@
 # Debrief
 
 ## Jelaskan balik
-1. Apa beda over-fetching dan under-fetching, dan contohnya di lab ini?
-2. Apa yang dikirim gRPC di kabel untuk satu field, dan apa akibatnya bagi perubahan kontrak?
+Minta mentee memakai kata-katanya sendiri; bantu dengan contoh bila macet.
+1. Apa beda over-fetching dan under-fetching, dan contohnya di toko lab?
+2. Apa yang dikirim gRPC untuk satu field, dan apa akibatnya kalau kontraknya diubah?
 3. Apa tugas schema dan apa tugas resolver?
-4. Mengapa status HTTP saja tidak cukup untuk memantau gRPC dan GraphQL?
+4. Mengapa status HTTP saja tidak cukup untuk tahu bahwa permintaan gRPC atau GraphQL berhasil?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "Sebuah perusahaan kurir punya REST API pelacakan yang sudah dipakai ratusan toko mitra.
-  Status paket dibaca berulang kali dari balik CDN tetapi jarang berubah. Di dalam, layanan rute memanggil
-  layanan tarif ribuan kali per detik. Aplikasi kurir baru akan punya banyak layar yang sering berubah.
-  Pemantauan hanya menghitung status code. Seorang anggota tim mengusulkan mengganti semuanya dengan
-  GraphQL dalam satu rilis." Nilai usulan itu, susun rancangan Anda, jelaskan cara mengubah kontrak tanpa
-  merusak pemakai lama, dan cara membuktikan hasilnya.
-- **Kriteria tuntas:** (1) Menolak penggantian sekaligus: mitra bergantung pada kontrak lama dan CDN tidak
-  menyimpan `POST` secara otomatis; REST dipertahankan dengan cache header dan `ETag`. (2) Tarif internal:
-  gRPC dengan deadline bila pengukuran mendukung, nomor field tidak dipakai ulang. (3) Aplikasi kurir:
-  GraphQL atau endpoint per layar, dengan biaya disebut (batas biaya query, pemuatan per kumpulan).
-  (4) Pemantauan ditambah untuk `errors` dan `grpc-status`. (5) Perubahan aditif lebih dulu, penghapusan
-  sesudah pemakaian terukur habis. (6) Bukti: rasio hit CDN, latensi, query per request, dan uji klien
-  versi lama. TODO(mentor): bobot tiap poin.
+- **Skenario:** "Perpustakaan kampus punya API gaya REST untuk daftar buku. Lima aplikasi buatan jurusan
+  lain memakainya, dan daftar buku jarang berubah. Perpustakaan akan membuat aplikasinya sendiri dengan
+  banyak layar yang sering berganti isi. Di belakang, program peminjaman bertanya kepada program denda
+  ribuan kali sehari. Program pengawas hanya menghitung status HTTP. Seorang teman mengusulkan: ganti
+  semuanya ke GraphQL akhir pekan ini." Apa pendapat Anda, apa rancangan Anda untuk tiap jalur, dan
+  bagaimana Anda membuktikan bahwa tidak ada yang rusak?
+- **Kriteria tuntas:** (1) Menolak ganti sekaligus: lima aplikasi lain bergantung pada kontrak lama; REST
+  dipertahankan, apalagi datanya bisa disimpan sementara. (2) Peminjaman ke denda: gRPC atau REST dengan
+  alasan, selalu dengan batas waktu. (3) Aplikasi sendiri: GraphQL atau alamat per layar, dengan biayanya
+  (batas berat query, ambil data sekaligus). (4) Pengawas ditambah membaca `errors` atau `grpc-status`.
+  (5) Menambah dulu, menghapus belakangan; nomor field tidak dipakai ulang. (6) Bukti: mencoba klien versi
+  lama, menghitung request, byte, waktu, dan query. TODO(mentor): bobot tiap poin.
 
 ## Kriteria tuntas modul
 - Semua poin [W] di `review.md` lolos.

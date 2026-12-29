@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:37:13Z">
+<meta name="generated-at" content="2026-12-29T02:09:21Z">
 <meta name="source-file" content="modules/8-03-rest-rpc-graphql/k3-graphql.md">
-<meta name="source-sha" content="eb0d16d81a">
-<meta name="base-commit" content="8519906+uncommitted">
+<meta name="source-sha" content="09fa66968e">
+<meta name="base-commit" content="94bc7ff+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,93 +94,93 @@ td,th,code{overflow-wrap:anywhere}
 <h1>GraphQL: schema dan resolver</h1>
 <div class="meta">Modul 8-03 · kurang lebih 15 menit baca</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa beda schema, query, dan resolver</li><li>bagaimana server GraphQL menyusun jawaban field demi field</li><li>arti tanda <code>!</code> dan cara membaca <code>errors</code></li></ul></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>bagaimana klien memilih sendiri data yang ia terima</li><li>apa tugas schema, query, dan resolver</li><li>cara membaca jawaban yang berisi kesalahan</li></ul></div>
 
-<h2 data-pip="Bayangkan klien yang boleh menulis sendiri daftar data yang ia mau.">Cerita: setiap layar minta bentuk berbeda</h2>
-<div class="story"><p>Tim aplikasi mobile ingin daftar pesanan tanpa alamat. Tim web ingin daftar yang sama beserta email pelanggan. Tim layanan pelanggan ingin harga tiap item. Tim backend mendapat tiga permintaan endpoint dalam satu minggu.</p>
-<p>Alternatifnya: server menerbitkan daftar semua yang <b>boleh</b> diminta, lalu setiap klien menulis sendiri apa yang ia <b>perlukan</b>. Itulah GraphQL.</p></div>
+<h2 data-pip="Ingat saat memesan makanan dengan permintaan sendiri.">Cerita: tiap orang perlu data yang berbeda</h2>
+<div class="story"><p>Panitia acara kampus menyimpan data peserta. Seksi konsumsi hanya perlu nama dan alergi. Seksi sertifikat hanya perlu nama dan jurusan. Kalau setiap seksi meminta lembar khusus, sekretaris terus membuat lembar baru.</p>
+<p>Cara lain: sekretaris menempel daftar kolom yang <b>boleh</b> diminta, lalu setiap seksi menulis sendiri kolom yang ia <b>perlukan</b>.</p></div>
 
-<h2 data-pip="Schema, query, resolver: tiga kata yang akan sering muncul.">Istilah baru</h2>
-<div class="terms">
-<div class="term"><b>GraphQL</b><span>bahasa query untuk API beserta aturan eksekusinya</span></div>
-<div class="term"><b>Schema</b><span>kontrak berisi tipe, field, dan operasi yang tersedia</span></div>
-<div class="term"><b>Query</b><span>permintaan baca dari klien; juga nama tipe akarnya</span></div>
-<div class="term"><b>Resolver</b><span>kode server yang menghasilkan nilai untuk sebuah field</span></div>
-<div class="term"><b>Scalar</b><span>nilai daun seperti <code>Int</code>, <code>String</code>, <code>Boolean</code>, <code>ID</code></span></div>
-<div class="term"><b>Non-null</b><span>tanda <code>!</code>: field itu berjanji tidak pernah <code>null</code></span></div>
-</div>
+<h2 data-pip="Satu gagasan: klien yang menyebut field-nya.">Idenya: klien menulis bentuk jawabannya</h2>
+<p>Cara kedua itu ada untuk program, namanya <b>GraphQL</b>. GraphQL adalah cara menulis permintaan data, beserta aturan bagaimana server menjawabnya.</p>
+<p>Ingat dua hal dari konsep sebelumnya. Klien meminta, server melayani. Satu pasangan nama dan nilai dalam data disebut field. Pada REST, server memilih field yang dikirim. Pada GraphQL, klien menyebutkan field yang ia mau.</p>
 
-<h2 data-pip="Ikuti satu query dari atas sampai ke daunnya.">Cara kerja</h2>
-<div class="flow"><div><b>1. Klien mengirim query</b><code>POST /graphql</code></div><div class="ar">→</div><div><b>2. Server memvalidasi</b>semua field harus ada di schema</div><div class="ar">→</div><div><b>3. Resolver dijalankan</b>dari akar menuju daun</div><div class="ar">→</div><div><b>4. JSON disusun</b>bentuknya mengikuti query</div></div>
-
-<h3>Schema adalah daftar yang boleh diminta</h3>
+<h2 data-pip="Schema mirip daftar menu. Baca tanda serunya baik-baik.">Schema: daftar yang boleh diminta</h2>
+<p>Server menuliskan semua yang boleh diminta dalam sebuah berkas. Berkas itu disebut <b>schema</b>.</p>
 <pre><code>type Query {
-  pesananPelanggan(pelangganId: ID!): [Pesanan!]!
+  buku(id: ID!): Buku
 }
-type Pesanan {
-  id: ID!
-  status: String!
-  total: Int!
-  pelanggan: Pelanggan!
-  item: [Item!]!
+type Buku {
+  judul: String!
+  halaman: Int!
+  penulis: Penulis!
+}
+type Penulis {
+  nama: String!
+  kota: String
 }</code></pre>
-<p><code>[Pesanan!]!</code> dibaca: daftar yang tidak pernah <code>null</code>, berisi pesanan yang juga tidak pernah <code>null</code>. Tipe saling merujuk, sehingga data tampak seperti graf: dari pesanan ke pelanggan, dari item ke produk.</p>
-<p>Schema bukan salinan tabel. Kolom <code>catatanInternal</code> ada di database, tetapi tidak ditulis di schema, sehingga tidak bisa diminta. Query yang memintanya ditolak saat validasi, sebelum resolver apa pun berjalan.</p>
-<p>Schema juga menjadi dokumentasi yang bisa dibaca mesin. Alat pengembang dapat menampilkan daftar tipe, melengkapi nama field saat Anda mengetik, dan menandai query yang salah.</p>
+<p><code>type</code> menjelaskan satu jenis benda beserta field-nya. <code>String</code> berarti teks, <code>Int</code> bilangan bulat, dan <code>ID</code> nomor pengenal. Nilai tunggal seperti ini disebut <b>scalar</b>.</p>
+<p><code>type Query</code> istimewa: ia adalah pintu masuk, yaitu daftar pertanyaan pertama yang boleh diajukan. <code>buku(id: ID!)</code> berarti klien boleh meminta satu buku dengan menyebut <code>id</code>-nya. Masukan dalam kurung itu disebut <b>argument</b>.</p>
+<p>Perhatikan <code>penulis: Penulis!</code>. Nilainya bukan teks, melainkan benda lain yang punya field sendiri. Begitulah data yang saling berhubungan digambarkan.</p>
+<p>Field yang tidak ditulis di schema tidak bisa diminta, sekalipun datanya disimpan server. Permintaan untuk field seperti itu ditolak sebelum server mengambil data apa pun.</p>
+<aside class="bot"><p><b>Bit:</b> Schema adalah daftar menu: yang tidak tertulis tidak bisa dipesan.</p></aside>
 
-<h3>Tiga operasi dan argument</h3>
-<p>Schema memiliki sampai tiga tipe akar. <code>Query</code> untuk membaca, <code>Mutation</code> untuk mengubah, dan <code>Subscription</code> untuk menerima kejadian secara terus-menerus. Modul ini hanya memakai <code>Query</code>.</p>
-<p>Field boleh menerima <b>argument</b>, seperti <code>pelangganId</code> pada <code>pesananPelanggan</code>. Argument punya tipe, sehingga server menolak nilai yang jelas salah sebelum kode Anda berjalan. Di aplikasi, klien sebaiknya mengirim nilai lewat <b>variables</b> yang terpisah dari teks query, bukan menyambung string. Teks query menjadi tetap dan nilai dari pengguna tidak bisa mengubah susunannya.</p>
-<h3>Query menentukan bentuk jawaban</h3>
-<pre><code>{ pesananPelanggan(pelangganId: 1) {
-    id status
-    pelanggan { nama }
-    item { qty produk { nama } }
-} }</code></pre>
-<p>Jawabannya berada di bawah kunci <code>data</code> dan bentuknya persis mengikuti query. Tidak ada field tambahan. Setiap cabang harus diturunkan sampai scalar: Anda tidak bisa menulis <code>pelanggan</code> saja tanpa menyebut field di dalamnya.</p>
-<p>Perhatikan bahwa satu request membawa data dari tiga jenis objek. Klien tidak perlu menunggu jawaban pertama untuk mengetahui id yang akan diambil berikutnya. Rantai itu sekarang dikerjakan di server, dekat dengan datanya.</p>
-<aside class="bot"><p><b>Bit:</b> Query memilih field; schema membatasi apa yang boleh dipilih.</p></aside>
+<h2 data-pip="Bandingkan bentuk permintaan dan bentuk jawabannya.">Query: permintaan dari klien</h2>
+<p>Permintaan baca yang ditulis klien disebut <b>query</b>.</p>
+<pre><code>{
+  buku(id: 5) {
+    judul
+    penulis { nama }
+  }
+}</code></pre>
+<p>Dibaca: "ambil buku nomor 5; saya perlu judulnya, dan dari penulisnya saya perlu nama saja". Jawabannya JSON dengan bentuk yang sama:</p>
+<pre><code>{"data": {"buku": {"judul": "Kancil", "penulis": {"nama": "Rina"}}}}</code></pre>
+<p><code>halaman</code> dan <code>kota</code> tidak diminta, jadi tidak dikirim. Kalau sebuah field berisi benda, Anda wajib menyebut field mana di dalamnya. Menulis <code>penulis</code> saja tidak cukup.</p>
+<p>Query biasanya dikirim lewat HTTP dengan method <code>POST</code> ke satu alamat, <code>/graphql</code>. <code>POST</code> dipakai karena klien mengirim sebuah isi, yaitu teks query-nya.</p>
 
-<h3>Resolver mengisi setiap field</h3>
-<p>Server tidak otomatis tahu dari mana data berasal. Untuk setiap field ada resolver. Field sederhana seperti <code>status</code> memakai resolver bawaan yang membaca property dari objek. Field yang datanya ada di tempat lain memerlukan kode Anda:</p>
-<pre><code>@QueryMapping
-public List&lt;Data.Pesanan&gt; pesananPelanggan(@Argument long pelangganId) {
-    return data.pesananPelanggan(pelangganId);
+<h2 data-pip="Ini bagian yang Anda tulis sendiri di server.">Resolver: siapa yang mengambil datanya</h2>
+<p>Schema hanya janji. Server belum tahu dari mana judul atau penulis berasal. Fungsi di server yang menghasilkan nilai sebuah field disebut <b>resolver</b>.</p>
+<p>Data biasanya disimpan di <b>database</b>, yaitu program khusus untuk menyimpan dan mencari data dalam bentuk tabel. Permintaan kepada database ditulis dalam bahasa bernama <b>SQL</b>. Misalnya <code>SELECT * FROM penulis WHERE id = 3</code> berarti "ambil baris penulis nomor 3".</p>
+<div class="flow"><div><b>1. Periksa</b>apakah semua field ada di schema</div><div class="ar">→</div><div><b>2. Pertanyaan pertama</b>resolver mencari buku</div><div class="ar">→</div><div><b>3. Turun ke dalam</b>resolver mencari penulis buku itu</div><div class="ar">→</div><div><b>4. Susun JSON</b>sesuai bentuk query</div></div>
+<p>Bentuknya dalam Java seperti ini. Baris yang diawali <code>@</code> adalah <i>annotation</i>: label yang memberi tahu framework kegunaan fungsi di bawahnya.</p>
+<pre><code>@QueryMapping                        <span class="c">// untuk field di type Query</span>
+public Buku buku(@Argument long id) {
+    return data.buku(id);
 }
 
-@SchemaMapping
-public Data.Pelanggan pelanggan(Data.Pesanan pesanan) {
-    return data.pelanggan(pesanan.pelangganId());
+@SchemaMapping                       <span class="c">// untuk field di dalam sebuah benda</span>
+public Penulis penulis(Buku buku) {
+    return data.penulis(buku.penulisId());
 }</code></pre>
-<p>Spring for GraphQL mencocokkan nama method dengan nama field, dan tipe parameter dengan tipe induknya. Method <code>pelanggan(Data.Pesanan)</code> berarti: "beginilah cara mendapatkan field <code>pelanggan</code> dari satu <code>Pesanan</code>."</p>
-<p>Eksekusinya bertingkat. Resolver akar menghasilkan daftar pesanan. Untuk setiap pesanan, server lalu mengisi field yang diminta, dan hasilnya menjadi induk bagi tingkat berikutnya. Resolver yang fieldnya tidak diminta tidak dijalankan. Bila query hanya meminta <code>id</code>, data pelanggan tidak disentuh.</p>
-<p>Ini sebabnya GraphQL bukan database. Ia tidak menulis SQL untuk Anda. Resolver boleh membaca database, memanggil layanan REST, memanggil gRPC, atau menghitung nilai di memori.</p>
+<p>Nama fungsi sama dengan nama field. Parameter <code>Buku buku</code> pada fungsi kedua adalah benda induknya: "untuk buku ini, cari penulisnya". Field sederhana seperti <code>judul</code> tidak perlu fungsi, karena nilainya dibaca langsung dari objek buku.</p>
+<p>Resolver hanya berjalan bila field-nya diminta. Query yang hanya meminta <code>judul</code> tidak menyentuh data penulis.</p>
+<p>Jadi GraphQL tidak membaca database sendiri. Kode Andalah yang melakukannya. Resolver juga boleh mengambil data dari server lain.</p>
+<aside class="bot"><p><b>Bit:</b> Schema berkata apa yang bisa diminta; resolver berkata bagaimana mengambilnya.</p></aside>
 
-<p>Sebagai contoh, telusuri <code>{ pesananPelanggan(pelangganId: 2) { id pelanggan { nama } } }</code>. Resolver akar mengambil daftar berisi satu pesanan. Field <code>id</code> dibaca langsung dari objek pesanan itu. Untuk field <code>pelanggan</code>, server memanggil method <code>pelanggan</code> dengan pesanan tersebut sebagai induk. Terakhir, <code>nama</code> dibaca dari objek pelanggan. Field <code>item</code> tidak disebut, sehingga resolvernya tidak pernah berjalan.</p>
-<h3>Janji non-null dan errors</h3>
-<p>Tanda <code>!</code> adalah janji server kepada klien. Bila resolver ternyata menghasilkan <code>null</code>, server tidak boleh mengirimnya di tempat itu. Ia mengosongkan induknya. Bila induknya juga non-null, pengosongan naik lagi, sampai ditemukan field yang boleh <code>null</code> atau seluruh <code>data</code> menjadi <code>null</code>.</p>
-<p>Penyebab kegagalan dicatat di daftar <code>errors</code>, lengkap dengan <code>path</code>. Satu response dapat memuat <code>data</code> sebagian dan <code>errors</code> sekaligus. Di server lab, status HTTP-nya tetap <code>200</code> karena request diterima dan diproses. Karena itu klien dan pemantauan harus membaca <code>errors</code>, bukan hanya status.</p>
-<aside class="bot"><p><b>Bit:</b> Baca <code>errors</code> dan <code>path</code>-nya; status 200 tidak menjamin data lengkap.</p></aside>
+<h2 data-pip="Tanda seru kecil ini punya akibat besar.">Tanda seru dan daftar kesalahan</h2>
+<p>Nilai <code>null</code> berarti "tidak ada isinya". Tanda <code>!</code> di schema adalah janji bahwa field itu tidak pernah <code>null</code>. <code>kota: String</code> tanpa tanda seru boleh kosong.</p>
+<p>Bila janji dilanggar, server tidak boleh mengirim <code>null</code> di tempat itu. Server lalu mengosongkan benda yang membungkusnya. Kalau pembungkus itu juga berjanji <code>!</code>, pengosongan naik lagi ke pembungkus di atasnya, sampai bertemu tempat yang boleh kosong. Bila tidak ada, seluruh <code>data</code> menjadi <code>null</code>.</p>
+<p>Penyebabnya ditulis di daftar <code>errors</code>, lengkap dengan <code>path</code>, yaitu urutan nama field menuju tempat yang bermasalah. Status HTTP di server lab tetap <code>200</code>. Karena itu, bacalah <code>errors</code>.</p>
+<p>Daftar ditulis dengan kurung siku. <code>[Buku!]!</code> berarti daftarnya tidak boleh <code>null</code>, dan setiap isinya juga tidak boleh.</p>
 
 <h2>Salah kaprah</h2>
-<div class="box bad"><b>Salah kaprah:</b> "GraphQL mengambil data dari database secara otomatis." Server hanya menjalankan resolver yang Anda sediakan.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Semua field sebaiknya <code>!</code> supaya rapi." Setiap <code>!</code> adalah janji yang harus benar untuk semua data, termasuk data lama.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Status 200 berarti semua data lengkap." Periksa juga <code>errors</code>.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Beri tanda <code>!</code> di semua field supaya rapi." Setiap <code>!</code> adalah janji yang harus benar untuk semua data.</div>
 
-<h2 data-pip="Satu nilai kosong, satu layar kosong. Cari hubungannya.">Studi kasus: seluruh daftar hilang untuk satu pelanggan</h2>
+<h2 data-pip="Satu isian kosong bisa berdampak jauh. Cari alurnya.">Studi kasus: daftar pesanan hilang seluruhnya</h2>
 <h3>Laporan</h3>
-<p>Budi melaporkan layar "Pesanan saya" kosong. Sari, pelanggan lain, tidak bermasalah.</p>
+<p>Budi, pelanggan sebuah toko, melaporkan layar "Pesanan saya" kosong. Sari, pelanggan lain, tidak bermasalah.</p>
 <h3>Kode yang berjalan</h3>
 <pre><code>type Pelanggan {
   nama: String!
   telepon: String!
 }</code></pre>
 <h3>Gejala</h3>
-<p>Status HTTP <code>200</code>. Pesanan Budi ada di database. Aplikasi meminta <code>id</code>, <code>nama</code>, dan <code>telepon</code>.</p>
-<div class="quiz"><b>Tebak dulu:</b> Budi mendaftar tanpa nomor telepon. Apa isi <code>data</code>?<div class="opts">
+<p>Status HTTP <code>200</code> dan pesanan Budi ada di database. Aplikasi meminta nomor pesanan beserta nama dan telepon pelanggannya. Budi mendaftar tanpa telepon.</p>
+<div class="quiz"><b>Tebak dulu:</b> Setiap field yang membungkus <code>telepon</code> di schema toko ini memakai <code>!</code>. Apa isi <code>data</code>?<div class="opts">
 <button type="button" data-ok="0">Daftar pesanan dengan telepon kosong</button>
 <button type="button" data-ok="0">Daftar pesanan tanpa bagian pelanggan</button>
 <button type="button" data-ok="1"><code>null</code> seluruhnya</button>
-</div><p class="why">Semua induk dari <code>telepon</code> juga non-null, sehingga pengosongan naik sampai akar.</p></div>
+</div><p class="why">Tidak ada pembungkus yang boleh kosong, sehingga pengosongan naik sampai paling atas.</p></div>
 <div class="reveal">
 <h3>Penyelidikan</h3>
 <pre><code>{"errors":[{"message":"The field at path '/pesananPelanggan[0]/pelanggan/telepon'
@@ -188,26 +188,25 @@ public Data.Pelanggan pelanggan(Data.Pesanan pesanan) {
   "path":["pesananPelanggan",0,"pelanggan","telepon"],
   "extensions":{"classification":"NullValueInNonNullableField"}}],
 <span class="h">"data":null}</span></code></pre>
-<p>Query yang sama tanpa <code>telepon</code> berhasil dan menampilkan pesanan 106.</p>
+<p>Angka <code>0</code> di <code>path</code> berarti isi pertama dari daftar.</p>
 <h3>Akar masalah</h3>
-<p>Schema menjanjikan <code>telepon</code> selalu ada, padahal kolomnya boleh kosong. Rantainya: <code>telepon!</code>, <code>pelanggan!</code>, <code>Pesanan!</code>, daftar <code>!</code>, lalu <code>data</code>.</p>
+<p>Schema menjanjikan telepon selalu ada, padahal datanya boleh kosong.</p>
 <h3>Perbaikan</h3>
 <pre><code>telepon: String</code></pre>
-<p>Schema kini jujur terhadap data, dan klien tahu ia harus menangani telepon kosong.</p>
 <h3>Bukti</h3>
 <pre><code>{"data":{"pesananPelanggan":[{"id":"106",
   "pelanggan":{"nama":"Budi Santoso","telepon":null}}]}}</code></pre>
 <h3>Pelajaran</h3>
-<p>Tentukan nullability dari data yang sesungguhnya, dan uji dengan baris yang datanya tidak lengkap.</p>
+<p>Tentukan boleh kosong atau tidaknya sebuah field dari data yang sebenarnya, dan coba dengan data yang tidak lengkap.</p>
 </div>
 
 <h2>Rangkuman</h2>
-<div class="box good"><ol><li>Schema membatasi apa yang boleh diminta; query memilih bentuk jawaban.</li><li>Resolver mengisi field, dari akar ke daun, untuk tiap objek induk.</li><li><code>!</code> adalah janji; pelanggarannya muncul di <code>errors</code> dan merambat ke induk.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Tulis di kertas sebuah query yang hanya meminta nama produk dari setiap item pesanan.</p></details>
+<div class="box good"><ol><li>Schema membatasi apa yang boleh diminta; query memilih field.</li><li>Resolver adalah fungsi Anda yang mengisi field.</li><li><code>!</code> adalah janji; pelanggarannya muncul di <code>errors</code>.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Tambahkan di kertas satu field baru ke <code>type Buku</code>. Tipe apa yang cocok?</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang masih kabur, sampaikan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.37 CST · sumber <code>modules/8-03-rest-rpc-graphql/k3-graphql.md</code> (sha eb0d16d81a) · commit dasar 8519906 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.09 CST · sumber <code>modules/8-03-rest-rpc-graphql/k3-graphql.md</code> (sha 09fa66968e) · commit dasar 94bc7ff (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

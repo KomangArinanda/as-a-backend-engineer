@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:37:12Z">
+<meta name="generated-at" content="2026-12-29T02:09:21Z">
 <meta name="source-file" content="modules/8-03-rest-rpc-graphql/k1-batas-rest.md">
-<meta name="source-sha" content="1374cc9811">
-<meta name="base-commit" content="8519906+uncommitted">
+<meta name="source-sha" content="749c7c0332">
+<meta name="base-commit" content="94bc7ff+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,94 +94,90 @@ td,th,code{overflow-wrap:anywhere}
 <h1>Batas REST: over-fetching dan under-fetching</h1>
 <div class="meta">Modul 8-03 · kurang lebih 15 menit baca</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa itu resource dan siapa yang menentukan bentuk data pada REST</li><li>mengapa satu layar bisa menerima data berlebih sekaligus tetap kekurangan data</li><li>cara mengukur jumlah panggilan dan payload sebelum memutuskan perbaikan</li></ul></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>bagaimana sebuah aplikasi meminta data dari program lain</li><li>apa itu API dengan gaya REST</li><li>mengapa satu layar bisa menerima data berlebih sekaligus masih harus bertanya lagi</li></ul></div>
 
-<h2 data-pip="Cukup bayangkan satu layar di ponsel. Semua penjelasan berawal dari sana.">Cerita: satu layar, banyak perjalanan</h2>
-<div class="story"><p>Sebuah toko daring punya layar "Pesanan saya". Layar itu menampilkan nomor pesanan, status, total, nama pelanggan, dan nama setiap produk. Di Wi-Fi kantor layarnya muncul seketika. Di jaringan seluler, pelanggan menunggu lama.</p>
-<p>Log server terlihat sehat: setiap request selesai dalam hitungan milidetik. Masalahnya bukan lama satu request, melainkan <b>berapa kali</b> aplikasi harus bertanya dan <b>berapa banyak</b> yang dikirim setiap kali. Gaya API yang dipakai di sini adalah REST.</p></div>
+<h2 data-pip="Mulai dari kantin. Belum ada yang perlu dihafal.">Cerita: bolak-balik di kantin</h2>
+<div class="story"><p>Anda ingin tahu makanan apa saja yang tersedia di kantin dan siapa penjualnya. Di loket pertama, Anda diberi daftar makanan. Di daftar itu hanya tertulis "penjual nomor 7", bukan namanya.</p>
+<p>Anda berjalan ke loket kedua untuk menanyakan penjual nomor 7. Petugas memberi selembar biodata lengkap: nama, alamat rumah, nomor telepon, tanggal lahir. Padahal Anda hanya perlu namanya. Lalu ada penjual nomor 8, dan Anda berjalan lagi.</p>
+<p>Ada dua hal yang mengganggu: Anda <b>bolak-balik</b>, dan setiap kali menerima <b>lebih banyak daripada yang perlu</b>. Aplikasi di ponsel sering mengalami hal yang sama.</p></div>
 
-<h2 data-pip="Istilahnya sedikit saja. Nanti semuanya muncul lagi dalam contoh.">Istilah baru</h2>
-<div class="terms">
-<div class="term"><b>API</b><span>daftar permintaan yang boleh dikirim ke sebuah program beserta bentuk jawabannya</span></div>
-<div class="term"><b>REST</b><span>gaya API yang membagi data menjadi resource dan memakai semantik HTTP</span></div>
-<div class="term"><b>Resource</b><span>sesuatu yang punya alamat sendiri, misalnya satu pesanan atau satu produk</span></div>
-<div class="term"><b>Representasi</b><span>bentuk data sebuah resource yang dikirim, biasanya JSON</span></div>
-<div class="term"><b>Payload</b><span>isi body yang dikirim, di luar header</span></div>
-<div class="term"><b>Over-fetching</b><span>menerima data yang tidak dipakai</span></div>
-<div class="term"><b>Under-fetching</b><span>satu jawaban tidak cukup sehingga harus memanggil lagi</span></div>
-</div>
+<h2 data-pip="Tiga kata pertama ini dipakai di seluruh modul.">Dasar: siapa bertanya kepada siapa</h2>
+<p>Aplikasi di ponsel biasanya tidak menyimpan semua data sendiri. Data disimpan di komputer lain, supaya sama untuk semua pengguna. Program yang berjalan di sana, menunggu permintaan, lalu menjawabnya disebut <b>server</b>. Program yang meminta disebut <b>klien</b>.</p>
+<p>Satu permintaan dari klien disebut <b>request</b>. Jawaban server disebut <b>response</b>. Keduanya berpasangan, seperti satu pertanyaan dan satu jawaban di loket.</p>
+<div class="flow"><div><b>1. Klien</b>"Berikan pesanan nomor 101"</div><div class="ar">→</div><div><b>2. Server</b>mencari datanya</div><div class="ar">→</div><div><b>3. Response</b>data dikirim kembali</div></div>
+<p>Setiap perjalanan request dan response memakan waktu, sekalipun server bekerja cepat, karena pesannya harus menempuh jaringan, pergi dan pulang. Pada jaringan seluler, waktu itu terasa.</p>
 
-<h2 data-pip="Perhatikan siapa yang menentukan isi jawaban. Itu kunci bagian ini.">Cara kerja REST</h2>
-<div class="flow"><div><b>1. Klien memilih alamat</b>misalnya <code>/api/pesanan/101</code></div><div class="ar">→</div><div><b>2. Klien memilih method</b><code>GET</code> untuk membaca</div><div class="ar">→</div><div><b>3. Server menyusun representasi</b>bentuknya sudah ditetapkan server</div><div class="ar">→</div><div><b>4. Klien mengambil yang perlu</b>sisanya dibuang</div></div>
-<p>Pada REST, setiap resource punya URL. Method HTTP menyatakan apa yang ingin dilakukan: <code>GET</code> membaca, <code>POST</code> membuat, <code>PUT</code> mengganti, dan <code>DELETE</code> menghapus. Status code menyatakan hasilnya. Karena semua itu bagian dari HTTP, alat yang sudah ada langsung memahami API Anda: browser, <code>curl</code>, cache, proxy, dan sistem pemantauan.</p>
-<p>Ada satu konsekuensi yang sering terlewat. Server yang menentukan isi representasi. Klien hanya memilih alamat. Server tidak tahu layar mana yang sedang dibuka, sehingga ia mengirim bentuk yang sama kepada semua pemanggil. Keuntungannya, jawaban untuk satu URL mudah disimpan dan dipakai ulang. Kerugiannya, bentuk itu jarang pas untuk semua orang.</p>
-<p>REST juga mengatur bahwa setiap request membawa semua informasi yang diperlukan untuk memprosesnya. Server tidak mengingat layar apa yang tadi Anda buka. Karena itu, server mudah diperbanyak, tetapi klien yang harus menyusun gambaran lengkap dari beberapa jawaban.</p>
-<aside class="bot"><p><b>Bit:</b> Pada REST, server menentukan bentuk jawaban dan klien memilih alamatnya.</p></aside>
+<h3>Alamat dan aturan bicara</h3>
+<p>Di modul 8-01 Anda sudah bertemu <b>HTTP</b>: aturan bagaimana request dan response ditulis. Alamat yang diminta disebut <b>URL</b>, misalnya <code>http://127.0.0.1:58830/api/pesanan/101</code>.</p>
+<ul><li><code>127.0.0.1</code> berarti komputer Anda sendiri.</li><li><code>58830</code> adalah <b>port</b>, yaitu nomor pintu untuk satu program di komputer itu.</li><li><code>/api/pesanan/101</code> adalah <b>path</b>: apa yang Anda minta dari program tersebut.</li></ul>
+<p>Request juga membawa <b>method</b>, yaitu kata kerja. <code>GET</code> berarti "berikan data", sedangkan <code>POST</code> berarti "ini ada data, olahlah". Response membawa <b>status code</b>, sebuah angka ringkas tentang hasilnya: <code>200</code> berarti berhasil.</p>
+<p>Daftar permintaan yang dilayani sebuah server, beserta bentuk jawabannya, disebut <b>API</b>. API adalah perjanjian: klien boleh meminta ini, dan server akan menjawab dengan bentuk itu.</p>
+<aside class="bot"><p><b>Bit:</b> Klien bertanya, server menjawab. API adalah daftar pertanyaan yang boleh diajukan.</p></aside>
 
-<h2 data-pip="Coba hitung sendiri panggilannya sebelum melihat angkanya.">Under-fetching: harus bertanya lagi</h2>
-<p>Di lab, pelanggan 1 punya lima pesanan. Tiap pesanan berisi tiga item, dan seluruhnya melibatkan delapan produk berbeda. Daftar pesanan hanya memuat data pesanan:</p>
-<pre><code>GET /api/pesanan?pelangganId=1
-[{"id":101,"pelangganId":1,"status":"DIBAYAR","total":90000, ...}, ...]</code></pre>
-<p>Nama pelanggan tidak ada, hanya <code>pelangganId</code>. Item juga tidak ada. Jadi klien harus mengambil pelanggan, lalu detail tiap pesanan. Detail itu pun hanya memberi <code>produkId</code>:</p>
-<pre><code>GET /api/pesanan/101
-{"pesanan":{...},"item":[{"id":1,"pesananId":101,"produkId":1,"qty":1,"harga":30000}, ...]}</code></pre>
-<p>Baru sesudah itu klien tahu produk mana yang harus diambil. Totalnya satu daftar, satu pelanggan, lima detail, dan delapan produk: <b>15 panggilan</b>.</p>
-<p>Yang lebih penting daripada jumlahnya adalah <b>urutannya</b>. Detail pesanan tidak bisa diminta sebelum daftar datang, karena klien belum tahu id-nya. Produk tidak bisa diminta sebelum detail datang. Ada rantai tiga tingkat, dan setiap tingkat membayar satu perjalanan bolak-balik di jaringan. Panggilan dalam satu tingkat boleh dikirim bersamaan, tetapi antar tingkat harus menunggu.</p>
-<p>Sebagai contoh, anggap satu perjalanan bolak-balik di jaringan seluler memakan 100 milidetik. Tiga tingkat berarti sedikitnya 300 milidetik hanya untuk menunggu, sekalipun server menjawab seketika. Bila klien mengirim 15 panggilan satu per satu, angkanya menjadi 1,5 detik. Angka 100 milidetik itu ilustrasi; ukurlah jaringan pengguna Anda sendiri.</p>
+<h2 data-pip="Baca contoh JSON-nya pelan-pelan.">Bentuk jawabannya: JSON</h2>
+<p>Server sering mengirim data dalam format <b>JSON</b>, yaitu teks dengan susunan yang mudah dibaca program. Kurung kurawal membungkus satu benda. Di dalamnya ada pasangan nama dan nilai. Satu pasangan disebut <b>field</b>.</p>
+<pre><code>{"id": 3, "nama": "Nasi goreng", "idPenjual": 7}</code></pre>
+<p>Contoh itu punya tiga field. <code>id</code> adalah nomor pengenal makanan ini. <code>idPenjual</code> bukan nama penjual, melainkan nomor pengenalnya. Untuk tahu namanya, klien harus bertanya lagi. Kurung siku <code>[ ]</code> berarti daftar.</p>
+<p>Isi jawaban, tanpa keterangan tambahan yang menyertainya, disebut <b>payload</b> atau body. Besarnya dihitung dalam byte. Satu huruf biasa memakan satu byte, jadi teks yang lebih panjang berarti payload yang lebih besar.</p>
 
-<h2 data-pip="Lihat field yang ikut terkirim padahal tidak diminta.">Over-fetching: menerima yang tidak perlu</h2>
-<p>Sementara klien harus bertanya berkali-kali, setiap jawaban juga membawa data yang tidak dipakai. Layar hanya butuh nama pelanggan, tetapi endpoint pelanggan mengirim delapan field:</p>
-<table><tr><th>Field</th><th>Dipakai layar?</th></tr>
-<tr><td><code>nama</code></td><td>Ya</td></tr>
-<tr><td><code>id</code></td><td>Untuk mengaitkan data</td></tr>
-<tr><td><code>email</code>, <code>telepon</code>, <code>alamat</code>, <code>kota</code>, <code>terdaftar</code></td><td>Tidak</td></tr>
-<tr><td><code>catatanInternal</code></td><td>Tidak, dan seharusnya tidak keluar</td></tr></table>
-<p>Data berlebih punya tiga biaya. Pertama, byte bertambah, dan pengguna seluler membayarnya. Kedua, server mengerjakan serialisasi untuk data yang dibuang. Ketiga, setiap field yang terkirim bisa dibaca oleh siapa pun yang menerima response, termasuk field yang tidak pernah ditampilkan di layar.</p>
-<p>Jadi over-fetching dan under-fetching bukan dua keadaan yang saling meniadakan. Keduanya sering terjadi bersamaan, karena berasal dari sebab yang sama: bentuk resource disusun untuk resource, bukan untuk layar.</p>
-<aside class="bot"><p><b>Bit:</b> Layar menyembunyikan sebuah field, tetapi response tidak.</p></aside>
+<h2 data-pip="Sekarang nama gayanya. Idenya sudah Anda pahami dari loket kantin.">Gaya REST</h2>
+<p>Salah satu cara menyusun API adalah menganggap setiap jenis data sebagai benda yang punya alamat sendiri. Benda itu disebut <b>resource</b>: satu makanan, satu penjual, satu pesanan. Gaya API seperti ini disebut <b>REST</b>.</p>
+<pre><code>GET /api/menu          <span class="c"># daftar makanan</span>
+GET /api/menu/3        <span class="c"># satu makanan</span>
+GET /api/penjual/7     <span class="c"># satu penjual</span></code></pre>
+<p>Perhatikan siapa yang menentukan isi jawaban. Klien hanya memilih alamat. <b>Server</b> yang menentukan field apa saja yang dikirim. Server tidak tahu layar mana yang sedang Anda buka, sehingga semua klien menerima bentuk yang sama.</p>
+<p>Ini ada untungnya. Aturannya sederhana, dan alat apa pun yang bisa mengirim HTTP bisa memakainya. Ruginya, bentuk yang sama jarang pas untuk semua layar.</p>
 
-<h2 data-pip="Ukur dulu, baru memilih. Kebiasaan ini sangat berguna.">Mengukur sebelum memperbaiki</h2>
-<p>Skrip <code>rest.sh</code> di lab berperan sebagai klien layar tersebut. Ia menghitung panggilan dan menjumlahkan ukuran body:</p>
-<pre><code>sh $A/rest.sh
-<span class="h">rest     panggilan=15 byte=3501</span></code></pre>
-<p>Angka 3501 hanya menghitung body. Header request dan response tidak termasuk, padahal setiap panggilan membayarnya lagi. Kompresi juga tidak aktif di lab. Catat apa yang dihitung dan apa yang tidak, supaya perbandingan nanti jujur.</p>
-<p>Ada beberapa cara memperbaikinya tanpa meninggalkan REST:</p>
-<table><tr><th>Cara</th><th>Yang membaik</th><th>Biayanya</th></tr>
-<tr><td>Parameter <code>?fields=nama</code></td><td>byte</td><td>server harus mendukung dan menguji tiap kombinasi</td></tr>
-<tr><td>Parameter <code>?include=item</code></td><td>jumlah panggilan</td><td>aturan penyertaan makin rumit</td></tr>
-<tr><td>Endpoint per layar</td><td>keduanya</td><td>tiap layar baru menambah kode di server</td></tr></table>
-<p>Tidak ada pilihan yang gratis. Dua gaya berikutnya, gRPC dan GraphQL, menjawab pertanyaan "siapa yang menentukan bentuk" dengan cara berbeda.</p>
-<p>Perhatikan juga bahwa cache bisa mengurangi biaya panggilan yang berulang. Data produk jarang berubah, sehingga klien yang sudah mengambil produk 1 tidak perlu mengambilnya lagi untuk pesanan berikutnya. Skrip lab sudah melakukan itu. Tanpa penghematan tersebut, jumlah panggilannya lebih besar lagi.</p>
+<h2 data-pip="Dua istilah ini terdengar mirip. Lihat bedanya pada contoh.">Terlalu banyak dan terlalu sedikit</h2>
+<p>Bayangkan layar yang hanya menampilkan nama makanan dan nama penjual. Klien meminta daftar makanan, lalu menerima <code>idPenjual</code>. Jawaban pertama <b>tidak cukup</b>, sehingga klien harus mengirim request lain. Keadaan ini disebut <b>under-fetching</b>. <i>Fetch</i> artinya mengambil.</p>
+<p>Lalu klien meminta penjual 7:</p>
+<pre><code>{"id": 7, "nama": "Bu Sri", "telepon": "0800-111", "alamatRumah": "Jalan Anggrek 4"}</code></pre>
+<p>Layar hanya memakai <code>nama</code>. Field lain ikut dikirim lalu dibuang. Keadaan ini disebut <b>over-fetching</b>: mengambil lebih daripada yang dipakai.</p>
+<p>Data berlebih membuat payload lebih besar, dan server juga bekerja untuk menuliskannya. Yang paling penting, semua yang terkirim bisa dibaca oleh penerima, walaupun layar tidak menampilkannya.</p>
+<aside class="bot"><p><b>Bit:</b> Layar menyembunyikan sebuah field, tetapi response tetap membawanya.</p></aside>
+
+<h3>Mengapa urutan penting</h3>
+<p>Klien tidak bisa meminta penjual 7 sebelum daftar makanan datang, karena ia belum tahu nomornya. Jadi ada request yang <b>harus menunggu</b> request lain. Rangkaian seperti ini disebut request berantai.</p>
+<p>Request yang tidak saling bergantung boleh dikirim bersamaan. Request yang berantai tidak bisa, sehingga waktu tunggunya dijumlahkan. Misalkan satu perjalanan pergi-pulang memakan 100 milidetik (seribu milidetik sama dengan satu detik). Dua tingkat rantai berarti sedikitnya 200 milidetik hanya untuk menunggu. Angka 100 itu hanya contoh.</p>
+<table><tr><th>Masalah</th><th>Artinya</th><th>Yang dirasakan</th></tr>
+<tr><td>Over-fetching</td><td>jawaban berisi data yang tidak dipakai</td><td>kuota dan waktu unduh</td></tr>
+<tr><td>Under-fetching</td><td>satu jawaban tidak cukup</td><td>menunggu berkali-kali</td></tr></table>
+<p>Keduanya bisa terjadi pada layar yang sama, karena sebabnya satu: bentuk jawaban disusun per jenis benda, bukan per layar.</p>
+
+<h2 data-pip="Bandingkan cara-caranya. Tiap cara punya harga.">Apakah REST bisa diperbaiki?</h2>
+<p>Bisa, dan tidak selalu perlu berganti gaya. Server boleh menyediakan cara supaya klien meminta field tertentu saja. Server juga boleh membuat alamat khusus untuk satu layar, misalnya <code>/api/ringkasan-menu</code>.</p>
+<p>Setiap cara punya biaya. Pilihan field harus ditulis dan diuji di server. Alamat khusus layar berarti setiap layar baru menambah kode. Karena itu, hitung dulu berapa request dan berapa byte yang terjadi, baru memutuskan.</p>
 
 <h2>Salah kaprah</h2>
-<div class="box bad"><b>Salah kaprah:</b> "REST berarti satu tabel satu endpoint." Resource adalah hal yang bermakna bagi klien. "Ringkasan pesanan" boleh menjadi resource walaupun datanya berasal dari beberapa tabel.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Field tambahan tidak berbahaya, toh tidak ditampilkan." Siapa pun bisa membaca response dengan <code>curl</code> atau alat pengembang di browser.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Satu resource harus sama dengan satu tabel di tempat penyimpanan." Resource adalah benda yang bermakna bagi klien. Ringkasan sebuah layar pun boleh menjadi resource.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Field tambahan tidak apa-apa, toh tidak tampil." Siapa pun bisa membaca isi response dengan <code>curl</code>, yaitu program di terminal untuk mengirim request.</div>
 
-<h2 data-pip="Jadilah penyelidik. Tebak dulu sebelum membuka jawabannya.">Studi kasus: catatan internal yang terbaca pelanggan</h2>
+<h2 data-pip="Jadilah penyelidik. Tebak dulu sebelum membuka jawabannya.">Studi kasus: catatan rahasia yang terbaca pelanggan</h2>
 <h3>Laporan</h3>
-<p>Seorang pelanggan mengirim tangkapan layar berisi tulisan "pelanggan prioritas, tawarkan cicilan". Itu catatan tim penjualan. Aplikasi tidak pernah menampilkannya.</p>
+<p>Seorang pelanggan toko mengirim tangkapan layar berisi tulisan "pelanggan prioritas, tawarkan cicilan". Itu catatan tim penjualan. Aplikasi tidak pernah menampilkannya.</p>
 <h3>Kode yang berjalan</h3>
-<pre><code>@GetMapping("/api/pelanggan/{id}")
+<p>Berikut potongan kode server dalam bahasa Java. Anda belum perlu bisa menulisnya. Tulisan sesudah <code>//</code> adalah penjelasan.</p>
+<pre><code>@GetMapping("/api/pelanggan/{id}")        <span class="c">// jawab GET untuk alamat ini</span>
 public Data.Pelanggan pelanggan(@PathVariable long id) {
-    return data.pelanggan(id);   <span class="c">// objek dari lapisan data dikirim utuh</span>
+    return data.pelanggan(id);           <span class="c">// kirim SEMUA isi data pelanggan</span>
 }</code></pre>
 <h3>Gejala</h3>
-<p>Layar aplikasi benar. Tidak ada error di log. Keluhan hanya datang dari pelanggan yang memeriksa lalu lintas jaringannya.</p>
+<p>Layar aplikasi benar dan tidak ada pesan kesalahan. Keluhan hanya datang dari pelanggan yang memeriksa isi response.</p>
 <div class="quiz"><b>Tebak dulu:</b> Dari mana pelanggan membaca catatan itu?<div class="opts">
-<button type="button" data-ok="0">Database bocor ke internet</button>
-<button type="button" data-ok="1">Response API memuat field itu</button>
+<button type="button" data-ok="0">Tempat penyimpanan data dibobol</button>
+<button type="button" data-ok="1">Response memuat field itu</button>
 <button type="button" data-ok="0">Aplikasi menampilkannya di layar tersembunyi</button>
-</div><p class="why">Aplikasi membuang field yang tidak dipakai, tetapi byte-nya sudah sampai di ponsel.</p></div>
+</div><p class="why">Aplikasi tidak menampilkan field itu, tetapi datanya sudah sampai di ponsel.</p></div>
 <div class="reveal">
 <h3>Penyelidikan</h3>
-<p>Panggil endpoint yang sama dengan <code>curl</code>:</p>
+<p>Alamat yang sama diminta dengan <code>curl</code>:</p>
 <pre><code>{"id":1,"nama":"Sari Utami","email":"sari@contoh.id","telepon":"0800-000-001",
 "alamat":"Jalan Melati 1","kota":"Bandung",
 <span class="h">"catatanInternal":"pelanggan prioritas, tawarkan cicilan"</span>,"terdaftar":"2025-03-01"}</code></pre>
 <h3>Akar masalah</h3>
-<p>Controller mengembalikan objek lapisan data. Setiap field yang ada di objek otomatis menjadi bagian dari API. Menambah kolom di database bisa berarti menambah field di response tanpa ada yang menyadarinya.</p>
+<p>Server mengirim seluruh isi data apa adanya. Setiap tambahan data di server otomatis ikut keluar.</p>
 <h3>Perbaikan</h3>
-<p>Tulis bentuk response secara eksplisit, seperti DTO di modul 4-06:</p>
+<p>Tulis dengan jelas field apa yang boleh keluar. Baris <code>record</code> di bawah membuat bentuk data baru yang isinya hanya <code>id</code> dan <code>nama</code>.</p>
 <pre><code>public record PelangganPublik(long id, String nama) {}
 
 @GetMapping("/api/pelanggan/{id}")
@@ -191,18 +187,17 @@ public PelangganPublik pelanggan(@PathVariable long id) {
 }</code></pre>
 <h3>Bukti</h3>
 <pre><code>{"id":1,"nama":"Sari Utami"}</code></pre>
-<p>Body endpoint ini turun menjadi 28 byte, dan total <code>rest.sh</code> menjadi 3325 byte dengan tetap 15 panggilan.</p>
 <h3>Pelajaran</h3>
-<p>Perbaikan ini mengatasi over-fetching pada satu endpoint, tetapi tidak mengubah under-fetching sama sekali.</p>
+<p>Perbaikan ini mengurangi data berlebih pada satu alamat. Jumlah request yang harus dikirim sebuah layar tidak berubah.</p>
 </div>
 
 <h2>Rangkuman</h2>
-<div class="box good"><ol><li>Pada REST, server menentukan bentuk resource; klien memilih alamat.</li><li>Over-fetching dan under-fetching bisa terjadi bersamaan; rantai panggilan menumpuk latensi.</li><li>Ukur panggilan dan byte, dan tulis bentuk response secara eksplisit.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Pilih satu layar aplikasi yang sering Anda pakai. Menurut Anda, data apa saja yang harus dikumpulkan untuk menampilkannya?</p></details>
+<div class="box good"><ol><li>Klien mengirim request, server menjawab dengan response; pada REST, server menentukan bentuk jawaban.</li><li>Over-fetching: data berlebih. Under-fetching: harus bertanya lagi.</li><li>Request berantai membuat waktu tunggu dijumlahkan; hitung dulu sebelum memperbaiki.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Pilih satu layar aplikasi yang sering Anda pakai. Data apa saja yang tampil di sana?</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang masih kabur, sampaikan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.37 CST · sumber <code>modules/8-03-rest-rpc-graphql/k1-batas-rest.md</code> (sha 1374cc9811) · commit dasar 8519906 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.09 CST · sumber <code>modules/8-03-rest-rpc-graphql/k1-batas-rest.md</code> (sha 749c7c0332) · commit dasar 94bc7ff (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

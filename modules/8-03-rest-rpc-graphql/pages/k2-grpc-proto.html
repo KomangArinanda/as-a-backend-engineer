@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:37:13Z">
+<meta name="generated-at" content="2026-12-29T02:09:21Z">
 <meta name="source-file" content="modules/8-03-rest-rpc-graphql/k2-grpc-proto.md">
-<meta name="source-sha" content="97f5f44f46">
-<meta name="base-commit" content="8519906+uncommitted">
+<meta name="source-sha" content="5cc5f699d7">
+<meta name="base-commit" content="94bc7ff+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,116 +94,111 @@ td,th,code{overflow-wrap:anywhere}
 <h1>RPC dengan gRPC dan kontrak proto</h1>
 <div class="meta">Modul 8-03 · kurang lebih 15 menit baca</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa arti RPC dan apa peran berkas <code>.proto</code></li><li>bagaimana gRPC mengirim pesan dan melaporkan hasil</li><li>mengapa setiap panggilan jarak jauh memerlukan batas waktu</li></ul></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa arti memanggil fungsi yang berada di komputer lain</li><li>bagaimana sebuah berkas kontrak membuat dua program sepakat</li><li>bagaimana gRPC mengirim pesan, melaporkan hasil, dan mengapa perlu batas waktu</li></ul></div>
 
-<h2 data-pip="Mulai dari keinginan yang sederhana: memanggil fungsi milik program lain.">Cerita: ingin memanggil, bukan merakit</h2>
-<div class="story"><p>Layanan pesanan perlu bertanya kepada layanan lain ribuan kali sehari. Tim menulis kode yang merangkai URL, mengurai JSON, dan menebak arti setiap field. Suatu hari sebuah field ditulis <code>total_harga</code> oleh satu pihak dan <code>totalHarga</code> oleh pihak lain. Kesalahan itu baru terlihat di produksi.</p>
-<p>Tim ingin satu kontrak tertulis, kode yang dibuat otomatis dari kontrak itu, dan pemanggilan yang terasa seperti memanggil method. Itulah gagasan RPC, dan gRPC salah satu wujudnya.</p></div>
+<h2 data-pip="Cukup ingat rasanya salah paham lewat chat.">Cerita: salah paham soal satu kata</h2>
+<div class="story"><p>Anda meminta teman mengirim data anggota kelompok. Anda mencari kolom "nomor HP", tetapi ia menulis "kontak". Anda tidak menemukannya, lalu mengira datanya belum dikirim.</p>
+<p>Dua program bisa mengalami hal yang sama. Kalau yang satu menulis <code>total_harga</code> dan yang lain membaca <code>totalHarga</code>, datanya dianggap tidak ada. Jalan keluarnya: sepakati satu formulir tertulis lebih dulu, lalu kedua pihak memakainya.</p></div>
 
-<h2 data-pip="Empat istilah pertama saja sudah cukup untuk melanjutkan.">Istilah baru</h2>
-<div class="terms">
-<div class="term"><b>RPC</b><span>Remote Procedure Call: meminta program lain menjalankan sebuah prosedur lewat jaringan</span></div>
-<div class="term"><b>gRPC</b><span>framework RPC yang memakai Protocol Buffers dan HTTP/2</span></div>
-<div class="term"><b>Protocol Buffers</b><span>format kontrak dan pesan biner; kontraknya ditulis di berkas <code>.proto</code></span></div>
-<div class="term"><b>Message</b><span>bentuk data: daftar field bernama, bertipe, dan bernomor</span></div>
-<div class="term"><b>Service</b><span>daftar method yang bisa dipanggil</span></div>
-<div class="term"><b>Stub</b><span>kelas klien hasil generate yang methodnya mewakili method di server</span></div>
-<div class="term"><b>Trailer</b><span>header yang dikirim sesudah body</span></div>
-<div class="term"><b>Deadline</b><span>batas waktu paling lambat klien mau menunggu</span></div>
-</div>
+<h2 data-pip="Fungsi sudah Anda kenal. Yang baru hanya letaknya.">Idenya: memanggil fungsi milik program lain</h2>
+<p>Anda sudah mengenal <b>fungsi</b>: diberi masukan, lalu mengembalikan hasil. Di bahasa Java, fungsi milik sebuah objek disebut <b>method</b>.</p>
+<pre><code>total = hitungTotal(keranjang)   <span class="c"># fungsinya ada di program yang sama</span></code></pre>
+<p>Bagaimana kalau <code>hitungTotal</code> berada di komputer lain? Program Anda harus mengirim masukan lewat jaringan, lalu menunggu hasilnya kembali. Cara berpikir "panggil fungsi di sana" disebut <b>RPC</b>, singkatan dari <i>Remote Procedure Call</i>. <i>Remote</i> artinya jauh.</p>
+<p>Ingat dari konsep sebelumnya: program yang meminta disebut klien, dan yang melayani disebut server. Pada REST, klien meminta sebuah <i>benda</i> lewat alamatnya. Pada RPC, klien meminta sebuah <i>pekerjaan</i> lewat nama fungsinya.</p>
+<p><b>gRPC</b> adalah salah satu perangkat siap pakai untuk melakukan RPC. Perangkat seperti ini, yang menyediakan kerangka sehingga Anda tinggal mengisi bagian tertentu, disebut <b>framework</b>.</p>
 
-<h2 data-pip="Ikuti panahnya dari kontrak sampai pemanggilan.">Cara kerja</h2>
-<div class="flow"><div><b>1. Tulis kontrak</b>service dan message di <code>.proto</code></div><div class="ar">→</div><div><b>2. Generate kode</b>compiler <code>protoc</code> membuat kelas Java</div><div class="ar">→</div><div><b>3. Isi server</b>turunkan kelas dasar, tulis method</div><div class="ar">→</div><div><b>4. Panggil lewat stub</b>klien menulis satu baris</div></div>
-
-<h3>Kontrak ditulis lebih dulu</h3>
-<pre><code>service PesananService {
-  rpc DaftarPesanan(DaftarPesananRequest) returns (DaftarPesananReply);
+<h2 data-pip="Berkas kontrak ini pendek. Baca satu baris demi satu baris.">Kontraknya: berkas .proto</h2>
+<p>Sebelum menulis program, kesepakatannya ditulis di berkas berakhiran <code>.proto</code>. Format yang dipakai untuk itu bernama <b>Protocol Buffers</b>.</p>
+<pre><code>service Perpustakaan {
+  rpc CariBuku(PermintaanBuku) returns (Buku);
 }
-message Pesanan {
+message PermintaanBuku {
   int64 id = 1;
-  string status = 2;
-  repeated Item item = 3;   <span class="c">// repeated berarti daftar</span>
-  int64 total = 4;
-}</code></pre>
-<p>Bacalah <code>int64 total = 4</code> sebagai: field bernama <code>total</code>, bertipe bilangan bulat 64 bit, dengan <b>nomor</b> 4. Angka itu bukan nilai awal. Ia adalah identitas field di dalam pesan.</p>
-<p>Berkas ini tidak terikat bahasa. Tim yang menulis klien dengan bahasa lain memakai berkas yang sama dan mendapat stub dalam bahasanya sendiri. Di proyek lab, build Maven menjalankan compiler secara otomatis, lalu kelas hasilnya muncul di <code>target/generated-sources</code>.</p>
-<p>Method juga dirancang sesuai kebutuhan pemanggil. <code>DaftarPesanan</code> mengembalikan tepat data layar: nama pelanggan, status, total, dan nama produk. Server menentukan bentuknya, sama seperti REST, tetapi satuannya adalah operasi, bukan resource.</p>
-<aside class="bot"><p><b>Bit:</b> Kontrak <code>.proto</code> adalah sumber kebenaran; kode Java hanya turunannya.</p></aside>
-
-<h3>Server dan klien</h3>
-<p>Kode hasil generate menyediakan kelas dasar. Anda menurunkannya, lalu mengisi method. Jawaban dikirim lewat <code>StreamObserver</code>: <code>onNext</code> mengirim pesan, dan <code>onCompleted</code> menandai selesai. Bentuk ini dipakai karena gRPC juga mendukung banyak pesan dalam satu panggilan.</p>
-<pre><code>public void daftarPesanan(DaftarPesananRequest request,
-        StreamObserver&lt;DaftarPesananReply&gt; out) {
-    ...
-    out.onNext(reply.build());
-    out.onCompleted();
 }
+message Buku {
+  string judul = 1;
+  int32 halaman = 2;
+}</code></pre>
+<p><code>service</code> adalah daftar fungsi yang bisa dipanggil. Baris <code>rpc</code> dibaca: "ada fungsi <code>CariBuku</code>, masukannya <code>PermintaanBuku</code>, hasilnya <code>Buku</code>".</p>
+<p><code>message</code> adalah bentuk data, seperti formulir kosong. Tiap isian disebut <b>field</b> dan punya tiga bagian:</p>
+<table><tr><th>Bagian</th><th>Contoh</th><th>Arti</th></tr>
+<tr><td>Tipe</td><td><code>string</code>, <code>int32</code>, <code>int64</code></td><td>teks, bilangan bulat, bilangan bulat besar</td></tr>
+<tr><td>Nama</td><td><code>judul</code></td><td>sebutan untuk dibaca manusia dan kode</td></tr>
+<tr><td>Nomor</td><td><code>= 1</code></td><td>tanda pengenal field di dalam message</td></tr></table>
+<p>Perhatikan: <code>= 1</code> <b>bukan</b> nilai awal. Itu nomor kolom formulirnya. Kata <code>repeated</code> di depan field berarti "boleh banyak", yaitu sebuah daftar.</p>
+<aside class="bot"><p><b>Bit:</b> Angka di ujung baris adalah nomor field, bukan isinya.</p></aside>
 
-<span class="c">// di sisi klien</span>
-var reply = stub.daftarPesanan(request);
-reply.getNamaPelanggan();</code></pre>
-<p>Klien tidak mengurai teks. Bila ia mengetik nama field yang salah, compiler menolak, bukan pelanggan yang menemukannya.</p>
+<h2 data-pip="Anda tidak menulis semua kode sendiri. Sebagian dibuatkan.">Dari kontrak menjadi kode</h2>
+<p>Sebuah program bernama <b>compiler</b> membaca <code>.proto</code>, lalu menulis kode Java secara otomatis. Menulis kode otomatis seperti ini disebut <i>generate</i>.</p>
+<div class="flow"><div><b>1. Tulis kontrak</b>berkas <code>.proto</code></div><div class="ar">→</div><div><b>2. Generate</b>compiler membuat kode</div><div class="ar">→</div><div><b>3. Isi server</b>tulis pekerjaan fungsinya</div><div class="ar">→</div><div><b>4. Panggil</b>klien memakai kode yang sudah jadi</div></div>
+<p>Untuk klien, hasil generate berupa objek perantara bernama <b>stub</b>. Stub punya fungsi dengan nama yang sama seperti di kontrak. Ketika dipanggil, stub yang mengurus pengiriman.</p>
+<pre><code>Buku b = stub.cariBuku(permintaan);   <span class="c">// terlihat seperti fungsi biasa</span>
+b.getJudul();                          <span class="c">// ambil isi field judul</span></code></pre>
+<p>Kalau Anda salah mengetik <code>getJudull</code>, program tidak bisa dibangun. Kesalahan ketahuan di laptop Anda, bukan oleh pengguna.</p>
 
-<h3>Empat jenis panggilan</h3>
-<p>Method di lab bersifat <b>unary</b>: satu request dijawab satu reply, seperti fungsi biasa. gRPC juga mengenal tiga jenis lain yang ditandai dengan kata <code>stream</code> di <code>.proto</code>. Pada <b>server streaming</b>, satu request dijawab serangkaian pesan, misalnya perubahan status pesanan. Pada <b>client streaming</b>, klien mengirim serangkaian pesan lalu menerima satu jawaban. Pada <b>bidirectional streaming</b>, kedua pihak mengirim kapan saja.</p>
-<p>Ketiganya berjalan di atas satu stream HTTP/2. Mulailah dari unary, karena paling mudah dipahami, diuji, dan diulang. Pakai streaming bila data memang datang bertahap.</p>
-<h3>Apa yang dikirim di kabel</h3>
-<p>Protocol Buffers menulis pesan sebagai byte. Setiap field diawali satu penanda yang memuat <b>nomor field</b> dan jenis pengodean, lalu nilainya. Nama field tidak dikirim. Response lab diawali seperti ini:</p>
-<pre><code>00 00 00 01 4c   <span class="c"># tanpa kompresi, panjang pesan 0x14c = 332 byte</span>
-0a 0a 53 61 72 69 ...  <span class="c"># field 1, panjang 10, "Sari..."</span></code></pre>
-<p>Byte pertama setelah kepala frame, <code>0a</code>, berarti "field nomor 1, berisi data sepanjang sekian". Byte berikutnya, <code>0a</code> juga, adalah panjangnya: 10. Penerima tahu field nomor 1 bernama <code>nama_pelanggan</code> karena ia memegang <code>.proto</code>.</p>
-<p>Karena tidak mengulang nama di setiap baris, pesan menjadi ringkas. Data layar lab memakan 337 byte lewat gRPC, sedangkan 15 jawaban REST berjumlah 3501 byte. Perbandingan itu tidak murni soal format: method gRPC ini juga hanya mengirim field yang dibutuhkan.</p>
+<h2 data-pip="Sekarang lihat isi sebenarnya. Angkanya hanya beberapa.">Apa yang dikirim lewat jaringan</h2>
+<p>Komputer mengirim data sebagai deretan <b>byte</b>. Satu byte adalah angka 0 sampai 255. Sering kali byte ditulis dalam <i>heksadesimal</i>, yaitu hitungan berbasis 16. Misalnya <code>0a</code> berarti 10.</p>
+<p>JSON mengirim teks, termasuk nama setiap field. Protocol Buffers mengirim <b>biner</b>: byte yang tidak disusun untuk dibaca manusia. Buku berjudul "Kancil" setebal 90 halaman menjadi:</p>
+<pre><code>0a 06 4b 61 6e 63 69 6c   <span class="c"># field nomor 1, panjang 6, huruf K a n c i l</span>
+10 5a                     <span class="c"># field nomor 2, nilai 90</span></code></pre>
+<p>Byte pertama tiap baris memuat <b>nomor field</b> dan jenis isinya. Kata "judul" tidak ada di sana. Penerima tahu nomor 1 bernama <code>judul</code> karena ia memegang <code>.proto</code> yang sama.</p>
+<p>Akibatnya pesan menjadi ringkas. Akibat lainnya, tanpa kontrak Anda hanya melihat nomor dan nilai tanpa arti.</p>
 
-<h3>Transport dan hasil panggilan</h3>
-<p>gRPC berjalan di atas HTTP/2. Setiap method punya path, misalnya <code>/lab.idp.pesanan.PesananService/DaftarPesanan</code>, dan selalu dikirim dengan <code>POST</code>. Banyak panggilan bisa berbagi satu koneksi.</p>
-<p>Hasil panggilan tidak dibaca dari status HTTP. Server mengirim <code>grpc-status</code> di trailer. Nilai <code>0</code> berarti berhasil. Method yang tidak ada menghasilkan status HTTP <code>200</code> dengan <code>grpc-status: 12</code>, yaitu <code>UNIMPLEMENTED</code>. Kode lain yang sering Anda temui adalah <code>NOT_FOUND</code>, <code>INVALID_ARGUMENT</code>, <code>UNAVAILABLE</code>, dan <code>DEADLINE_EXCEEDED</code>. Pemantauan yang hanya menghitung status HTTP akan menganggap semuanya berhasil.</p>
+<h2 data-pip="Ada satu tempat yang sering dilupakan pemula: trailer.">Bagaimana hasilnya dilaporkan</h2>
+<p>gRPC berjalan di atas <b>HTTP/2</b>, versi HTTP yang Anda temui di modul 8-01. Keterangan tambahan yang menyertai response disebut <b>header</b>. Header yang dikirim <i>sesudah</i> isi disebut <b>trailer</b>.</p>
+<p>gRPC menaruh hasil panggilan di trailer bernama <code>grpc-status</code>. Nilai <code>0</code> berarti berhasil. Angka lain berarti gagal, dan setiap angka punya nama:</p>
+<table><tr><th>Angka</th><th>Nama</th><th>Kira-kira artinya</th></tr>
+<tr><td>0</td><td><code>OK</code></td><td>berhasil</td></tr>
+<tr><td>4</td><td><code>DEADLINE_EXCEEDED</code></td><td>waktu tunggu habis</td></tr>
+<tr><td>5</td><td><code>NOT_FOUND</code></td><td>yang dicari tidak ada</td></tr>
+<tr><td>12</td><td><code>UNIMPLEMENTED</code></td><td>fungsi itu tidak tersedia</td></tr></table>
+<p>Status HTTP tetap <code>200</code> pada contoh-contoh ini, karena pengiriman HTTP-nya memang berhasil. Untuk tahu apakah fungsinya berhasil, baca <code>grpc-status</code>.</p>
+<aside class="bot"><p><b>Bit:</b> Pada gRPC ada dua lapis hasil: HTTP untuk pengiriman, <code>grpc-status</code> untuk fungsinya.</p></aside>
 
-<h3>Panggilan ini tetap lewat jaringan</h3>
-<p>Stub membuat panggilan terlihat lokal, padahal tidak. Server bisa lambat, koneksi bisa putus, dan jawaban bisa hilang. Secara bawaan stub tidak memasang batas waktu, sehingga klien bisa menunggu sangat lama. Karena itu setiap panggilan sebaiknya punya deadline yang dipilih dengan sengaja.</p>
-<aside class="bot"><p><b>Bit:</b> Status HTTP 200 pada gRPC belum berarti berhasil; bacalah <code>grpc-status</code>.</p></aside>
+<h3>Menunggu ada batasnya</h3>
+<p>Stub membuat panggilan tampak seperti fungsi lokal, padahal ada jaringan di tengahnya. Server bisa lambat dan sambungan bisa putus. Secara bawaan, stub tidak memberi batas waktu. Batas paling lambat klien mau menunggu disebut <b>deadline</b>.</p>
 
 <h2>Salah kaprah</h2>
-<div class="box bad"><b>Salah kaprah:</b> "RPC sama dengan memanggil method biasa." Method lokal tidak pernah putus di tengah jalan. Panggilan jarak jauh bisa.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Byte gRPC bisa dibaca siapa saja seperti JSON." Tanpa <code>.proto</code>, Anda hanya melihat nomor dan nilai tanpa nama.</div>
+<div class="box bad"><b>Salah kaprah:</b> "RPC sama saja dengan fungsi biasa." Fungsi di program sendiri tidak pernah terputus di tengah jalan. Panggilan lewat jaringan bisa.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Angka pada field bisa diubah sesuka hati, yang penting namanya." Di jaringan justru nomornya yang dikirim.</div>
 
-<h2 data-pip="Perhatikan waktu di tiap baris. Di situlah petunjuknya.">Studi kasus: layar berputar tanpa akhir</h2>
+<h2 data-pip="Perhatikan angka waktunya. Di situ petunjuknya.">Studi kasus: layar berputar tanpa akhir</h2>
 <h3>Laporan</h3>
-<p>Database sedang lambat. Pengguna melaporkan layar pesanan terus berputar, lalu aplikasi pemanggil ikut kehabisan thread.</p>
+<p>Tempat penyimpanan data sedang lambat. Pengguna melaporkan layar pesanan terus berputar.</p>
 <h3>Kode yang berjalan</h3>
-<pre><code>var stub = PesananServiceGrpc.newBlockingStub(channel);
-var reply = stub.daftarPesanan(request);</code></pre>
+<pre><code>var stub = PesananServiceGrpc.newBlockingStub(channel);  <span class="c">// channel: sambungan ke server</span>
+var reply = stub.daftarPesanan(request);                 <span class="c">// menunggu sampai dijawab</span></code></pre>
 <h3>Gejala</h3>
-<p>Di lab, tiap query dibuat memakan 3 detik. Klien menunggu selama itu tanpa keluhan apa pun. Bila database berhenti menjawab, klien tidak punya alasan untuk berhenti menunggu.</p>
-<div class="quiz"><b>Tebak dulu:</b> Bila klien memasang deadline 1 detik, apa yang terjadi pada query yang sudah berjalan di server?<div class="opts">
-<button type="button" data-ok="0">Query otomatis dibatalkan di database</button>
-<button type="button" data-ok="1">Klien berhenti menunggu, tetapi query bisa tetap selesai</button>
-<button type="button" data-ok="0">Server menolak request sebelum mulai</button>
-</div><p class="why">Deadline memberi tahu kapan hasil tidak lagi ditunggu. Ia tidak otomatis menghentikan kode server yang sedang tertahan.</p></div>
+<p>Di percobaan, setiap pengambilan data dibuat memakan 3 detik. Klien menunggu selama itu. Kalau server berhenti menjawab, tidak ada yang menyuruh klien berhenti.</p>
+<div class="quiz"><b>Tebak dulu:</b> Klien dipasangi batas 1 detik. Apa yang terjadi pada pekerjaan yang sudah dimulai server?<div class="opts">
+<button type="button" data-ok="0">Otomatis dibatalkan di tempat penyimpanan data</button>
+<button type="button" data-ok="1">Klien berhenti menunggu, tetapi pekerjaan itu bisa tetap berjalan</button>
+<button type="button" data-ok="0">Server menolak sebelum mulai</button>
+</div><p class="why">Batas waktu di klien menyatakan kapan hasil tidak ditunggu lagi.</p></div>
 <div class="reveal">
 <h3>Penyelidikan</h3>
-<p>Dua panggilan dijalankan, tanpa dan dengan deadline:</p>
 <pre><code>deadline=tidak hasil=OK ms=3571
 deadline=1s hasil=DEADLINE_EXCEEDED ms=1009</code></pre>
-<p>Log server memuat dua baris <code>SQL</code>: query dari panggilan kedua juga tetap dijalankan.</p>
+<p><code>ms</code> berarti milidetik. Catatan kerja server menunjukkan pengambilan data untuk panggilan kedua tetap dijalankan.</p>
 <h3>Akar masalah</h3>
-<p>Klien tidak pernah menyatakan batas waktu, sehingga thread pemanggil tertahan selama server tertahan.</p>
+<p>Klien tidak pernah menyebut sampai kapan ia mau menunggu.</p>
 <h3>Perbaikan</h3>
 <pre><code>var reply = stub.withDeadlineAfter(1, TimeUnit.SECONDS)
         .daftarPesanan(request);</code></pre>
-<p>Pasang deadline pada setiap panggilan, bukan sekali saat stub dibuat, karena batasnya dihitung sejak pemasangan.</p>
+<p>Pasang pada setiap panggilan, karena hitungan waktunya mulai saat dipasang.</p>
 <h3>Bukti</h3>
-<p>Klien menerima <code>DEADLINE_EXCEEDED</code> sesudah sekitar 1 detik dan thread-nya bebas. Waktu di mesin Anda bisa berbeda.</p>
+<p>Klien menerima <code>DEADLINE_EXCEEDED</code> sesudah sekitar 1 detik. Angka di komputer Anda bisa berbeda.</p>
 <h3>Pelajaran</h3>
-<p>Deadline melindungi pemanggil. Pekerjaan server tetap perlu batasnya sendiri, misalnya query timeout.</p>
+<p>Deadline melindungi yang menunggu. Pekerjaan di server tetap perlu batasnya sendiri.</p>
 </div>
 
 <h2>Rangkuman</h2>
-<div class="box good"><ol><li><code>.proto</code> mendefinisikan method dan message; kode dibuat darinya.</li><li>Di kabel dikirim nomor field dan nilai lewat HTTP/2; hasil ada di <code>grpc-status</code>.</li><li>Panggilan jarak jauh memerlukan deadline.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Sebutkan satu method yang cocok ada di <code>PesananService</code>. Apa isi request dan reply-nya?</p></details>
+<div class="box good"><ol><li>gRPC memanggil fungsi di program lain berdasarkan kontrak <code>.proto</code>.</li><li>Yang dikirim adalah nomor field dan nilainya; hasil ada di <code>grpc-status</code>.</li><li>Setiap panggilan lewat jaringan perlu deadline.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Tulis di kertas satu fungsi lain yang bisa dimiliki sebuah perpustakaan. Apa masukan dan hasilnya?</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang masih kabur, sampaikan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.37 CST · sumber <code>modules/8-03-rest-rpc-graphql/k2-grpc-proto.md</code> (sha 97f5f44f46) · commit dasar 8519906 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.09 CST · sumber <code>modules/8-03-rest-rpc-graphql/k2-grpc-proto.md</code> (sha 5cc5f699d7) · commit dasar 94bc7ff (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

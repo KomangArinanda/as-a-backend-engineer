@@ -19,6 +19,9 @@ Versi Java dan Spring Boot mengikuti tabel "Versi referensi" di `README.MD`.
 WSL2. Tidak perlu Docker: database memakai H2 di memori. Aplikasi memakai port `58830` (HTTP) dan
 `58831` (gRPC), hanya di `127.0.0.1`.
 
+**Pembaca:** mahasiswa semester 2 (`protocol/audience.md`). Jelaskan dulu baru bertanya, satu gagasan per
+pesan, maksimal 3 istilah baru per pesan.
+
 **Bahasa:** modul ini menyapa mentee dengan "Anda" dan memakai istilah teknis dalam bahasa Inggris.
 
 **Catatan untuk agen:** blok kode ditulis menjorok. Sajikan tanpa indentasi saat mentee menyalin.
@@ -26,8 +29,21 @@ Jangan membuka solusi lab dan isi sabotase Break-it sebelum ia mencoba.
 
 ## Persiapan (sekali saja, sebelum K1)
 
-`REPO` adalah folder repo mentoring. Build pertama mengunduh dependency dan compiler Protocol Buffers,
-jadi bisa memakan beberapa menit dan memerlukan internet.
+Jelaskan dulu, baru minta mentee menyalin. Kita akan menyalakan sebuah **server** (program yang menunggu
+permintaan dan menjawabnya) di komputer mentee sendiri.
+
+| Kata di perintah | Artinya |
+|---|---|
+| terminal | jendela tempat mengetik perintah |
+| JDK, `java` | perangkat untuk membangun dan menjalankan program Java |
+| `curl` | mengirim permintaan ke server dari terminal |
+| `export X=...` | menyimpan nilai bernama `X`, dipakai lagi sebagai `$X` |
+| `mkdir`, `cd`, `cp`, `rm` | membuat folder, pindah folder, menyalin, menghapus berkas |
+
+Blok di bawah melakukan empat hal: (1) mengingat letak repo mentoring (`REPO`), (2) membuat folder kerja,
+(3) mengunduh kerangka proyek Spring (kerangka siap pakai untuk server Java) dari `start.spring.io`,
+(4) menyalin berkas yang sudah disediakan. **Build**, yaitu menyusun kode menjadi program yang bisa
+dijalankan, pada kali pertama mengunduh banyak pustaka pendukung. Perlu internet dan beberapa menit.
 
 ```
 export REPO=<folder repo mentoring ini>
@@ -43,7 +59,18 @@ cp $A/resources/* src/main/resources/
 cp $A/kosong.proto src/main/proto/pesanan.proto
 ```
 
-Fungsi bantu. **Ketik ulang di tiap terminal baru** (`REPO` juga):
+**Fungsi bantu** adalah perintah singkat buatan sendiri supaya tidak mengetik panjang berulang-ulang.
+Mentee cukup menyalinnya; isinya tidak perlu dipahami sekarang.
+
+| Perintah | Gunanya |
+|---|---|
+| `mulai` / `mati` | build lalu menyalakan server / mematikannya |
+| `gql '...'` | mengirim permintaan GraphQL (K3) |
+| `rpc` | mengirim permintaan gRPC (K2) |
+| `klien <folder>` | menjalankan program klien gRPC kecil (K2) |
+| `ukur` | mengukur ukuran, waktu, dan jumlah perintah database (Break-it) |
+
+**Ketik ulang di tiap terminal baru** (`REPO` juga):
 
 ```
 cd ~/labs/track8/8-03
@@ -84,9 +111,14 @@ Sesudah sesi selesai, jalankan `mati`.
 
 | Bagian | Peran |
 |---|---|
-| `Data.java` | data bersama; tiap query ditulis ke `app.log` (`SQL ...`) dan diberi jeda 5 ms untuk meniru jarak ke database |
-| `RestPesanan.java` | REST API yang sudah ada |
-| `app.log`, `app.pid` | log dan PID aplikasi lab Anda |
+| `Data.java` | mengambil data toko; dipakai bersama oleh ketiga gaya |
+| `RestPesanan.java` | API gaya REST yang sudah jadi |
+| `app.log` | catatan kerja server; tiap perintah ke database ditulis sebagai baris `SQL ...` |
+| `app.pid` | nomor pengenal proses server, dipakai `mati` |
+
+**Database** adalah program penyimpan data berbentuk tabel; **SQL** adalah bahasa untuk memintanya. Di lab,
+database hidup di dalam server dan isinya kembali ke awal tiap server dinyalakan ulang. Tiap perintah SQL
+diberi jeda 5 milidetik untuk meniru database di komputer lain.
 
 ## Peta berkas (muat sesuai langkah sesi)
 
@@ -101,20 +133,23 @@ Sesudah sesi selesai, jalankan `mati`.
 
 ## Masalah
 
-Aplikasi mobile menampilkan daftar pesanan seorang pelanggan: status, total, nama pelanggan, dan nama
-produk. Di jaringan seluler layar itu lama muncul. Tim mobile meminta "satu panggilan saja", tim backend
-khawatir setiap layar baru akan berarti endpoint baru.
+Anda memesan makanan untuk teman satu kelompok lewat sebuah aplikasi, lalu membuka layar "Pesanan saya".
+Layar itu harus menampilkan status, total harga, nama Anda, dan nama tiap makanan. Di Wi-Fi kampus layar
+muncul cepat. Di perjalanan pulang, Anda menunggu lama. Ternyata aplikasi itu bertanya berkali-kali,
+seperti bolak-balik ke beberapa loket hanya untuk mengisi satu lembar.
 
-**Pertanyaan pemantik:** siapa yang sebaiknya menentukan bentuk data, server atau klien, dan apa
-konsekuensi masing-masing?
+**Pertanyaan pemantik** (tidak ada jawaban salah): kalau Anda petugas loket, apakah Anda lebih suka
+menyiapkan lembar yang sudah jadi, atau membiarkan penanya memilih sendiri isinya? Mengapa?
 
 ## Gambaran besar
 
+Tiga cara sebuah aplikasi meminta data. Istilahnya dijelaskan satu per satu nanti.
+
 ```text
- REST     klien ── GET resource ──► server      bentuk ditentukan server, satu URL per resource
- gRPC     klien ── Method(msg) ───► server      bentuk ditentukan kontrak .proto, pesan biner
- GraphQL  klien ── query ─────────► server      bentuk ditentukan klien, dibatasi schema
-                        semuanya membaca Data yang sama
+ REST     "berikan benda di alamat ini"               server yang menentukan isinya
+ gRPC     "jalankan fungsi ini dengan masukan ini"    isinya mengikuti kontrak tertulis
+ GraphQL  "berikan field ini dan itu saja"            klien yang memilih isinya
+                  semuanya membaca data toko yang sama
 ```
 
 ## Catatan mentor

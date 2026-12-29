@@ -1,19 +1,23 @@
 # K2. RPC dengan gRPC dan kontrak proto [W]
 
 ## Penjelasan (sumber kebenaran untuk Langkah 3a)
-- **Inti:** RPC membuat panggilan jaringan berbentuk pemanggilan method. gRPC menuliskan kontraknya di berkas `.proto`, menghasilkan kode server dan klien, dan mengirim pesan biner lewat HTTP/2.
-- **Mekanisme:** Tiap field punya nama, tipe, dan nomor. Di kabel hanya nomor dan nilai yang dikirim, bukan nama. Hasil panggilan ada di `grpc-status` pada trailer; status HTTP tetap `200` walaupun method gagal.
-- **Analogi:** Seperti formulir bernomor kolom yang dicetak sama untuk pengirim dan penerima: cukup menulis "kolom 2: DIBAYAR".
-- **Salah kaprah umum:** (1) "RPC sama dengan memanggil method lokal." Jaringan bisa lambat atau putus, jadi perlu deadline. (2) "Klien tidak perlu `.proto`." Tanpa kontrak, byte-nya tidak punya nama dan arti.
-- **Pendalaman:** [S] Server, client, dan bidirectional streaming. [B] Interceptor, reflection, health service.
+Kirim bertahap: fungsi jarak jauh, lalu berkas `.proto`, lalu byte dan hasil, lalu deadline.
+- **Inti:** RPC berarti memanggil fungsi yang berjalan di program lain. gRPC menuliskan kesepakatannya di berkas `.proto`, lalu kode server dan klien dibuat otomatis darinya.
+- **Mekanisme:** (1) Tiap field punya tipe, nama, dan nomor. (2) Yang dikirim lewat jaringan hanya nomor dan nilai dalam bentuk byte. (3) Hasil panggilan ada di `grpc-status`; status HTTP tetap `200` walaupun fungsinya gagal. (4) Karena lewat jaringan, klien memberi batas waktu (deadline).
+- **Analogi:** Formulir berkolom nomor yang dipegang pengirim dan penerima. Batasnya: program tidak bisa menebak isi kolom yang tidak ada di formulirnya.
+- **Salah kaprah umum:** (1) "RPC sama dengan memanggil fungsi biasa." Jaringan bisa lambat atau putus. (2) "Angka `= 1` adalah nilai awal." Itu nomor field.
+- **Pendalaman:** [S] Streaming (banyak pesan dalam satu panggilan). [B] Interceptor, reflection, health service.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Layanan harga memakai `int64 diskon = 3;`. Klien harus membedakan "diskon nol" dari "diskon tidak dikirim server". Mengapa kontrak itu tidak cukup, dan bagaimana mengubahnya?
-- **Pertanyaan varian:** Mengapa halaman web di browser biasa tidak bisa memanggil server gRPC ini secara langsung?
-- **Kriteria tuntas:** Field skalar proto3 tanpa penanda memakai nilai default, sehingga nol dan tidak dikirim terlihat sama; gunakan `optional` (tersedia `hasDiskon()`) atau tipe pembungkus, dengan nomor yang sama. Varian: API browser tidak memberi kendali atas frame HTTP/2 dan trailer yang dipakai gRPC, sehingga perlu gRPC-Web atau gateway.
+- **Pertanyaan:** Kontrak lama menulis `string judul = 1;`. Server mengganti namanya menjadi `string nama_buku = 1;`, nomor dan tipenya tetap. Klien lama belum diperbarui. Apakah klien lama masih menerima judulnya? Jelaskan dengan apa yang dikirim lewat jaringan.
+- **Pertanyaan varian:** Sebuah panggilan dijawab status HTTP `200` dengan `grpc-status: 5`. Apa yang terjadi, dan di mana Anda melihatnya?
+- **Kriteria tuntas:** Ya, karena yang dikirim nomor field dan nilai, bukan nama; klien lama tetap membaca nomor 1 sebagai `judul`. Varian: pengirimannya berhasil tetapi fungsinya gagal karena yang dicari tidak ada (`NOT_FOUND`); terlihat di trailer.
 
 ## Hands-on
 - **Prediksi (pertanyaan ke mentee):** Data layar yang sama dalam satu pesan gRPC: kira-kira berapa byte dibanding 3501 byte REST? Apa isi byte-nya?
+- **Sebelum perintah:** `cat > berkas <<'EOF' ... EOF` berarti "tulis semua baris sampai `EOF` ke berkas itu". Langkahnya: tulis kontrak, tulis isi fungsi di server, jalankan.
+- **Membaca kode server** (jelaskan sebelum disalin; tidak perlu dihafal): `package` dan `import` = nama kelompok berkas dan daftar kode lain yang dipakai. `class ... extends ...ImplBase` = kita mengisi kerangka hasil generate. `data.ringkas(...)` mengambil satu baris per barang pesanan. Perulangan `for` mengelompokkan baris itu per pesanan (`Map` = pasangan kunci dan nilai). `newBuilder().set...()` mengisi message sedikit demi sedikit, `build()` menyelesaikannya. `onNext` mengirim jawaban, `onCompleted` menandai selesai.
+- **Membaca keluaran:** `-D -` menampilkan header dan trailer; `od -An -tx1 -N 32` menampilkan 32 byte pertama dalam heksadesimal. Lima byte pertama adalah pembungkus milik gRPC, bukan bagian message.
 - **Perintah:**
   ```
   cd ~/labs/track8/8-03

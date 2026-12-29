@@ -1,18 +1,20 @@
 # K1. Batas REST: over-fetching dan under-fetching [W]
 
 ## Penjelasan (sumber kebenaran untuk Langkah 3a)
-- **Inti:** Pada REST, server menentukan bentuk tiap resource. Satu layar sering menerima data yang tidak dipakai (over-fetching) dan tetap harus memanggil berkali-kali (under-fetching).
-- **Mekanisme:** `GET /api/pesanan` hanya berisi pesanan. Nama pelanggan dan nama produk ada di resource lain, jadi klien mengikuti id satu per satu. Panggilan yang bergantung pada hasil sebelumnya tidak bisa dikirim bersamaan, sehingga latensi jaringan menumpuk.
-- **Analogi:** Seperti loket yang hanya memberi formulir utuh per jenis: Anda mengantre di beberapa loket dan membawa pulang banyak isian yang tidak dibaca.
-- **Salah kaprah umum:** (1) "REST berarti satu tabel satu endpoint." Resource boleh mewakili kebutuhan klien, bukan tabel. (2) "Field tambahan tidak berbahaya." Field internal yang ikut terkirim bisa dibaca siapa saja yang menerima response.
-- **Pendalaman:** [S] Sparse fieldsets (`?fields=`), parameter `include`, dan endpoint gabungan per layar (Backend for Frontend).
+Kirim bertahap. Sebelum istilah REST, pastikan mentee paham: server, klien, request, response, API, JSON, field.
+- **Inti:** Pada gaya REST, tiap benda (resource) punya alamat dan server yang menentukan isinya. Layar bisa menerima data yang tidak dipakai (over-fetching) dan tetap harus bertanya lagi (under-fetching).
+- **Mekanisme:** (1) Klien meminta daftar pesanan; isinya nomor pelanggan, bukan nama. (2) Klien memakai nomor itu untuk request berikutnya. (3) Request yang menunggu hasil request lain tidak bisa dikirim bersamaan, sehingga waktu tunggu dijumlahkan.
+- **Analogi:** Loket kantin yang hanya memberi biodata lengkap per penjual. Batasnya: server melayani banyak klien sekaligus, tidak seperti satu petugas loket.
+- **Salah kaprah umum:** (1) "Satu resource harus satu tabel." Resource adalah benda yang bermakna bagi klien. (2) "Field yang tidak tampil itu aman." Penerima response bisa membaca semuanya.
+- **Pendalaman:** [S] Parameter `?fields=`, `include`, dan alamat khusus per layar.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Sebuah endpoint daftar mengembalikan 40 field. Aplikasi mobile hanya memakai 10, dan tim ingin menghapus 30 sisanya dari response. Apa yang Anda periksa dulu, dan apa cara yang lebih aman?
-- **Pertanyaan varian:** Kapan over-fetching tidak layak diperbaiki?
-- **Kriteria tuntas:** Response adalah kontrak: klien lain atau versi aplikasi lama bisa memakai field itu. Periksa pemakai (log akses, pemilik integrasi); aman dengan bentuk atau endpoint baru, atau field opsional, lalu penghapusan bertahap dengan pengumuman. Varian: jika ukurannya kecil dibanding biaya jaringan dan pemeliharaan, klien sedikit, dan tidak ada data sensitif; keputusan berdasarkan pengukuran.
+- **Pertanyaan:** `GET /api/menu` memberi tiga makanan, masing-masing berisi `nama` dan `idPenjual`; nomor penjualnya 7, 8, dan 7. `GET /api/penjual/{id}` memberi `nama` dan `telepon`. Layar menampilkan nama makanan dan nama penjual. Berapa request paling sedikit, mana yang harus menunggu, dan data mana yang berlebih?
+- **Pertanyaan varian:** Sekarang daftar menu langsung berisi `namaPenjual`. Apa yang berubah pada jumlah request dan waktu tunggu?
+- **Kriteria tuntas:** Tiga request (daftar, penjual 7, penjual 8; 7 cukup sekali); dua request penjual menunggu daftar tetapi boleh bersamaan satu sama lain; `telepon` berlebih. Varian: tinggal satu request, tidak ada tingkat kedua yang menunggu.
 
 ## Hands-on
+- **Sebelum perintah:** `mulai` menyalakan server; `curl -s "alamat"` mengirim `GET` (`-s` berarti tanpa tampilan proses); `rest.sh` adalah skrip yang berperan sebagai aplikasi: ia bertanya berulang kali lalu menghitung. Toko ini berisi pelanggan, pesanan, item (baris barang dalam pesanan), dan produk.
 - **Prediksi (pertanyaan ke mentee):** Berapa panggilan REST yang diperlukan untuk layar daftar pesanan pelanggan 1 (lima pesanan, tiga item tiap pesanan, delapan produk)?
 - **Perintah:**
   ```

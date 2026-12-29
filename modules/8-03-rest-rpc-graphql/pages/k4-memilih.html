@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:37:13Z">
+<meta name="generated-at" content="2026-12-29T02:09:22Z">
 <meta name="source-file" content="modules/8-03-rest-rpc-graphql/k4-memilih.md">
-<meta name="source-sha" content="2dbd7c1ac9">
-<meta name="base-commit" content="8519906+uncommitted">
+<meta name="source-sha" content="41f3492562">
+<meta name="base-commit" content="94bc7ff+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -94,103 +94,105 @@ td,th,code{overflow-wrap:anywhere}
 <h1>Kapan memakai yang mana</h1>
 <div class="meta">Modul 8-03 · kurang lebih 15 menit baca</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>pertanyaan apa yang perlu dijawab sebelum memilih gaya API</li><li>apa yang didapat dan apa yang dibayar pada REST, gRPC, dan GraphQL</li><li>mengapa jumlah request tidak selalu mencerminkan beban server</li></ul></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>pertanyaan yang perlu dijawab sebelum memilih REST, gRPC, atau GraphQL</li><li>apa yang didapat dan apa yang dibayar pada tiap pilihan</li><li>mengapa jumlah request tidak menunjukkan seberapa berat pekerjaan server</li></ul></div>
 
-<h2 data-pip="Tidak ada pemenang tunggal. Yang dicari adalah kecocokan.">Cerita: rapat yang tidak selesai</h2>
-<div class="story"><p>Sebuah tim berdebat selama dua minggu. Satu orang ingin semua API diganti GraphQL. Orang lain ingin gRPC karena "paling cepat". Orang ketiga bertanya, "Siapa yang akan memanggil API ini, dan dari mana?" Sesudah pertanyaan itu dijawab, sebagian besar perdebatan selesai.</p></div>
+<h2 data-pip="Anda sudah mengenal ketiganya. Sekarang tinggal memilih.">Cerita: naik apa ke kampus?</h2>
+<div class="story"><p>Teman Anda bertanya, "Kendaraan apa yang paling bagus?" Anda tidak bisa menjawab sebelum tahu: pergi ke mana, membawa apa, dan punya uang berapa. Sepeda, motor, dan mobil punya tempatnya masing-masing.</p>
+<p>Memilih gaya API juga begitu. Pertanyaan yang berguna bukan "mana yang terbaik", melainkan "terbaik untuk siapa dan untuk apa".</p></div>
 
-<h2 data-pip="Istilah di sini membantu Anda membandingkan dengan adil.">Istilah baru</h2>
-<div class="terms">
-<div class="term"><b>Konsumen API</b><span>program yang memanggil API: aplikasi mobile, mitra, layanan lain</span></div>
-<div class="term"><b>Coupling</b><span>seberapa erat perubahan di satu pihak memaksa pihak lain berubah</span></div>
-<div class="term"><b>Perantara</b><span>cache, proxy, gateway, dan CDN di antara klien dan server</span></div>
-<div class="term"><b>Rate limit</b><span>batas jumlah request dari satu pemanggil dalam satu jangka waktu</span></div>
-<div class="term"><b>Alias</b><span>nama lain untuk sebuah field di query GraphQL, sehingga field sama bisa diminta berkali-kali</span></div>
-<div class="term"><b>Query complexity</b><span>perkiraan biaya query yang dihitung sebelum dijalankan</span></div>
-</div>
+<h2 data-pip="Tiga baris saja. Kalau ada yang lupa, buka lagi halaman sebelumnya.">Mengingat tiga gaya</h2>
+<table><tr><th>Gaya</th><th>Klien meminta</th><th>Siapa menentukan bentuk jawaban</th></tr>
+<tr><td>REST</td><td>sebuah benda (resource) lewat alamatnya</td><td>server</td></tr>
+<tr><td>gRPC</td><td>sebuah fungsi yang tertulis di <code>.proto</code></td><td>server, sesuai kontrak</td></tr>
+<tr><td>GraphQL</td><td>field yang tertulis di query</td><td>klien, dibatasi schema</td></tr></table>
+<p>Ketiganya hanyalah pintu masuk. Di belakang pintu, server bisa memakai data dan aturan yang sama.</p>
 
-<h2 data-pip="Empat pertanyaan ini bisa Anda bawa ke rapat berikutnya.">Cara memutuskan</h2>
-<div class="flow"><div><b>1. Siapa pemanggilnya?</b>publik, mitra, atau tim sendiri</div><div class="ar">→</div><div><b>2. Seberapa beragam kebutuhannya?</b>satu bentuk atau banyak layar</div><div class="ar">→</div><div><b>3. Apa yang ada di tengah jalan?</b>browser, cache, proxy</div><div class="ar">→</div><div><b>4. Biaya apa yang sanggup dibayar?</b>alat, pelatihan, operasi</div></div>
+<h2 data-pip="Empat pertanyaan ini bisa Anda pakai untuk tugas kelompok juga.">Empat pertanyaan sebelum memilih</h2>
+<div class="flow"><div><b>1. Siapa pemanggilnya?</b>orang luar atau tim sendiri</div><div class="ar">→</div><div><b>2. Seberapa beragam kebutuhannya?</b>satu layar atau banyak</div><div class="ar">→</div><div><b>3. Apa yang ada di tengah jalan?</b>browser, penyimpan sementara</div><div class="ar">→</div><div><b>4. Biaya apa yang sanggup dibayar?</b>belajar, alat, perawatan</div></div>
+<p><b>Siapa pemanggilnya</b> menentukan seberapa mudah API harus dipakai. Orang luar yang tidak Anda kenal perlu cara yang sederhana. Tim sendiri bisa sepakat memakai alat yang lebih khusus.</p>
+<p><b>Keragaman kebutuhan</b> menentukan apakah satu bentuk jawaban cukup. Sepuluh layar dengan isi berbeda lain ceritanya dengan satu layar.</p>
+<p><b>Perantara</b> adalah program di antara klien dan server yang meneruskan pesan. Salah satunya <b>cache</b>, yaitu penyimpan salinan jawaban supaya permintaan yang sama tidak dikerjakan ulang.</p>
 
-<h3>Satu kasus, tiga angka</h3>
-<p>Ketiga gaya di lab membaca data yang sama untuk layar daftar pesanan:</p>
-<table><tr><th>Gaya</th><th>Panggilan</th><th>Byte body</th></tr>
-<tr><td>REST per resource</td><td>15</td><td>3501</td></tr>
-<tr><td>GraphQL</td><td>1</td><td>1086</td></tr>
-<tr><td>gRPC</td><td>1</td><td>337</td></tr></table>
-<p>Jangan membaca tabel ini sebagai peringkat. REST di lab memakai resource umum, sedangkan method gRPC dibuat khusus untuk layar ini. Endpoint REST khusus juga bisa menjawab dengan satu panggilan. Header tidak dihitung, kompresi tidak aktif, dan waktu proses server tidak diukur di sini. Angka itu menjawab satu pertanyaan saja: berapa kali bertanya dan seberapa besar jawabannya.</p>
+<h3>Contoh menjawab empat pertanyaan</h3>
+<p>Misalkan himpunan mahasiswa ingin menampilkan daftar acara. Pertanyaan pertama: siapa pemanggilnya? Situs milik pengurus sendiri dan situs fakultas yang dikelola orang lain. Kedua: seberapa beragam kebutuhannya? Keduanya menampilkan hal yang sama, yaitu nama, tanggal, dan tempat.</p>
+<p>Ketiga: apa yang ada di tengah jalan? Pengunjung memakai browser, dan daftar acara jarang berubah sehingga salinannya berguna. Keempat: biaya apa yang sanggup dibayar? Pengurus berganti tiap tahun, jadi yang mudah dipelajari lebih aman.</p>
+<p>Jawaban-jawaban itu mengarah ke REST. Perhatikan urutannya: keputusan muncul sesudah pertanyaan dijawab, bukan sebelumnya. Kalau satu jawaban berubah, hasilnya boleh ikut berubah.</p>
 
-<h3>REST: memanfaatkan HTTP</h3>
-<p>Setiap resource punya URL, dan <code>GET</code> aman untuk diulang. Perantara memahami hal itu: cache bisa menyimpan jawaban, <code>ETag</code> bisa menghemat body seperti di modul 8-01, dan log akses langsung memperlihatkan alamat mana yang gagal. Siapa pun yang bisa mengirim HTTP bisa menjadi pemanggil tanpa memasang apa pun.</p>
-<p>Biayanya adalah bentuk yang kaku. Kebutuhan baru berarti endpoint atau parameter baru, atau klien menanggung panggilan berantai. REST cocok untuk API publik dan mitra, data yang dibaca berulang, dan operasi yang memang berbentuk resource.</p>
+<h2 data-pip="Untung dan biaya selalu berpasangan.">REST: sederhana dan bisa disimpan sementara</h2>
+<p>REST memakai HTTP apa adanya: alamat per benda, method <code>GET</code> untuk membaca, dan status code untuk hasil. Karena <code>GET</code> hanya membaca, cache bisa menyimpan jawabannya berdasarkan alamat. Anda melihat contohnya di modul 8-01.</p>
+<p>Pemanggil tidak perlu memasang apa pun. Cukup bisa mengirim request HTTP. Catatan server juga mudah dibaca, karena tiap alamat menunjukkan apa yang diminta.</p>
+<p>Biayanya Anda lihat di konsep pertama: bentuk jawaban sama untuk semua, sehingga sebagian layar menerima terlalu banyak atau harus bertanya berkali-kali.</p>
 
-<h3>gRPC: kontrak ketat antarlayanan</h3>
-<p>Kontrak <code>.proto</code> membuat kesalahan nama dan tipe ketahuan saat build. Pesan biner ringkas, dan deadline serta streaming tersedia sebagai bagian dari framework. Ini berharga ketika kedua ujung dikelola oleh organisasi yang sama dan panggilannya sering.</p>
-<p>Biayanya: pemanggil memerlukan <code>.proto</code> dan kode hasil generate, pemeriksaan manual dengan <code>curl</code> jauh lebih sulit, dan seluruh perantara harus mendukung HTTP/2 beserta trailer. Di lab, port gRPC menolak HTTP/1.1.</p>
-<aside class="bot"><p><b>Bit:</b> gRPC paling nyaman saat Anda mengendalikan klien dan server sekaligus.</p></aside>
+<h2 data-pip="Ingat kontrak .proto dan nomor field.">gRPC: kontrak ketat antarprogram sendiri</h2>
+<p>Kontrak <code>.proto</code> membuat salah ketik nama atau salah tipe ketahuan saat program dibangun. Pesannya biner dan ringkas. Deadline sudah tersedia. Ini berguna bila dua program milik tim yang sama sering saling memanggil.</p>
+<p>Biayanya: pemanggil memerlukan berkas <code>.proto</code> dan kode hasil generate. Isinya tidak bisa dibaca langsung dengan mata. Semua perantara di jalur itu harus mengerti HTTP/2 beserta trailer. Browser tidak bisa memanggilnya secara langsung.</p>
 
-<h3>GraphQL: klien memilih bentuk</h3>
-<p>Satu schema melayani banyak layar. Field baru tidak mengganggu query lama karena klien hanya menerima yang ia minta. Ini berharga ketika kebutuhan tampilan beragam dan sering berubah.</p>
-<p>Biayanya pindah ke server. Umumnya semua request adalah <code>POST</code> ke satu URL, sehingga cache HTTP berbasis URL tidak bekerja otomatis. Di lab, <code>GET /graphql</code> dijawab <code>405</code>. Log akses hanya menunjukkan satu alamat, jadi pemantauan harus melihat nama operasi dan <code>errors</code>. Server juga harus membatasi biaya query, karena klienlah yang menyusunnya.</p>
+<h2 data-pip="Ingat: klien yang menyusun query, jadi server perlu berjaga.">GraphQL: klien memilih sendiri</h2>
+<p>Satu schema melayani banyak layar. Menambah field baru tidak mengganggu klien lama, karena mereka hanya menerima yang mereka minta. Ini berguna bila tampilan banyak dan sering berubah.</p>
+<p>Biayanya pindah ke server. Query umumnya dikirim dengan <code>POST</code> ke satu alamat, sehingga cache yang bekerja berdasarkan alamat tidak bisa langsung dipakai. Catatan server hanya menunjukkan satu alamat. Server juga harus berjaga terhadap query yang meminta terlalu banyak pekerjaan.</p>
+<aside class="bot"><p><b>Bit:</b> Setiap kemudahan untuk klien biasanya menjadi pekerjaan tambahan di tempat lain.</p></aside>
 
-<h3>Di mana kontrak dan kegagalan terlihat</h3>
-<p>Ketiganya memiliki kontrak, tetapi tempat dan waktu pemeriksaannya berbeda. Perbedaan ini menentukan kapan sebuah kesalahan ditemukan dan siapa yang menemukannya.</p>
-<table><tr><th>Gaya</th><th>Kontrak</th><th>Salah nama field ketahuan</th><th>Kegagalan dibaca dari</th></tr>
-<tr><td>REST</td><td>dokumen seperti OpenAPI, bila dibuat</td><td>saat dijalankan, kecuali klien dibuat dari dokumen</td><td>status code</td></tr>
-<tr><td>gRPC</td><td>berkas <code>.proto</code></td><td>saat build klien</td><td><code>grpc-status</code></td></tr>
-<tr><td>GraphQL</td><td>schema</td><td>saat validasi, atau saat build bila alatnya memeriksa query</td><td><code>errors</code></td></tr></table>
-<p>Konsekuensinya praktis. Alat pemantauan yang dipasang untuk REST biasanya hanya menghitung status code. Bila Anda menambah gRPC atau GraphQL tanpa menyesuaikan pemantauan, kegagalan bisa terjadi tanpa terlihat di grafik. Masukkan pekerjaan itu ke dalam biaya pilihan.</p>
-<h3>Boleh lebih dari satu</h3>
-<p>Sistem yang sehat sering mencampur gaya, karena keputusan diambil per jalur komunikasi, bukan sekali untuk seluruh perusahaan. Resolver GraphQL, misalnya, boleh mengambil datanya dengan memanggil layanan lain lewat gRPC. Setiap tambahan gaya juga menambah hal yang harus dipelajari, dipantau, dan diamankan. Tambahkan hanya bila ada kebutuhan yang jelas.</p>
-<p>Logika bisnis sebaiknya tidak ikut diperbanyak. Di lab, ketiga gaya memanggil lapisan data yang sama. Controller, service gRPC, dan resolver hanyalah pintu masuk yang berbeda.</p>
-<p>Keputusan juga bisa ditinjau ulang. Catat alasan dan angka yang mendasarinya, supaya enam bulan kemudian tim tahu apakah alasan itu masih berlaku. Bila pemanggil berubah, misalnya API internal mulai dibuka untuk mitra, jawaban atas empat pertanyaan di atas ikut berubah.</p>
-<aside class="bot"><p><b>Bit:</b> Tulis biaya pilihan Anda bersama manfaatnya.</p></aside>
+<h2 data-pip="Kesalahan yang tidak terlihat itu berbahaya. Cari tahu tempatnya.">Di mana kegagalan terlihat</h2>
+<p>Ada program yang tugasnya mengawasi server dan memberi peringatan bila banyak yang gagal. Kegiatan itu disebut <b>pemantauan</b>. Pemantauan hanya bisa memperingatkan bila ia melihat di tempat yang benar.</p>
+<table><tr><th>Gaya</th><th>Kontrak</th><th>Kegagalan dibaca dari</th></tr>
+<tr><td>REST</td><td>dokumen penjelasan API, bila dibuat</td><td>status code</td></tr>
+<tr><td>gRPC</td><td>berkas <code>.proto</code></td><td><code>grpc-status</code></td></tr>
+<tr><td>GraphQL</td><td>schema</td><td><code>errors</code></td></tr></table>
+<p>Menambah gaya baru berarti menyesuaikan pemantauan juga. Itu bagian dari biaya.</p>
+
+<h2 data-pip="Tidak harus satu untuk semuanya.">Boleh lebih dari satu, dan ukur dengan adil</h2>
+<p>Sebuah sistem boleh memakai gaya berbeda untuk jalur yang berbeda. Sebagai contoh, resolver GraphQL boleh mengambil datanya dengan memanggil program lain lewat gRPC. Namun setiap tambahan harus dipelajari dan dirawat, jadi tambahkan hanya bila ada kebutuhan.</p>
+<p>Saat membandingkan, pastikan yang dibandingkan setara. Alamat umum yang melayani banyak keperluan tidak adil bila diadu dengan fungsi yang dibuat khusus untuk satu layar. Jawaban yang kecil belum tentu lebih cepat: kalau waktunya habis di database, bentuk pesan hampir tidak berpengaruh.</p>
+<p>Catat juga apa yang dihitung. Jumlah byte isi tidak mencakup header. Satu angka hanya menjawab satu pertanyaan.</p>
+<p>Terakhir, tulis alasan keputusan Anda. Bila pemanggilnya berubah enam bulan lagi, Anda tahu alasan mana yang perlu ditinjau.</p>
+<aside class="bot"><p><b>Bit:</b> Tulis biaya pilihan Anda di samping manfaatnya.</p></aside>
 
 <h2>Salah kaprah</h2>
-<div class="box bad"><b>Salah kaprah:</b> "gRPC selalu lebih cepat, jadi pakai di mana saja." Bila waktu habis di query database, format pesan hampir tidak berpengaruh.</div>
-<div class="box bad"><b>Salah kaprah:</b> "GraphQL mengurangi byte, jadi server juga lebih ringan." Jawaban yang kecil bisa berasal dari pekerjaan server yang besar.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Teknologi yang lebih baru pasti lebih baik." Yang menentukan adalah kebutuhan pemanggilnya.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Jawaban kecil berarti server bekerja ringan." Jawaban kecil bisa lahir dari pekerjaan yang besar.</div>
 
-<h2 data-pip="Hitung pekerjaannya, bukan hanya request-nya.">Studi kasus: satu request yang membebani database</h2>
+<h2 data-pip="Hitung pekerjaannya, bukan hanya request-nya.">Studi kasus: satu request yang menyibukkan database</h2>
 <h3>Laporan</h3>
-<p>Database sibuk, padahal rate limit tidak terpicu. Grafik jumlah request terlihat biasa.</p>
+<p>Database sangat sibuk, padahal jumlah request terlihat biasa. Server sudah membatasi tiap pemanggil, misalnya sekian request per menit. Pembatas itu disebut <b>rate limit</b>, dan ia tidak terpicu.</p>
 <h3>Kode yang berjalan</h3>
-<p>Server GraphQL dari lab tanpa batas biaya. Seorang pemanggil mengirim query dengan 20 alias:</p>
+<p>GraphQL mengizinkan field yang sama diminta berkali-kali dengan nama berbeda. Nama pengganti itu disebut <b>alias</b>.</p>
 <pre><code>{ a1: pesananPelanggan(pelangganId: 1) { item { produk { nama } } }
   a2: pesananPelanggan(pelangganId: 1) { item { produk { nama } } }
   <span class="c"># ... sampai a20</span> }</code></pre>
 <h3>Gejala</h3>
 <pre><code>alias=20 request=1 status=200 byte-kirim=1346 byte=11121 detik=2.666450</code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Mengapa rate limit per request tidak menahannya?<div class="opts">
+<div class="quiz"><b>Tebak dulu:</b> Mengapa rate limit tidak menahannya?<div class="opts">
 <button type="button" data-ok="1">Ia menghitung request, bukan pekerjaan di dalamnya</button>
-<button type="button" data-ok="0">Alias melewati jalur jaringan lain</button>
+<button type="button" data-ok="0">Alias dikirim lewat jalur lain</button>
 <button type="button" data-ok="0">GraphQL mematikan rate limit</button>
-</div><p class="why">Dua puluh pekerjaan dibungkus dalam satu request HTTP.</p></div>
+</div><p class="why">Dua puluh pekerjaan dibungkus dalam satu request.</p></div>
 <div class="reveal">
 <h3>Penyelidikan</h3>
-<p>Log aplikasi mencatat 420 query database untuk satu request tersebut.</p>
+<p>Catatan server menunjukkan 420 perintah SQL untuk satu request itu.</p>
 <h3>Akar masalah</h3>
-<p>Klien menentukan besar pekerjaan, dan server tidak memberi batas. Rate limit hanya melihat satu request.</p>
+<p>Klien menentukan besar pekerjaan, dan server tidak memberi batas.</p>
 <h3>Perbaikan</h3>
-<pre><code>@Bean
+<p>Server diminta menaksir berat query sebelum menjalankannya. Taksiran itu disebut <i>query complexity</i>. Cara sederhananya: semakin banyak field diminta, semakin besar angkanya.</p>
+<pre><code>@Bean                                        <span class="c">// daftarkan ke framework</span>
 MaxQueryComplexityInstrumentation batasKompleksitas() {
     return new MaxQueryComplexityInstrumentation(50);
 }</code></pre>
-<p>Spring Boot memasang bean instrumentation ke GraphQL Java. Angka 50 hanya contoh; tetapkan dari query sah terbesar milik aplikasi Anda.</p>
+<p>Angka 50 hanya contoh. Tentukan dari query sah terbesar milik aplikasi Anda.</p>
 <h3>Bukti</h3>
 <pre><code>{"errors":[{"message":"maximum query complexity exceeded 80 &gt; 50",
   "extensions":{"classification":"ExecutionAborted"}}]}</code></pre>
-<p>Query ditolak sebelum dijalankan: tidak ada query database.</p>
+<p>Query ditolak sebelum dijalankan, sehingga tidak ada perintah SQL.</p>
 <h3>Pelajaran</h3>
 <p>Bila klien boleh menyusun pekerjaan, batasi pekerjaannya, bukan hanya jumlah request.</p>
 </div>
 
 <h2>Rangkuman</h2>
-<div class="box good"><ol><li>Mulai dari pemanggil, keragaman kebutuhan, perantara, dan biaya.</li><li>REST memanfaatkan HTTP, gRPC memberi kontrak ringkas, GraphQL memberi bentuk yang dipilih klien.</li><li>Ukur dengan adil dan batasi pekerjaan yang bisa diminta klien.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Sebutkan satu API yang pernah Anda pakai. Siapa pemanggil utamanya?</p></details>
+<div class="box good"><ol><li>Tanyakan dulu siapa pemanggilnya, seberapa beragam kebutuhannya, apa di tengah jalan, dan biayanya.</li><li>REST mudah dipakai dan disimpan sementara, gRPC ketat dan ringkas, GraphQL lentur untuk klien.</li><li>Bandingkan dengan adil dan batasi pekerjaan yang bisa diminta klien.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan satu aplikasi yang Anda pakai. Menurut Anda, siapa saja yang memanggil servernya?</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang masih kabur, sampaikan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.37 CST · sumber <code>modules/8-03-rest-rpc-graphql/k4-memilih.md</code> (sha 2dbd7c1ac9) · commit dasar 8519906 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.09 CST · sumber <code>modules/8-03-rest-rpc-graphql/k4-memilih.md</code> (sha 41f3492562) · commit dasar 94bc7ff (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
