@@ -1,0 +1,30 @@
+name: idp-lab-10-02
+services:
+  db:
+    image: postgres:${PG_TAG:?isi PG_TAG di .env}
+    environment:
+      POSTGRES_USER: idp
+      POSTGRES_DB: toko
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-57012}:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U idp -d toko"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  nginx:
+    image: nginx:alpine
+    # Nginx memakai jaringan komputer Anda agar bisa memanggil aplikasi di 127.0.0.1
+    network_mode: host
+    volumes:
+      # menggantikan seluruh conf.d bawaan, sehingga port 80 tidak dipakai
+      - ./nginx:/etc/nginx/conf.d:ro
+    mem_limit: 32m
+    cpus: 0.25
+volumes:
+  dbdata:

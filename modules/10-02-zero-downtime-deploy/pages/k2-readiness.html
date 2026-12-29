@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Readiness · 10-02 · Konsep 2</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T06:27:32Z">
+<meta name="source-file" content="modules/10-02-zero-downtime-deploy/k2-readiness.md">
+<meta name="source-sha" content="32d6e1d021">
+<meta name="base-commit" content="9765920+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">10-02 · Konsep 2</div>
+<h1>Readiness</h1>
+<div class="meta">Zero Downtime Deploy</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul>
+<li>mengapa aplikasi yang sudah menyala belum tentu bisa melayani;</li>
+<li>beda pertanyaan "apakah ia hidup" dan "apakah ia siap";</li>
+<li>bagaimana skrip deploy menunggu jawaban yang benar sebelum mengirim pengguna.</li></ul></div>
+
+<h2 data-pip="Pagi di warung memberi gambaran yang pas.">Cerita: lampu warung sudah menyala</h2>
+<div class="story"><p>Pukul enam pagi lampu warung sudah menyala dan pintunya terbuka. Pembeli masuk dan memesan nasi uduk. Penjualnya menjawab bahwa nasi belum matang dan kompor kedua belum dinyalakan.</p>
+<ol class="pain"><li>Pembeli sudah antre untuk sesuatu yang belum bisa dibuat.</li><li>Dari luar, warung itu tampak sama persis dengan warung yang siap.</li></ol></div>
+<p>Warung yang baik memasang papan "buka" hanya sesudah nasinya matang. Aplikasi punya papan serupa, dan namanya <b>readiness</b>.</p>
+
+<h2 data-pip="Dua kata kuncinya: liveness dan readiness.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>instance</b><span>satu salinan aplikasi yang sedang berjalan</span></div>
+<div class="term"><b>health endpoint</b><span>alamat khusus untuk menanyakan kondisi aplikasi; jawabannya dibaca mesin</span></div>
+<div class="term"><b>Actuator</b><span>bagian Spring Boot yang menyediakan health endpoint</span></div>
+<div class="term"><b>liveness</b><span>apakah proses ini masih waras, atau harus dinyalakan ulang</span></div>
+<div class="term"><b>readiness</b><span>apakah instance ini sanggup melayani sekarang</span></div>
+<div class="term"><b>warmup</b><span>pekerjaan awal sebelum siap, misalnya mengisi cache</span></div>
+<div class="term"><b>cache</b><span>salinan data di tempat yang cepat, agar tidak diambil berulang kali</span></div>
+<div class="term"><b>status HTTP</b><span>angka pada jawaban; 200 berarti berhasil, 503 berarti layanan belum bisa melayani</span></div>
+</div>
+
+<h2 data-pip="Perhatikan jeda antara menyala dan siap. Itu inti bab ini.">Apa yang terjadi ketika aplikasi menyala</h2>
+<p>Menyalakan aplikasi bukan satu peristiwa sekejap. Ia melewati beberapa tahap berurutan. Pertama, program pemroses Java dimulai. Kedua, Spring membaca pengaturan dan merakit bagian-bagian aplikasi. Ketiga, sambungan ke database dibuka dan migration dijalankan. Keempat, port dibuka. Kelima, pekerjaan awal buatan Anda dijalankan.</p>
+<p>Selama tahap satu sampai tiga, tidak ada yang menerima sambungan. Pengunjung mendapat <code>000</code> di lab, yang berarti tidak ada jawaban. Keadaan ini setidaknya jujur.</p>
+<p>Tahap yang berbahaya adalah yang kelima. Port sudah terbuka, sehingga dari luar aplikasi tampak menyala. Namun cache belum terisi. Request yang datang sekarang akan dijawab galat, atau dijawab sangat lambat, atau dijawab dengan data yang belum lengkap.</p>
+<p>Di aplikasi lab, pekerjaan awal itu ditiru dengan jeda di dalam <code>ApplicationRunner</code>, yaitu kode yang dijalankan Spring sesudah aplikasi menyala. Selama belum selesai, halaman produk menjawab 503.</p>
+<pre><code>public void run(ApplicationArguments args) throws InterruptedException {
+    Thread.sleep(lama);   <span class="c">// meniru pengisian cache</span>
+    selesai = true;
+}</code></pre>
+
+<h2 data-pip="Dua pertanyaan yang berbeda, dua alamat yang berbeda.">Hidup dan siap adalah dua hal</h2>
+<p>Actuator menyediakan dua alamat. <code>/actuator/health/liveness</code> menjawab pertanyaan tentang kewarasan proses. <code>/actuator/health/readiness</code> menjawab pertanyaan tentang kesanggupan melayani. Keduanya dipisah karena tindakan yang mengikuti jawabannya berbeda.</p>
+<table><tr><th>Jawaban buruk dari</th><th>Artinya</th><th>Tindakan yang masuk akal</th></tr>
+<tr><td>liveness</td><td>proses rusak</td><td>nyalakan ulang</td></tr>
+<tr><td>readiness</td><td>belum atau sedang tidak bisa melayani</td><td>jangan kirim pengguna ke sini; tunggu</td></tr></table>
+<p><b>Mengapa tidak boleh disatukan?</b> Bayangkan warmup dianggap kegagalan liveness. Sistem penjaga akan menyalakan ulang aplikasi sebelum warmup selesai. Aplikasi mulai dari awal, warmup lagi, dinyalakan ulang lagi. Ia tidak pernah sempat siap.</p>
+<p>Karena alasan yang sama, liveness sebaiknya hanya memeriksa proses itu sendiri, bukan sistem di luarnya. Menyalakan ulang aplikasi tidak memperbaiki komputer lain.</p>
+<aside class="bot"><p><b>Bit:</b> Tanyakan dulu: kalau jawabannya buruk, apa yang akan dilakukan? Dari situ Anda tahu pertanyaan mana yang cocok.</p></aside>
+
+<h2 data-pip="Sekarang lihat angkanya berubah dari waktu ke waktu.">Contoh: menonton aplikasi menjadi siap</h2>
+<p>Lab memperlama warmup menjadi 15 detik, lalu bertanya ke tiga alamat setiap dua detik. Hasilnya kurang lebih seperti ini (jumlah barisnya bergantung pada kecepatan komputer):</p>
+<pre><code>live=000 ready=000 produk=000     <span class="c"># port belum terbuka</span>
+live=200 <span class="h">ready=503</span> produk=503     <span class="c"># hidup, belum siap</span>
+live=200 ready=200 produk=200     <span class="c"># siap</span></code></pre>
+<p>Baris tengah adalah inti bab ini. Proses sehat, port terbuka, tetapi pengguna belum boleh datang. Sesudah siap, <code>curl</code> ke alamat readiness mencetak <code>{"status":"UP"}</code>.</p>
+<div class="flow"><div><b>1. Menyala</b>port belum ada</div><div class="ar">→</div><div><b>2. Warmup</b>hidup, belum siap</div><div class="ar">→</div><div><b>3. Siap</b>boleh menerima pengguna</div></div>
+
+<h2 data-pip="Skrip yang sabar lebih baik daripada skrip yang menebak.">Siapa yang membaca readiness</h2>
+<p>Readiness tidak berbuat apa-apa sendiri. Ia hanya jawaban. Harus ada yang bertanya dan bertindak. Di lab, Nginx berdiri di depan aplikasi dan meneruskan request. Nginx versi gratis tidak bertanya ke readiness dengan sendirinya. Karena itu skrip deploy yang bertanya, lalu memasukkan instance ke daftar Nginx hanya sesudah jawabannya 200.</p>
+<pre><code>tunggu_siap() {
+  for _ in $(seq 90); do            <span class="c"># paling banyak 90 kali</span>
+    [ "$(kode localhost:$1/actuator/health/readiness)" = 200 ] &amp;&amp; return 0
+    sleep 1
+  done
+  return 1                          <span class="c"># menyerah, jangan masukkan</span>
+}</code></pre>
+<p>Skrip aslinya juga berhenti lebih cepat bila prosesnya sudah mati. Dua sifat penting dari potongan ini: ia bertanya berulang, dan ia punya batas. Tanpa batas, deploy bisa menggantung selamanya. Tanpa pengulangan, Anda hanya menebak berapa lama warmup berlangsung, padahal lamanya berubah mengikuti beban komputer dan jumlah data.</p>
+<table><tr><th>Menebak</th><th>Bertanya</th></tr>
+<tr><td><code>sleep</code> dengan angka tetap</td><td>ulangi sampai readiness 200</td></tr>
+<tr><td>lambat kalau aplikasi cepat, gagal kalau aplikasi lambat</td><td>mengikuti keadaan sebenarnya</td></tr></table>
+<aside class="bot"><p><b>Bit:</b> Kalau skrip menyerah, instance itu tetap di luar daftar Nginx. Itu hasil yang aman.</p></aside>
+
+<h3>Apa yang sebaiknya masuk ke readiness</h3>
+<p>Godaan yang umum adalah memeriksa segala hal di readiness. Sebelum menambahkan sebuah pemeriksaan, bayangkan apa yang terjadi ketika pemeriksaan itu gagal: instance dikeluarkan dari daftar penerima pengguna. Tindakan itu berguna bila instance lain bisa melayani lebih baik.</p>
+<p>Contohnya, warmup adalah keadaan milik satu instance. Instance di sebelahnya mungkin sudah selesai, sehingga memindahkan pengguna ke sana memang menolong. Sebaliknya, untuk hal yang dipakai bersama oleh semua instance, mengeluarkan satu instance tidak memindahkan pengguna ke tempat yang lebih baik.</p>
+<p>Readiness juga tidak hanya berlaku saat menyala. Ketika aplikasi mulai berhenti, Spring mengubah keadaannya menjadi tidak siap. Di lab, pintu masuk ditutup pada saat yang hampir sama, sehingga skrip deploy tetap melakukan drain lebih dulu dan tidak menunggu perubahan itu.</p>
+<p>Terakhir, buat jawaban readiness cepat. Ia ditanya berulang kali, kadang setiap detik. Pemeriksaan yang lambat menambah beban, dan jawaban yang datang terlambat tidak lagi menggambarkan keadaan sekarang.</p>
+
+<h2 data-pip="Dua keyakinan yang sering mengecoh.">Salah kaprah</h2>
+<div class="box bad"><b>"Port sudah terbuka, berarti siap."</b> Port terbuka hanya berarti ada yang mendengarkan, belum tentu bisa menjawab dengan benar.</div>
+<div class="box bad"><b>"Health endpoint cukup satu."</b> Keputusan menyalakan ulang dan keputusan mengirim pengguna memerlukan jawaban yang berbeda.</div>
+
+<h2 data-pip="Ada laporan pengguna. Siapkan dugaan Anda.">Studi kasus: galat singkat setiap kali deploy</h2>
+<h3>Laporan</h3>
+<p>Seorang pembeli mengeluh: "Setiap sore ada beberapa detik ketika halaman produk menampilkan galat, lalu normal lagi." Waktunya bertepatan dengan deploy.</p>
+<h3>Kode yang berjalan</h3>
+<p>Dua instance bergantian diganti. Skrip menunggu instance baru dengan cara ini sebelum memasukkannya ke Nginx:</p>
+<pre><code>[ "$(kode localhost:$PORT/actuator/health/liveness)" = 200 ] &amp;&amp; break</code></pre>
+<h3>Gejala</h3>
+<p>Di lab, pengguna tiruan mengirim request terus-menerus selama deploy. Ringkasannya:</p>
+<pre><code>   41  gagal GET 503
+  121  gagal POST 503
+  258  ok v1
+total: 420 gagal: 162</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> dari mana angka 503 itu berasal?<div class="opts">
+<button type="button" data-ok="0">Nginx mati sebentar</button>
+<button type="button" data-ok="1">Instance baru diberi pengguna sebelum warmup selesai</button>
+<button type="button" data-ok="0">Database menolak sambungan</button></div>
+<p class="why">503 adalah jawaban aplikasi sendiri ketika pemanasan belum selesai.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<p>Status 503 tidak muncul secara acak. Ia muncul tepat sesudah langkah "masukkan lagi ke Nginx". Ketika readiness ditanya pada saat itu, jawabannya juga 503, sedangkan liveness menjawab 200.</p>
+<h3>Akar masalah</h3>
+<p>Skrip menanyakan hal yang salah. Liveness menjawab "hidup", padahal yang dibutuhkan adalah "siap". Selama beberapa detik instance yang belum siap menerima separuh lalu lintas, dan sempat menjadi satu-satunya yang menerima ketika instance lain sedang dikeluarkan.</p>
+<h3>Perbaikan</h3>
+<pre><code>tunggu_siap "$PORT"   <span class="c"># bertanya ke /actuator/health/readiness</span></code></pre>
+<h3>Bukti</h3>
+<pre><code>  224  ok v1
+total: 224 gagal: 0</code></pre>
+<h3>Pelajaran</h3>
+<p>Skrip deploy hanya sebaik pertanyaan yang ia ajukan. Uji deploy selalu dilakukan sambil ada request berjalan. Tanpa beban, kedua skrip di atas tampak sama-sama berhasil.</p></div>
+
+<h2 data-pip="Simpan tiga hal ini sebelum lanjut.">Rangkuman</h2>
+<div class="box good"><ol><li>Menyala, hidup, dan siap adalah keadaan yang berbeda.</li><li>Liveness menentukan nyalakan ulang atau tidak; readiness menentukan boleh menerima pengguna atau tidak.</li><li>Deploy menunggu readiness, berulang dan berbatas waktu.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Aplikasi apa di ponsel Anda yang terbuka lebih dulu, tetapi baru bisa dipakai beberapa saat kemudian?</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal dan ketik "sudah" kepada mentor. Bila ada bagian yang kabur, sampaikan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 14.27 CST · sumber <code>modules/10-02-zero-downtime-deploy/k2-readiness.md</code> (sha 32d6e1d021) · commit dasar 9765920 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum paham itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan muncul lagi saat dipakai.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: yang salah menebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+<!-- skala:mulai -->
+<style>#skala{position:fixed;top:60px;right:12px;z-index:10;display:flex;flex-direction:column;gap:6px}#skala button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font:700 14px system-ui}@media (max-width:899px),print{#skala{display:none}}</style>
+<div id="skala"><button type="button" data-z="1.15" title="Perbesar" aria-label="Perbesar">A+</button><button type="button" data-z="0.87" title="Perkecil" aria-label="Perkecil">A−</button></div>
+<script>(function(){
+var user=1;
+function read(){try{user=parseFloat(localStorage.getItem('idp-zoom'))||1}catch(e){}}
+function apply(){
+  // outerWidth tidak berubah oleh zoom browser, jadi Ctrl +/- tetap bekerja.
+  var w=window.outerWidth||innerWidth,z=Math.min(3,Math.max(1,w/1280))*user;
+  z=Math.min(z,Math.max(1,innerWidth/760));
+  document.documentElement.style.zoom=z;
+}
+document.querySelectorAll('#skala button').forEach(function(b){b.onclick=function(){
+  user=Math.min(2.5,Math.max(0.6,user*parseFloat(b.dataset.z)));
+  try{localStorage.setItem('idp-zoom',user)}catch(e){}
+  apply();
+}});
+addEventListener('resize',apply);
+addEventListener('storage',function(e){if(e.key==='idp-zoom'){read();apply()}});
+read();apply();
+})();</script>
+<!-- skala:selesai -->
+</body>
+</html>
