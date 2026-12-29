@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:16:50Z">
+<meta name="generated-at" content="2026-12-29T02:15:50Z">
 <meta name="source-file" content="modules/9-02-redis-dan-caching/k6-persistence.md">
-<meta name="source-sha" content="309becccf3">
-<meta name="base-commit" content="d32172b+uncommitted">
+<meta name="source-sha" content="49810216be">
+<meta name="base-commit" content="fc807a9+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -92,111 +92,121 @@ td,th,code{overflow-wrap:anywhere}
 <main>
 <div class="kicker">Modul 9-02 · Redis dan Caching</div>
 <h1>Persistence [S]</h1>
-<div class="meta">Konsep 6 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 6 dari 6 · sekitar 15 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>cara kerja RDB dan AOF;</li><li>berapa banyak data yang bisa hilang pada tiap pilihan;</li><li>mengapa persistence tidak sama dengan backup.</li></ul></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>mengapa data Redis bisa hilang saat program mati;</li><li>dua cara menyalinnya ke disk, RDB dan AOF;</li><li>mengapa salinan itu belum sama dengan backup.</li></ul></div>
 
-<h2 data-pip="Memori hilang saat proses mati. Lalu?">Cerita: sesudah restart</h2>
-<div class="story"><p>Server Redis mati mendadak dan dinyalakan kembali. Sebagian data ada, sebagian hilang, dan tim tidak tahu batasnya.</p>
-<ol class="pain"><li>Sebagian orang mengira semuanya pasti kosong.</li><li>Sebagian lain mengira semuanya pasti aman.</li><li>Keduanya belum pernah mencobanya.</li></ol>
-<p>Jawabannya bergantung pada <b>persistence</b>.</p></div>
+<h2 data-pip="Pernah kehilangan ketikan? Sama rasanya.">Cerita: tugas yang belum disimpan</h2>
+<div class="story"><p>Anda mengetik laporan selama dua jam, lalu listrik padam.</p>
+<ol class="pain"><li>Bagian yang sempat disimpan masih ada.</li><li>Ketikan sesudah simpan terakhir hilang.</li><li>Seberapa banyak yang hilang bergantung pada seberapa sering Anda menyimpan.</li></ol></div>
+<p>Redis mengalami hal serupa. Ia menyimpan data di <b>memori</b>, yang isinya lenyap saat program mati. Agar bisa pulih, data perlu disalin ke <b>disk</b>. Penyalinan ini disebut <b>persistence</b>.</p>
 
 <h2 data-pip="Dua singkatan yang akan sering muncul.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Persistence</b><span>Menyalin data di memori ke disk agar bisa dimuat ulang.</span></div>
-<div class="term"><b>RDB</b><span>Snapshot: potret seluruh data pada satu saat.</span></div>
+<div class="term"><b>Memori dan disk</b><span>Memori cepat tetapi sementara. Disk bertahan saat listrik mati.</span></div>
+<div class="term"><b>Persistence</b><span>Menyalin data di memori ke disk.</span></div>
+<div class="term"><b>RDB (snapshot)</b><span>Potret seluruh data pada satu saat.</span></div>
 <div class="term"><b>AOF</b><span>Append-only file: catatan setiap perintah yang mengubah data.</span></div>
-<div class="term"><b>fsync</b><span>Perintah sistem operasi untuk memastikan data benar-benar sampai ke disk.</span></div>
-<div class="term"><b>Backup</b><span>Salinan terpisah yang bisa dipakai setelah data rusak atau terhapus.</span></div>
+<div class="term"><b>Proses dibunuh</b><span>Program dihentikan paksa tanpa sempat berbenah.</span></div>
+<div class="term"><b>Backup</b><span>Salinan terpisah untuk memulihkan data yang rusak atau terhapus.</span></div>
 </div>
 
-<h2 data-pip="Dua jalan menuju disk. Ikuti keduanya.">Cara kerja</h2>
-<div class="flow"><div><b>1. Tulis</b>perintah mengubah memori</div><div class="ar">→</div><div><b>2a. RDB</b>sesekali potret semua data</div><div class="ar">→</div><div><b>2b. AOF</b>catat tiap perintah</div><div class="ar">→</div><div><b>3. Start</b>muat ulang dari berkas</div></div>
-<p>Tanpa persistence, data hanya ada di memori. Ketika proses berhenti, semuanya hilang. Dengan persistence, Redis membaca berkas saat mulai dan menyusun ulang datanya.</p>
-<aside class="bot"><p><b>Bit:</b> Tanyakan berapa banyak data yang boleh hilang. Jawaban itu memilih konfigurasinya.</p></aside>
+<h2 data-pip="Ikuti data dari memori ke disk.">Cara kerja umum</h2>
+<div class="flow"><div><b>1. Ubah</b>perintah mengubah data di memori</div><div class="ar">→</div><div><b>2. Salin</b>ke disk, sebagai potret atau catatan</div><div class="ar">→</div><div><b>3. Mati</b>memori kosong</div><div class="ar">→</div><div><b>4. Nyala</b>Redis membaca berkas dari disk</div></div>
+<p>Tanpa persistence, langkah 2 tidak ada, sehingga Redis menyala dalam keadaan kosong.</p>
+<aside class="bot"><p><b>Bit:</b> Tanyakan: berapa banyak data yang boleh hilang? Jawabannya menentukan pilihan.</p></aside>
 
 <h2 data-pip="Potret berkala: ringkas, tetapi ada jeda.">RDB: potret berkala</h2>
-<p>Redis membuat snapshot menurut aturan <code>save</code>. Konfigurasi bawaan image lab adalah:</p>
+<p>RDB seperti memotret seluruh isi Redis sesekali. Kapan potret dibuat diatur oleh aturan bernama <code>save</code>. Anda bisa melihatnya:</p>
 <pre><code>CONFIG GET save
 <span class="c"># 3600 1 300 100 60 10000</span></code></pre>
-<p>Artinya: potret bila dalam 3.600 detik ada minimal 1 perubahan, atau dalam 300 detik ada 100 perubahan, atau dalam 60 detik ada 10.000 perubahan. Anda juga bisa memintanya dengan <code>BGSAVE</code>.</p>
-<p>Snapshot ringkas dan cepat dimuat. Kelemahannya, semua perubahan setelah potret terakhir hilang bila proses mati mendadak. Pembuatan snapshot juga menyalin proses, sehingga pada data besar memori sementara bisa bertambah.</p>
+<p>Angka-angka itu dibaca berpasangan, detik lalu jumlah perubahan:</p>
+<table><tr><th>Pasangan</th><th>Potret dibuat bila</th></tr>
+<tr><td>3600 1</td><td>3.600 detik berlalu dan ada minimal 1 perubahan</td></tr>
+<tr><td>300 100</td><td>300 detik berlalu dan ada minimal 100 perubahan</td></tr>
+<tr><td>60 10000</td><td>60 detik berlalu dan ada minimal 10.000 perubahan</td></tr></table>
+<p>Anda juga bisa meminta potret sekarang juga dengan <code>BGSAVE</code>. Huruf <code>BG</code> berarti dikerjakan di latar belakang, sehingga Redis tetap melayani.</p>
+<p>Potret berukuran ringkas dan cepat dimuat kembali. Kelemahannya, perubahan sesudah potret terakhir hilang bila proses dibunuh.</p>
 <pre><code>SET latihan:pesan "sebelum snapshot"
 BGSAVE
 SET latihan:baru "sesudah snapshot"
-<span class="c"># proses dimatikan paksa, lalu dinyalakan</span>
+<span class="c"># proses dibunuh, lalu dinyalakan lagi</span>
 GET latihan:pesan   <span class="c"># sebelum snapshot</span>
 GET latihan:baru    <span class="c"># kosong</span></code></pre>
+<p><code>SET</code> menyimpan sebuah teks, dan <code>GET</code> membacanya.</p>
 
-<h2 data-pip="Catatan harian tiap perubahan.">AOF: catatan setiap penulisan</h2>
-<p>AOF menambahkan setiap perintah tulis ke berkas. Saat mulai, Redis memutar ulang catatan itu. Seberapa sering catatan dipaksa ke disk diatur oleh <code>appendfsync</code>.</p>
-<table><tr><th>appendfsync</th><th>Yang bisa hilang saat mesin mati</th><th>Biaya</th></tr>
-<tr><td>always</td><td>sangat sedikit</td><td>penulisan jauh lebih lambat</td></tr>
+<h2 data-pip="Buku harian untuk setiap perubahan.">AOF: catatan setiap perubahan</h2>
+<p>AOF menambahkan setiap perintah yang mengubah data ke sebuah berkas, seperti menulis buku harian. Saat menyala, Redis menjalankan ulang catatan itu.</p>
+<p>Menulis ke disk tidak selalu langsung terjadi. Komputer sering menahan tulisan sebentar sebelum benar-benar menaruhnya di disk. Pengaturan <code>appendfsync</code> menentukan seberapa sering Redis memaksanya.</p>
+<table><tr><th>appendfsync</th><th>Yang bisa hilang saat listrik padam</th><th>Akibat pada kecepatan</th></tr>
+<tr><td>always</td><td>sangat sedikit</td><td>jauh lebih lambat</td></tr>
 <tr><td>everysec (bawaan)</td><td>sekitar satu detik terakhir</td><td>ringan</td></tr>
-<tr><td>no</td><td>bergantung sistem operasi</td><td>paling ringan</td></tr></table>
-<p>Berkas AOF terus tumbuh, sehingga Redis menulisnya ulang secara berkala menjadi bentuk yang lebih ringkas. Berkas ini biasanya lebih besar daripada snapshot.</p>
-<p>Ada satu jebakan saat mengaktifkannya pada data yang sudah ada. Aktifkan dulu secara langsung dengan <code>CONFIG SET appendonly yes</code>, agar Redis menulis data yang sekarang ke AOF. Setelah itu, ubah konfigurasi permanennya. Perubahan dengan <code>CONFIG SET</code> saja tidak bertahan setelah restart.</p>
-<aside class="bot"><p><b>Bit:</b> CONFIG SET mengubah proses yang sedang berjalan. Konfigurasi permanen tetap harus diperbarui.</p></aside>
+<tr><td>no</td><td>tergantung sistem operasi</td><td>paling ringan</td></tr></table>
+<p>Berkas AOF terus bertambah, sehingga Redis sesekali merapikannya agar lebih ringkas.</p>
+<h3>Mengaktifkan AOF</h3>
+<p>Pada Redis yang sudah berisi data, aktifkan dengan:</p>
+<pre><code>CONFIG SET appendonly yes</code></pre>
+<p>Redis langsung mencatat data yang sekarang. Namun perubahan lewat <code>CONFIG SET</code> hilang saat Redis dinyalakan ulang. Pengaturan permanennya juga harus diubah.</p>
+<aside class="bot"><p><b>Bit:</b> CONFIG SET mengubah yang sedang berjalan saja.</p></aside>
+
+<h2 data-pip="Mati rapi dan mati mendadak berbeda.">Berhenti rapi dan dibunuh paksa</h2>
+<p>Bila Redis dihentikan secara normal dan aturan <code>save</code> aktif, ia sempat membuat potret dulu. Karena itu, mematikan lalu menyalakannya dengan cara biasa sering tampak tidak menghilangkan apa pun.</p>
+<p>Listrik padam atau proses dibunuh tidak memberi kesempatan itu. Yang tersisa hanya yang sudah ada di disk. Untuk mengetahui batas kehilangan yang sebenarnya, cobalah dengan penghentian paksa, dan hanya di lab.</p>
+<p>Berkas di disk itu juga harus berada di tempat yang bertahan. Lab memakai <i>volume</i>, ruang simpan yang tetap ada walaupun kotak program (container) diganti.</p>
 
 <h2 data-pip="Cek kebutuhan dulu, baru memilih.">Memilih menurut kegunaan</h2>
-<p>Untuk cache murni, kehilangan isi hanya membuat cache dingin. Mematikan persistence bisa menghemat disk dan memori, asalkan database sanggup menanggung cache yang kosong. Untuk sesi, keranjang, atau antrean, kehilangan terasa oleh pengguna, sehingga AOF sering dipilih, kadang bersama RDB.</p>
-<p>Persistence hanya menyalin data di mesin yang sama. Ia tidak melindungi dari disk rusak atau mesin hilang. Ia juga setia merekam penghapusan yang salah. Untuk itu diperlukan backup yang disimpan di tempat lain, dan pemulihannya perlu dicoba.</p>
-<p>Replikasi ke server lain membantu ketersediaan. Namun replikasi Redis bersifat asynchronous secara bawaan, sehingga penulisan terakhir bisa hilang saat server utama mati.</p>
+<p>Bila Redis hanya berisi salinan dari database, kehilangan isinya berarti salinan harus dibuat lagi. Aplikasi lebih lambat sebentar, tetapi tidak ada data yang benar-benar lenyap. Persistence bisa dimatikan asalkan database sanggup.</p>
+<p>Bila data hanya ada di Redis, misalnya isi keranjang belanja, kehilangan terasa oleh pengguna. AOF lebih pantas, sering bersama RDB.</p>
+<h3>Bukan backup</h3>
+<p>Persistence menyalin data di komputer yang sama. Disk rusak membawa keduanya. Persistence juga setia merekam penghapusan yang salah. Untuk itu perlu backup di tempat lain, yang pemulihannya pernah dicoba.</p>
 
-<h2 data-pip="Restart yang rapi berbeda dengan mati mendadak.">Berhenti rapi dan mati mendadak</h2>
-<p>Saat Redis dihentikan secara normal dan aturan <code>save</code> aktif, ia menulis snapshot terlebih dahulu. Karena itu, restart biasa sering tampak tidak menghilangkan apa pun. Percobaan seperti itu memberi rasa aman yang keliru.</p>
-<p>Proses yang dibunuh paksa, mesin yang kehilangan daya, atau kehabisan memori tidak memberi kesempatan menulis. Yang tersisa hanya apa yang sudah ada di disk. Untuk mengetahui batas kehilangan yang sebenarnya, uji dengan penghentian paksa, bukan dengan restart.</p>
-<p>Berkas persistence juga harus berada di penyimpanan yang bertahan. Pada container, gunakan volume. Bila berkas hanya berada di dalam container, berkas itu ikut hilang ketika container diganti. Periksa lokasi ini sebelum mengandalkan data di dalamnya.</p>
-<h3>Membaca pilihan sebagai pertanyaan</h3>
-<p>Ada tiga pertanyaan yang cukup untuk memulai. Berapa detik atau menit data boleh hilang? Berapa lama layanan boleh menunggu saat data dimuat ulang? Siapa yang menyimpan salinan bila seluruh mesin hilang? Tuliskan jawabannya sebelum memilih konfigurasi, agar pilihan itu bisa ditinjau kembali.</p>
+<h3>Tiga pertanyaan sebelum memilih</h3>
+<p>Jawab tiga hal ini lebih dulu. Berapa detik atau menit data boleh hilang? Berapa lama layanan boleh menunggu selagi Redis memuat kembali datanya? Siapa yang menyimpan salinan bila seluruh komputer hilang? Tuliskan jawabannya, agar pilihan Anda bisa diperiksa orang lain dan ditinjau kembali ketika kebutuhan berubah.</p>
 
-<h2 data-pip="Foto dan buku harian, dua cara mengingat.">Analogi dan batasnya</h2>
-<p>RDB seperti memotret ruangan tiap beberapa menit. AOF seperti buku harian yang mencatat setiap perubahan. Analogi ini berhenti pada satu hal: buku harian AOF dipakai untuk membangun ulang keadaan, bukan sekadar dibaca.</p>
+<h2 data-pip="Foto dan buku harian.">Analogi dan batasnya</h2>
+<p>RDB seperti memotret kamar tiap beberapa menit. AOF seperti buku harian tiap perubahan. Analogi ini berhenti di sini: buku harian AOF dijalankan ulang untuk membangun data, bukan sekadar dibaca.</p>
 
-<h2 data-pip="Tiga keyakinan yang perlu diuji.">Salah kaprah yang umum</h2>
-<div class="box bad"><b>Salah kaprah:</b> "Redis di memori, jadi restart pasti kosong." Snapshot bawaan bisa memulihkan sebagian data.</div>
-<div class="box bad"><b>Salah kaprah:</b> "AOF berarti tidak ada data hilang." Itu bergantung pada appendfsync dan kesehatan disk.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Persistence sudah cukup, tidak perlu backup." Penghapusan salah ikut tersimpan.</div>
+<h2 data-pip="Dua keyakinan yang perlu diuji.">Salah kaprah yang umum</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Redis di memori, jadi sesudah dinyalakan ulang pasti kosong." Potret bawaan bisa memulihkan sebagian data.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Sudah ada persistence, tidak perlu backup." Penghapusan yang salah ikut tersimpan.</div>
 
-<h2 data-pip="Data terbaru hilang. Cari celahnya.">Studi kasus: isi keranjang terakhir hilang</h2>
+<h2 data-pip="Yang baru hilang, yang lama ada.">Studi kasus: barang terakhir di keranjang hilang</h2>
 <h3>Laporan</h3>
-<p>Setelah server mati mendadak, pembeli melapor bahwa barang yang baru dimasukkan ke keranjang hilang, sedangkan barang lama masih ada. Cerita ini rekaan; keluarannya dari lab dengan dua key percobaan.</p>
-<h3>Kode yang berjalan</h3>
-<pre><code>SET latihan:pesan "sebelum snapshot"   <span class="c"># barang lama</span>
+<p>Sesudah server mati mendadak, pembeli melapor bahwa barang yang baru dimasukkan ke keranjang hilang, sedangkan barang lama masih ada. Cerita ini rekaan; hasilnya dari lab dengan dua key percobaan.</p>
+<h3>Yang dilakukan</h3>
+<pre><code>SET latihan:pesan "sebelum snapshot"   <span class="c"># mewakili barang lama</span>
 BGSAVE
-SET latihan:baru "sesudah snapshot"    <span class="c"># barang baru</span></code></pre>
-<p>Konfigurasi hanya RDB.</p>
+SET latihan:baru "sesudah snapshot"    <span class="c"># mewakili barang baru</span></code></pre>
+<p>Hanya RDB yang aktif.</p>
 <h3>Gejala</h3>
 <pre><code>GET latihan:pesan   <span class="c"># sebelum snapshot</span>
 GET latihan:baru    <span class="c"># (kosong)</span></code></pre>
 <div class="quiz"><b>Tebak dulu:</b> Mengapa hanya yang baru hilang?<div class="opts">
-<button type="button" data-ok="0">Eviction membuang data terbaru</button>
-<button type="button" data-ok="1">Ia ditulis sesudah snapshot terakhir</button>
-<button type="button" data-ok="0">SET baru tidak pernah berhasil</button>
+<button type="button" data-ok="0">Redis selalu membuang data terbaru</button>
+<button type="button" data-ok="1">Ia disimpan sesudah potret terakhir</button>
+<button type="button" data-ok="0">SET yang kedua gagal</button>
 </div><p class="why">Disk hanya berisi keadaan pada saat potret dibuat.</p></div>
 <div class="reveal">
-<h3>Penyelidikan</h3>
-<p>Data yang selamat adalah data yang ada saat snapshot. Konfigurasi <code>appendonly</code> bernilai <code>no</code>.</p>
 <h3>Akar masalah</h3>
-<p>RDB saja memberi jeda kehilangan sepanjang jarak antar snapshot.</p>
+<p>Dengan RDB saja, semua perubahan di antara dua potret berisiko hilang.</p>
 <h3>Perbaikan</h3>
-<pre><code>CONFIG SET appendonly yes   <span class="c"># lalu ubah konfigurasi permanen</span></code></pre>
-<p>Di lab, konfigurasi permanen diatur lewat variabel <code>REDIS_AOF=yes</code> pada Compose.</p>
+<pre><code>CONFIG SET appendonly yes   <span class="c"># lalu ubah juga pengaturan permanen</span></code></pre>
+<p>Di lab, pengaturan permanennya diatur dengan <code>REDIS_AOF=yes</code> saat menyalakan Redis.</p>
 <h3>Bukti</h3>
-<p>Key ditulis ulang, proses dibunuh lagi, lalu dinyalakan:</p>
+<p>Key disimpan ulang, proses dibunuh lagi, lalu dinyalakan:</p>
 <pre><code>GET latihan:pesan   <span class="c"># sebelum snapshot</span>
 GET latihan:baru    <span class="c"># dicatat AOF</span></code></pre>
 <h3>Pelajaran</h3>
-<p>Uji dengan mematikan proses. Percobaan ini hanya membunuh proses, bukan mematikan mesin, sehingga tidak membuktikan perilaku saat listrik padam.</p>
+<p>Uji dengan penghentian paksa. Percobaan ini hanya membunuh proses, bukan memadamkan komputer, sehingga belum membuktikan perilaku saat listrik padam.</p>
 </div>
 
-<h2 data-pip="Konsep terakhir selesai. Anda siap ke tugas mandiri.">Rangkuman</h2>
-<div class="box good"><ol><li>RDB memotret berkala; perubahan sesudah potret bisa hilang.</li><li>AOF mencatat tiap penulisan; appendfsync menentukan jeda kehilangan.</li><li>Persistence bukan backup.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Data apa di sistem Anda yang boleh hilang beberapa menit, dan mana yang tidak?</p></details>
+<h2 data-pip="Konsep terakhir selesai. Tugas mandiri menunggu.">Rangkuman</h2>
+<div class="box good"><ol><li>RDB memotret berkala; perubahan sesudah potret bisa hilang.</li><li>AOF mencatat tiap perubahan; appendfsync menentukan jeda kehilangan.</li><li>Persistence bukan backup.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Data apa di ponsel Anda yang boleh hilang satu hari, dan mana yang tidak?</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang belum jelas, sebutkan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.16 CST · sumber <code>modules/9-02-redis-dan-caching/k6-persistence.md</code> (sha 309becccf3) · commit dasar d32172b (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.15 CST · sumber <code>modules/9-02-redis-dan-caching/k6-persistence.md</code> (sha 49810216be) · commit dasar fc807a9 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

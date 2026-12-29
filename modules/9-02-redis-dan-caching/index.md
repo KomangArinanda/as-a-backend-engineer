@@ -24,11 +24,19 @@ memakan beberapa menit.
 
 **Catatan untuk agen:** bahasa modul ini formal, sapa "Anda", istilah teknis
 tetap bahasa Inggris. Blok kode ditulis menjorok, sajikan tanpa indentasi.
-Mentee sudah menyelesaikan 4-06 (controller, service, repository) dan 9-01.
-Jangan membuka `aset/rusak.sh` di depan mentee dan jangan membocorkan solusi
+Pembaca mengikuti `protocol/audience.md`. Walaupun 4-06 dan 9-01 adalah
+prasyarat, ingatkan arti tiap istilah saat dipakai. Jangan membuka `aset/rusak.sh` di depan mentee dan jangan membocorkan solusi
 lab sebelum ia mencoba.
 
 ## Persiapan lab (sekali saja, sebelum K1)
+
+Jelaskan dulu dalam bahasa biasa, lalu kerjakan satu blok tiap kali:
+- **Docker** menjalankan program siap pakai dalam kotak terpisah (*container*).
+  **Compose** menyalakan beberapa kotak sekaligus. Di sini: `db` (database
+  PostgreSQL) dan `redis`.
+- **Port** adalah nomor pintu yang dipakai program untuk menerima sambungan.
+- Blok 1 menyalin berkas dan menyalakan database serta Redis, lalu mengisi data
+  contoh. Blok 2 membuat proyek aplikasi. Blok 3 membuat singkatan perintah.
 
 Ganti `<repo>` dengan lokasi repo, `<PG_TAG>` dengan tag mayor PostgreSQL dari
 tabel "Versi referensi", dan `<password-latihan>` dengan password acak milik Anda:
@@ -55,7 +63,9 @@ cp $A/kode/application.properties src/main/resources/
 ./mvnw -q -DskipTests compile
 ./mvnw -q dependency:build-classpath -Dmdep.outputFile=cp.txt -DincludeScope=runtime
 ```
-Variabel dan fungsi bantu. **Ketik ulang di tiap terminal baru:**
+Variabel dan fungsi bantu. **Ketik ulang di tiap terminal baru.** Artinya:
+`pm` bertanya ke database, `rc` memberi perintah ke Redis, `nyala` dan `mati`
+menghidupkan dan mematikan aplikasi, `api` memanggil aplikasi.
 ```
 cd ~/labs/track9/9-02
 export DB_PASSWORD=$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)
@@ -93,28 +103,34 @@ dan `status 200`. Lalu `mati`.
 
 ## Masalah
 
-Halaman produk dibuka ribuan kali per jam. Tiap pembukaan menghitung ulang total
-terjual dari seluruh tabel penjualan, padahal angkanya jarang berubah. Database
-sibuk mengerjakan jawaban yang sama berulang kali.
+Di warung, pembeli terus bertanya, "Sudah berapa porsi ayam geprek terjual hari
+ini?" Penjual menghitung ulang semua nota setiap kali ditanya. Antrean makin
+panjang, padahal jawabannya hampir selalu sama.
 
-**Pertanyaan pemantik:** kalau sebuah jawaban disimpan agar tidak dihitung ulang,
-siapa yang memberi tahu salinan itu bahwa data aslinya sudah berubah?
+Toko daring latihan kita sama. Setiap halaman produk dibuka, *database* (tempat
+data disimpan) menghitung ulang total terjual dari 100.000 catatan penjualan.
+Penjual yang cerdik akan menulis hasil hitungan di papan kecil. Salinan seperti
+itu disebut **cache**.
+
+**Pertanyaan pemantik:** bila ada nota yang dibatalkan, apa yang harus terjadi
+pada angka di papan?
 
 ## Gambaran besar
 
 ```
-  klien ──► aplikasi ──1. tanya──► Redis (salinan, di memori)     ← K1, K2
-                │  hit: selesai
-                │  miss ──2. baca──► PostgreSQL (sumber kebenaran) ← K3
-                └──── 3. simpan salinan dengan TTL
-  data berubah ──► salinan dibuang (invalidasi)                    ← K4
-  salinan habis bersamaan ──► database diserbu (stampede)          ← K5
-  Redis mati dan hidup lagi ──► apa yang tersisa? (persistence)    ← K6 [S]
+  pengunjung ─► aplikasi ─1. tanya─► Redis (salinan, cepat)          ← K1, K2
+                   │  ada: langsung jawab
+                   │  tidak ada ─2. hitung─► database (data asli)    ← K3
+                   └─ 3. simpan salinan untuk sementara
+  data asli berubah ─► salinan dibuang                               ← K4
+  banyak salinan hilang serentak ─► database diserbu                 ← K5
+  Redis mati lalu menyala ─► apa yang tersisa?                       ← K6 [S]
 ```
 
-Cache menambah satu salinan data yang harus Anda jaga. Sebelum memakainya,
-pastikan query sudah wajar (lihat 3-04): index yang hilang lebih murah
-diperbaiki daripada disembunyikan.
+**Aplikasi** adalah program yang melayani pengunjung. **Redis** adalah program
+penyimpan data yang sangat cepat. Cache menambah satu salinan yang harus Anda
+jaga, sehingga manfaatnya perlu dibuktikan dengan pengukuran. Cache juga bukan
+pengganti pencarian data yang dirancang baik (index, modul 3-04).
 
 ## Catatan mentor
 TODO(mentor): cerita insiden nyata (harga lama tampil karena cache).

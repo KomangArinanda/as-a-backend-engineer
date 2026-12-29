@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:16:49Z">
+<meta name="generated-at" content="2026-12-29T02:15:49Z">
 <meta name="source-file" content="modules/9-02-redis-dan-caching/k3-cache-aside.md">
-<meta name="source-sha" content="86e6a74239">
-<meta name="base-commit" content="d32172b+uncommitted">
+<meta name="source-sha" content="0c06862322">
+<meta name="base-commit" content="fc807a9+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -92,114 +92,129 @@ td,th,code{overflow-wrap:anywhere}
 <main>
 <div class="kicker">Modul 9-02 · Redis dan Caching</div>
 <h1>Cache-aside dan write-through</h1>
-<div class="meta">Konsep 3 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 3 dari 6 · sekitar 15 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>alur cache-aside saat hit dan miss;</li><li>perbedaannya dengan write-through dan write-behind;</li><li>apa yang harus terjadi ketika cache tidak bisa dihubungi.</li></ul></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>apa itu cache dan mengapa membuat aplikasi lebih cepat;</li><li>alur cache-aside, langkah demi langkah;</li><li>apa yang harus dilakukan bila cache bermasalah.</li></ul></div>
 
-<h2 data-pip="Satu pertanyaan yang dijawab berulang kali.">Cerita: hitungan yang sama, ribuan kali</h2>
-<div class="story"><p>Halaman produk menampilkan total terjual. Untuk menghitungnya, database membaca seluruh tabel penjualan.</p>
-<ol class="pain"><li>Ribuan pembeli membuka produk yang sama.</li><li>Jawabannya hampir selalu sama dengan jawaban sebelumnya.</li><li>Database sibuk, dan halaman menjadi lambat.</li></ol>
-<p>Solusi yang lazim adalah menyimpan jawabannya di <b>cache</b>.</p></div>
+<h2 data-pip="Pertanyaan yang sama, berkali-kali.">Cerita: petugas perpustakaan</h2>
+<div class="story"><p>Petugas perpustakaan ditanya, "Buku Kalkulus masih ada?"</p>
+<ol class="pain"><li>Ia berjalan ke rak, menghitung, lalu menjawab.</li><li>Semenit kemudian orang lain menanyakan buku yang sama, dan ia berjalan lagi.</li><li>Antrean memanjang, padahal jawabannya belum berubah.</li></ol>
+<p>Akhirnya ia menulis jawabannya di kertas kecil di meja.</p></div>
+<p>Kertas kecil itu adalah <b>cache</b>: salinan jawaban yang bisa dibaca dengan cepat. Rak tetap menjadi sumber yang benar.</p>
 
-<h2 data-pip="Enam istilah, dan Anda siap membaca alurnya.">Istilah baru</h2>
+<h2 data-pip="Baca dulu istilahnya. Alurnya jadi mudah.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Cache</b><span>Salinan data yang lebih cepat dibaca daripada sumbernya.</span></div>
-<div class="term"><b>Sumber kebenaran</b><span>Tempat yang dianggap benar bila ada perbedaan. Di sini: database.</span></div>
+<div class="term"><b>Aplikasi</b><span>Program yang melayani pengguna.</span></div>
+<div class="term"><b>Request</b><span>Satu permintaan ke aplikasi, misalnya membuka halaman produk.</span></div>
+<div class="term"><b>Database dan query</b><span>Database menyimpan data utama. Query adalah pertanyaan kepadanya.</span></div>
+<div class="term"><b>Cache</b><span>Salinan data yang lebih cepat dibaca daripada aslinya.</span></div>
 <div class="term"><b>Hit dan miss</b><span>Hit: data ada di cache. Miss: tidak ada.</span></div>
-<div class="term"><b>Cache-aside</b><span>Aplikasi sendiri yang membaca dan mengisi cache.</span></div>
-<div class="term"><b>Write-through</b><span>Setiap penulisan memperbarui cache dan database sebelum selesai.</span></div>
-<div class="term"><b>Cold cache</b><span>Cache yang masih kosong, sehingga semua request miss.</span></div>
+<div class="term"><b>TTL</b><span>Batas umur salinan.</span></div>
 </div>
+<p>Pada modul ini database-nya PostgreSQL, dan cache-nya Redis, penyimpan data di memori yang sudah Anda kenal.</p>
 
-<h2 data-pip="Lewati alurnya pelan-pelan: ada dua cabang.">Cara kerja cache-aside</h2>
-<div class="flow"><div><b>1. Tanya cache</b>GET produk:v1:7</div><div class="ar">→</div><div><b>2. Hit?</b>langsung jawab</div><div class="ar">→</div><div><b>3. Miss</b>baca database</div><div class="ar">→</div><div><b>4. Isi cache</b>SET dengan TTL, lalu jawab</div></div>
-<pre><code>produk = cache.get(kunci)
-if produk ada:            <span class="c"># hit</span>
+<h2 data-pip="Ada dua cabang: ada atau tidak ada.">Cara kerja cache-aside</h2>
+<p><b>Cache-aside</b> berarti aplikasi sendiri yang memeriksa cache, dan mengisinya bila kosong.</p>
+<div class="flow"><div><b>1. Tanya cache</b>ada salinan produk 7?</div><div class="ar">→</div><div><b>2. Hit</b>ya: langsung jawab</div><div class="ar">→</div><div><b>3. Miss</b>tidak: tanya database</div><div class="ar">→</div><div><b>4. Simpan</b>taruh di cache, lalu jawab</div></div>
+<p>Ditulis sebagai kode sederhana (bukan bahasa tertentu):</p>
+<pre><code>produk = cache.get(nama)          <span class="c"># lihat salinan</span>
+if produk ada:                    <span class="c"># hit</span>
     return produk
-produk = database.cari(id) <span class="c"># miss</span>
-cache.set(kunci, produk, ttl)
-return produk</code></pre>
-<p>Ikuti satu produk. Request pertama untuk produk 7 mengalami miss. Aplikasi menghitung di database, menyimpan hasilnya, lalu menjawab. Request kedua mengalami hit dan tidak menyentuh database. Setelah TTL habis, request berikutnya miss lagi dan siklusnya berulang.</p>
-<p>Perhatikan bahwa hanya data yang benar-benar diminta yang masuk cache. Produk yang tidak pernah dibuka tidak memakan memori. Harganya, request pertama setiap produk tetap lambat.</p>
-<p>Key memuat id dan versi bentuk, misalnya <code>produk:v1:7</code>. Value disimpan sebagai JSON. Bila kelak field ditambah atau diganti, naikkan versinya, sehingga kode baru tidak membaca bentuk lama.</p>
-<aside class="bot"><p><b>Bit:</b> Database tidak tahu cache itu ada. Semua tanggung jawab atas salinan ada pada aplikasi.</p></aside>
+produk = database.cari(id)        <span class="c"># miss: tanya database</span>
+cache.set(nama, produk, umur)     <span class="c"># simpan salinan</span>
+return produk                     <span class="c"># jawab</span></code></pre>
+<h3>Ikuti satu produk</h3>
+<p>Permintaan pertama untuk produk 7 mengalami miss, karena cache masih kosong. Database menghitung, hasilnya disimpan, lalu dijawab. Permintaan kedua mengalami hit, sehingga database tidak ditanya. Setelah umur salinan habis, permintaan berikutnya miss lagi, dan siklusnya berulang.</p>
+<p>Hanya data yang benar-benar diminta yang masuk cache. Produk yang tidak pernah dibuka tidak memakan tempat. Harganya, pembukaan pertama tetap lambat.</p>
+<h3>Bentuk salinannya</h3>
+<p>Di lab, key-nya <code>produk:v1:7</code>. Isinya teks <b>JSON</b>, cara umum menulis data berpasangan nama dan nilai:</p>
+<pre><code>{"id":7,"nama":"Produk 7","harga":10700.00,"terjual":1000}</code></pre>
+<p>Bagian <code>v1</code> adalah nomor versi bentuk data. Bila kelak isinya ditambah kolom baru, nomornya dinaikkan agar salinan lama tidak salah dibaca.</p>
+<aside class="bot"><p><b>Bit:</b> Database tidak tahu cache itu ada. Aplikasi yang mengurus salinannya.</p></aside>
 
-<h2 data-pip="Bandingkan tiga pola ini sebelum memilih.">Write-through dan write-behind</h2>
-<p>Pada write-through, jalur penulisan memperbarui database dan cache sebelum menjawab sukses. Pembacaan berikutnya langsung hit. Bayarannya, penulisan lebih lama, dan data yang jarang dibaca ikut memakan memori.</p>
-<p>Ada satu jebakan: dua penulisan itu bukan satu transaksi. Database bisa berhasil, sementara penulisan cache gagal. Anda tetap perlu TTL atau pembuangan key sebagai jaring pengaman.</p>
-<p>Pada write-behind, data ditulis ke cache lebih dulu dan ke database belakangan. Penulisan terasa sangat cepat. Tetapi bila cache mati sebelum data disalin, data hilang. Pola ini jarang pantas untuk data uang atau stok.</p>
-<table><tr><th>Pola</th><th>Pembacaan</th><th>Penulisan</th><th>Risiko utama</th></tr>
-<tr><td>cache-aside</td><td>miss pertama lambat</td><td>tidak berubah</td><td>salinan basi</td></tr>
-<tr><td>write-through</td><td>lebih sering hit</td><td>lebih lambat</td><td>dua tulis tidak atomik</td></tr>
-<tr><td>write-behind</td><td>lebih sering hit</td><td>sangat cepat</td><td>data hilang</td></tr></table>
+<h2 data-pip="Dua pola lain, cukup dikenali.">Write-through dan write-behind</h2>
+<p>Cache-aside mengisi salinan saat data <b>dibaca</b>. Ada pola yang mengisi saat data <b>diubah</b>.</p>
+<p>Pada <b>write-through</b>, setiap perubahan disimpan ke database dan ke cache sebelum aplikasi menjawab "berhasil". Pembaca berikutnya langsung hit. Bayarannya, menyimpan jadi lebih lama. Selain itu, dua penyimpanan itu terpisah: database bisa berhasil sementara cache gagal.</p>
+<p>Pada <b>write-behind</b>, perubahan masuk cache dulu dan disalin ke database belakangan. Menyimpan terasa sangat cepat. Namun bila cache mati sebelum sempat menyalin, perubahan itu hilang.</p>
+<table><tr><th>Pola</th><th>Kelebihan</th><th>Risiko</th></tr>
+<tr><td>cache-aside</td><td>sederhana</td><td>salinan bisa lama</td></tr>
+<tr><td>write-through</td><td>lebih sering hit</td><td>menyimpan lebih lambat, dua penyimpanan bisa tidak cocok</td></tr>
+<tr><td>write-behind</td><td>menyimpan sangat cepat</td><td>data bisa hilang</td></tr></table>
 
-<h2 data-pip="Cache mati? Aplikasi seharusnya tetap melayani.">Saat cache tidak bisa dihubungi</h2>
-<p>Cache adalah percepatan, bukan syarat. Aplikasi sebaiknya tetap menjawab dari database bila Redis tidak bisa dihubungi. Tiga hal dibutuhkan. Pertama, error dari cache ditangkap, baik saat membaca maupun menulis. Kedua, timeout koneksi dan perintah dibuat pendek, agar request tidak menggantung. Ketiga, database harus sanggup menahan beban tanpa cache, setidaknya sebentar.</p>
-<p>Catat kejadiannya di log. Kegagalan yang ditelan tanpa jejak membuat aplikasi terlihat lambat tanpa sebab yang jelas.</p>
+<h2 data-pip="Cache mati? Aplikasi sebaiknya tetap melayani.">Bila cache bermasalah</h2>
+<p>Cache hanya mempercepat. Bila Redis tidak bisa dihubungi, aplikasi sebaiknya tetap menjawab dari database. Ada tiga hal yang diperlukan.</p>
+<ol><li><b>Tangkap error.</b> Di Java, <code>try</code> dan <code>catch</code> berarti "coba ini; bila gagal, lakukan itu" sehingga program tidak berhenti.</li>
+<li><b>Jangan menunggu terlalu lama.</b> Batas waktu menunggu disebut <i>timeout</i>.</li>
+<li><b>Catat.</b> Tulis peringatan ke <i>log</i>, yaitu catatan jalannya program, agar ada yang tahu cache bermasalah.</li></ol>
+<p>Ingat juga bahwa tanpa cache, seluruh pertanyaan kembali ke database. Ia harus sanggup menanggungnya, paling tidak untuk sementara.</p>
 
 <h2 data-pip="Tidak semua data layak disalin.">Data yang cocok di-cache</h2>
-<p>Cache paling bermanfaat bila data sering dibaca ulang, mahal dihitung, dan boleh sedikit tertinggal. Data yang berubah setiap kali dibaca hampir tidak pernah menghasilkan hit. Data yang harus tepat saat keputusan diambil sebaiknya dibaca dari sumbernya.</p>
-<p>Ukur hit ratio setelah memasang cache. Hit ratio yang rendah berarti Anda membayar biaya tambahan tanpa manfaat. Ukur juga sebelum memasang, agar Anda punya pembanding. Periksa pula apakah query dasarnya wajar. Index yang hilang lebih baik diperbaiki, karena saat miss query itu tetap dijalankan.</p>
-<aside class="bot"><p><b>Bit:</b> Ukur dulu, pasang cache, lalu ukur lagi dengan beban yang sama.</p></aside>
+<p>Cache paling berguna bila datanya sering dibaca ulang, mahal dihitung, dan boleh sedikit tertinggal. Data yang jarang dibuka hampir tidak pernah hit, sehingga salinannya sia-sia. Data yang dipakai untuk memutuskan sesuatu yang penting sebaiknya dibaca dari database.</p>
+<p>Sebelum memasang cache, periksa juga query dasarnya. Bila query itu lambat karena kurang dirancang, perbaiki dulu. Saat miss, query itu tetap dijalankan.</p>
 
-<h2 data-pip="Angka nyata dari lab: sebelum dan sesudah.">Membaca hasil pengukuran</h2>
-<p>Pada lab modul ini, 400 request dikirim dengan 10 request serentak. Tanpa cache, database menerima satu query per request. Dengan cache-aside, jumlah query turun menjadi kira-kira satu per produk, request per detik naik beberapa kali lipat, dan latency median turun tajam. Angka di mesin Anda akan berbeda.</p>
-<p>Jalankan pengukuran dua kali. Putaran pertama memuat biaya cache kosong dan aplikasi yang baru menyala, sehingga tidak mewakili keadaan biasa. Bandingkan putaran yang setara, dengan beban yang sama persis.</p>
-<p>Lihat juga apa yang tidak diukur. Satu mesin lab dengan sedikit data tidak menunjukkan perilaku produksi. Rata-rata juga dapat menipu, karena sebagian kecil request yang lambat tidak terlihat. Itu sebabnya lab mencatat p50, waktu yang membagi request menjadi dua, dan p95, waktu yang hanya dilampaui lima dari seratus request.</p>
+<h2 data-pip="Angka dulu, baru percaya.">Membuktikan dengan pengukuran</h2>
+<p>Jangan hanya merasa lebih cepat. Ukur sebelum dan sesudah, dengan beban yang sama. Di lab, 400 request dikirim, 10 sekaligus. Yang dibandingkan:</p>
+<table><tr><th>Ukuran</th><th>Arti</th></tr>
+<tr><td>request per detik</td><td>berapa permintaan selesai tiap detik; makin besar makin baik</td></tr>
+<tr><td>p50</td><td>separuh permintaan selesai lebih cepat daripada angka ini</td></tr>
+<tr><td>p95</td><td>95 dari 100 permintaan selesai lebih cepat daripada angka ini</td></tr>
+<tr><td>jumlah query</td><td>seberapa sering database ditanya</td></tr></table>
+<p><i>Latency</i> adalah lama menunggu jawaban; p50 dan p95 mengukurnya. Dengan cache-aside, jumlah query di lab turun dari satu per request menjadi kira-kira satu per produk, dan jawaban jauh lebih cepat. Angka di komputer Anda akan berbeda.</p>
+<p>Jalankan pengukuran dua kali. Putaran pertama lebih lambat karena aplikasi baru menyala dan cache masih kosong. Ingat pula bahwa satu komputer latihan tidak sama dengan layanan sungguhan.</p>
+<aside class="bot"><p><b>Bit:</b> Ukur, pasang cache, ukur lagi dengan cara yang sama.</p></aside>
 
-<h2 data-pip="Catatan tempel di meja adalah cache kecil.">Analogi dan batasnya</h2>
-<p>Cache seperti catatan tempel di meja, berisi nomor telepon yang sering Anda cari di buku telepon. Melihat catatan jauh lebih cepat. Analogi ini berhenti pada satu hal: catatan Anda dipakai satu orang, sedangkan cache dipakai banyak server dan data sumbernya diubah banyak pihak.</p>
+<h2 data-pip="Kertas di meja adalah cache kecil.">Analogi dan batasnya</h2>
+<p>Cache seperti kertas di meja petugas. Analogi ini berhenti pada satu hal: kertas itu dipakai satu orang, sedangkan cache dibaca banyak orang dan data aslinya bisa diubah banyak pihak.</p>
 
-<h2 data-pip="Mana yang pernah terlintas di kepala Anda?">Salah kaprah yang umum</h2>
-<div class="box bad"><b>Salah kaprah:</b> "Semua query harus di-cache." Setiap cache adalah salinan yang harus dijaga.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Cache memperbaiki query yang buruk." Saat miss, query itu tetap berjalan.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Kalau Redis mati, wajar aplikasi ikut mati." Untuk cache, database masih bisa melayani.</div>
+<h2 data-pip="Mana yang pernah terlintas?">Salah kaprah yang umum</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Semua data harus di-cache." Setiap salinan harus dijaga agar tidak ketinggalan.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Cache memperbaiki query yang lambat." Saat miss, query itu tetap jalan.</div>
 
-<h2 data-pip="Redis tidak terjangkau. Apa jawaban aplikasi?">Studi kasus: halaman produk error saat Redis bermasalah</h2>
+<h2 data-pip="Redis tidak bisa dihubungi. Lalu?">Studi kasus: semua halaman produk error</h2>
 <h3>Laporan</h3>
-<p>Saat Redis tidak terjangkau, semua halaman produk error, padahal database sehat. Cerita ini rekaan; keluarannya dari lab.</p>
+<p>Redis sedang tidak bisa dihubungi. Semua halaman produk ikut error, padahal database sehat. Cerita ini rekaan; hasilnya dari lab.</p>
 <h3>Kode yang berjalan</h3>
-<pre><code>String isi = redis.opsForValue().get(kunci(id)); <span class="c">// tanpa penanganan error</span>
-if (isi != null) { return baca(isi); }
-return muatDariDatabase(id);</code></pre>
+<pre><code>String isi = redis.opsForValue().get(kunci(id)); <span class="c">// baca salinan</span>
+if (isi != null) { return baca(isi); }           <span class="c">// ada: pakai</span>
+return muatDariDatabase(id);                     <span class="c">// tidak ada</span></code></pre>
 <h3>Gejala</h3>
-<p>Aplikasi dijalankan dengan port Redis yang salah untuk meniru Redis yang tidak terjangkau.</p>
+<p>Di lab, aplikasi diberi alamat Redis yang salah agar Redis seolah tidak ada.</p>
 <pre><code>GET /api/produk/7  →  status 500
 RedisConnectionFailureException: Unable to connect to Redis</code></pre>
+<p><code>500</code> berarti aplikasi gagal. Baris kedua adalah nama error-nya: tidak bisa tersambung ke Redis.</p>
 <div class="quiz"><b>Tebak dulu:</b> Mengapa database yang sehat tidak dipakai?<div class="opts">
-<button type="button" data-ok="0">Spring mematikan koneksi database</button>
-<button type="button" data-ok="1">Exception dari Redis keluar sebelum kode sampai ke database</button>
+<button type="button" data-ok="0">Database ikut mati bersama Redis</button>
+<button type="button" data-ok="1">Error terjadi di baris pertama, sehingga baris database tidak pernah dijalankan</button>
 <button type="button" data-ok="0">Database menolak query tanpa cache</button>
-</div><p class="why">Baris pertama melempar exception, sehingga baris pembacaan database tidak pernah dicapai.</p></div>
+</div><p class="why">Error yang tidak ditangkap menghentikan pekerjaan di tempat itu juga.</p></div>
 <div class="reveal">
-<h3>Penyelidikan</h3>
-<p>Stack trace berawal pada pemanggilan Redis, bukan pada query.</p>
 <h3>Akar masalah</h3>
-<p>Kode memperlakukan cache sebagai syarat wajib.</p>
+<p>Program memperlakukan cache sebagai syarat wajib.</p>
 <h3>Perbaikan</h3>
-<pre><code>try {
+<pre><code>try {                                             <span class="c">// coba</span>
     String isi = redis.opsForValue().get(kunci(id));
     return isi == null ? null : json.readValue(isi, Produk.class);
-} catch (DataAccessException e) {
+} catch (DataAccessException e) {                  <span class="c">// bila Redis bermasalah</span>
     log.warn("cache tidak bisa dibaca: {}", e.getMessage());
-    return null;   <span class="c">// diperlakukan sebagai miss</span>
+    return null;                                   <span class="c">// anggap miss</span>
 }</code></pre>
-<p>Penulisan cache dibungkus dengan cara yang sama.</p>
+<p>Penyimpanan ke cache dibungkus dengan cara yang sama.</p>
 <h3>Bukti</h3>
 <pre><code>GET /api/produk/7  →  status 200
 cache tidak bisa dibaca: Unable to connect to Redis
 cache tidak bisa ditulis: Unable to connect to Redis</code></pre>
+<p><code>200</code> berarti berhasil.</p>
 <h3>Pelajaran</h3>
-<p>Perlakukan gangguan cache sebagai miss dan tulis log. Pikirkan juga beban database selama cache tidak ada.</p>
+<p>Anggap gangguan cache sebagai miss, dan catat.</p>
 </div>
 
-<h2 data-pip="Anda sekarang punya alurnya. Saatnya mengukur.">Rangkuman</h2>
-<div class="box good"><ol><li>Cache-aside: baca cache, saat miss baca database, lalu isi dengan TTL.</li><li>Write-through memperbarui keduanya saat menulis, tetapi bukan satu transaksi.</li><li>Gangguan cache diperlakukan sebagai miss, dan hasilnya diukur.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Halaman mana di aplikasi Anda yang menghitung hal yang sama berulang kali?</p></details>
+<h2 data-pip="Alurnya sudah Anda pegang.">Rangkuman</h2>
+<div class="box good"><ol><li>Cache-aside: lihat cache; bila kosong, tanya database, lalu simpan.</li><li>Database tetap sumber yang benar.</li><li>Gangguan cache tidak boleh menjatuhkan aplikasi, dan manfaat cache harus diukur.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Pertanyaan apa yang sering Anda jawab berulang kali, dan bagaimana Anda "menyimpan" jawabannya?</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang belum jelas, sebutkan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.16 CST · sumber <code>modules/9-02-redis-dan-caching/k3-cache-aside.md</code> (sha 86e6a74239) · commit dasar d32172b (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.15 CST · sumber <code>modules/9-02-redis-dan-caching/k3-cache-aside.md</code> (sha 0c06862322) · commit dasar fc807a9 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

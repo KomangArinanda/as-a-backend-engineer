@@ -1,46 +1,51 @@
 # K6. Persistence [S]
 
 ## Penjelasan (sumber kebenaran untuk Langkah 3a)
-- **Inti:** Data Redis berada di memori. Persistence menyalinnya ke disk agar
-  bisa dimuat ulang: RDB (snapshot berkala) dan AOF (catatan setiap perintah
-  tulis). Keduanya menentukan berapa banyak data yang boleh hilang.
-- **Mekanisme:** RDB dibuat menurut aturan `save` (jumlah perubahan dalam rentang
-  waktu) atau `BGSAVE`. Bila proses mati mendadak, perubahan sesudah snapshot
-  terakhir hilang. AOF mencatat tiap penulisan; `appendfsync everysec` (bawaan)
-  bisa kehilangan sekitar satu detik saat mesin mati. Berkas AOF ditulis ulang
-  berkala agar tidak terus membesar. Mengaktifkan AOF pada data yang sudah ada
-  dilakukan dengan `CONFIG SET appendonly yes`, lalu konfigurasi permanennya
-  diubah. Persistence bukan backup: perintah `FLUSHALL` juga tersimpan.
-- **Analogi:** RDB adalah foto ruangan tiap beberapa menit, AOF adalah buku
-  harian tiap perubahan. Analogi berhenti di sini: AOF diputar ulang untuk
-  membangun data, bukan hanya dibaca.
-- **Contoh konkret:** Untuk cache produk, kehilangan isi hanya berarti cold
-  cache. Untuk antrean atau sesi, kehilangan berarti dampak ke pengguna.
-- **Salah kaprah umum:** (1) "Redis hanya memori, restart pasti kosong."
-  Konfigurasi bawaan menyimpan snapshot. (2) "AOF berarti tidak ada data
-  hilang." Tergantung `appendfsync` dan disk. (3) "Persistence menggantikan
-  database."
-- **Pendalaman:** [B] Replikasi asynchronous dan failover juga bisa kehilangan
-  penulisan terakhir.
+Sampaikan bertahap sesuai `protocol/explain.md`.
+- **Masalahnya:** Anda mengetik tugas, komputer mati sebelum disimpan. Sebagian
+  hilang.
+- **Inti:** Salin isi memori ke disk, sesekali seluruhnya atau setiap ada
+  perubahan.
+- **Istilah:** *disk* (tempat simpan yang bertahan saat listrik mati),
+  *persistence* (menyalin data memori ke disk), *RDB* atau snapshot (potret
+  seluruh data), *AOF* (catatan setiap perintah yang mengubah data), *backup*
+  (salinan terpisah untuk memulihkan data yang rusak).
+- **Analogi:** RDB seperti foto ruangan, AOF seperti buku harian. Analogi
+  berhenti di sini: AOF dijalankan ulang untuk membangun data.
+- **Mekanisme:**
+  1. RDB dibuat menurut aturan `save` (sekian perubahan dalam sekian detik) atau
+     perintah `BGSAVE`. Perubahan sesudah potret terakhir bisa hilang.
+  2. AOF mencatat tiap perubahan. Dengan `appendfsync everysec` (bawaan) catatan
+     dipastikan sampai ke disk sekitar sekali per detik.
+  3. Saat menyala, Redis membaca berkas itu.
+  4. `CONFIG SET appendonly yes` mengaktifkan AOF pada Redis yang sedang jalan;
+     pengaturan permanen tetap harus diubah.
+- **Salah kaprah:** "Redis di memori, jadi sesudah dinyalakan ulang pasti
+  kosong." "Persistence sama dengan backup."
+- **Rangkuman:** tentukan berapa data yang boleh hilang; RDB berkala; AOF lebih
+  rapat.
+- **Pendalaman:** [B] Salinan ke server lain (replication) juga bisa tertinggal.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Redis dengan AOF `everysec` menyimpan id pembayaran yang sudah
-  diproses agar notifikasi ganda diabaikan. Apa yang bisa terjadi sesudah server
-  mati mendadak, dan di mana jaminan itu seharusnya berada?
-- **Pertanyaan varian:** Atasan meminta bukti bahwa data Redis "paling banyak
-  hilang beberapa detik". Percobaan apa yang Anda rancang, dan apa yang tetap
-  tidak terbukti?
-- **Kriteria tuntas:** Id dari sekitar detik terakhir bisa hilang sehingga
-  pembayaran diproses dua kali; jaminan berada di database (constraint unik atau
-  idempotency key), Redis hanya penyaring cepat. Varian: tulis nomor berurutan,
-  hentikan paksa, hitung yang tersisa, ulangi; membunuh proses tidak meniru
-  mesin kehilangan daya atau disk rusak.
-- **Jawaban keliru yang lazim:** "Aktifkan semuanya supaya aman."
+- **Pertanyaan:** AOF `everysec` aktif. Aplikasi menulis sekitar 200 data per
+  detik, lalu listrik padam. Kira-kira paling banyak berapa data hilang? Mengapa
+  bukan nol?
+- **Pertanyaan varian:** Hanya RDB. Anda menyimpan `menu` berisi "soto",
+  menjalankan `BGSAVE`, mengubah `menu` menjadi "bakso", lalu proses dibunuh.
+  Apa isi `menu` sesudah menyala lagi?
+- **Kriteria tuntas:** Sekitar 200 (perubahan satu detik terakhir), karena
+  catatan dipastikan ke disk berkala, bukan per perintah. Varian: "soto".
+- **Jawaban keliru yang lazim:** "Kalau persistence aktif, tidak ada yang
+  hilang."
 
 ## Hands-on
-- **Prediksi (pertanyaan ke mentee):** Snapshot dibuat, lalu satu key ditulis,
-  lalu proses dibunuh. Key mana yang selamat?
-- **Perintah:**
+- **Persiapan penjelasan:** `docker compose kill redis` mematikan paksa Redis
+  latihan, seperti listrik padam bagi program itu. `up -d --wait` menyalakannya
+  lagi. Hanya untuk lab.
+- **Prediksi (pertanyaan ke mentee):** Lihat jawaban `CONFIG GET save`. Bila
+  Anda tidak menjalankan `BGSAVE`, apakah Redis akan memotret sendiri selama
+  percobaan satu menit dengan dua atau tiga perubahan? Mengapa?
+- **Perintah, bagian 1 (RDB):**
   ```
   rc CONFIG GET save
   rc SET latihan:pesan "sebelum snapshot"
@@ -51,6 +56,9 @@
   docker compose up -d --wait redis
   rc GET latihan:pesan
   rc GET latihan:baru
+  ```
+- **Perintah, bagian 2 (AOF):**
+  ```
   rc CONFIG SET appendonly yes
   sleep 2
   rc SET latihan:baru "dicatat AOF"
@@ -59,11 +67,14 @@
   REDIS_AOF=yes docker compose up -d --wait redis
   rc GET latihan:pesan
   rc GET latihan:baru
+  ```
+- **Kembalikan ke tanpa AOF:**
+  ```
   rc FLUSHDB
   docker compose up -d --wait redis
   ```
 - **Hasil diharapkan:** `save` bernilai `3600 1 300 100 60 10000`. Sesudah kill
-  pertama: `sebelum snapshot` ada, `latihan:baru` kosong. Dengan AOF: keduanya
-  ada (`dicatat AOF`). Baris terakhir mengembalikan Redis ke tanpa AOF.
-- **Gerbang 2:** Pilih persistence dari jumlah data yang boleh hilang, lalu
-  buktikan dengan mematikan proses, bukan dengan membaca konfigurasi.
+  pertama: `sebelum snapshot` ada, `latihan:baru` kosong. Dengan AOF keduanya
+  ada (`dicatat AOF`).
+- **Gerbang 2:** Buktikan batas kehilangan dengan mematikan paksa, bukan dengan
+  membaca pengaturan.

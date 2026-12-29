@@ -1,48 +1,59 @@
 # K1. Struktur data Redis [W]
 
 ## Penjelasan (sumber kebenaran untuk Langkah 3a)
-- **Inti:** Redis adalah server penyimpanan key-value yang menaruh data di
-  memori. Value bukan hanya teks: ia bisa berupa struktur data (string, hash,
-  list, set, sorted set), dan server menyediakan operasi untuk tiap struktur.
-  Struktur dipilih dari operasi yang dibutuhkan.
-- **Mekanisme:** Semua akses dimulai dari key. Redis tidak mencari "value yang
-  harganya di atas sepuluh ribu" tanpa struktur yang Anda siapkan. Satu
-  perintah dijalankan sampai selesai sebelum perintah berikutnya, sehingga
-  `INCR` dari banyak client tidak saling menimpa. Akibatnya, perintah yang
-  lama (misalnya `KEYS *` pada jutaan key) menahan semua client lain.
-  String: cache JSON, counter. Hash: field sebuah objek yang diubah satu per
-  satu. List: antrean atau N item terbaru. Set: keanggotaan unik. Sorted set:
-  anggota berurut menurut skor.
-- **Analogi:** Deretan laci berlabel. Tiap laci punya bentuk isi sendiri:
-  satu catatan, map berkolom, antrean kartu, atau papan peringkat. Analogi
-  berhenti di sini: Redis menolak operasi yang tidak sesuai bentuk isinya.
-- **Contoh konkret:** "Lima produk terlaris hari ini" adalah sorted set
-  (`ZINCRBY` saat terjual, `ZRANGE ... REV` saat dibaca), bukan JSON yang
-  dibaca, diubah, lalu ditulis ulang.
-- **Salah kaprah umum:** (1) "Redis hanya cache string." Ada struktur lain.
-  (2) "Simpan semua sebagai satu JSON." Dua penulis bisa saling menimpa.
-  (3) "`KEYS` untuk mencari data tidak masalah." Gunakan `SCAN`, dan lebih baik
-  rancang key yang bisa dihitung dari request.
+Sampaikan bertahap sesuai `protocol/explain.md`.
+- **Masalahnya:** Di kantin, jumlah porsi terjual dicatat di kertas. Dua kasir
+  membaca "10", masing-masing menambah satu, lalu menulis "11". Seharusnya 12.
+- **Inti:** Titipkan catatan itu kepada satu petugas yang cepat. Kasir cukup
+  berkata "tambah satu", dan petugas mengerjakannya bergiliran. Petugas itu
+  adalah Redis.
+- **Istilah (maksimal 3 per pesan):** *server* (program yang menunggu dan
+  menjawab permintaan program lain), *client* (program yang meminta), *memori*
+  (tempat simpan sementara yang cepat), *key* (nama data), *value* (isi data),
+  *atomik* (dikerjakan utuh, tidak bisa disela).
+- **Analogi:** Deretan laci berlabel. Label adalah key, isi laci adalah value.
+  Analogi berhenti di sini: Redis menolak cara pakai yang tidak cocok dengan
+  bentuk isi laci.
+- **Mekanisme:**
+  1. Client mengirim perintah dan key.
+  2. Redis mencari key itu di memori.
+  3. Redis menjalankan satu perintah sampai selesai, baru perintah berikutnya.
+     Karena itu dua "tambah satu" tidak saling menimpa.
+  4. Akibat lainnya, satu perintah yang lama (misalnya `KEYS *` pada jutaan
+     key) membuat semua client menunggu. Gunakan `SCAN`, yang mencari sedikit
+     demi sedikit.
+- **Lima bentuk value:** string (satu teks atau angka), hash (beberapa isian
+  bernama), list (daftar berurutan), set (kumpulan tanpa kembar), sorted set
+  (kumpulan tanpa kembar yang diurutkan menurut angka, disebut skor).
+- **Contoh:** `rc INCR latihan:dilihat` dibaca: `rc` mengirim perintah ke
+  Redis, `INCR` menambah satu, `latihan:dilihat` nama key. Keluaran: `1`.
+  `SADD` menjawab banyaknya anggota yang benar-benar baru.
+- **Salah kaprah:** "Redis hanya menyimpan teks." "Semua data cukup jadi satu
+  teks panjang."
+- **Rangkuman:** akses lewat key; satu perintah satu giliran; pilih bentuk dari
+  pertanyaan yang ingin dijawab.
 - **Pendalaman:** [B] Stream dan probabilistic data structures.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Aplikasi antrean klinik perlu: (a) nomor antrean berikutnya,
-  (b) daftar pasien darurat yang dilayani menurut tingkat keparahan, (c) daftar
-  dokter yang sedang bertugas tanpa duplikat. Struktur apa untuk masing-masing,
-  dan operasi apa yang membuatnya cocok?
-- **Pertanyaan varian:** Sebuah forum ingin menampilkan "pengguna yang aktif
-  dalam lima menit terakhir". Struktur apa, apa isi skor atau value-nya, dan
-  bagaimana pengguna yang sudah lama diam dikeluarkan?
-- **Kriteria tuntas:** (a) string dengan `INCR` (atomik), (b) sorted set dengan
-  skor keparahan, (c) set. Varian: sorted set dengan skor waktu aktivitas
-  terakhir (`ZADD` memperbarui skor tanpa membuat duplikat), lalu buang yang
-  lebih tua dengan `ZREMRANGEBYSCORE`.
+- **Pertanyaan:** Himpunan mahasiswa ingin tahu siapa yang paling rajin hadir.
+  Di tiap acara, satu orang hanya boleh dihitung sekali walaupun mengisi daftar
+  hadir dua kali. Bentuk apa saja yang Anda pakai, dan bagaimana urutan
+  kerjanya?
+- **Pertanyaan varian:** Daftar "terakhir dilihat" memakai list. Seseorang
+  membuka barang yang sama tiga kali. Apa isi daftarnya, dan bentuk apa yang
+  menghindari pengulangan tetapi tetap tahu mana yang terbaru?
+- **Kriteria tuntas:** Set per acara; bila `SADD` menjawab `1`, naikkan skor
+  orang itu di sorted set dengan `ZINCRBY`. Varian: barang muncul tiga kali;
+  sorted set dengan skor berupa waktu dibuka.
 - **Jawaban keliru yang lazim:** "Pakai list untuk semuanya."
 
 ## Hands-on
-- **Prediksi (pertanyaan ke mentee):** Sebuah key berisi hash. Apa yang terjadi
-  bila Anda menjalankan `GET` padanya?
-- **Perintah:** (di `~/labs/track9/9-02`, `rc` sudah didefinisikan)
+- **Prediksi (pertanyaan ke mentee):** Perhatikan tiga baris `ZINCRBY` di bawah.
+  Siapa di peringkat pertama, dan berapa skornya? `REV` berarti dari skor
+  terbesar.
+- **Perintah:** (di `~/labs/track9/9-02`, `rc` sudah didefinisikan). Jalankan
+  per kelompok: kosongkan, counter, hash, list, set, sorted set, pemeriksaan.
+  `FLUSHDB` menghapus semua key di database Redis latihan.
   ```
   rc FLUSHDB
   rc INCR latihan:dilihat
@@ -62,8 +73,8 @@
   rc --scan --pattern 'latihan:*'
   ```
 - **Hasil diharapkan:** `INCR` `1`, `INCRBY` `6`, `HINCRBY` `11000`, `LRANGE`
-  `7` lalu `8`, `SADD` `2` (duplikat diabaikan), peringkat `produk:7 11` lalu
-  `produk:3 9`, `TYPE` `hash`, dan `GET` gagal dengan `WRONGTYPE`. `--scan`
-  menampilkan lima key; urutannya bisa berbeda.
-- **Gerbang 2:** Struktur menentukan operasi yang sah. Kerjakan perhitungan di
-  server Redis, bukan dengan baca, ubah, tulis di aplikasi.
+  `7` lalu `8`, `SADD` `2`, peringkat `produk:7 11` lalu `produk:3 9`, `TYPE`
+  `hash`, dan `GET` gagal dengan `WRONGTYPE` (perintah tidak cocok dengan bentuk
+  isi). `--scan` menampilkan lima key; urutannya bisa berbeda.
+- **Gerbang 2:** Bentuk data menentukan perintah yang sah. Biarkan Redis yang
+  menghitung; jangan ambil, ubah, lalu simpan lagi di aplikasi.

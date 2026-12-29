@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:16:50Z">
+<meta name="generated-at" content="2026-12-29T02:15:50Z">
 <meta name="source-file" content="modules/9-02-redis-dan-caching/k5-stampede.md">
-<meta name="source-sha" content="61e8577c45">
-<meta name="base-commit" content="d32172b+uncommitted">
+<meta name="source-sha" content="f2adaa4ea6">
+<meta name="base-commit" content="fc807a9+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -92,112 +92,130 @@ td,th,code{overflow-wrap:anywhere}
 <main>
 <div class="kicker">Modul 9-02 · Redis dan Caching</div>
 <h1>Cache stampede</h1>
-<div class="meta">Konsep 5 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 5 dari 6 · sekitar 15 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>mengapa database bisa diserbu walaupun cache terpasang;</li><li>cara menyebarkan waktu habis dengan jitter;</li><li>cara membatasi satu pemuat per key dengan lock yang aman.</li></ul></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>mengapa database bisa mendadak sibuk walaupun sudah ada cache;</li><li>cara menyebarkan waktu habis salinan dengan jitter;</li><li>cara memakai lock agar satu data diambil oleh satu pengambil saja.</li></ul></div>
 
-<h2 data-pip="Antrean yang menyerbu satu pintu.">Cerita: tenang, lalu tiba-tiba sibuk</h2>
-<div class="story"><p>Cache bekerja baik dan database hampir menganggur. Lalu dalam satu detik, database menerima puluhan query yang sama, kemudian tenang lagi.</p>
-<ol class="pain"><li>Traffic dari pembeli tidak berubah.</li><li>Lonjakan muncul berkala.</li><li>Request pada saat itu lambat.</li></ol>
-<p>Gejala ini disebut <b>cache stampede</b>.</p></div>
+<h2 data-pip="Seratus orang, satu loket.">Cerita: pengumuman yang hilang</h2>
+<div class="story"><p>Nilai ujian ditempel di mading, sehingga tidak ada yang perlu bertanya ke loket akademik.</p>
+<ol class="pain"><li>Suatu siang kertas itu dicopot.</li><li>Seratus mahasiswa serentak datang ke loket menanyakan hal yang sama.</li><li>Petugas kewalahan, dan antrean urusan lain ikut terhenti.</li></ol>
+<p>Cukup satu orang bertanya lalu menempel kertas baru. Sembilan puluh sembilan lainnya tinggal membaca.</p></div>
+<p>Hal yang sama terjadi pada aplikasi, dan namanya <b>cache stampede</b>: serbuan akibat salinan yang hilang.</p>
 
-<h2 data-pip="Lima istilah, semuanya soal keramaian.">Istilah baru</h2>
+<h2 data-pip="Semuanya soal keramaian.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Stampede</b><span>Banyak request miss serentak lalu menyerbu sumber data.</span></div>
-<div class="term"><b>Hot key</b><span>Satu key yang jauh lebih sering dibaca daripada yang lain.</span></div>
-<div class="term"><b>Jitter</b><span>Tambahan acak pada TTL agar waktu habis tersebar.</span></div>
-<div class="term"><b>Single flight</b><span>Hanya satu pemuat yang bekerja untuk satu key.</span></div>
-<div class="term"><b>Lock</b><span>Tanda bahwa seseorang sedang mengerjakan sesuatu, sehingga yang lain menunggu.</span></div>
+<div class="term"><b>Request</b><span>Satu permintaan ke aplikasi.</span></div>
+<div class="term"><b>Cache, key, TTL</b><span>Cache menyimpan salinan, key adalah namanya, TTL batas umurnya.</span></div>
+<div class="term"><b>Miss dan query</b><span>Miss: salinan tidak ada. Aplikasi lalu mengirim query (pertanyaan) ke database.</span></div>
+<div class="term"><b>Stampede</b><span>Banyak request miss serentak lalu menyerbu database.</span></div>
+<div class="term"><b>Hot key</b><span>Key yang sangat sering dibaca.</span></div>
+<div class="term"><b>Jitter</b><span>Tambahan waktu acak pada TTL.</span></div>
+<div class="term"><b>Lock</b><span>Tanda "sedang saya kerjakan", agar yang lain menunggu.</span></div>
 </div>
 
-<h2 data-pip="Cari jendela waktu yang membuat semua miss.">Cara terjadinya</h2>
-<div class="flow"><div><b>1. Key habis</b>TTL selesai</div><div class="ar">→</div><div><b>2. Semua miss</b>request berdatangan</div><div class="ar">→</div><div><b>3. Semua query</b>database diserbu</div><div class="ar">→</div><div><b>4. Melambat</b>jendela makin lebar</div></div>
-<p>Antara miss pertama dan saat cache terisi kembali ada jendela waktu. Selama jendela itu, setiap request untuk key yang sama juga miss. Bila query butuh 100 ms dan datang 200 request per detik, sekitar 20 request masuk ke jendela itu.</p>
-<p>Keadaan bisa memburuk sendiri. Beban tambahan membuat query lebih lambat. Query yang lebih lambat memperlebar jendela. Jendela yang lebar mengundang lebih banyak query. Pada titik tertentu, connection pool habis dan request lain ikut tertahan.</p>
-<p>Ada dua pemicu yang berbeda. Pertama, satu hot key habis. Kedua, banyak key habis pada waktu yang sama, misalnya karena diisi bersamaan dengan TTL yang sama. Obatnya berbeda.</p>
-<aside class="bot"><p><b>Bit:</b> Tanyakan dulu: yang habis itu satu key ramai, atau banyak key sekaligus?</p></aside>
+<h2 data-pip="Cari jeda waktu yang kosong itu.">Bagaimana serbuan terjadi</h2>
+<div class="flow"><div><b>1. Habis</b>umur salinan selesai</div><div class="ar">→</div><div><b>2. Miss</b>request berdatangan</div><div class="ar">→</div><div><b>3. Serbu</b>semua bertanya ke database</div><div class="ar">→</div><div><b>4. Lambat</b>jeda kosong makin panjang</div></div>
+<p>Perhatikan langkah kedua. Sesudah salinan habis, dibutuhkan sedikit waktu untuk mengambil data dan menyimpan salinan baru. Selama jeda itu, setiap request yang datang juga menemukan cache kosong. Semuanya bertanya ke database.</p>
+<p>Keadaan bisa memburuk sendiri. Database yang menerima banyak pertanyaan menjadi lambat. Karena lambat, jeda kosong makin panjang. Karena jeda makin panjang, makin banyak request masuk ke dalamnya.</p>
+<h3>Dua pemicu yang berbeda</h3>
+<table><tr><th>Pemicu</th><th>Contoh</th></tr>
+<tr><td>Banyak key habis bersamaan</td><td>seratus salinan dibuat pada detik yang sama dengan umur yang sama</td></tr>
+<tr><td>Satu hot key habis</td><td>halaman pengumuman yang dibuka semua orang</td></tr></table>
+<p>Obat keduanya berbeda, jadi kenali dulu yang mana.</p>
+<aside class="bot"><p><b>Bit:</b> Tanyakan dulu: yang habis satu key ramai, atau banyak key sekaligus?</p></aside>
 
-<h2 data-pip="Obat pertama murah sekali: sedikit acak.">Jitter untuk banyak key</h2>
-<p>Bila seribu key diisi dalam satu detik dengan TTL sama, seribu key itu habis dalam satu detik yang sama. Tambahkan angka acak pada TTL, misalnya 0 sampai 50 persen dari TTL dasar. Waktu habis menjadi tersebar.</p>
-<pre><code>TTL dasar 100 detik
-TTL akhir = 100 + acak(0 .. 50) detik</code></pre>
-<p>Lab membuktikannya dengan 1.100 key ber-TTL sama dan 1.100 key ber-TTL 10 sampai 20 detik. Setelah 15 detik:</p>
-<pre><code>kelompok sama  : 0 key tersisa
-kelompok acak  : 500 key tersisa</code></pre>
-<p>Kelompok pertama habis sekaligus. Kelompok kedua habis bertahap. Jitter tidak mengurangi jumlah query keseluruhan secara berarti; ia meratakan puncaknya.</p>
+<h2 data-pip="Obat pertama murah: sedikit acak.">Jitter untuk banyak key</h2>
+<p>Bayangkan semua mahasiswa diminta mengembalikan buku pada jam yang sama. Loket pasti penuh. Bila tiap orang mendapat jam yang sedikit berbeda, antreannya tersebar.</p>
+<p>Caranya, tambahkan angka acak pada umur salinan. Di lab, tambahannya antara 0 sampai 50 persen dari umur dasar.</p>
+<pre><code>umur dasar  = 100 detik
+umur dipakai = 100 + acak antara 0 dan 50 detik</code></pre>
+<p>Satu salinan mungkin mendapat 112 detik, yang lain 147 detik. Mereka tidak lagi habis pada saat yang sama. Jitter tidak banyak mengurangi jumlah pertanyaan ke database; ia meratakan puncaknya.</p>
+<p>Anda akan mencoba sendiri di terminal: dua kelompok berisi 1.100 key, satu dengan umur seragam dan satu dengan umur beragam.</p>
 
 <h2 data-pip="Obat kedua: satu orang yang pergi mengambil.">Lock untuk satu key ramai</h2>
-<p>Jitter tidak menolong satu hot key, karena key itu tetap habis pada suatu saat. Gunakan single flight: hanya satu request yang memuat, yang lain menunggu sebentar lalu membaca cache lagi.</p>
-<pre><code>SET latihan:lock:7 pemilik-A NX PX 5000  <span class="c"># OK: saya yang memuat</span>
-SET latihan:lock:7 pemilik-B NX PX 5000  <span class="c"># kosong: tunggu</span></code></pre>
-<p><code>NX</code> membuat key hanya bila belum ada, dan itu atomik. <code>PX</code> memberi umur dalam milidetik. Umur wajib ada: bila pemegang lock mati, lock lepas sendiri.</p>
-<p>Alur lengkapnya: coba ambil lock; bila berhasil, periksa cache sekali lagi, lalu muat dan simpan, lalu lepas lock. Bila gagal, tunggu sebentar, baca cache, dan ulangi dengan batas percobaan. Tanpa batas, request bisa menunggu selamanya.</p>
-<table><tr><th>Cara</th><th>Menjawab</th><th>Biaya</th></tr>
-<tr><td>Jitter</td><td>banyak key habis bersamaan</td><td>hampir nol</td></tr>
-<tr><td>Lock</td><td>satu key ramai</td><td>kode lebih rumit, ada yang menunggu</td></tr>
-<tr><td>Perbarui sebelum habis</td><td>hot key yang sudah dikenal</td><td>perlu penjadwal</td></tr></table>
-<p>Cara lain adalah menyajikan data lama sambil memuat yang baru di latar belakang. Ini cocok bila data sedikit basi masih dapat diterima.</p>
-<aside class="bot"><p><b>Bit:</b> Lock selalu punya umur dan batas tunggu. Keduanya menjaga sistem tetap bergerak saat ada yang gagal.</p></aside>
+<p>Jitter tidak menolong satu hot key, karena key itu tetap habis pada suatu saat. Yang dibutuhkan adalah aturan: hanya satu request yang mengambil data, yang lain menunggu sebentar.</p>
+<p>Aturan itu dibuat dengan sebuah key khusus di Redis yang disebut lock:</p>
+<pre><code>SET latihan:lock:7 pemilik-A NX PX 5000  <span class="c"># jawab OK: A yang mengambil</span>
+SET latihan:lock:7 pemilik-B NX PX 5000  <span class="c"># jawaban kosong: B menunggu</span></code></pre>
+<p>Baca bagian per bagian:</p>
+<table><tr><th>Bagian</th><th>Arti</th></tr>
+<tr><td>latihan:lock:7</td><td>nama lock untuk data nomor 7</td></tr>
+<tr><td>pemilik-A</td><td>token, tanda siapa pemegangnya</td></tr>
+<tr><td>NX</td><td>simpan hanya bila key belum ada</td></tr>
+<tr><td>PX 5000</td><td>umur 5.000 milidetik, yaitu 5 detik</td></tr></table>
+<p>Karena Redis mengerjakan satu perintah pada satu waktu, hanya satu yang bisa mendapat jawaban <code>OK</code>.</p>
+<p>Umur pada lock wajib ada. Bila pemegangnya mati di tengah jalan, lock lepas sendiri, sehingga yang lain tidak menunggu selamanya.</p>
+<h3>Alur lengkap satu request</h3>
+<ol><li>Cache kosong. Coba ambil lock.</li>
+<li>Bila dapat: periksa cache sekali lagi, karena mungkin baru saja diisi.</li>
+<li>Masih kosong: ambil dari database, simpan salinan, lepas lock.</li>
+<li>Bila tidak dapat lock: tunggu sebentar, baca cache lagi.</li>
+<li>Ulangi paling banyak sekian kali. Jangan menunggu tanpa batas.</li></ol>
+<table><tr><th>Cara</th><th>Untuk masalah</th><th>Biaya</th></tr>
+<tr><td>Jitter</td><td>banyak key habis bersamaan</td><td>hampir tidak ada</td></tr>
+<tr><td>Lock</td><td>satu key ramai</td><td>kode lebih rumit, ada yang menunggu</td></tr></table>
+<p>Ada cara lain: memperbarui salinan sebelum habis, atau sementara memberikan data lama sambil mengambil yang baru.</p>
+<aside class="bot"><p><b>Bit:</b> Lock selalu punya umur dan batas tunggu.</p></aside>
 
-<h2 data-pip="Ukuran dulu, baru perbaiki.">Mengenali dan mengukur</h2>
-<p>Stampede terlihat dari jumlah query per detik yang melonjak sementara jumlah request rata. Rata-rata per menit sering menyembunyikannya. Ukur per detik, dan lihat juga latency persentil atas, yaitu waktu request yang paling lambat.</p>
-<p>Analogi: toko membuka pintu dan seluruh antrean menuju satu kasir. Jitter adalah jam buka yang berbeda-beda, lock adalah satu orang yang mengambil barang untuk semua. Analogi ini berhenti di sini: request yang menunggu tetap memegang thread di server Anda.</p>
+<h2 data-pip="Ukur dulu, baru perbaiki.">Mengenali dari angka</h2>
+<p>Tandanya: jumlah request tetap, tetapi jumlah query per detik ke database melonjak pada saat tertentu. Hitunglah per detik. Rata-rata per menit sering menyembunyikan lonjakan singkat.</p>
+<p>Di lab, sebuah program kecil mengirim request terus-menerus, lalu mencetak jumlah query pada tiap detik.</p>
 
-<h2 data-pip="Bila menunggu terlalu lama, lalu apa?">Keputusan saat menunggu gagal</h2>
-<p>Request yang tidak mendapat lock harus punya rencana bila cache tidak kunjung terisi. Ada dua pilihan. Ia bisa memuat sendiri dari database, sehingga pengguna tetap mendapat jawaban tetapi beban bertambah. Ia juga bisa menjawab gagal dengan cepat, sehingga database terlindungi tetapi pengguna melihat error. Pilihan yang tepat bergantung pada mana yang lebih mahal bagi sistem Anda.</p>
-<p>Umur lock juga perlu ditimbang. Bila terlalu pendek, lock habis saat pemuat masih bekerja, lalu pemuat kedua mulai. Bila terlalu panjang, pemuat yang mati menahan yang lain lebih lama. Ukur lama query yang wajar, lalu beri kelonggaran di atasnya.</p>
-<p>Lock juga menambah perjalanan ke Redis. Pasang hanya pada jalur miss. Jalur hit tetap satu perintah <code>GET</code>.</p>
+<h3>Bila menunggu terlalu lama</h3>
+<p>Sebuah request yang menunggu perlu rencana bila salinan tidak kunjung muncul. Ada dua pilihan. Ia bisa mengambil sendiri dari database, sehingga pengguna tetap mendapat jawaban, tetapi database menerima tambahan beban. Atau ia menjawab gagal dengan cepat, sehingga database terlindungi, tetapi pengguna melihat pesan error. Pilih dengan sadar menurut mana yang lebih merugikan.</p>
 
-<h2 data-pip="Tiga anggapan yang menggoda.">Salah kaprah yang umum</h2>
-<div class="box bad"><b>Salah kaprah:</b> "TTL lebih panjang menghilangkan stampede." Kejadiannya hanya tertunda.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Lock saja cukup." Seribu key berbeda tetap menghasilkan seribu query serentak.</div>
+<h2 data-pip="Satu loket, seratus orang.">Analogi dan batasnya</h2>
+<p>Jitter seperti memberi jam kedatangan yang berbeda-beda. Lock seperti satu orang yang bertanya ke loket untuk semua. Analogi ini berhenti di sini: request yang menunggu tetap memakai tenaga komputer, tidak bisa duduk santai seperti mahasiswa.</p>
+
+<h2 data-pip="Dua anggapan yang menggoda.">Salah kaprah yang umum</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Perpanjang saja umur salinan." Serbuan hanya tertunda, dan data makin lama basi.</div>
 <div class="box bad"><b>Salah kaprah:</b> "Lock tanpa umur lebih aman." Pemegang yang mati menahan semua orang.</div>
 
-<h2 data-pip="Lock sudah ada, kok masih dua pemuat?">Studi kasus: lock milik orang lain terhapus</h2>
+<h2 data-pip="Sudah ada lock, kok masih dua pengambil?">Studi kasus: lock orang lain terhapus</h2>
 <h3>Laporan</h3>
-<p>Aplikasi memakai lock, tetapi sesekali dua pemuat bekerja bersamaan pada laporan berat. Cerita ini rekaan; keluarannya dari lab.</p>
-<h3>Kode yang berjalan</h3>
-<p>Pemegang lock melepasnya dengan <code>DEL</code> setelah selesai.</p>
-<pre><code>SET latihan:lock:1 A NX PX 1000
-<span class="c"># A lambat: 1,5 detik, lock sudah habis</span>
-SET latihan:lock:1 B NX PX 5000
-DEL latihan:lock:1              <span class="c"># A selesai dan "melepas"</span>
-SET latihan:lock:1 C NX PX 5000</code></pre>
+<p>Aplikasi memakai lock, tetapi sesekali dua pengambil bekerja bersamaan untuk laporan yang berat. Cerita ini rekaan; hasilnya dari lab.</p>
+<h3>Cara yang dipakai</h3>
+<p>Pemegang lock melepasnya dengan <code>DEL</code> (hapus) sesudah selesai.</p>
+<pre><code>SET latihan:lock:1 A NX PX 1000   <span class="c"># A pegang, umur 1 detik</span>
+<span class="c"># A bekerja 1,5 detik: lock sudah habis</span>
+SET latihan:lock:1 B NX PX 5000   <span class="c"># B pegang</span>
+DEL latihan:lock:1                <span class="c"># A selesai dan "melepas"</span>
+SET latihan:lock:1 C NX PX 5000   <span class="c"># C mencoba</span></code></pre>
 <h3>Gejala</h3>
 <pre><code>OK
 OK
 1
 OK</code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Mengapa C bisa mendapat lock ketika B masih bekerja?<div class="opts">
-<button type="button" data-ok="0">NX tidak berlaku untuk PX</button>
+<p>Angka <code>1</code> berarti satu key benar-benar terhapus.</p>
+<div class="quiz"><b>Tebak dulu:</b> Mengapa C mendapat lock ketika B masih bekerja?<div class="opts">
+<button type="button" data-ok="0">NX tidak berlaku bila ada PX</button>
 <button type="button" data-ok="1">DEL milik A menghapus lock milik B</button>
 <button type="button" data-ok="0">B tidak pernah mendapat lock</button>
-</div><p class="why">Lock A sudah habis dan diambil B. DEL tidak memeriksa pemiliknya.</p></div>
+</div><p class="why">Lock A sudah habis dan diambil B. DEL tidak memeriksa siapa pemiliknya.</p></div>
 <div class="reveal">
-<h3>Penyelidikan</h3>
-<p>Angka <code>1</code> dari <code>DEL</code> menunjukkan bahwa sebuah key benar-benar terhapus, padahal lock A sudah habis.</p>
 <h3>Akar masalah</h3>
-<p>Pelepasan lock tidak membandingkan token pemilik.</p>
+<p>Saat melepas lock, token tidak diperiksa.</p>
 <h3>Perbaikan</h3>
+<p>Periksa token dulu, baru hapus, dan keduanya tidak boleh disela. Redis bisa menjalankan skrip kecil (berbahasa Lua) secara utuh:</p>
 <pre><code>EVAL "if redis.call('get', KEYS[1]) == ARGV[1]
       then return redis.call('del', KEYS[1]) end return 0"
      1 latihan:lock:1 A</code></pre>
-<p>Skrip berjalan utuh di Redis, sehingga memeriksa dan menghapus tidak bisa disela.</p>
+<p>Artinya: bila isi lock sama dengan token saya (<code>A</code>), hapus; bila tidak, jawab 0. Angka <code>1</code> memberi tahu ada satu nama key.</p>
 <h3>Bukti</h3>
 <pre><code>0       <span class="c"># A tidak menghapus lock B</span>
-        <span class="c"># SET oleh C: kosong</span>
+        <span class="c"># SET oleh C: jawaban kosong</span>
 B       <span class="c"># GET: lock masih milik B</span></code></pre>
 <h3>Pelajaran</h3>
-<p>Isi lock dengan token unik dan lepaskan hanya milik sendiri. Umur lock harus lebih panjang daripada pekerjaan yang wajar. Lock seperti ini mengurangi kerja ganda, tetapi bukan jaminan eksklusif yang mutlak.</p>
+<p>Lepaskan hanya lock milik sendiri, dan beri umur lebih panjang daripada pekerjaan yang wajar. Lock ini mengurangi kerja ganda, tetapi bukan jaminan mutlak.</p>
 </div>
 
-<h2 data-pip="Dua obat untuk dua penyakit. Ingat pasangannya.">Rangkuman</h2>
-<div class="box good"><ol><li>Stampede berasal dari jendela miss yang dimasuki banyak request.</li><li>Jitter menyebarkan waktu habis; lock membatasi pemuat per key.</li><li>Lock perlu umur, token pemilik, dan batas tunggu.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Key mana di aplikasi Anda yang paling ramai, dan apa yang terjadi pada detik ia habis?</p></details>
+<h2 data-pip="Dua obat untuk dua penyakit.">Rangkuman</h2>
+<div class="box good"><ol><li>Stampede terjadi karena banyak request masuk selagi salinan kosong.</li><li>Jitter untuk banyak key; lock untuk satu key ramai.</li><li>Lock perlu umur, token, dan batas tunggu.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Kapan terakhir Anda melihat banyak orang menanyakan hal yang sama sekaligus?</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang belum jelas, sebutkan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.16 CST · sumber <code>modules/9-02-redis-dan-caching/k5-stampede.md</code> (sha 61e8577c45) · commit dasar d32172b (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.15 CST · sumber <code>modules/9-02-redis-dan-caching/k5-stampede.md</code> (sha f2adaa4ea6) · commit dasar fc807a9 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>

@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T01:16:49Z">
+<meta name="generated-at" content="2026-12-29T02:15:50Z">
 <meta name="source-file" content="modules/9-02-redis-dan-caching/k4-invalidasi.md">
-<meta name="source-sha" content="3429756cdb">
-<meta name="base-commit" content="d32172b+uncommitted">
+<meta name="source-sha" content="195527e012">
+<meta name="base-commit" content="fc807a9+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -92,107 +92,116 @@ td,th,code{overflow-wrap:anywhere}
 <main>
 <div class="kicker">Modul 9-02 · Redis dan Caching</div>
 <h1>Invalidasi cache</h1>
-<div class="meta">Konsep 4 dari 6 · sekitar 10 menit baca · belum perlu mengetik apa-apa</div>
+<div class="meta">Konsep 4 dari 6 · sekitar 15 menit baca · belum perlu mengetik apa-apa</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
-<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>apa yang harus terjadi pada cache ketika data berubah;</li><li>mengapa urutan penulisan database dan pembuangan key penting;</li><li>mengapa data basi masih bisa muncul, dan apa batasnya.</li></ul></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>apa yang harus terjadi pada salinan ketika data asli berubah;</li><li>mengapa urutan langkahnya penting;</li><li>mengapa salinan lama masih bisa lolos, dan apa pembatasnya.</li></ul></div>
 
-<h2 data-pip="Data berubah, salinannya belum tahu.">Cerita: angka yang sudah diperbaiki, masih salah</h2>
-<div class="story"><p>Admin memperbaiki harga yang salah ketik. Database sudah benar. Pembeli masih melihat harga lama.</p>
-<ol class="pain"><li>Halaman dibaca dari salinan di cache.</li><li>Tidak ada yang memberi tahu salinan itu.</li><li>Masalah hilang sendiri setelah beberapa menit, lalu muncul lagi pada perubahan berikutnya.</li></ol>
-<p>Pekerjaan memberi tahu cache disebut <b>invalidasi</b>.</p></div>
+<h2 data-pip="Foto jadwal lama di grup chat.">Cerita: jadwal ujian yang berubah</h2>
+<div class="story"><p>Seorang teman memotret jadwal ujian dan mengirimnya ke grup chat.</p>
+<ol class="pain"><li>Keesokan harinya bagian akademik mengubah jadwal.</li><li>Foto di grup tidak ikut berubah.</li><li>Ada yang datang pada hari yang salah karena percaya pada foto.</li></ol>
+<p>Jadwal asli sudah benar. Yang salah adalah salinannya.</p></div>
+<p>Solusinya sederhana: setiap kali jadwal diubah, hapus foto lama. Orang berikutnya terpaksa melihat jadwal asli dan memotret lagi. Tindakan membuang salinan saat aslinya berubah disebut <b>invalidasi</b>.</p>
 
 <h2 data-pip="Istilahnya sedikit. Urutannya yang perlu teliti.">Istilah baru</h2>
 <div class="terms">
-<div class="term"><b>Invalidasi</b><span>Membuang atau memperbarui salinan ketika sumber berubah.</span></div>
-<div class="term"><b>Data basi (stale)</b><span>Salinan yang sudah tidak sama dengan sumbernya.</span></div>
-<div class="term"><b>Commit</b><span>Saat perubahan database menjadi permanen dan terlihat oleh sesi lain.</span></div>
-<div class="term"><b>Race condition</b><span>Hasil bergantung pada urutan kebetulan dua pekerjaan.</span></div>
-<div class="term"><b>Jalur tulis</b><span>Setiap bagian sistem yang dapat mengubah data.</span></div>
+<div class="term"><b>Database</b><span>Tempat data asli disimpan.</span></div>
+<div class="term"><b>Cache dan key</b><span>Cache menyimpan salinan. Key adalah nama salinan itu, misalnya di Redis.</span></div>
+<div class="term"><b>Basi (stale)</b><span>Salinan sudah tidak sama dengan aslinya.</span></div>
+<div class="term"><b>Invalidasi</b><span>Membuang atau memperbarui salinan saat aslinya berubah.</span></div>
+<div class="term"><b>Commit</b><span>Saat perubahan di database dinyatakan sah dan terlihat oleh yang lain.</span></div>
+<div class="term"><b>Rollback</b><span>Perubahan dibatalkan sebelum sah.</span></div>
+<div class="term"><b>TTL</b><span>Batas umur salinan.</span></div>
 </div>
 
-<h2 data-pip="Tiga langkah, dan urutannya tidak boleh tertukar.">Cara kerja invalidasi</h2>
-<div class="flow"><div><b>1. Tulis</b>ubah database</div><div class="ar">→</div><div><b>2. Commit</b>perubahan terlihat</div><div class="ar">→</div><div><b>3. DEL</b>buang key</div><div class="ar">→</div><div><b>4. Miss</b>pembaca memuat yang baru</div></div>
-<pre><code>UPDATE produk SET harga = 11000 WHERE id = 7;  <span class="c">-- commit</span>
-DEL produk:v1:7</code></pre>
-<p>Setelah key dibuang, pembaca berikutnya mengalami miss dan membaca nilai baru dari database. Cache terisi kembali dengan sendirinya. Anda tidak perlu menyusun ulang salinan di jalur penulisan.</p>
-<p>Setiap jalur tulis harus melakukan ini. Bukan hanya endpoint utama, tetapi juga pekerjaan terjadwal, skrip perbaikan data, dan layanan lain yang memakai database yang sama. Invalidasi yang hanya ada di satu tempat akan terlewat di tempat lain.</p>
-<aside class="bot"><p><b>Bit:</b> Daftarkan semua jalur tulis lebih dulu. Invalidasi yang tidak diketahui tidak bisa dipasang.</p></aside>
+<h2 data-pip="Empat langkah, urutannya tidak boleh tertukar.">Cara kerja invalidasi</h2>
+<div class="flow"><div><b>1. Ubah</b>data di database</div><div class="ar">→</div><div><b>2. Commit</b>perubahan sah</div><div class="ar">→</div><div><b>3. DEL</b>buang key</div><div class="ar">→</div><div><b>4. Miss</b>pembaca mengambil yang baru</div></div>
+<pre><code>UPDATE produk SET harga = 11000 WHERE id = 7;  <span class="c">-- ubah harga produk 7</span>
+DEL produk:v1:7                                <span class="c"># buang salinannya di Redis</span></code></pre>
+<p>Baris pertama ditulis dalam <b>SQL</b>, bahasa untuk berbicara dengan database. Baris kedua adalah perintah Redis: <code>DEL</code> berarti hapus.</p>
+<p>Setelah key dibuang, orang berikutnya yang membuka produk 7 tidak menemukan salinan. Itu disebut <i>miss</i>. Aplikasi mengambil harga baru dari database, lalu membuat salinan baru. Anda tidak perlu menyusun salinan itu sendiri saat mengubah harga.</p>
 
-<h2 data-pip="Buang atau perbarui? Ada alasannya.">Membuang lebih aman daripada memperbarui</h2>
-<p>Ada dua pilihan setelah data berubah: menulis nilai baru ke cache, atau membuang key. Menulis nilai baru terlihat lebih efisien karena pembaca berikutnya langsung hit. Masalahnya muncul saat dua penulis bekerja hampir bersamaan. Urutan commit di database dan urutan penulisan ke cache tidak dijamin sama.</p>
-<p>Membuang key tidak membawa nilai apa pun. Dua <code>DEL</code> dalam urutan apa pun menghasilkan keadaan yang sama, yaitu key tidak ada. Pembaca berikutnya mengambil nilai terakhir dari database.</p>
+<h2 data-pip="Siapa saja yang bisa mengubah data ini?">Semua jalur harus ikut</h2>
+<p><b>Jalur tulis</b> adalah setiap bagian sistem yang bisa mengubah data. Sebuah toko bisa punya beberapa: halaman admin, program yang berjalan otomatis tiap malam, dan orang yang memperbaiki data langsung di database.</p>
+<p>Semua jalur itu harus membuang salinan. Bila satu jalur lupa, salinan lama tetap dipakai sampai umurnya habis. Karena itu, buat dulu daftar semua jalur sebelum memasang cache.</p>
+<aside class="bot"><p><b>Bit:</b> Jalur yang tidak Anda ketahui tidak bisa Anda lengkapi.</p></aside>
 
-<h2 data-pip="Posisi DEL menentukan. Perhatikan commit.">Urutan: commit dulu, lalu buang</h2>
-<p>Bayangkan key dibuang sebelum commit. Sesaat sesudahnya, pembaca lain mengalami miss. Ia membaca database dan masih melihat nilai lama, karena perubahan belum di-commit. Ia menyimpan nilai lama itu ke cache. Kemudian commit terjadi, dan tidak ada yang membuang key lagi.</p>
-<p>Di Spring, bila penulisan dilakukan di dalam method <code>@Transactional</code>, commit baru terjadi setelah method selesai. Pembuangan key perlu dijadwalkan setelah commit, misalnya dengan callback <code>afterCommit</code> atau event listener transaksi. Bila penulisan adalah satu perintah tanpa transaksi yang lebih luas, commit sudah terjadi saat perintah selesai.</p>
-<p>Pembuangan key juga bisa gagal. Redis bisa tidak terjangkau tepat saat itu. Pilihannya: coba lagi lewat antrean, atau terima salinan basi sampai TTL habis. Apa pun pilihannya, catat kegagalannya.</p>
+<h2 data-pip="Buang atau ganti? Ada alasannya.">Membuang lebih aman daripada mengganti</h2>
+<p>Setelah data berubah, ada dua pilihan: menulis nilai baru ke cache, atau membuang key. Menulis nilai baru tampak lebih hemat, karena pembaca berikutnya langsung mendapat salinan.</p>
+<p>Masalah muncul bila dua orang mengubah hampir bersamaan. Urutan commit di database belum tentu sama dengan urutan tulisan mereka tiba di Redis. Nilai yang lebih tua bisa tiba belakangan dan menimpa yang baru.</p>
+<p>Perintah <code>DEL</code> tidak membawa nilai apa pun. Dua <code>DEL</code> dalam urutan apa pun menghasilkan keadaan yang sama: salinan tidak ada.</p>
 
-<h2 data-pip="Ini celah yang halus. Baca dua kali.">Celah yang masih tersisa</h2>
-<p>Urutan yang benar pun belum menutup semua kemungkinan. Perhatikan urutan berikut:</p>
-<pre><code>pembaca : miss, membaca harga lama dari database
-penulis : UPDATE, commit
-penulis : DEL
-pembaca : SET harga lama ke cache</code></pre>
-<p>Pembaca yang terlambat mengisi cache dengan nilai lama, dan salinan itu bertahan. Kejadiannya jarang karena pembacaan biasanya lebih singkat daripada jarak antar langkah penulis. Tetapi ia mungkin. Itulah sebabnya cache tetap diberi TTL, walaupun invalidasi sudah ada. TTL adalah jaring pengaman yang membatasi lama salah.</p>
-<table><tr><th>Cara</th><th>Lama basi terburuk</th></tr>
-<tr><td>TTL saja</td><td>sampai TTL habis, pada setiap perubahan</td></tr>
-<tr><td>DEL dan TTL</td><td>hampir tidak ada; TTL bila celah terjadi atau DEL gagal</td></tr>
-<tr><td>Baca langsung database</td><td>tidak ada salinan</td></tr></table>
-<aside class="bot"><p><b>Bit:</b> Invalidasi mengecilkan jendela basi. TTL membatasinya.</p></aside>
+<h2 data-pip="Perhatikan kapan perubahan menjadi sah.">Mengapa commit dulu</h2>
+<p>Perubahan di database tidak langsung sah. Sebelum commit, orang lain masih melihat nilai lama. Sekarang bayangkan key dibuang <b>sebelum</b> commit:</p>
+<ol><li>Pengubah mengubah harga, belum commit, lalu membuang key.</li>
+<li>Pembeli membuka halaman. Salinan tidak ada, maka aplikasi bertanya ke database.</li>
+<li>Database masih menjawab harga lama, dan jawaban itu disimpan sebagai salinan baru.</li>
+<li>Pengubah baru commit. Tidak ada lagi yang membuang salinan.</li></ol>
+<p>Maka urutannya: commit dulu, baru buang.</p>
+<p>Di Spring, kerangka kerja Java yang dipakai lab, method bertanda <code>@Transactional</code> baru melakukan commit setelah method itu selesai. Pada keadaan seperti itu, pembuangan key dijadwalkan sesudah commit (dikenal dengan nama <code>afterCommit</code>). Lab modul ini tidak memakai tanda tersebut: satu perintah ubah langsung sah begitu selesai.</p>
 
-<h2 data-pip="Satu data, bisa jadi banyak salinan.">Satu data, banyak key</h2>
-<p>Harga produk dapat muncul di detail produk, daftar produk, hasil pencarian, dan ringkasan keranjang. Setiap salinan harus diperhitungkan. Semakin banyak bentuk turunan, semakin mudah satu terlewat. Cache yang menyimpan potongan kecil, lalu digabung saat dibaca, lebih mudah dijaga. Untuk daftar yang sulit dilacak, TTL pendek sering lebih masuk akal daripada invalidasi yang rumit.</p>
-<p>Analogi: mencabut pengumuman lama di papan setelah jadwal berubah. Analogi ini berhenti di sini: di sistem sungguhan, ada pembaca yang sedang menyalin pengumuman lama dan bisa menempelkannya kembali sesaat kemudian.</p>
+<h2 data-pip="Celah yang halus. Baca pelan-pelan.">Celah yang masih tersisa</h2>
+<p>Urutan yang benar pun belum menutup semua kemungkinan:</p>
+<pre><code>pembeli : salinan tidak ada, membaca harga lama dari database
+pengubah: mengubah harga, commit
+pengubah: DEL
+pembeli : baru sekarang menyimpan harga lama ke cache</code></pre>
+<p>Pembeli tadi lambat. Ia memegang nilai lama, lalu menyimpannya setelah salinan dibuang. Kejadian ini jarang, tetapi mungkin.</p>
+<p>Itulah sebabnya salinan tetap diberi <b>TTL</b>, walaupun invalidasi sudah ada. TTL adalah jaring pengaman: kesalahan apa pun hanya bertahan sampai umur salinan habis.</p>
+<table><tr><th>Cara</th><th>Berapa lama bisa basi</th></tr>
+<tr><td>TTL saja</td><td>sampai umur habis, setiap kali data berubah</td></tr>
+<tr><td>DEL dan TTL</td><td>biasanya tidak; sampai umur habis bila celah terjadi atau DEL gagal</td></tr>
+<tr><td>Tanpa cache</td><td>tidak ada salinan</td></tr></table>
+<p><code>DEL</code> bisa gagal, misalnya karena Redis sedang tidak bisa dihubungi. Program sebaiknya mencatat kegagalan itu di <i>log</i>, yaitu catatan jalannya program.</p>
+<aside class="bot"><p><b>Bit:</b> Invalidasi mempersempit waktu basi. TTL membatasinya.</p></aside>
 
-<h2 data-pip="Bagaimana Anda tahu bila salinan salah?">Menemukan salinan yang salah</h2>
-<p>Data basi tidak menghasilkan error. Response tetap berstatus sukses dan tidak ada yang tercatat di log. Karena itu, Anda perlu cara untuk memeriksanya dengan sengaja.</p>
-<p>Saat menyelidiki, bandingkan tiga tempat: response aplikasi, isi key dengan <code>GET</code>, dan baris di database. Bila response sama dengan key tetapi berbeda dari database, salinannya basi. <code>TTL</code> menunjukkan berapa lama lagi salinan itu akan bertahan, sehingga membantu memperkirakan kapan salinan itu dibuat.</p>
-<p>Untuk pencegahan, sebagian tim menjalankan pemeriksaan berkala pada sampel key dan menghitung selisihnya. Tim juga memutuskan secara tertulis berapa lama data boleh basi untuk tiap jenis data. Tanpa keputusan itu, tidak ada yang bisa menilai apakah TTL yang dipakai sudah wajar.</p>
+<h2 data-pip="Satu data bisa punya banyak salinan.">Satu data, banyak salinan</h2>
+<p>Harga satu barang bisa muncul di halaman barang, di daftar barang, dan di hasil pencarian. Bila ketiganya disimpan terpisah, ketiganya harus diperhitungkan. Makin banyak bentuk salinan, makin mudah satu terlewat. Untuk daftar yang sulit dilacak, umur pendek sering lebih masuk akal.</p>
+<p>Data basi tidak memunculkan error, sehingga mudah luput. Saat menyelidiki, bandingkan tiga hal: yang tampil di halaman, isi key (<code>GET</code>), dan isi database. <code>TTL</code> menunjukkan sisa umur salinan itu.</p>
 
-<h2 data-pip="Tiga anggapan yang sering keliru.">Salah kaprah yang umum</h2>
-<div class="box bad"><b>Salah kaprah:</b> "TTL sudah cukup sebagai invalidasi." Hanya bila bisnis menerima data basi selama itu.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Hanya aplikasi yang mengubah data." Skrip dan pekerjaan lain juga menulis.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Buang key dulu, baru update, pasti aman." Pembaca bisa mengisinya kembali sebelum commit.</div>
+<h2 data-pip="Seperti mencabut pengumuman.">Analogi dan batasnya</h2>
+<p>Invalidasi seperti mencabut pengumuman lama di mading. Analogi ini berhenti di sini: di program, bisa ada yang sedang menyalin pengumuman lama dan menempelkannya kembali sesaat kemudian.</p>
 
-<h2 data-pip="Database benar, cache salah. Telusuri urutannya.">Studi kasus: dua admin, satu harga</h2>
+<h2 data-pip="Dua anggapan yang sering keliru.">Salah kaprah yang umum</h2>
+<div class="box bad"><b>Salah kaprah:</b> "TTL sudah cukup sebagai invalidasi." Hanya bila pengguna memang boleh melihat data lama selama itu.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Buang dulu, baru ubah, pasti aman." Salinan lama bisa terisi kembali sebelum commit.</div>
+
+<h2 data-pip="Database benar, salinan salah.">Studi kasus: dua admin, satu harga</h2>
 <h3>Laporan</h3>
-<p>Dua admin mengubah harga produk yang sama hampir bersamaan. Database menyimpan harga admin kedua, tetapi halaman menampilkan harga admin pertama. Cerita ini rekaan; keluarannya dari lab.</p>
-<h3>Kode yang berjalan</h3>
-<p>Setelah <code>UPDATE</code>, tiap penulis memperbarui cache dengan nilainya sendiri.</p>
-<pre><code>UPDATE produk SET harga = 100 ... <span class="c">-- penulis A commit</span>
-UPDATE produk SET harga = 200 ... <span class="c">-- penulis B commit</span>
-SET latihan:harga:9 200 EX 300    <span class="c"># B sampai lebih dulu</span>
-SET latihan:harga:9 100 EX 300    <span class="c"># A terlambat</span></code></pre>
+<p>Dua admin mengubah harga barang yang sama hampir bersamaan. Database menyimpan harga admin kedua, tetapi halaman menampilkan harga admin pertama. Cerita ini rekaan; hasilnya dari lab.</p>
+<h3>Cara yang dipakai</h3>
+<p>Sesudah mengubah database, tiap admin menulis harganya sendiri ke cache.</p>
+<pre><code>UPDATE produk SET harga = 100 ... <span class="c">-- admin A commit</span>
+UPDATE produk SET harga = 200 ... <span class="c">-- admin B commit</span>
+SET latihan:harga:9 200 EX 300    <span class="c"># tulisan B tiba lebih dulu</span>
+SET latihan:harga:9 100 EX 300    <span class="c"># tulisan A terlambat</span></code></pre>
 <h3>Gejala</h3>
 <pre><code>database : 200.00
 cache    : 100</code></pre>
 <div class="quiz"><b>Tebak dulu:</b> Mengapa keduanya berbeda?<div class="opts">
-<button type="button" data-ok="1">Urutan tulis cache terbalik dari urutan commit</button>
-<button type="button" data-ok="0">SET tidak menimpa nilai lama</button>
-<button type="button" data-ok="0">TTL 300 detik terlalu pendek</button>
+<button type="button" data-ok="1">Urutan tulisan ke cache terbalik dari urutan commit</button>
+<button type="button" data-ok="0">SET tidak bisa menimpa nilai lama</button>
+<button type="button" data-ok="0">Umur 300 detik terlalu pendek</button>
 </div><p class="why">Database mengikuti urutan commit, cache mengikuti urutan kedatangan perintah.</p></div>
 <div class="reveal">
-<h3>Penyelidikan</h3>
-<p>Kedua penulis berhasil dan tidak ada error. Hanya urutannya yang berbeda di dua tempat.</p>
 <h3>Akar masalah</h3>
-<p>Setiap penulis menaruh nilai milik sendiri, yang bisa sudah usang saat tiba.</p>
+<p>Tiap admin menaruh nilainya sendiri, yang bisa sudah usang saat tiba.</p>
 <h3>Perbaikan</h3>
-<pre><code>DEL latihan:harga:9   <span class="c"># penulis B</span>
-DEL latihan:harga:9   <span class="c"># penulis A</span></code></pre>
+<pre><code>DEL latihan:harga:9   <span class="c"># admin B</span>
+DEL latihan:harga:9   <span class="c"># admin A</span></code></pre>
 <h3>Bukti</h3>
-<pre><code>EXISTS latihan:harga:9   <span class="c"># 0</span></code></pre>
-<p>Key tidak ada, sehingga pembaca berikutnya memuat <code>200</code> dari database.</p>
+<pre><code>EXISTS latihan:harga:9   <span class="c"># 0, artinya key tidak ada</span></code></pre>
+<p>Pembaca berikutnya mengambil <code>200</code> dari database.</p>
 <h3>Pelajaran</h3>
-<p>Buang, jangan timpa. Celah pembaca yang terlambat tetap ada, sehingga TTL tetap dipasang.</p>
+<p>Buang salinan, jangan menimpanya, dan tetap pasang TTL.</p>
 </div>
 
-<h2 data-pip="Konsep yang sering membuat bug halus. Bagus Anda sampai sini.">Rangkuman</h2>
-<div class="box good"><ol><li>Setiap jalur tulis membuang salinan setelah commit.</li><li>Membuang key lebih aman daripada menimpanya.</li><li>TTL tetap dipasang sebagai batas lama data basi.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Sebutkan satu tabel di proyek Anda. Ada berapa jalur yang bisa mengubahnya?</p></details>
+<h2 data-pip="Konsep ini sering membuat bug halus. Bagus Anda sampai sini.">Rangkuman</h2>
+<div class="box good"><ol><li>Sesudah commit, buang salinan.</li><li>Lakukan di semua jalur yang mengubah data.</li><li>TTL tetap dipasang sebagai jaring pengaman.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Pilih satu informasi yang pernah Anda lihat basi. Siapa yang bisa mengubah aslinya?</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bagian yang belum jelas, sebutkan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 09.16 CST · sumber <code>modules/9-02-redis-dan-caching/k4-invalidasi.md</code> (sha 3429756cdb) · commit dasar d32172b (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 10.15 CST · sumber <code>modules/9-02-redis-dan-caching/k4-invalidasi.md</code> (sha 195527e012) · commit dasar fc807a9 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
