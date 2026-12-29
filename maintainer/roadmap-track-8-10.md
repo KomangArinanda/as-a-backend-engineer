@@ -22,7 +22,7 @@ Untuk maintainer. Menutup topik yang belum ada di Track 3-7. Status: `todo` | `d
 | Id | Modul | Prasyarat | Status |
 |---|---|---|---|
 | 9-01 | SQL vs NoSQL: Memilih Penyimpanan | 3-02 | draft |
-| 9-02 | Redis dan Caching | 9-01, 4-06 | todo |
+| 9-02 | Redis dan Caching | 9-01, 4-06 | draft |
 | 9-03 | MongoDB: Model Dokumen | 9-01 | todo |
 | 9-04 | Elasticsearch: Konsep Pencarian Teks | 9-01 | todo |
 | 9-05 | Rate Limiting dan Distributed Lock | 9-02 | todo |
