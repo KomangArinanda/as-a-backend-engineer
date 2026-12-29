@@ -15,6 +15,9 @@ Rencana per bulan ada di [`timeline.md`](timeline.md).
 
 ## Cara memakai
 
+Untuk membaca semua materi dari satu tempat, buka **`home.html`** di browser. Menu di
+bagian atas memuat halaman asli dari `modules/`; tiap halaman tetap bisa dibuka sendiri.
+
 1. Clone repo ini. Jalankan **`./belajar`**: ia membuka agen (Claude Code atau Codex yang
    terpasang) dengan pesan pertama otomatis, jadi mentor langsung menyapa. Pakai `AGENT=codex ./belajar`
    untuk memilih agen. Tanpa peluncur, buka agen di folder ini lalu kirim "halo". Windows: gunakan WSL2.
@@ -80,6 +83,7 @@ skills/             skill mentee (sumber tunggal)
 .claude/skills/     symlink ke skills/ untuk Claude Code
 .agents/skills/     symlink ke skills/ untuk Codex
 templates/          progress.md
+home.html           navigasi semua materi (dibuat otomatis)
 modules/            modul, satu folder per modul (diisi bertahap)
 progress.md         milik mentee, tidak di-commit
 maintainer/         area penulis repo, BUKAN untuk mentee

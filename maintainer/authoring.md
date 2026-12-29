@@ -25,4 +25,6 @@
   yang portabel (mis. `sed -i.bak`). Windows diarahkan ke WSL2. Modul `vps`
   tetap boleh dipelajari konsepnya tanpa VPS, hanya hands-on yang menunggu.
 - Jalankan `make-catalog.sh` setelah menambah atau mengubah frontmatter modul.
+- Sesudah menambah halaman atau mengubah judulnya, `git add` modulnya lalu jalankan
+  `maintainer/skills/lint-module/make-home.py` dan commit `home.html`.
 - Tiap konsep wajib punya halaman materi `pages/<nama-k>.html`. Buat dengan skill `build-lesson`, jangan menulis HTML dari nol. Cap waktu, commit dasar, dan hash sumber dipasang otomatis.
