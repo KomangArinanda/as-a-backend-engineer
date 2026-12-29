@@ -5,7 +5,7 @@
 <meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>TLS: jalur rahasia dengan identitas · Modul 8-01 · HTTP Lifecycle</title>
+<title>TLS: sambungan rahasia dengan identitas · Modul 8-01 · HTTP Lifecycle</title>
 <script>
 (function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
 document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T00:59:51Z">
+<meta name="generated-at" content="2026-12-29T01:56:23Z">
 <meta name="source-file" content="modules/8-01-http-lifecycle/k2-tls.md">
-<meta name="source-sha" content="4ba3c6d0f2">
-<meta name="base-commit" content="2a89026+uncommitted">
+<meta name="source-sha" content="722043db52">
+<meta name="base-commit" content="6565625+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -91,56 +91,71 @@ td,th,code{overflow-wrap:anywhere}
 <button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 8-01 · HTTP Lifecycle</div>
-<h1>TLS: jalur rahasia dengan identitas</h1>
+<h1>TLS: sambungan rahasia dengan identitas</h1>
 <div class="meta">Konsep 2 dari 5 · sekitar 12 menit baca · belum perlu mengetik apa pun</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa yang dilindungi TLS dan apa yang tidak</li><li>apa saja yang diperiksa klien pada sertifikat</li><li>berapa RTT yang dipakai handshake, dan di mana TLS berakhir pada arsitektur dengan proxy</li></ul></div>
-<h2 data-pip="Jaringan di tengah jalan bukan milik Anda.">Cerita</h2>
-<div class="story"><p>Koneksi TCP sudah terbuka. Request berisi kata sandi atau token akan melewati banyak perangkat: router, jaringan Wi-Fi umum, penyedia internet. Ada dua risiko:</p><ol class="pain"><li>seseorang di tengah jalan membaca atau mengubah isinya;</li><li>seseorang menyamar sebagai server Anda dan menerima data itu secara langsung.</li></ol><p>TLS menjawab keduanya. HTTPS adalah HTTP yang berjalan di atas TLS.</p></div>
-<h2 data-pip="Kenali dulu istilahnya; semuanya dipakai lagi di bawah.">Istilah baru</h2>
-<div class="terms"><div class="term"><b>TLS</b><span>protokol yang mengenkripsi koneksi dan memeriksa identitas server</span></div><div class="term"><b>handshake</b><span>pertukaran pesan awal untuk menyepakati kunci</span></div><div class="term"><b>sertifikat</b><span>berkas berisi nama, kunci publik, masa berlaku, dan tanda tangan penerbit</span></div><div class="term"><b>CA</b><span>pihak penerbit sertifikat yang dipercaya klien</span></div><div class="term"><b>SAN</b><span>Subject Alternative Name: daftar nama yang sah untuk sertifikat</span></div><div class="term"><b>ALPN</b><span>cara memilih protokol aplikasi di dalam handshake</span></div><div class="term"><b>TLS termination</b><span>titik tempat TLS dibuka, misalnya di reverse proxy</span></div></div>
-<h2 data-pip="Empat langkah, satu demi satu.">Cara kerja</h2>
-<div class="flow"><div><b>1. Sapa</b>klien mengirim versi, cipher, nama tujuan, dan bahan kunci</div><div class="ar">→</div><div><b>2. Jawab</b>server memilih, mengirim sertifikat dan bukti memegang kunci privat</div><div class="ar">→</div><div><b>3. Periksa</b>klien memeriksa penerbit, waktu, dan nama</div><div class="ar">→</div><div><b>4. Kunci</b>keduanya memakai kunci sesi untuk semua data</div></div>
-<h3>Mengapa dua jenis kunci</h3><p>Sertifikat memuat kunci publik. Pasangannya, kunci privat, hanya dipegang server. Server membuktikan kepemilikannya dengan menandatangani isi handshake. Data aplikasi sendiri tidak dienkripsi dengan kunci itu. Kedua pihak membentuk kunci sesi yang berbeda untuk tiap koneksi, karena enkripsi simetris jauh lebih murah dan kebocoran satu sesi tidak membuka sesi lain.</p>
-<h3>Tiga pemeriksaan klien</h3><table><tr><th>Pemeriksaan</th><th>Pertanyaan</th></tr><tr><td>Penerbit</td><td>Apakah tanda tangannya berujung pada CA yang saya percayai?</td></tr><tr><td>Waktu</td><td>Apakah hari ini berada di dalam masa berlaku?</td></tr><tr><td>Nama</td><td>Apakah nama yang saya panggil ada di daftar SAN?</td></tr></table>
-<p>Ketiganya harus lolos. Sertifikat yang sah untuk nama lain tidak berguna, karena penyerang juga bisa memiliki sertifikat sah untuk domainnya sendiri. Di lab, sertifikat dibuat sendiri (self-signed), jadi klien tidak mempercayainya sampai Anda memberikannya lewat <code>--cacert</code>.</p>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>mengapa pesan di jaringan perlu dilindungi</li><li>bagaimana client memastikan ia berbicara dengan server yang benar</li><li>apa arti gembok di browser, dan apa yang tidak dijaminnya</li></ul></div>
+<h2 data-pip="Ceritanya dulu; istilah teknis menyusul.">Cerita</h2>
+<div class="story"><p>Anda menitipkan surat berisi nomor PIN kepada teman, yang menitipkannya lagi kepada orang lain, sampai tiba di bank. Siapa pun di rantai itu bisa membacanya. Lebih buruk lagi, seseorang bisa berkata "sayalah banknya" dan menerima surat itu.</p><ol class="pain"><li>Isi surat harus tidak bisa dibaca di jalan.</li><li>Anda harus yakin penerimanya benar.</li></ol></div>
+<h2 data-pip="Pahami idenya dengan bahasa biasa.">Idenya</h2>
+<p>Sebelum mengirim hal penting, client (program yang meminta) <b>memeriksa identitas</b> server (program yang menjawab). Lalu keduanya membuat <b>kunci rahasia</b> untuk mengacak isi pesan. Aturan yang melakukannya disebut <b>TLS</b>. Alamat yang diawali <code>https</code> berarti permintaan (request) dikirim di dalam TLS. Mengacak data sehingga hanya pemegang kunci bisa membacanya disebut <b>enkripsi</b>.</p>
+<p>Ingat dari halaman sebelumnya: client mencari alamat server, lalu membuat koneksi TCP. TLS berjalan sesudahnya, di atas koneksi itu.</p>
+<h2 data-pip="Anggap saja kartu identitas digital.">Istilah: identitas</h2>
+<div class="terms"><div class="term"><b>sertifikat</b><span>kartu identitas digital server: berisi nama yang sah, masa berlaku, dan tanda tangan penerbit</span></div><div class="term"><b>CA</b><span>lembaga penerbit sertifikat yang sudah dipercaya komputer Anda</span></div><div class="term"><b>SAN</b><span>daftar nama yang tercantum di sertifikat</span></div></div>
+<h2 data-pip="Bandingkan dengan kartu mahasiswa.">Analogi</h2>
+<p>Seperti memeriksa kartu mahasiswa: apakah diterbitkan kampus yang Anda percaya, masih berlaku, dan namanya cocok. Analogi ini berhenti karena kartu bisa dipinjam orang lain, sedangkan server juga harus membuktikan bahwa ia memegang kunci rahasia pasangan sertifikatnya.</p>
+<h2 data-pip="Empat langkah, tiap langkah ada alasannya.">Cara kerja</h2>
+<p>Percakapan pembuka untuk menyiapkan TLS disebut <b>handshake</b>.</p>
+<ol><li>Client menyapa: menyebut nama yang ingin dituju dan cara enkripsi yang ia bisa. <i>Mengapa?</i> Supaya server tahu sertifikat mana yang dipakai.</li><li>Server mengirim sertifikat dan bukti bahwa ia memegang kunci rahasianya. <i>Mengapa?</i> Sertifikat boleh dilihat siapa saja; hanya pemilik asli yang memegang kunci pasangannya.</li><li>Client memeriksa sertifikat. <i>Mengapa?</i> Supaya tidak mengirim rahasia kepada penyamar.</li><li>Keduanya membentuk kunci khusus untuk koneksi ini. <i>Mengapa?</i> Semua data sesudahnya diacak dengan kunci yang tidak diketahui orang lain.</li></ol>
+<h3>Tiga pemeriksaan pada langkah 3</h3>
+<table><tr><th>Yang diperiksa</th><th>Pertanyaannya</th></tr><tr><td>Penerbit</td><td>Ditandatangani CA yang saya percaya?</td></tr><tr><td>Masa berlaku</td><td>Menurut jam saya, hari ini masih berlaku?</td></tr><tr><td>Nama</td><td>Nama yang saya tuju ada di SAN?</td></tr></table>
+<p>Ketiganya harus lolos. Bila satu gagal, client memutus koneksi sebelum permintaan dikirim.</p>
+<aside class="bot"><p><b>Bit:</b> Client memeriksa siapa penandatangannya, kapan berlaku, dan untuk nama apa.</p></aside>
+<h2 data-pip="Baca keluarannya baris per baris.">Contoh nyata</h2>
+<p>Lab membuat sertifikat sendiri, tanpa CA umum. Karena itu <code>curl</code> (program pengirim request dari terminal) harus diberi tahu agar mempercayainya, lewat <code>--cacert</code>. Isi sertifikat bisa dibaca dengan program <code>openssl</code>:</p>
 <pre><code>$ openssl x509 -in certs/toko.crt -noout -subject -ext subjectAltName
 subject=CN = toko.lab
 X509v3 Subject Alternative Name:
     DNS:toko.lab</code></pre>
-<aside class="bot"><p><b>Bit:</b> Klien memeriksa tiga hal: siapa yang menandatangani, kapan berlaku, dan untuk nama apa.</p></aside>
-<h3>Biaya handshake</h3><p>Handshake berjalan di atas TCP, jadi urutannya: satu RTT untuk TCP, lalu TLS. TLS 1.3 memerlukan satu RTT karena klien sudah mengirim bahan kunci pada pesan pertama. TLS 1.2 umumnya memerlukan dua. Dengan jarak buatan 50 ms di lab, hasil <code>fase</code> kurang lebih seperti ini:</p>
-<table><tr><th>Titik</th><th>TLS 1.3</th><th>TLS 1.2</th></tr><tr><td>tcp selesai</td><td>0.05</td><td>0.05</td></tr><tr><td>tls selesai</td><td>0.10</td><td>0.15</td></tr><tr><td>byte pertama</td><td>0.16</td><td>0.21</td></tr></table>
-<p>Angka <code>curl</code> bersifat kumulatif sejak awal, jadi lama satu fase adalah selisih dua angka berurutan. Angka Anda bisa sedikit berbeda.</p>
-<h3>ALPN dan versi HTTP</h3><p>Di dalam handshake klien menawarkan <code>h2,http/1.1</code> dan server memilih satu. Karena dipilih di dalam handshake, tidak ada RTT tambahan untuk beralih ke HTTP/2.</p>
-<pre><code>* SSL connection using TLSv1.3 / ...
-* <span class="h">ALPN: server accepted h2</span></code></pre>
-<h3>Di mana TLS berakhir</h3><p>Banyak sistem membuka TLS di reverse proxy atau load balancer, lalu meneruskan request ke aplikasi. Sertifikat cukup dikelola di satu tempat, dan aplikasi tidak perlu tahu tentang kunci privat. Konsekuensinya, koneksi proxy ke aplikasi adalah koneksi lain: ia bisa tanpa enkripsi (hanya pantas di jaringan yang terkendali) atau dienkripsi lagi. Lab ini memakai Nginx sebagai titik itu.</p>
-<h3>Yang tidak dijamin TLS</h3><p>TLS tidak memeriksa apakah aplikasi di ujung bebas celah, apakah pengguna berhak, atau apakah data disimpan dengan aman. Ia menjamin jalur yang tertutup menuju pemegang nama itu, tidak lebih. Pihak di tengah jalan juga masih bisa mengetahui ke alamat mana Anda terhubung dan kira-kira berapa banyak data yang lewat.</p>
-<h3>Menelusuri satu handshake</h3><p>Saat Anda menjalankan <code>k -v</code>, urutan pesannya terlihat satu per satu. <code>Client hello</code> membawa versi yang didukung, nama tujuan (SNI), dan daftar ALPN. <code>Server hello</code> memilih parameter. Sesudah itu server mengirim <code>Certificate</code> dan <code>CERT verify</code>, yaitu bukti bahwa ia memegang kunci privat pasangan sertifikat itu. <code>Finished</code> dari kedua pihak memastikan tidak ada yang mengubah isi handshake di tengah jalan.</p>
-<p>Baru sesudah itu request dikirim. Bila salah satu pemeriksaan gagal, klien memutus koneksi sebelum mengirim satu header pun, sehingga token Anda tidak pernah sampai ke pihak yang tidak dipercaya. Kode keluar <code>curl</code> untuk kegagalan sertifikat adalah <code>60</code>.</p>
-<p>Masa berlaku sertifikat juga berarti tanggung jawab operasional. Sertifikat yang habis menghentikan semua klien sekaligus pada satu titik waktu, tanpa ada perubahan kode. Karena itu pembaruan sertifikat sebaiknya otomatis dan sisa harinya dipantau.</p>
-<div class="box bad"><b>Salah kaprah:</b> "<code>curl -k</code> hanya mematikan peringatan." Ia mematikan pemeriksaan identitas, sehingga koneksi terenkripsi bisa berujung pada penyamar.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Ada gembok berarti situsnya tepercaya." Gembok hanya menyatakan jalur dan nama.</div>
-<p>Analoginya: memeriksa kartu identitas (diterbitkan instansi yang dipercaya, atas nama yang benar, belum kedaluwarsa) sebelum menyerahkan berkas dalam amplop tersegel. Analogi ini berhenti karena kartu identitas dilihat sekali, sedangkan TLS diperiksa pada setiap koneksi baru.</p>
-<h2 data-pip="Baca pesan galatnya dengan teliti.">Studi kasus: nama baru, semua klien menolak</h2>
-<h3>Laporan</h3><p>Tim menambahkan alamat <code>api.toko.lab</code> yang mengarah ke server yang sama. "DNS sudah benar, tetapi semua panggilan gagal."</p>
-<h3>Kode yang berjalan</h3><pre><code>curl --cacert toko.crt --connect-to api.toko.lab:443:toko.lab:443 \
-  https://api.toko.lab/api/produk/1</code></pre><p><code>--connect-to</code> mengarahkan koneksi ke server yang sama tanpa mengubah nama yang diperiksa.</p>
-<h3>Gejala</h3><pre><code>curl: (60) SSL: no alternative certificate subject name matches target hostname 'api.toko.lab'</code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Pemeriksaan mana yang gagal?<div class="opts"><button type="button" data-ok="0">Penerbit tidak dipercaya</button><button type="button" data-ok="0">Masa berlaku habis</button><button type="button" data-ok="1">Nama tidak ada di SAN</button></div><p class="why">Pesannya menyebut tidak ada nama sertifikat yang cocok dengan hostname tujuan.</p></div>
+<table><tr><th>Potongan</th><th>Artinya</th></tr><tr><td><code>x509 -in ...</code></td><td>baca berkas sertifikat ini (x509 adalah format sertifikat)</td></tr><tr><td><code>-noout</code></td><td>jangan cetak isi mentahnya</td></tr><tr><td><code>subject</code></td><td>nama pemilik</td></tr><tr><td><code>Subject Alternative Name</code></td><td>SAN: di sini hanya <code>toko.lab</code></td></tr></table>
+<h2 data-pip="Ingat lagi arti RTT.">Berapa lama handshake</h2>
+<p><b>RTT</b> adalah waktu satu perjalanan pergi dan pulang. TLS menambah perjalanan seperti itu di atas TCP. TLS versi 1.3 memerlukan satu RTT, sedangkan versi lama 1.2 umumnya dua. Dengan jarak buatan 50 ms di lab, waktu sejak awal kurang lebih:</p>
+<table><tr><th>Selesai pada detik ke-</th><th>TLS 1.3</th><th>TLS 1.2</th></tr><tr><td>koneksi TCP</td><td>0.05</td><td>0.05</td></tr><tr><td>handshake TLS</td><td>0.10</td><td>0.15</td></tr><tr><td>byte pertama jawaban</td><td>0.16</td><td>0.21</td></tr></table>
+<p>Angkanya dihitung dari awal, jadi terus bertambah. Lama satu tahap adalah selisih dua baris berurutan. <b>Byte</b> adalah satuan kecil data. Angka Anda bisa sedikit berbeda.</p>
+<p>Di dalam handshake yang sama, client dan server juga memilih versi aturan percakapan yang akan dipakai. Pada keluaran <code>curl -v</code> pilihan itu muncul sebagai baris <code>ALPN</code>, misalnya <code>server accepted h2</code>. Arti <code>h2</code> Anda pelajari di konsep keempat.</p>
+<h2 data-pip="Ada perantara di depan aplikasi.">Di mana TLS dibuka</h2>
+<p>Sering kali ada program perantara di depan aplikasi yang menerima semua request lebih dulu. Namanya <b>reverse proxy</b>; di lab program itu <b>Nginx</b>. Nginx membuka acakan TLS, lalu meneruskan request ke aplikasi lewat koneksi kedua. Dengan begitu sertifikat diurus di satu tempat. Koneksi kedua itu terpisah: ia baru terlindungi bila juga diberi TLS.</p>
+<h3>Yang tidak dijamin TLS</h3>
+<p>TLS melindungi pesan di perjalanan dan memastikan nama. Ia tidak menjamin program di ujungnya bebas kesalahan atau pemiliknya berniat baik. Pengintip juga masih bisa mengetahui komputer mana yang Anda hubungi.</p>
+<h2 data-pip="Cocokkan tiap baris dengan langkah handshake.">Menelusuri keluaran handshake</h2>
+<p>Perintah <code>curl -v</code> menampilkan jalannya handshake. Tidak semua baris perlu dipahami. Carilah baris berikut:</p>
+<table><tr><th>Baris</th><th>Langkah yang sedang terjadi</th></tr><tr><td><code>Client hello</code></td><td>client menyapa (langkah 1)</td></tr><tr><td><code>Server hello</code></td><td>server memilih cara enkripsi</td></tr><tr><td><code>Certificate</code></td><td>server mengirim sertifikat (langkah 2)</td></tr><tr><td><code>CERT verify</code></td><td>server membuktikan memegang kunci pasangannya</td></tr><tr><td><code>subjectAltName ... matches</code></td><td>nama cocok (langkah 3)</td></tr><tr><td><code>Finished</code></td><td>kedua pihak siap memakai kunci (langkah 4)</td></tr></table>
+<p><code>OUT</code> berarti dikirim oleh client, <code>IN</code> berarti diterima dari server. Sesudah <code>Finished</code>, barulah request dikirim. Karena itu, bila pemeriksaan gagal, isi permintaan Anda, termasuk kata sandi, belum pernah dikirim.</p>
+<p>Pada <code>curl</code>, kegagalan memeriksa sertifikat memberi nomor galat <code>60</code>. Nomor itu sama untuk beberapa sebab, jadi bacalah kalimat di sampingnya untuk mengetahui pemeriksaan mana yang gagal.</p>
+<h2 data-pip="Wajar bila sempat mengira begitu.">Salah kaprah</h2>
+<div class="box bad"><b>Salah kaprah:</b> "<code>curl -k</code> hanya mematikan peringatan." Ia mematikan pemeriksaan identitas, sehingga Anda bisa mengirim rahasia kepada penyamar lewat jalur yang tetap teracak.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Ada gembok berarti situsnya pasti aman." Gembok hanya menyatakan jalur dan nama.</div>
+<h2 data-pip="Baca pesan galatnya dengan teliti.">Studi kasus: nama baru, semua ditolak</h2>
+<h3>Laporan</h3><p>Tim toko menambahkan nama <code>api.toko.lab</code> untuk server yang sama. "Alamatnya sudah benar, tetapi semua gagal."</p>
+<h3>Perintah</h3>
+<pre><code>curl --cacert toko.crt --connect-to api.toko.lab:443:toko.lab:443 \
+  https://api.toko.lab/api/produk/1</code></pre>
+<p><code>--connect-to</code> menyambung ke server yang sama, tetapi nama yang diperiksa tetap <code>api.toko.lab</code>.</p>
+<h3>Gejala</h3>
+<pre><code>curl: (60) SSL: no alternative certificate subject name matches target hostname 'api.toko.lab'</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> Pemeriksaan mana yang gagal?<div class="opts"><button type="button" data-ok="0">Penerbit</button><button type="button" data-ok="0">Masa berlaku</button><button type="button" data-ok="1">Nama</button></div><p class="why">Pesannya berarti tidak ada nama di sertifikat yang cocok dengan nama tujuan.</p></div>
 <div class="reveal"><h3>Penyelidikan</h3><pre><code>$ openssl x509 -in certs/toko.crt -noout -ext subjectAltName
-    DNS:toko.lab</code></pre><h3>Akar masalah</h3><p>Sertifikat hanya berlaku untuk <code>toko.lab</code>.</p><h3>Perbaikan</h3><p>Terbitkan sertifikat yang memuat kedua nama, pasang, lalu muat ulang Nginx. Di produksi, mintalah ke CA Anda.</p><pre><code>openssl req -x509 ... -subj /CN=toko.lab \
+    DNS:toko.lab</code></pre><h3>Akar masalah</h3><p>SAN hanya memuat <code>toko.lab</code>.</p><h3>Perbaikan</h3><p>Buat sertifikat baru yang memuat kedua nama, pasang di Nginx, lalu minta Nginx membacanya ulang. Di sistem sungguhan, sertifikat diminta kepada CA.</p><pre><code>openssl req -x509 ... -subj /CN=toko.lab \
   -addext subjectAltName=DNS:toko.lab,DNS:api.toko.lab ...
 nginx -s reload</code></pre><h3>Bukti</h3><pre><code>    DNS:toko.lab, DNS:api.toko.lab
-{"id":1,"nama":"Kopi Arabika 250g",...} 200</code></pre><h3>Pelajaran</h3><p>Nama baru memerlukan sertifikat yang mencakupnya. Menambahkan <code>-k</code> akan menyembunyikan gejala sekaligus membuang perlindungan.</p></div>
+{"id":1,"nama":"Kopi Arabika 250g",...} 200</code></pre><h3>Pelajaran</h3><p>Nama baru harus tercantum di sertifikat. Menambah <code>-k</code> hanya menyembunyikan gejala.</p></div>
 <h2 data-pip="Coba sebutkan tiga poinnya sebelum membaca.">Rangkuman</h2>
-<div class="box good"><ol><li>TLS mengenkripsi jalur dan memeriksa identitas server.</li><li>Klien memeriksa penerbit, masa berlaku, dan nama (SAN).</li><li>TLS 1.3 menambah satu RTT di atas TCP; TLS bisa berakhir di proxy.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Sebutkan dua hal yang masih bisa salah pada sistem yang seluruhnya memakai HTTPS.</p></details>
+<div class="box good"><ol><li>TLS mengacak pesan dan memeriksa identitas server.</li><li>Yang diperiksa: penerbit, masa berlaku, dan nama.</li><li>Handshake menambah waktu satu RTT atau lebih di atas TCP.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Mengapa pemeriksaan nama tetap perlu walaupun sertifikatnya diterbitkan CA yang dipercaya?</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang belum jelas, sampaikan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 08.59 CST · sumber <code>modules/8-01-http-lifecycle/k2-tls.md</code> (sha 4ba3c6d0f2) · commit dasar 2a89026 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 09.56 CST · sumber <code>modules/8-01-http-lifecycle/k2-tls.md</code> (sha 722043db52) · commit dasar 6565625 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
@@ -190,7 +205,7 @@ $('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
 var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
 var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum jelas itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
 // cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
-var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan dipakai lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi pada Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan dipakai lagi.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
 function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
 function message(h,i){if(h.dataset.pip)return h.dataset.pip;
   var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}

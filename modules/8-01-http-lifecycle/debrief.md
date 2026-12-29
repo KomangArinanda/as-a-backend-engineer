@@ -1,19 +1,23 @@
 # Debrief
 
+Jawab dengan kata-kata sendiri. Belum lancar itu wajar; mentor boleh mengulang penjelasannya dulu.
+
 ## Jelaskan balik
-1. Sebutkan fase satu request HTTPS dari nama sampai byte pertama, dan berapa RTT masing-masing.
+1. Sejak mengetik alamat sampai jawaban pertama tiba, apa saja yang terjadi berurutan?
 2. Apa beda `max-age`, `no-cache`, dan `no-store`?
-3. Mengapa `304` tidak menghilangkan latensi jaringan?
-4. Apa yang berubah di HTTP/2 dibanding HTTP/1.1, dan apa yang tidak?
+3. Mengapa jawaban `304` tetap memerlukan waktu bila server jauh?
+4. Apa yang berubah pada HTTP/2 dibanding HTTP/1.1, dan apa yang tidak?
 
 ## Pertanyaan transfer (gerbang 3)
-- **Skenario:** "20.000 aplikasi mobile memanggil `GET /api/kurs` setiap 5 detik. Kurs berubah kira-kira
-  tiap 10 menit, dan data boleh basi paling lama 1 menit. Server kewalahan, dan banyak klien membuat client
-  HTTP baru pada setiap pemanggilan." Rancang pengurangan bebannya dan cara membuktikan hasilnya.
-- **Kriteria tuntas:** (1) `max-age` atau `s-maxage` di bawah batas basi, dihitung bersama semua lapisan cache.
-  (2) `ETag` untuk revalidasi. (3) Shared cache karena datanya sama untuk semua. (4) Client dipakai ulang
-  supaya handshake tidak berulang. (5) Bukti: rasio hit, rasio `304`, jumlah koneksi baru, waktu per fase,
-  dan umur data terbesar. TODO(mentor): bobot tiap poin.
+- **Skenario:** "Aplikasi kurs mata uang dipasang di 20.000 ponsel. Tiap ponsel meminta kurs setiap 5 detik,
+  membuka koneksi baru setiap kali, lalu menutupnya. Kurs berubah kira-kira tiap 10 menit, dan angka di
+  layar boleh terlambat paling lama 1 menit. Server kewalahan." Apa usul Anda untuk mengurangi beban, dan
+  bagaimana membuktikan usul itu berhasil?
+- **Kriteria tuntas:** (1) `max-age` atau `s-maxage` di bawah 1 menit, dihitung bersama semua lapisan salinan.
+  (2) `ETag` untuk bertanya singkat. (3) Shared cache karena kurs sama untuk semua. (4) Koneksi dipakai
+  ulang. (5) Bukti berupa angka sebelum dan sesudah, misalnya jumlah request yang sampai ke server, jumlah
+  `304`, koneksi baru, lama tiap tahap, dan umur data terbesar. Tiga dari (1) sampai (4) dengan satu bukti
+  terukur sudah cukup untuk pemula. TODO(mentor): bobot tiap poin.
 
 ## Kriteria tuntas modul
 - Semua poin [W] di `review.md` lolos.

@@ -30,6 +30,11 @@ Jangan membuka solusi lab dan isi sabotase Break-it sebelum ia mencoba.
 `REPO` adalah folder repo mentoring. Build dan `docker compose up` pertama mengunduh dependency,
 image, dan paket Alpine, jadi bisa memakan beberapa menit dan memerlukan internet.
 
+Yang dilakukan blok di bawah, berurutan: (1) menyiapkan folder kerja; (2) mengunduh kerangka
+aplikasi Java dan menyalin berkas modul ke dalamnya; (3) membuat sertifikat latihan (dijelaskan di K2);
+(4) membangun aplikasi menjadi satu berkas `toko.jar`; (5) menyalakan tiga container. Anda belum
+perlu memahami tiap baris. Bila muncul tulisan error, salin pesannya kepada mentor.
+
 ```
 export REPO=<folder repo mentoring ini>
 export A=$REPO/modules/8-01-http-lifecycle/aset
@@ -101,19 +106,29 @@ Desktop belum diuji, `TODO(verify)`.
 
 ## Masalah
 
-Pelanggan mengeluh halaman produk lambat di jaringan seluler, dan sesekali informasinya terasa tidak
-sesuai. Log server menunjukkan tiap request selesai dalam beberapa milidetik.
+Anda membuka menu kantin kampus lewat ponsel. Di rumah, menu muncul seketika. Di perjalanan,
+dengan sinyal lemah, Anda menunggu beberapa detik. Pengelola kantin berkata, "Komputer kami
+menyiapkan menu dalam sekejap." Di lain hari, harga di layar Anda ternyata harga minggu lalu.
 
-**Pertanyaan pemantik:** kalau server hanya butuh 3 milidetik, ke mana sisa waktu yang dirasakan
-pengguna?
+**Pertanyaan pemantik:** menurut dugaan Anda, apa saja yang terjadi antara mengetuk tautan dan
+melihat menu? Belum ada jawaban yang salah.
 
 ## Gambaran besar
 
-```text
- klien ── DNS ── TCP ── TLS ── request ──► Nginx ──► app
-                                  ◄────── response (status, header, body)
- keep-alive: fase DNS, TCP, TLS dipakai ulang   |  header cache: request atau body bisa dilewati
-```
+Program yang meminta (misalnya browser) disebut **client**. Program yang menjawab disebut
+**server**. Permintaannya disebut **request** dan jawabannya **response**. Di modul ini Anda
+mengikuti satu request dari awal sampai akhir:
+
+1. mencari alamat server (K1);
+2. menyambung ke sana (K1) dengan aman (K2);
+3. mengirim request dan membaca response (K3);
+4. memakai sambungan itu lagi (K4);
+5. menyimpan salinan response supaya tidak dikirim ulang (K5).
+
+**Catatan untuk mentor:** pembacanya mahasiswa semester 2. Jelaskan istilah sebelum memakainya,
+satu gagasan per pesan (`protocol/explain.md`). Sebelum Persiapan, jelaskan bahwa **terminal** adalah
+tempat mengetik perintah, **container** adalah kotak terpisah tempat sebuah program berjalan, dan
+**Docker Compose** menyalakan beberapa container sekaligus.
 
 ## Catatan mentor
 TODO(mentor): cerita insiden nyata (latensi jaringan atau data basi karena cache).

@@ -5,7 +5,7 @@
 <meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>DNS dan TCP: jalan sebelum request · Modul 8-01 · HTTP Lifecycle</title>
+<title>DNS dan TCP: mencari alamat, lalu menyambung · Modul 8-01 · HTTP Lifecycle</title>
 <script>
 (function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
 document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T00:59:50Z">
+<meta name="generated-at" content="2026-12-29T01:56:22Z">
 <meta name="source-file" content="modules/8-01-http-lifecycle/k1-dns-tcp.md">
-<meta name="source-sha" content="f47944a438">
-<meta name="base-commit" content="2a89026+uncommitted">
+<meta name="source-sha" content="2df3dc7661">
+<meta name="base-commit" content="6565625+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -91,53 +91,69 @@ td,th,code{overflow-wrap:anywhere}
 <button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 8-01 · HTTP Lifecycle</div>
-<h1>DNS dan TCP: jalan sebelum request</h1>
+<h1>DNS dan TCP: mencari alamat, lalu menyambung</h1>
 <div class="meta">Konsep 1 dari 5 · sekitar 12 menit baca · belum perlu mengetik apa pun</div>
 <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>bagaimana sebuah nama berubah menjadi alamat IP dan berapa lama jawabannya disimpan</li><li>bagaimana TCP membuka koneksi dan apa biayanya</li><li>cara membedakan tiga kegagalan: nama tidak ditemukan, koneksi ditolak, dan tidak ada balasan</li></ul></div>
-<h2 data-pip="Bayangkan pesan ini masuk ke grup tim Anda.">Cerita</h2>
-<div class="story"><p>Sebuah layanan gagal memanggil layanan lain. Laporannya hanya satu kalimat: "tidak bisa terhubung". Kalimat itu bisa berarti tiga hal yang sangat berbeda, dan tiap hal diperbaiki oleh orang yang berbeda:</p><ol class="pain"><li>nama yang dipanggil tidak dikenal;</li><li>alamatnya dikenal, tetapi tidak ada program yang mendengarkan di port tujuan;</li><li>paket dikirim, tetapi tidak pernah ada balasan.</li></ol><p>Sebelum membaca kode aplikasi, Anda perlu tahu di lapisan mana request berhenti. Alatnya adalah <code>dig</code> dan <code>curl</code>.</p></div>
-<h2 data-pip="Kenali dulu istilahnya; semuanya dipakai lagi di bawah.">Istilah baru</h2>
-<div class="terms"><div class="term"><b>IP address</b><span>alamat sebuah mesin di jaringan</span></div><div class="term"><b>port</b><span>nomor yang menentukan program mana di mesin itu yang dituju</span></div><div class="term"><b>DNS</b><span>sistem yang menerjemahkan nama menjadi IP address</span></div><div class="term"><b>resolver</b><span>program yang mencarikan jawaban DNS untuk klien dan menyimpannya sementara</span></div><div class="term"><b>TTL</b><span>lama, dalam detik, sebuah jawaban boleh disimpan</span></div><div class="term"><b>record A</b><span>jawaban DNS yang memetakan nama ke IPv4</span></div><div class="term"><b>TCP</b><span>protokol yang membuat koneksi andal dan berurutan</span></div><div class="term"><b>RTT</b><span>round trip time: waktu paket pergi sampai balasannya kembali</span></div></div>
-<h2 data-pip="Ikuti urutannya dari kiri ke kanan.">Cara kerja: dari nama ke koneksi</h2>
-<div class="flow"><div><b>1. Nama</b>klien memegang <code>https://toko.lab/api/produk/1</code></div><div class="ar">→</div><div><b>2. DNS</b>resolver menjawab <code>toko.lab</code> adalah suatu IP</div><div class="ar">→</div><div><b>3. TCP</b>klien membuka koneksi ke IP itu, port 443</div><div class="ar">→</div><div><b>4. Kirim</b>barulah TLS dan request berjalan di dalamnya</div></div>
-<h3>DNS: bertanya sekali, menyimpan sebentar</h3><p>URL memakai nama karena nama mudah diingat dan alamat di baliknya bisa diganti. Jaringan sendiri hanya mengantar paket ke IP address. Karena itu langkah pertama selalu mencari alamat. Klien bertanya kepada resolver. Bila resolver masih menyimpan jawaban yang belum habis TTL-nya, ia langsung menjawab. Bila tidak, ia bertanya ke server DNS yang berwenang atas nama tersebut, lalu menyimpan hasilnya.</p>
-<p>Penyimpanan itu membuat pencarian berikutnya sangat cepat. Harganya adalah kesegaran: selama TTL belum habis, perubahan di sumber belum terlihat oleh yang sudah menyimpan. Inilah pertukaran yang akan sering Anda temui pada semua jenis cache.</p>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa yang terjadi sebelum sebuah halaman mulai dikirim kepada Anda</li><li>bagaimana sebuah nama berubah menjadi alamat</li><li>cara membedakan tiga jenis kegagalan menyambung</li></ul></div>
+<h2 data-pip="Ceritanya dulu; istilah teknis menyusul.">Cerita</h2>
+<div class="story"><p>Anda ingin mengantar berkas kepada seorang dosen. Anda hanya tahu namanya. Maka Anda bertanya dulu di bagian informasi: "Ruang Bu Sari di mana?" Sesudah mendapat nomor ruang, Anda berjalan ke sana dan mengetuk pintu. Setelah pintu dibuka, barulah berkas diserahkan.</p><p>Ada tiga hal yang bisa gagal:</p><ol class="pain"><li>bagian informasi tidak mengenal nama itu;</li><li>Anda sampai di ruangnya, tetapi ada tulisan "tidak melayani";</li><li>Anda mengetuk, dan tidak ada jawaban sama sekali.</li></ol><p>Saat Anda membuka sebuah situs, urutannya mirip.</p></div>
+<h2 data-pip="Pahami idenya dengan bahasa biasa.">Idenya</h2>
+<p>Program yang meminta sesuatu lebih dulu <b>mencari alamat</b> dari nama yang Anda ketik. Lalu ia <b>membuat sambungan</b> ke alamat itu. Sesudah tersambung, barulah permintaan dikirim. Pencarian alamat disebut <b>DNS</b>. Aturan untuk membuat sambungan yang andal disebut <b>TCP</b>.</p>
+<h2 data-pip="Tiga kata dulu, pelan-pelan saja.">Istilah: siapa berbicara dengan siapa</h2>
+<div class="terms"><div class="term"><b>client</b><span>program yang meminta, misalnya browser Anda</span></div><div class="term"><b>server</b><span>program yang menunggu permintaan lalu menjawab; juga sebutan komputer tempatnya berjalan</span></div><div class="term"><b>request dan response</b><span>permintaan dari client, dan jawaban dari server</span></div></div>
+<h2 data-pip="Alamat, loket, dan bagian informasi.">Istilah: alamat</h2>
+<div class="terms"><div class="term"><b>IP address</b><span>nomor alamat sebuah komputer di jaringan, misalnya <code>172.22.0.3</code></span></div><div class="term"><b>port</b><span>nomor "loket" di komputer itu; tiap program yang menunggu memakai loketnya sendiri</span></div><div class="term"><b>DNS</b><span>layanan yang menerjemahkan nama menjadi IP address</span></div></div>
+<h2 data-pip="Bandingkan dengan hal yang Anda kenal.">Analogi</h2>
+<p>IP address seperti alamat gedung, port seperti nomor loket di dalamnya, dan DNS seperti bagian informasi. Analogi ini berhenti pada satu hal: bagian informasi kampus hanya satu, sedangkan DNS adalah banyak komputer yang saling bertanya.</p>
+<h2 data-pip="Ikuti nomornya satu per satu.">Cara kerja: mencari alamat</h2>
+<p>Ambil alamat <code>https://toko.lab/api/produk/1</code>. Bagian <code>toko.lab</code> adalah nama komputer tujuan. Bagian <code>/api/produk/1</code> menyebut apa yang diminta. Awalan <code>https</code> berarti port yang dituju adalah 443, kecuali disebut lain.</p>
+<ol><li>Client bertanya kepada <b>resolver</b>, yaitu petugas pencari alamat. <i>Mengapa?</i> Jaringan hanya bisa mengantar ke nomor, bukan ke nama.</li><li>Bila resolver masih menyimpan jawaban sebelumnya, ia langsung memberikannya. <i>Mengapa?</i> Supaya cepat.</li><li>Bila tidak, ia bertanya ke server DNS yang memegang catatan resmi nama itu, lalu menyimpan jawabannya.</li></ol>
+<p>Jawaban yang disimpan mempunyai batas umur bernama <b>TTL</b> (dalam detik). Selama belum habis, resolver tidak bertanya lagi, sekalipun catatan resminya sudah berubah.</p>
+<h3>Contoh nyata</h3>
+<p>Perintah berikut diketik di terminal, yaitu jendela untuk mengetik perintah. <code>dig</code> adalah program untuk bertanya kepada DNS.</p>
 <pre><code>$ dig +noall +answer toko.lab
-toko.lab.   <span class="h">600</span>   IN   A   172.22.0.3</code></pre>
-<p>Angka <code>600</code> adalah TTL, <code>A</code> jenis record, dan yang terakhir alamatnya (di komputer Anda bisa berbeda). Di lab ini nama <code>toko.lab</code> dijawab DNS internal Docker di <code>127.0.0.11</code>. Di internet prinsipnya sama, hanya penjawabnya yang lebih banyak. Untuk nama publik, angka TTL yang Anda lihat bisa berkurang bila ditanya dua kali, karena itu sisa umur simpanan di resolver.</p>
-<aside class="bot"><p><b>Bit:</b> Jawaban DNS punya umur. TTL memberi tahu berapa lama salinannya boleh dipakai.</p></aside>
-<h3>TCP: sepakat dulu, baru bicara</h3><p>IP hanya mengantar paket dengan usaha terbaik: paket bisa hilang atau tiba tidak berurutan. TCP menambahkan nomor urut, konfirmasi penerimaan, dan pengiriman ulang, sehingga aplikasi melihat aliran byte yang utuh. Supaya kedua pihak sepakat tentang nomor urut awal dan siap menerima, koneksi dibuka dengan tiga paket.</p>
-<div class="stepper"><div class="lanes"><span class="nk">Klien</span><span class="arrow"></span><span class="ns">Server</span></div>
-<ol><li data-a="k" data-s="→"><b>SYN</b>: "saya ingin membuka koneksi, nomor urut saya mulai dari sini".</li><li data-a="s" data-s="←"><b>SYN-ACK</b>: "diterima, ini nomor urut saya".</li><li data-a="k" data-s="→"><b>ACK</b>: "diterima". Klien sudah boleh mengirim data bersama atau sesudah paket ini.</li></ol>
+toko.lab.   600   IN   A   172.22.0.3</code></pre>
+<table><tr><th>Potongan</th><th>Artinya</th></tr><tr><td><code>+noall +answer</code></td><td>tampilkan jawabannya saja</td></tr><tr><td><code>toko.lab.</code></td><td>nama yang ditanyakan</td></tr><tr><td><code>600</code></td><td>TTL: boleh disimpan 600 detik</td></tr><tr><td><code>IN</code></td><td>penanda bahwa ini catatan untuk internet</td></tr><tr><td><code>A</code></td><td>jenis catatan: nama ke IP address</td></tr><tr><td><code>172.22.0.3</code></td><td>alamatnya (di komputer Anda bisa lain)</td></tr></table>
+<aside class="bot"><p><b>Bit:</b> Jawaban DNS punya umur. TTL menyebut berapa lama salinannya boleh dipakai.</p></aside>
+<h2 data-pip="Tiga pesan, masing-masing punya alasan.">Cara kerja: membuat sambungan</h2>
+<p>Data di jaringan dikirim dalam potongan kecil bernama <b>paket</b>. Paket bisa hilang atau tiba tidak berurutan. <b>TCP</b> memberi nomor pada data, meminta tanda terima, dan mengirim ulang yang hilang. Sambungan yang sudah disepakati disebut <b>koneksi</b>. Untuk membukanya diperlukan tiga pesan:</p>
+<div class="stepper"><div class="lanes"><span class="nk">Client</span><span class="arrow"></span><span class="ns">Server</span></div>
+<ol><li data-a="k" data-s="→"><b>SYN</b>: "Saya ingin menyambung, hitungan saya mulai dari sini."</li><li data-a="s" data-s="←"><b>SYN-ACK</b>: "Diterima. Hitungan saya mulai dari sini."</li><li data-a="k" data-s="→"><b>ACK</b>: "Diterima." Sesudah ini client boleh mengirim request.</li></ol>
 <div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
-<p>Bagi klien, koneksi siap sesudah satu RTT. Biaya itu bergantung pada jarak, bukan pada kecepatan server. Ke server di gedung yang sama RTT kurang dari satu milidetik; ke server di benua lain bisa ratusan milidetik. Itulah sebabnya server yang menjawab dalam 3 ms tetap bisa terasa lambat bagi pengguna yang jauh.</p>
-<p>Di lab ini Anda membuat jarak buatan dengan <code>jarak 50ms</code>, sehingga fase <code>tcp</code> naik dari di bawah satu milidetik menjadi sekitar 50 ms.</p>
-<h3>Tiga kegagalan, tiga arti</h3><table><tr><th>Yang terlihat</th><th>Artinya</th><th>Periksa</th></tr><tr><td><code>curl: (6) Could not resolve host</code></td><td>nama tidak menghasilkan alamat</td><td>ejaan nama, record DNS, resolver</td></tr><tr><td><code>curl: (7)</code> dengan <code>Connection refused</code></td><td>mesin membalas bahwa port itu tidak didengarkan</td><td>port, apakah aplikasi berjalan, alamat bind</td></tr><tr><td><code>curl: (28)</code> timeout</td><td>tidak ada balasan dalam batas waktu</td><td>firewall, routing, mesin mati, alamat keliru</td></tr></table>
-<p>Perbedaan waktunya juga memberi petunjuk. Penolakan datang segera, karena ada balasan. Timeout baru muncul sesudah batas habis, karena klien hanya bisa menunggu. Itu sebabnya setiap klien jaringan sebaiknya mempunyai batas waktu koneksi, misalnya <code>--connect-timeout</code> pada <code>curl</code>.</p>
-<h3>Menelusuri satu panggilan dari awal sampai akhir</h3><p>Ambil perintah <code>curl https://toko.lab/api/produk/1</code>. Pertama, <code>curl</code> memisahkan URL menjadi skema <code>https</code>, nama <code>toko.lab</code>, dan path. Skema itu menentukan port 443 karena URL tidak menyebut port. Kedua, ia meminta alamat untuk nama itu; di lab jawabannya datang dalam waktu kurang dari satu milidetik. Ketiga, ia membuka koneksi TCP ke alamat dan port tersebut. Baru sesudah itu handshake TLS dan request HTTP dimulai.</p>
-<p>Perhatikan bahwa nama tidak dipakai lagi oleh TCP: koneksi hanya mengenal alamat dan port. Akibatnya, koneksi yang sudah terbuka tetap menuju alamat lama sekalipun DNS sudah berubah. Lookup hanya terjadi ketika program membuka koneksi baru dan menanyakan namanya lagi. Sebagian program bahkan menyimpan hasil lookup sendiri lebih lama daripada TTL.</p>
-<p>Di sisi server, sebuah program harus mendengarkan di port yang dituju. Ia juga memilih alamat tempat mendengarkan. Aplikasi yang hanya mendengarkan di <code>127.0.0.1</code> tidak bisa dihubungi dari mesin lain, dan bagi pemanggil gejalanya sama dengan port yang salah.</p>
-<div class="box bad"><b>Salah kaprah:</b> "Begitu record DNS diubah, semua klien langsung pindah." Salinan jawaban lama masih sah sampai TTL-nya habis.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Connection refused dan timeout sama saja." Refused berarti ada balasan; timeout berarti sunyi.</div>
-<p>Analoginya: DNS seperti buku telepon yang Anda salin ke catatan sendiri dengan tanggal berlaku, dan TCP seperti memastikan lawan bicara sudah mengangkat telepon. Analogi ini berhenti pada pengiriman ulang: TCP juga menjaga setiap potongan percakapan tiba berurutan, hal yang tidak dilakukan telepon.</p>
-<h2 data-pip="Waktunya menyelidiki. Tebak dulu sebelum membuka.">Studi kasus: "layanan toko tidak bisa dihubungi"</h2>
-<h3>Laporan</h3><p>Seorang rekan melapor: "Sejak konfigurasi klien diperbarui, semua panggilan ke toko gagal. Mungkin DNS-nya bermasalah."</p>
-<h3>Kode yang berjalan</h3><pre><code>curl --connect-timeout 2 https://toko.lab:8443/api/produk/1</code></pre>
-<h3>Gejala</h3><pre><code>curl: (7) Failed to connect to toko.lab:8443 after 0 ms: Could not connect to server
+<p><i>Mengapa tiga?</i> Kedua pihak perlu memberi tahu hitungannya, dan kedua pihak perlu tahu bahwa hitungan itu sudah diterima.</p>
+<p>Waktu dari mengirim sebuah paket sampai balasannya tiba disebut <b>RTT</b> (round trip time). Sambungan TCP siap sesudah kira-kira satu RTT. Semakin jauh server, semakin besar RTT, secepat apa pun server bekerja. Di lab, perintah <code>jarak 50ms</code> membuat jarak buatan supaya hal ini terlihat.</p>
+<h2 data-pip="Tiap pesan galat menunjuk satu tempat.">Tiga jenis kegagalan</h2>
+<p>Program <code>curl</code> mengirim request dari terminal. Bila gagal, ia memberi nomor galat (kesalahan).</p>
+<table><tr><th>Yang terlihat</th><th>Artinya</th></tr><tr><td><code>curl: (6) Could not resolve host</code></td><td>alamat untuk nama itu tidak ditemukan</td></tr><tr><td><code>curl: (7)</code>, <code>Connection refused</code></td><td>komputer tujuan membalas: tidak ada program yang menunggu di port itu</td></tr><tr><td><code>curl: (28)</code>, timeout</td><td>tidak ada balasan sampai batas waktu habis</td></tr></table>
+<p><b>Timeout</b> adalah batas lama menunggu. Penolakan datang cepat karena ada balasan. Timeout datang lambat karena client hanya bisa menunggu.</p>
+<h2 data-pip="Sekarang rangkai semua langkahnya.">Menelusuri satu panggilan dari awal</h2>
+<p>Misalkan Anda menjalankan <code>curl https://toko.lab/api/produk/1</code>. Berikut yang terjadi, satu per satu.</p>
+<ol><li><code>curl</code> membaca alamat dan memisahkannya: aturan <code>https</code>, nama <code>toko.lab</code>, dan bagian yang diminta. Port tidak ditulis, jadi dipakai 443.</li><li>Ia meminta IP address untuk <code>toko.lab</code>. Di lab, yang menjawab adalah DNS bawaan Docker, program yang menjalankan lingkungan latihan.</li><li>Ia mengirim SYN ke IP address itu, port 443, lalu menunggu SYN-ACK.</li><li>Sesudah mengirim ACK, koneksi siap. Barulah percakapan berikutnya dimulai: pengamanan (halaman berikutnya), lalu request.</li></ol>
+<p>Perhatikan bahwa sesudah langkah 2, nama hampir tidak berperan lagi bagi TCP. Koneksi hanya mengenal IP address dan port.</p>
+<p>Di sisi tujuan, harus ada program yang sedang <b>mendengarkan</b>, artinya menunggu sambungan, di port tersebut. Bila komputernya menyala tetapi programnya belum dijalankan, hasilnya adalah penolakan. Urutan ini juga memberi cara bekerja saat ada gangguan: periksa nama, lalu sambungan, baru program yang menjawab. Jangan memeriksa isi program sebelum tahu bahwa request benar-benar sampai.</p>
+<h2 data-pip="Wajar bila sempat mengira begitu.">Salah kaprah</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Begitu catatan DNS diubah, semua client langsung pindah." Salinan lama masih dipakai sampai TTL habis.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Ditolak dan timeout sama saja." Ditolak berarti ada yang menjawab; timeout berarti sunyi.</div>
+<h2 data-pip="Tebak dulu sebelum membuka jawabannya.">Studi kasus: "toko tidak bisa dihubungi"</h2>
+<h3>Laporan</h3><p>Seorang teman menulis: "Sejak pengaturan diganti, programku gagal memanggil toko. Sepertinya DNS rusak."</p>
+<h3>Perintah yang dijalankan programnya</h3>
+<pre><code>curl --connect-timeout 2 https://toko.lab:8443/api/produk/1</code></pre>
+<p><code>--connect-timeout 2</code> berarti menunggu sambungan paling lama 2 detik. <code>:8443</code> adalah port yang dituju.</p>
+<h3>Gejala</h3>
+<pre><code>curl: (7) Failed to connect to toko.lab:8443 after 0 ms: Could not connect to server
 exit 7</code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Di lapisan mana request berhenti?<div class="opts"><button type="button" data-ok="0">DNS: nama tidak ditemukan</button><button type="button" data-ok="1">TCP: port tujuan menolak</button><button type="button" data-ok="0">TLS: sertifikat ditolak</button></div><p class="why">Kode 7 dan waktu 0 ms menunjukkan ada balasan penolakan. Nama sudah berhasil diterjemahkan, dan TLS belum sempat dimulai.</p></div>
-<div class="reveal"><h3>Penyelidikan</h3><p>Periksa satu lapisan per langkah. Pertama DNS:</p><pre><code>$ dig +short toko.lab
-172.22.0.3</code></pre><p>Nama dikenal. Lalu koneksi, dengan <code>-v</code>:</p><pre><code>*   Trying 172.22.0.3:8443...
-* connect to 172.22.0.3 port 8443 from 172.22.0.4 port 35166 failed: <span class="h">Connection refused</span></code></pre><h3>Akar masalah</h3><p>Konfigurasi klien memakai port 8443, sedangkan Nginx mendengarkan di port 443. DNS tidak bermasalah.</p><h3>Perbaikan</h3><p>Perbaiki port di konfigurasi klien. Mengulang request atau menambah timeout tidak akan menolong, karena penolakan akan terus terjadi.</p><h3>Bukti</h3><pre><code>$ curl ... https://toko.lab:443/api/produk/1
-{"id":1,"nama":"Kopi Arabika 250g",...} 200</code></pre><h3>Pelajaran</h3><p>Mulai dari kode keluar dan waktu kegagalan. Keduanya menunjuk lapisan yang perlu diperiksa sebelum Anda menduga-duga.</p></div>
+<div class="quiz"><b>Tebak dulu:</b> Di bagian mana usaha itu berhenti?<div class="opts"><button type="button" data-ok="0">Pencarian alamat</button><button type="button" data-ok="1">Pembuatan sambungan</button><button type="button" data-ok="0">Penyusunan jawaban oleh server</button></div><p class="why">Nomor 7 dan waktu 0 ms menunjukkan ada balasan penolakan saat menyambung. Request belum pernah dikirim.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p>Periksa satu bagian setiap kali. Pertama alamat:</p><pre><code>$ dig +short toko.lab
+172.22.0.3</code></pre><p>Ada jawaban, jadi DNS bekerja. Lalu sambungan, dengan <code>-v</code> supaya <code>curl</code> menceritakan tiap langkah:</p><pre><code>*   Trying 172.22.0.3:8443...
+* connect to 172.22.0.3 port 8443 ... failed: Connection refused</code></pre><h3>Akar masalah</h3><p>Pengaturan memakai port 8443, padahal server menunggu di port 443.</p><h3>Perbaikan dan bukti</h3><pre><code>$ curl ... https://toko.lab:443/api/produk/1
+{"id":1,"nama":"Kopi Arabika 250g",...} 200</code></pre><p>Angka <code>200</code> di akhir berarti berhasil.</p><h3>Pelajaran</h3><p>Baca nomor galat dan lama tunggunya sebelum menebak.</p></div>
 <h2 data-pip="Coba sebutkan tiga poinnya sebelum membaca.">Rangkuman</h2>
-<div class="box good"><ol><li>DNS menerjemahkan nama menjadi IP; jawabannya disimpan selama TTL.</li><li>TCP membuka koneksi dengan tiga paket dan memakan satu RTT.</li><li>Nama tidak ditemukan, ditolak, dan timeout adalah tiga masalah berbeda.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Mengapa memanggil alamat IP secara langsung melewati satu fase, dan apa yang hilang bila Anda melakukannya secara permanen?</p></details>
+<div class="box good"><ol><li>DNS mengubah nama menjadi IP address; jawabannya disimpan selama TTL.</li><li>TCP membuka koneksi dengan tiga pesan, kira-kira satu RTT.</li><li>Nama tidak ditemukan, ditolak, dan timeout adalah tiga masalah berbeda.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan dengan kata-kata Anda sendiri apa yang terjadi sejak Anda menekan Enter di browser sampai request terkirim.</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang belum jelas, sampaikan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 08.59 CST · sumber <code>modules/8-01-http-lifecycle/k1-dns-tcp.md</code> (sha f47944a438) · commit dasar 2a89026 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 09.56 CST · sumber <code>modules/8-01-http-lifecycle/k1-dns-tcp.md</code> (sha 2df3dc7661) · commit dasar 6565625 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
@@ -187,7 +203,7 @@ $('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
 var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
 var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum jelas itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
 // cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
-var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan dipakai lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi pada Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan dipakai lagi.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
 function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
 function message(h,i){if(h.dataset.pip)return h.dataset.pip;
   var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}

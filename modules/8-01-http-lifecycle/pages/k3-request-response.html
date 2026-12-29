@@ -5,7 +5,7 @@
 <meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Anatomi request, response, dan status code · Modul 8-01 · HTTP Lifecycle</title>
+<title>Isi request, response, dan status code · Modul 8-01 · HTTP Lifecycle</title>
 <script>
 (function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
 document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T00:59:51Z">
+<meta name="generated-at" content="2026-12-29T01:56:23Z">
 <meta name="source-file" content="modules/8-01-http-lifecycle/k3-request-response.md">
-<meta name="source-sha" content="1cb49e898a">
-<meta name="base-commit" content="2a89026+uncommitted">
+<meta name="source-sha" content="bd04ddde8b">
+<meta name="base-commit" content="6565625+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -91,58 +91,69 @@ td,th,code{overflow-wrap:anywhere}
 <button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 8-01 · HTTP Lifecycle</div>
-<h1>Anatomi request, response, dan status code</h1>
+<h1>Isi request, response, dan status code</h1>
 <div class="meta">Konsep 3 dari 5 · sekitar 12 menit baca · belum perlu mengetik apa pun</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>bagian-bagian request dan response</li><li>arti kelas status code dan beberapa kode yang sering keliru</li><li>mengapa status yang dilihat klien bisa berbeda dari yang dicatat aplikasi</li></ul></div>
-<h2 data-pip="Satu jawaban, banyak pembaca.">Cerita</h2>
-<div class="story"><p>Klien mengirim request lewat koneksi yang sudah aman. Yang membaca jawabannya bukan hanya kode klien. Proxy, cache, sistem monitoring, dan mekanisme retry juga membacanya, dan mereka tidak memahami isi bisnis Anda. Bila jawaban disusun keliru:</p><ol class="pain"><li>kegagalan tercatat sebagai keberhasilan;</li><li>klien mengulang operasi yang tidak aman diulang;</li><li>tim menyelidiki komponen yang salah.</li></ol><p>Karena itu HTTP mempunyai struktur dan kode yang disepakati. Anda bisa melihat semuanya dengan <code>curl -i</code> dan <code>curl -v</code>.</p></div>
-<h2 data-pip="Kenali dulu istilahnya; semuanya dipakai lagi di bawah.">Istilah baru</h2>
-<div class="terms"><div class="term"><b>method</b><span>tindakan yang diminta: GET, POST, PUT, DELETE</span></div><div class="term"><b>header</b><span>pasangan nama dan nilai berisi keterangan tentang pesan</span></div><div class="term"><b>body</b><span>isi pesan, misalnya JSON</span></div><div class="term"><b>status code</b><span>angka tiga digit hasil pemrosesan</span></div><div class="term"><b>idempotent</b><span>diulang berkali-kali, keadaan akhirnya sama</span></div><div class="term"><b>reverse proxy</b><span>perantara di depan aplikasi, di lab: Nginx</span></div><div class="term"><b>upstream</b><span>server yang dipanggil oleh perantara</span></div></div>
-<h2 data-pip="Lihat bentuk pesannya.">Cara kerja</h2>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>bagian-bagian sebuah request dan response</li><li>arti angka status yang dikirim server</li><li>mengapa perantara bisa memberi jawaban yang berbeda dari catatan aplikasi</li></ul></div>
+<h2 data-pip="Ceritanya dulu; istilah teknis menyusul.">Cerita</h2>
+<div class="story"><p>Di warung makan, Anda menulis pesanan di kertas: apa yang diminta, menu mana, dan catatan "tanpa sambal". Pelayan kembali dengan jawaban singkat: "siap", "menu itu tidak ada", atau "dapur sedang bermasalah". Kasir dan pelayan lain bertindak berdasarkan jawaban singkat itu, tanpa mendengar seluruh cerita.</p><ol class="pain"><li>Bila jawaban singkatnya keliru, pesanan yang gagal dianggap berhasil.</li><li>Orang bisa memesan ulang sesuatu yang sebenarnya sudah dimasak.</li></ol></div>
+<h2 data-pip="Pahami idenya dengan bahasa biasa.">Idenya</h2>
+<p>Client (program yang meminta) dan server (program yang menjawab) berkirim pesan dengan susunan yang disepakati. Permintaan disebut <b>request</b>, jawabannya <b>response</b>. Response selalu diawali <b>angka hasil</b>, sehingga program lain bisa mengambil keputusan tanpa memahami isinya. Aturan susunan ini disebut <b>HTTP</b>, dan angka hasilnya disebut <b>status code</b>.</p>
+<h2 data-pip="Tiga bagian pesan.">Istilah: bagian pesan</h2>
+<div class="terms"><div class="term"><b>method</b><span>kata kerja request: <code>GET</code> (ambil), <code>POST</code> (kirim untuk diproses), <code>PUT</code> (tetapkan), <code>DELETE</code> (hapus)</span></div><div class="term"><b>header</b><span>keterangan tambahan berbentuk <code>nama: nilai</code></span></div><div class="term"><b>body</b><span>isi pesan</span></div></div>
+<h2 data-pip="Bandingkan dengan surat.">Analogi</h2>
+<p>Seperti surat: jenis permohonan, tujuan, keterangan di amplop (header), dan isi (body), lalu balasan berstempel. Analogi ini berhenti karena stempel HTTP dibaca mesin yang bertindak otomatis.</p>
+<h2 data-pip="Baca dari atas, satu baris setiap kali.">Cara kerja: satu percakapan</h2>
+<ol><li>Client menyusun request: kata kerja, apa yang diminta, header, dan body bila perlu.</li><li>Server membacanya dan mengerjakan. <i>Mengapa susunannya baku?</i> Supaya server mana pun tahu di mana mencari tiap keterangan.</li><li>Server membalas: status code lebih dulu, lalu header, lalu body. <i>Mengapa status lebih dulu?</i> Pembaca bisa langsung tahu hasilnya.</li></ol>
 <pre><code><span class="c"># request</span>
 GET /api/produk/1 HTTP/2
 Host: toko.lab
-User-Agent: curl/...
 Accept: */*
 
 <span class="c"># response</span>
 HTTP/2 200
 content-type: application/json
-cache-control: no-cache
 
 {"id":1,"nama":"Kopi Arabika 250g","harga":85000,"versi":1}</code></pre>
-<p>Baris pertama request memuat method dan target. Header menyusul, lalu satu baris kosong, lalu body bila ada. Response mirip, tetapi baris pertamanya memuat status code. Pada HTTP/2 bentuk di kawat adalah frame biner; <code>curl</code> menampilkannya dalam bentuk teks agar mudah dibaca.</p>
-<p><code>Host</code> memberi tahu nama yang dituju, sehingga satu server bisa melayani banyak nama. <code>Content-Type</code> menjelaskan format body, dan <code>Accept</code> menyatakan format yang diinginkan klien.</p>
-<h3>Method adalah janji</h3><table><tr><th>Method</th><th>Maksud</th><th>Idempotent</th></tr><tr><td>GET, HEAD</td><td>membaca, tidak mengubah data</td><td>ya</td></tr><tr><td>PUT</td><td>menetapkan keadaan tertentu</td><td>ya</td></tr><tr><td>DELETE</td><td>menghapus</td><td>ya</td></tr><tr><td>POST</td><td>memproses atau membuat sesuatu</td><td>tidak dijamin</td></tr></table>
-<p>Janji ini dipakai perantara dan klien untuk memutuskan apakah request boleh diulang. Janji itu dipenuhi oleh kode Anda, bukan otomatis oleh HTTP: <code>GET</code> yang mengubah data akan diulang tanpa ragu oleh pihak lain.</p>
-<h3>Kelas status</h3><table><tr><th>Kelas</th><th>Arti</th><th>Contoh</th></tr><tr><td>2xx</td><td>berhasil</td><td><code>200</code>, <code>201</code> (dibuat), <code>204</code> (tanpa body)</td></tr><tr><td>3xx</td><td>perlu tindakan lain</td><td><code>301</code> (pindah), <code>304</code> (tidak berubah)</td></tr><tr><td>4xx</td><td>request ditolak</td><td><code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>405</code>, <code>409</code>, <code>429</code></td></tr><tr><td>5xx</td><td>server atau perantara gagal</td><td><code>500</code>, <code>502</code>, <code>503</code>, <code>504</code></td></tr></table>
-<p>Di lab, <code>GET /api/produk/99</code> memberi <code>404</code>, <code>DELETE /api/produk/1</code> memberi <code>405</code> dengan header <code>allow: GET</code>, dan harga <code>abc</code> memberi <code>400</code>. Memanggil lewat <code>http://</code> memberi <code>301</code> dengan <code>Location</code> ke <code>https://</code>.</p>
-<aside class="bot"><p><b>Bit:</b> Kelas 4xx menunjuk pada request; kelas 5xx menunjuk pada server atau perantara.</p></aside>
-<h3>502 dan 504: perantara yang berbicara</h3><p>Di balik reverse proxy ada dua koneksi: klien ke proxy, dan proxy ke upstream. <code>502</code> berarti proxy tidak mendapat jawaban yang sah, misalnya koneksi ditolak. <code>504</code> berarti proxy sudah menunggu sampai batas waktunya habis. Nginx di lab menunggu paling lama 2 detik (<code>proxy_read_timeout 2s</code>). Kedua kode itu dibuat oleh proxy, jadi aplikasi mungkin tidak pernah tahu apa yang diterima klien.</p>
-<p>Setiap request lab membawa <code>x-request-id</code> yang dibuat Nginx dan dicatat juga oleh aplikasi. Dengan id itu Anda bisa mencocokkan dua log untuk request yang sama.</p>
-<h3>Menelusuri satu request yang gagal</h3><p>Kirim <code>GET /api/produk/99</code>. Nginx menerima request, memberinya id, lalu meneruskannya ke aplikasi. Controller mencari produk 99, tidak menemukannya, dan mengembalikan <code>ResponseEntity.notFound()</code>. Nginx meneruskan status <code>404</code> apa adanya. Di kedua log tercatat <code>404</code> dengan id yang sama. Klien tahu bahwa mengulang request yang persis sama tidak akan membantu.</p>
-<p>Bandingkan dengan dua pilihan yang keliru. Bila aplikasi membalas <code>200</code> dengan body kosong, monitoring menganggapnya sukses dan klien mencoba membaca produk yang tidak ada. Bila aplikasi membalas <code>500</code>, tim dipanggil untuk menyelidiki server yang sebenarnya sehat, dan klien mungkin mengulang tanpa hasil.</p>
-<h3>Memilih status secara berurutan</h3><p>Tanyakan tiga hal. Apakah request berhasil diproses? Bila tidak, apakah yang harus berubah adalah request itu sendiri, atau kondisi di server? Bila kondisi di server, apakah masalahnya sementara? Jawaban pertama memilih antara 2xx dan lainnya, jawaban kedua antara 4xx dan 5xx, dan jawaban ketiga menentukan apakah klien sebaiknya mencoba lagi sesudah jeda, misalnya pada <code>429</code> atau <code>503</code> yang dapat disertai header <code>Retry-After</code>.</p>
-<div class="box bad"><b>Salah kaprah:</b> "<code>404</code> dan <code>405</code> sama saja." <code>405</code> berarti sumbernya ada, tetapi method itu tidak diizinkan.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Body berisi pesan galat sudah cukup." Perantara membaca status, bukan isi body.</div>
-<p>Analoginya: surat permohonan dengan jenis permohonan, alamat, keterangan di amplop, dan isi, lalu balasan berstempel hasil. Analogi ini berhenti karena pada HTTP stempelnya dipakai mesin untuk mengambil keputusan otomatis.</p>
-<h2 data-pip="Dua log bisa bercerita berbeda.">Studi kasus: klien menerima galat, log aplikasi bilang berhasil</h2>
-<h3>Laporan</h3><p>"Pembuatan laporan sering gagal di sisi kami." Tim aplikasi membalas: "Di log kami semuanya <code>200</code>."</p>
-<h3>Kode yang berjalan</h3><pre><code><span class="c"># operasi yang memakan 3 detik, di balik Nginx bertimeout 2 detik</span>
+<table><tr><th>Potongan</th><th>Artinya</th></tr><tr><td><code>GET /api/produk/1</code></td><td>ambil data produk nomor 1; bagian <code>/api/produk/1</code> disebut <b>path</b></td></tr><tr><td><code>HTTP/2</code></td><td>versi aturan yang dipakai</td></tr><tr><td><code>Host</code></td><td>nama yang dituju, karena satu komputer bisa melayani banyak nama</td></tr><tr><td><code>Accept</code></td><td>bentuk jawaban yang diterima; <code>*/*</code> berarti apa saja</td></tr><tr><td><code>200</code></td><td>status code: berhasil</td></tr><tr><td><code>content-type</code></td><td>bentuk body</td></tr><tr><td><code>{...}</code></td><td>body berbentuk JSON: teks berisi pasangan nama dan nilai</td></tr></table>
+<p><b>API</b> adalah daftar alamat yang disediakan sebuah program untuk dipakai program lain. Di lab, alamatnya diawali <code>/api/</code>. Perintah <code>curl -i</code> di terminal menampilkan status, header, dan body sekaligus.</p>
+<h2 data-pip="Perhatikan kolom terakhir.">Method adalah janji</h2>
+<p>Sebuah tindakan disebut <b>idempotent</b> bila dilakukan sekali atau berkali-kali, keadaan akhirnya sama. Menyetel alarm ke pukul 06.00 bersifat idempotent. Menambah satu porsi ke pesanan tidak.</p>
+<table><tr><th>Method</th><th>Maksud</th><th>Idempotent</th></tr><tr><td>GET</td><td>membaca saja</td><td>ya</td></tr><tr><td>PUT</td><td>menetapkan keadaan tertentu</td><td>ya</td></tr><tr><td>DELETE</td><td>menghapus</td><td>ya</td></tr><tr><td>POST</td><td>memproses atau membuat sesuatu</td><td>tidak dijamin</td></tr></table>
+<p>Janji ini harus ditepati oleh pembuat program, karena program lain memercayainya.</p>
+<h2 data-pip="Angka pertama sudah memberi petunjuk.">Membaca status code</h2>
+<table><tr><th>Kode</th><th>Arti</th></tr><tr><td><code>200</code></td><td>berhasil</td></tr><tr><td><code>201</code></td><td>berhasil membuat sesuatu</td></tr><tr><td><code>301</code></td><td>sudah pindah; alamat baru ada di header <code>Location</code></td></tr><tr><td><code>400</code></td><td>request tidak bisa dipahami, misalnya bentuk isinya salah</td></tr><tr><td><code>404</code></td><td>yang diminta tidak ada</td></tr><tr><td><code>405</code></td><td>ada, tetapi method itu tidak diizinkan</td></tr><tr><td><code>500</code></td><td>server gagal saat memproses</td></tr><tr><td><code>502</code></td><td>perantara tidak mendapat jawaban yang sah dari aplikasi</td></tr><tr><td><code>504</code></td><td>perantara terlalu lama menunggu aplikasi</td></tr></table>
+<p>Kelompok angka 2 berarti berhasil, 3 perlu langkah lain, 4 masalah pada request, 5 masalah pada server atau perantara. Untuk memilih, tanyakan: berhasilkah? Bila tidak, apakah request-nya yang harus diubah?</p>
+<aside class="bot"><p><b>Bit:</b> Angka 4 menunjuk pada request; angka 5 pada server atau perantara.</p></aside>
+<h2 data-pip="Ada dua percakapan, bukan satu.">Perantara ikut menjawab</h2>
+<p>Di halaman TLS Anda mengenal <b>reverse proxy</b>: perantara di depan aplikasi, di lab bernama Nginx. Jadi ada dua percakapan: client dengan Nginx, lalu Nginx dengan aplikasi. Aplikasi yang ditunggu oleh perantara disebut <b>upstream</b>. Nginx di lab hanya mau menunggu 2 detik. Bila lewat, ia sendiri yang menjawab client.</p>
+<p><b>Log</b> adalah catatan kejadian yang ditulis program. Nginx memberi tiap request sebuah nomor pengenal (<code>x-request-id</code>), dan aplikasi mencatat nomor yang sama. Dengan itu dua catatan bisa dicocokkan.</p>
+<h2 data-pip="Ikuti satu request sampai pulang.">Menelusuri satu request dari awal</h2>
+<p>Anda menjalankan <code>curl -i https://toko.lab/api/produk/1</code>. Perjalanannya:</p>
+<ol><li>Sesudah sambungan dan pengamanan siap, <code>curl</code> mengirim <code>GET /api/produk/1</code> beserta header.</li><li>Nginx menerimanya, memberi nomor pengenal, lalu meneruskan request ke aplikasi.</li><li>Aplikasi mencari produk nomor 1 dan menyusun response berisi status, header, dan data.</li><li>Nginx meneruskan response itu ke <code>curl</code>. Kedua program menuliskan catatan.</li></ol>
+<p>Saat membaca hasil di layar, mulai dari baris pertama: status. Lalu header, lalu satu baris kosong, lalu body. Jangan menebak keberhasilan dari body saja.</p>
+<p>Header dan body mempunyai tugas berbeda. Header menjelaskan pesan: bentuk isinya, panjangnya, dan bagaimana boleh diperlakukan. Body membawa isinya. Tidak semua pesan mempunyai body: <code>GET</code> biasanya tidak membawanya pada request, sedangkan <code>PUT</code> dan <code>POST</code> sering membawanya. Di lab, harga baru dikirim lewat tambahan <code>?nilai=...</code> di ujung alamat, sehingga body tidak diperlukan.</p>
+<h2 data-pip="Wajar bila sempat mengira begitu.">Salah kaprah</h2>
+<div class="box bad"><b>Salah kaprah:</b> "Tulisan galat di body sudah cukup." Program perantara membaca angkanya, bukan tulisannya.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Jawaban 504 berarti tindakannya pasti batal." Perantara hanya berhenti menunggu.</div>
+<h2 data-pip="Dua catatan bisa bercerita berbeda.">Studi kasus: client gagal, aplikasi mengaku berhasil</h2>
+<h3>Laporan</h3><p>Pengguna: "Membuat laporan sering gagal." Pembuat aplikasi: "Di catatan saya semuanya berhasil."</p>
+<h3>Perintah</h3>
+<pre><code><span class="c"># alamat latihan yang sengaja bekerja 3000 ms (3 detik)</span>
 curl ... https://toko.lab/api/lambat?ms=3000</code></pre>
-<h3>Gejala</h3><pre><code>504 2.008210</code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Apa yang tercatat di log aplikasi untuk request itu?<div class="opts"><button type="button" data-ok="0">status=504</button><button type="button" data-ok="1">status=200 sekitar 3000 ms</button><button type="button" data-ok="0">tidak ada catatan</button></div><p class="why">Aplikasi tidak tahu proxy sudah menyerah. Ia menyelesaikan pekerjaannya sampai akhir.</p></div>
-<div class="reveal"><h3>Penyelidikan</h3><pre><code>web: upstream timed out (110: Operation timed out) while reading response header ...
-web: b178fb22... "GET /api/lambat?ms=3000 HTTP/2.0" <span class="h">504</span> rt=2.002
-app: id=b178fb22... GET /api/lambat <span class="h">status=200 ms=3010</span></code></pre><p>Id-nya sama: ini satu request dengan dua akhir.</p><h3>Akar masalah</h3><p>Operasi lebih lama daripada batas tunggu proxy.</p><h3>Perbaikan</h3><p>Percepat operasi sehingga jauh di bawah batas. Di simulasi ini lama kerja diturunkan menjadi 1 detik. Untuk pekerjaan yang memang lama, terima request lalu proses di belakang layar (<code>202</code> dan cek status).</p><h3>Bukti</h3><pre><code>selesai 200 1.008628</code></pre><h3>Pelajaran</h3><p><code>504</code> tidak berarti operasi batal. Sebelum mengulang, pastikan operasi itu aman diulang atau periksa dulu hasilnya.</p></div>
+<h3>Gejala</h3>
+<pre><code>504 2.008210   <span class="c"># status, lalu lama dalam detik</span></code></pre>
+<div class="quiz"><b>Tebak dulu:</b> Status apa yang dicatat aplikasi untuk request itu?<div class="opts"><button type="button" data-ok="0">504</button><button type="button" data-ok="1">200</button><button type="button" data-ok="0">tidak mencatat apa pun</button></div><p class="why">Aplikasi tidak tahu Nginx sudah berhenti menunggu. Ia menyelesaikan pekerjaannya.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><pre><code>web: upstream timed out ... while reading response header from upstream
+web: b178fb22... "GET /api/lambat?ms=3000 HTTP/2.0" 504 rt=2.002
+app: id=b178fb22... GET /api/lambat status=200 ms=3010</code></pre><p><code>web</code> adalah catatan Nginx, <code>app</code> catatan aplikasi. <code>rt</code> adalah lama request menurut Nginx, dalam detik. Nomor pengenalnya sama, jadi ini satu request.</p><h3>Akar masalah</h3><p>Pekerjaan lebih lama daripada batas tunggu perantara.</p><h3>Perbaikan</h3><p>Percepat pekerjaan sampai jauh di bawah batas. Di simulasi ini lamanya diturunkan menjadi 1 detik. Untuk pekerjaan yang memang lama, server bisa menjawab "diterima" dulu, lalu client menanyakan hasilnya kemudian.</p><h3>Bukti</h3><pre><code>selesai 200 1.008628</code></pre><h3>Pelajaran</h3><p>Sebelum mengulang, periksa dulu apakah tindakannya sudah terjadi.</p></div>
 <h2 data-pip="Coba sebutkan tiga poinnya sebelum membaca.">Rangkuman</h2>
-<div class="box good"><ol><li>Request dan response terdiri atas baris pembuka, header, dan body.</li><li>Status code adalah kontrak yang juga dibaca perantara.</li><li><code>502</code> dan <code>504</code> dibuat perantara; cocokkan log dengan request id.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Status apa yang pantas untuk request yang berhasil membuat sumber baru, dan header apa yang membantu klien menemukannya?</p></details>
+<div class="box good"><ol><li>Request dan response terdiri atas baris pembuka, header, dan body.</li><li>Status code dibaca program lain untuk mengambil keputusan.</li><li><code>502</code> dan <code>504</code> dibuat oleh perantara.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Pilih satu aplikasi yang Anda pakai. Sebutkan satu tindakan yang idempotent dan satu yang tidak.</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang belum jelas, sampaikan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 08.59 CST · sumber <code>modules/8-01-http-lifecycle/k3-request-response.md</code> (sha 1cb49e898a) · commit dasar 2a89026 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 09.56 CST · sumber <code>modules/8-01-http-lifecycle/k3-request-response.md</code> (sha bd04ddde8b) · commit dasar 6565625 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
@@ -192,7 +203,7 @@ $('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
 var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
 var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum jelas itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
 // cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
-var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan dipakai lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi pada Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan dipakai lagi.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
 function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
 function message(h,i){if(h.dataset.pip)return h.dataset.pip;
   var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}

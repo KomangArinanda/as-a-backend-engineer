@@ -5,7 +5,7 @@
 <meta name="idp-template" content="v2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Header cache: Cache-Control dan ETag · Modul 8-01 · HTTP Lifecycle</title>
+<title>Cache: tidak mengirim hal yang sama dua kali · Modul 8-01 · HTTP Lifecycle</title>
 <script>
 (function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
 document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
@@ -80,10 +80,10 @@ td,th,code{overflow-wrap:anywhere}
 .stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 </style>
 <!--stamp:head:begin-->
-<meta name="generated-at" content="2026-12-29T00:59:51Z">
+<meta name="generated-at" content="2026-12-29T01:56:24Z">
 <meta name="source-file" content="modules/8-01-http-lifecycle/k5-header-cache.md">
-<meta name="source-sha" content="fd04c14804">
-<meta name="base-commit" content="2a89026+uncommitted">
+<meta name="source-sha" content="b7d8a10248">
+<meta name="base-commit" content="6565625+uncommitted">
 <!--stamp:head:end-->
 </head>
 <body>
@@ -91,54 +91,68 @@ td,th,code{overflow-wrap:anywhere}
 <button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
 <main>
 <div class="kicker">Modul 8-01 · HTTP Lifecycle</div>
-<h1>Header cache: Cache-Control dan ETag</h1>
+<h1>Cache: tidak mengirim hal yang sama dua kali</h1>
 <div class="meta">Konsep 5 dari 5 · sekitar 12 menit baca · belum perlu mengetik apa pun</div>
 <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
-<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>siapa saja yang bisa menyimpan response dan bagaimana mengaturnya</li><li>perbedaan kesegaran (tidak bertanya) dan revalidasi (bertanya tanpa mengunduh)</li><li>mengapa header yang salah berakibat lama</li></ul></div>
-<h2 data-pip="Pertanyaan yang sama, dijawab ribuan kali.">Cerita</h2>
-<div class="story"><p>Daftar produk diminta ribuan kali, padahal jarang berubah. Tiap kali server membaca, menyusun, dan mengirim data yang sama. Cara paling murah adalah tidak mengirimnya lagi. Tetapi salinan membawa risiko:</p><ol class="pain"><li>pengguna melihat data lama;</li><li>data milik seseorang tersimpan di tempat bersama.</li></ol><p>HTTP menyediakan header untuk mengatur keduanya.</p></div>
-<h2 data-pip="Kenali dulu istilahnya; semuanya dipakai lagi di bawah.">Istilah baru</h2>
-<div class="terms"><div class="term"><b>cache</b><span>tempat menyimpan salinan response</span></div><div class="term"><b>private cache</b><span>cache milik satu pengguna, misalnya browser</span></div><div class="term"><b>shared cache</b><span>cache untuk banyak pengguna: proxy atau CDN</span></div><div class="term"><b>fresh</b><span>salinan masih boleh dipakai tanpa bertanya</span></div><div class="term"><b>stale</b><span>salinan sudah melewati masa segarnya</span></div><div class="term"><b>revalidasi</b><span>bertanya kepada server apakah salinan masih berlaku</span></div><div class="term"><b>ETag</b><span>penanda versi sebuah response</span></div><div class="term"><b>304 Not Modified</b><span>jawaban "masih sama" tanpa body</span></div></div>
-<h2 data-pip="Bedakan tidak bertanya dan bertanya singkat.">Cara kerja: dua tingkat penghematan</h2>
-<div class="flow"><div><b>Fresh</b>cache menjawab sendiri; server tidak dihubungi</div><div class="ar">→</div><div><b>Stale</b>cache bertanya dengan <code>If-None-Match</code></div><div class="ar">→</div><div><b>Sama</b>server membalas <code>304</code> tanpa body</div><div class="ar">→</div><div><b>Berubah</b>server membalas <code>200</code> dengan data dan <code>ETag</code> baru</div></div>
-<h3>Cache-Control: aturan penyimpanan</h3><table><tr><th>Nilai</th><th>Artinya</th></tr><tr><td><code>max-age=60</code></td><td>segar 60 detik</td></tr><tr><td><code>s-maxage=60</code></td><td>sama, khusus shared cache, mengalahkan <code>max-age</code></td></tr><tr><td><code>no-cache</code></td><td>boleh disimpan, wajib revalidasi sebelum dipakai</td></tr><tr><td><code>no-store</code></td><td>jangan disimpan sama sekali</td></tr><tr><td><code>private</code></td><td>hanya private cache</td></tr><tr><td><code>public</code></td><td>boleh disimpan shared cache</td></tr></table>
-<p>Pilihannya adalah keputusan bisnis: seberapa basi data ini boleh terlihat, dan siapa yang boleh menyimpannya. Selama sebuah salinan masih segar, server tidak dihubungi, sehingga server tidak punya kesempatan memberi tahu bahwa datanya berubah. Perangkat lunak cache bisa mempunyai aturan tambahan. Di lab, Nginx tidak menyimpan response <code>no-cache</code>, jadi setiap request diteruskan ke aplikasi.</p>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa itu salinan jawaban dan siapa yang menyimpannya</li><li>dua cara menghemat: tidak bertanya, atau bertanya singkat</li><li>mengapa salinan bisa menyesatkan</li></ul></div>
+<h2 data-pip="Ceritanya dulu; istilah teknis menyusul.">Cerita</h2>
+<div class="story"><p>Jadwal kuliah ditempel di papan jurusan. Anda memotretnya, lalu melihat foto itu setiap pagi tanpa berjalan ke papan. Praktis, sampai suatu hari jadwalnya diganti dan Anda datang ke kelas yang kosong.</p><ol class="pain"><li>Berjalan ke papan setiap kali itu boros.</li><li>Terlalu percaya pada foto membuat Anda salah.</li></ol></div>
+<h2 data-pip="Pahami idenya dengan bahasa biasa.">Idenya</h2>
+<p>Client (program yang meminta) boleh menyimpan salinan jawaban, asalkan server (program yang menjawab) menyebut <b>berapa lama salinan boleh dipercaya</b> dan memberi <b>penanda versi</b> supaya bisa ditanyakan "masih sama?". Tempat menyimpan salinan disebut <b>cache</b>. Aturannya ditulis server di header <code>Cache-Control</code>, dan penanda versinya di header <code>ETag</code>. Ingat: header adalah keterangan tambahan <code>nama: nilai</code> pada pesan, dan body adalah isinya.</p>
+<h2 data-pip="Siapa yang memegang salinan?">Istilah: siapa menyimpan</h2>
+<div class="terms"><div class="term"><b>private cache</b><span>salinan milik satu orang, misalnya di browser</span></div><div class="term"><b>shared cache</b><span>salinan untuk banyak orang, disimpan program perantara</span></div><div class="term"><b>CDN</b><span>jaringan perantara penyimpan salinan di banyak kota</span></div></div>
+<h2 data-pip="Seperti label pada makanan.">Analogi</h2>
+<p><code>max-age</code> (lama sebuah salinan dipercaya) seperti tanggal baik pada kemasan makanan. <code>ETag</code> seperti nomor revisi di pojok jadwal: cukup tanyakan nomornya, tidak perlu menyalin ulang. Analogi ini berhenti karena data bisa berubah sebelum masa berlakunya habis, dan salinan tidak tahu.</p>
+<h2 data-pip="Salinan punya dua keadaan.">Cara kerja</h2>
+<ol><li>Salinan baru disimpan dan masih <b>fresh</b> (segar): cache menjawab sendiri. <i>Mengapa?</i> Server sudah mengizinkannya.</li><li>Masa segar habis, salinan menjadi <b>stale</b> (basi): cache bertanya kepada server sambil menyebut penanda. Ini disebut <b>revalidasi</b>.</li><li>Masih sama: server menjawab dengan status <code>304</code> tanpa body. <i>Mengapa?</i> Isinya sudah dimiliki cache.</li><li>Berubah: server menjawab <code>200</code> (berhasil) beserta isi dan penanda baru.</li></ol>
+<p>Selama salinan masih segar, server tidak dihubungi sama sekali, sehingga ia tidak bisa memberi tahu bahwa datanya sudah berubah.</p>
+<h2 data-pip="Tidak perlu dihafal; pahami bedanya.">Nilai Cache-Control</h2>
+<table><tr><th>Nilai</th><th>Artinya</th></tr><tr><td><code>max-age=60</code></td><td>segar selama 60 detik</td></tr><tr><td><code>s-maxage=60</code></td><td>lama segar khusus untuk shared cache</td></tr><tr><td><code>no-cache</code></td><td>boleh disimpan, tetapi tanyakan dulu sebelum dipakai</td></tr><tr><td><code>no-store</code></td><td>jangan disimpan</td></tr><tr><td><code>private</code></td><td>hanya private cache yang boleh menyimpan</td></tr><tr><td><code>public</code></td><td>shared cache boleh menyimpan</td></tr></table>
+<p>Saat memilih, tanyakan dua hal: seberapa lama data ini boleh salah, dan bolehkah dilihat orang lain.</p>
 <aside class="bot"><p><b>Bit:</b> Selama salinan masih segar, server tidak ditanya.</p></aside>
-<h3>ETag: bertanya dengan singkat</h3><p>Server menyertakan <code>ETag</code> pada response. Klien yang menyimpan salinan mengirim nilai itu kembali dalam <code>If-None-Match</code>. Bila penanda masih sama, server membalas <code>304</code>: header saja, tanpa body.</p>
-<div class="stepper"><div class="lanes"><span class="nk">Klien</span><span class="arrow"></span><span class="ns">Server</span></div>
-<ol><li data-a="k" data-s="→"><code>GET /statis/info.txt</code></li><li data-a="s" data-s="←"><code>200</code>, <code>etag: "6b3303d7-16"</code>, isi 22 byte.</li><li data-a="k" data-s="→">Sesudah basi: <code>If-None-Match: "6b3303d7-16"</code></li><li data-a="s" data-s="←"><code>304</code> tanpa body. Klien memakai salinannya.</li><li data-a="k" data-s="→">Isi berkas diubah; klien bertanya lagi dengan penanda lama.</li><li data-a="s" data-s="←"><code>200</code>, <code>etag: "6b3303d9-22"</code>, isi baru.</li></ol>
+<h2 data-pip="Perhatikan penanda yang dikirim kembali.">Contoh nyata: bertanya dengan penanda</h2>
+<p><code>GET</code> berarti "ambil". <code>If-None-Match</code> berarti "kirim isinya hanya bila penandanya bukan ini".</p>
+<div class="stepper"><div class="lanes"><span class="nk">Client</span><span class="arrow"></span><span class="ns">Server</span></div>
+<ol><li data-a="k" data-s="→"><code>GET /statis/info.txt</code>: minta berkas.</li><li data-a="s" data-s="←"><code>200</code>, <code>etag: "6b3303d7-16"</code>, isi 22 byte.</li><li data-a="k" data-s="→"><code>If-None-Match: "6b3303d7-16"</code></li><li data-a="s" data-s="←"><code>304</code> tanpa isi. Salinan lama dipakai.</li><li data-a="k" data-s="→">Isi berkas sudah diganti; client bertanya lagi dengan penanda lama.</li><li data-a="s" data-s="←"><code>200</code>, <code>etag: "6b3303d9-22"</code>, isi baru.</li></ol>
 <div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
-<p><code>304</code> menghemat byte yang dikirim, dan bila server murah menghitung penandanya, juga menghemat kerja. Ia tidak menghilangkan RTT: klien tetap bertanya. Penanda harus sama bila isinya sama dan berbeda bila isinya berubah; kalau salah satu syarat dilanggar, cache menjadi tidak berguna atau keliru. Nginx membuat ETag berkas statis dari waktu ubah dan ukuran. Untuk data aplikasi, Anda yang menentukannya.</p>
-<p>Di Spring, <code>ResponseEntity</code> menyediakan <code>eTag(...)</code>. Spring membandingkannya dengan <code>If-None-Match</code> dan mengirim <code>304</code> sendiri. Method controller tetap dijalankan, jadi pekerjaan sebelum membentuk response tetap terjadi.</p>
-<h3>Salinan sulit ditarik kembali</h3><p>Header hanya berlaku untuk response yang dikirim sesudah header itu. Salinan yang sudah tersimpan mengikuti aturan lama sampai masa segarnya habis, atau dihapus oleh pemilik cache. Cache milik pengguna tidak bisa Anda hapus dari server. Karena itu mulailah dengan masa segar pendek, lalu perpanjang bila sudah yakin. Perhatikan juga <code>Vary</code>: bila response berbeda menurut suatu header request, cache harus diberi tahu agar tidak menukar jawaban.</p>
-<h3>Menelusuri satu salinan</h3><p>Misalkan response membawa <code>max-age=60</code> dan <code>ETag</code>. Pada detik ke-0 cache belum punya apa-apa, jadi request diteruskan ke server dan jawabannya disimpan. Pada detik ke-30 salinan masih segar: cache menjawab sendiri, dan server tidak tahu ada request. Pada detik ke-90 salinan sudah basi: cache bertanya dengan <code>If-None-Match</code>. Bila jawabannya <code>304</code>, salinan itu segar lagi tanpa body dikirim ulang.</p>
-<p>Sekarang bayangkan data berubah pada detik ke-10. Sampai detik ke-60 pengguna cache itu masih melihat data lama, dan itu bukan bug cache: Anda sendiri yang mengizinkannya lewat <code>max-age</code>. Jadi pertanyaan yang tepat bukan "berapa lama supaya cepat", melainkan "berapa lama data ini boleh salah".</p>
-<h3>Memilih untuk tiap jenis data</h3><p>Data umum yang jarang berubah boleh <code>public</code> dengan masa segar pendek. Data yang harus selalu terbaru memakai <code>no-cache</code> bersama <code>ETag</code>. Data pribadi memakai <code>private</code>, dan data sangat sensitif <code>no-store</code>.</p>
+<p>Jawaban <code>304</code> menghemat data yang dikirim. Ia tidak menghemat perjalanan: client tetap bertanya dan menunggu satu RTT, yaitu satu perjalanan pergi dan pulang. Penanda yang baik sama untuk isi yang sama dan berbeda untuk isi yang berbeda.</p>
+<h2 data-pip="Satu baris yang menempelkan penanda.">Di aplikasi lab</h2>
+<p>Aplikasi lab ditulis dengan bahasa Java. Jawabannya disusun dengan <code>ResponseEntity</code>, yang mempunyai bagian <code>eTag(...)</code>. Bila penanda itu sama dengan <code>If-None-Match</code> dari client, kerangka aplikasinya (bernama Spring) mengirim <code>304</code> sendiri. Kode penyusun jawaban tetap dijalankan.</p>
+<h2 data-pip="Pikirkan sebelum memberi masa segar panjang.">Salinan sulit ditarik kembali</h2>
+<p>Header hanya menempel pada jawaban yang dikirim sesudahnya. Salinan lama tetap mengikuti aturan lama sampai masa segarnya habis atau dihapus. Salinan di komputer orang lain tidak bisa Anda hapus dari server. Karena itu mulailah dengan masa segar pendek.</p>
+<p>Bila jawaban berbeda menurut suatu header dari client, misalnya bahasa, server menyebutkannya di header <code>Vary</code> agar cache tidak menukar jawaban.</p>
+<h2 data-pip="Ikuti satu salinan dari detik ke detik.">Menelusuri umur satu salinan</h2>
+<p>Misalkan response membawa <code>Cache-Control: max-age=60</code> dan sebuah <code>ETag</code>.</p>
+<table><tr><th>Waktu</th><th>Yang terjadi</th></tr><tr><td>detik 0</td><td>cache belum punya salinan, jadi request diteruskan ke server; jawabannya disimpan</td></tr><tr><td>detik 30</td><td>salinan masih segar; cache menjawab sendiri dan server tidak tahu ada request</td></tr><tr><td>detik 90</td><td>salinan sudah basi; cache bertanya sambil membawa penanda</td></tr><tr><td>sesudahnya</td><td>bila jawabannya 304, salinan lama dianggap segar lagi</td></tr></table>
+<p>Perhatikan bahwa tidak ada jam di server yang menghapus salinan itu. Cache sendiri yang menghitung umurnya berdasarkan aturan yang dulu ia terima. Saat memeriksa masalah, tanyakan tiga hal secara berurutan: siapa yang menjawab request ini, aturan apa yang menempel pada jawabannya, dan sejak kapan salinan itu disimpan.</p>
+<p>Di lab, Nginx juga bertindak sebagai shared cache pada alamat <code>/katalog/</code>. Header tambahan <code>x-cache</code> menyebut asal jawaban: <code>HIT</code> berarti dari salinan, <code>MISS</code> berarti diteruskan ke aplikasi.</p>
+<h2 data-pip="Wajar bila sempat mengira begitu.">Salah kaprah</h2>
 <div class="box bad"><b>Salah kaprah:</b> "<code>no-cache</code> berarti tidak disimpan." Itu <code>no-store</code>.</div>
-<div class="box bad"><b>Salah kaprah:</b> "Cukup ubah header di server, salinan lama ikut berubah." Salinan lama tidak membaca header baru.</div>
-<p>Analoginya: label kedaluwarsa pada makanan (<code>max-age</code>) dan menelepon toko untuk bertanya apakah daftar harga Anda masih yang terbaru (<code>ETag</code>). Analogi ini berhenti karena data bisa berubah sebelum labelnya habis, dan cache tidak akan tahu.</p>
-<h2 data-pip="Perhatikan nilai penandanya.">Studi kasus: ETag terpasang, tidak pernah 304</h2>
-<h3>Laporan</h3><p>"ETag sudah dipasang, tetapi pemakaian bandwidth tidak turun sama sekali."</p>
-<h3>Kode yang berjalan</h3><pre><code>return ResponseEntity.ok()
-    .header(HttpHeaders.CACHE_CONTROL, cacheControl)
-    .eTag(String.valueOf(System.nanoTime()))
-    .body(p);</code></pre>
-<h3>Gejala</h3><pre><code>etag: "1774478556529117"
+<div class="box bad"><b>Salah kaprah:</b> "Kalau header di server diganti, salinan lama ikut berubah." Salinan lama tidak membaca header baru.</div>
+<h2 data-pip="Perhatikan nilai penandanya.">Studi kasus: penanda terpasang, tidak pernah 304</h2>
+<h3>Laporan</h3><p>"ETag sudah dipasang, tetapi data yang terkirim tidak berkurang."</p>
+<h3>Kode yang berjalan</h3>
+<pre><code>return ResponseEntity.ok()                    <span class="c">// jawab 200</span>
+  .header(HttpHeaders.CACHE_CONTROL, cacheControl) <span class="c">// aturan cache</span>
+  .eTag(String.valueOf(System.nanoTime()))    <span class="c">// penanda = hitungan jam</span>
+  .body(p);                                   <span class="c">// isi: data produk</span></code></pre>
+<h3>Gejala</h3>
+<pre><code>etag: "1774478556529117"
 etag: "1774478695632301"
 If-None-Match -> 200 56 byte</code></pre>
-<div class="quiz"><b>Tebak dulu:</b> Mengapa server tidak pernah membalas 304?<div class="opts"><button type="button" data-ok="1">Penanda berubah di setiap request</button><button type="button" data-ok="0">Klien tidak mendukung ETag</button><button type="button" data-ok="0">no-cache melarang 304</button></div><p class="why">Dua response untuk data yang sama membawa penanda berbeda, jadi penanda lama tidak pernah cocok.</p></div>
-<div class="reveal"><h3>Penyelidikan</h3><p>Minta data yang sama dua kali dan bandingkan <code>etag</code>. Keduanya berbeda padahal datanya tidak berubah.</p><h3>Akar masalah</h3><p>Penanda diturunkan dari jam, bukan dari isi.</p><h3>Perbaikan</h3><p>Turunkan penanda dari isi atau versi data. Contoh dengan isi record:</p><pre><code>.eTag(Integer.toHexString(p.hashCode()))</code></pre><p><code>hashCode</code> cukup untuk peragaan; dua isi berbeda bisa menghasilkan angka sama.</p><h3>Bukti</h3><pre><code>etag: "7211d41"
+<div class="quiz"><b>Tebak dulu:</b> Mengapa tidak pernah 304?<div class="opts"><button type="button" data-ok="1">Penanda berubah di tiap request</button><button type="button" data-ok="0">Client tidak mengenal ETag</button><button type="button" data-ok="0">no-cache melarang 304</button></div><p class="why">Data yang sama mendapat penanda berbeda, jadi penanda lama tidak pernah cocok.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><p>Data yang sama diminta dua kali. Kedua <code>etag</code> berbeda.</p><h3>Akar masalah</h3><p>Penanda dibuat dari jam, bukan dari isi.</p><h3>Perbaikan</h3><p>Buat penanda dari isi. Untuk peragaan:</p><pre><code>.eTag(Integer.toHexString(p.hashCode()))</code></pre><p><code>hashCode</code> meringkas isi menjadi sebuah angka. Dua isi berbeda bisa saja menghasilkan angka sama, jadi ini hanya contoh.</p><h3>Bukti</h3><pre><code>etag: "7211d41"
 etag: "7211d41"
 If-None-Match -> 304 0 byte
 <span class="c"># sesudah harga diubah:</span>
 etag: "721965a"</code></pre><h3>Pelajaran</h3><p>Uji dua hal: data sama memberi penanda sama, data berubah memberi penanda baru.</p></div>
 <h2 data-pip="Coba sebutkan tiga poinnya sebelum membaca.">Rangkuman</h2>
-<div class="box good"><ol><li><code>Cache-Control</code> menentukan siapa boleh menyimpan dan berapa lama.</li><li><code>ETag</code> memungkinkan revalidasi dengan <code>304</code> tanpa body.</li><li>Salinan yang sudah tersimpan tidak terpengaruh header baru.</li></ol></div>
-<details><summary>Pemanasan kecil</summary><p>Data apa di proyek Anda yang tidak boleh disimpan di shared cache?</p></details>
+<div class="box good"><ol><li><code>Cache-Control</code> mengatur siapa menyimpan dan berapa lama.</li><li><code>ETag</code> memungkinkan jawaban 304 tanpa isi.</li><li>Salinan yang sudah tersimpan tidak terpengaruh header baru.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan satu informasi di kampus yang boleh disalin lama dan satu yang tidak boleh.</p></details>
 <div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang belum jelas, sampaikan saja.</div>
 
 <!--stamp:foot:begin-->
-<p class="stamp">Dibuat 29 Des 2026, 08.59 CST · sumber <code>modules/8-01-http-lifecycle/k5-header-cache.md</code> (sha fd04c14804) · commit dasar 2a89026 (sumber belum di-commit)</p>
+<p class="stamp">Dibuat 29 Des 2026, 09.56 CST · sumber <code>modules/8-01-http-lifecycle/k5-header-cache.md</code> (sha b7d8a10248) · commit dasar 6565625 (sumber belum di-commit)</p>
 <!--stamp:foot:end-->
 </main>
 <div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
@@ -188,7 +202,7 @@ $('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
 var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
 var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum jelas itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
 // cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
-var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan dipakai lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi pada Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan dipakai lagi.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
 function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
 function message(h,i){if(h.dataset.pip)return h.dataset.pip;
   var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}

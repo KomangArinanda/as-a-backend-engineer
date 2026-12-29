@@ -1,19 +1,36 @@
 # K2. TLS [W]
 
 ## Penjelasan (sumber kebenaran untuk Langkah 3a)
-- **Inti:** TLS mengenkripsi koneksi dan memastikan server adalah pemilik nama yang Anda tuju.
-- **Mekanisme:** Sesudah TCP, klien dan server melakukan handshake: menyepakati versi dan cipher, server mengirim sertifikat, klien memeriksa penanda tangan yang dipercaya, masa berlaku, dan nama (SAN), lalu keduanya membentuk kunci sesi. TLS 1.3 memerlukan satu RTT, TLS 1.2 umumnya dua. ALPN dalam handshake yang sama memilih HTTP/2 atau HTTP/1.1.
-- **Analogi:** Seperti memeriksa kartu identitas (ditandatangani instansi yang Anda percaya, atas nama yang benar, belum kedaluwarsa) sebelum menyerahkan berkas dalam amplop tersegel.
-- **Salah kaprah umum:** (1) "HTTPS berarti servernya tepercaya atau aman." TLS hanya melindungi jalur dan identitas nama. (2) "`curl -k` hanya mematikan peringatan." Ia mematikan pemeriksaan identitas.
-- **Pendalaman:** [S] Chain dengan intermediate CA dan SNI. [B] mTLS dan 0-RTT.
+- **Masalahnya:** Surat berisi PIN dititipkan dari tangan ke tangan. Siapa pun bisa membacanya, atau
+  berpura-pura menjadi penerimanya.
+- **Inti:** TLS mengacak (enkripsi) pesan di perjalanan dan memastikan server memegang nama yang dituju.
+- **Istilah baru:** bertahap. (a) TLS, enkripsi; (b) sertifikat, CA, SAN; (c) handshake; (d) reverse proxy.
+- **Mekanisme:** Sesudah koneksi TCP, handshake: client menyebut nama tujuan, server mengirim sertifikat
+  dan bukti memegang kunci pasangannya, client memeriksa penerbit, masa berlaku (menurut jamnya), dan
+  nama (SAN), lalu keduanya membentuk kunci untuk koneksi itu. TLS 1.3 menambah satu RTT, TLS 1.2
+  umumnya dua.
+- **Analogi:** Memeriksa kartu mahasiswa (penerbit, masa berlaku, nama). Batasnya: server juga harus
+  membuktikan memegang kunci, bukan sekadar menunjukkan kartu.
+- **Salah kaprah umum:** (1) "`curl -k` hanya mematikan peringatan." Ia mematikan pemeriksaan identitas.
+  (2) "Ada gembok berarti situs pasti aman." Hanya jalur dan nama yang dijamin.
+- **Pendalaman:** [S] CA perantara dan SNI. [B] mTLS.
 
 ## Cek pemahaman (gerbang 1)
-- **Pertanyaan:** Aplikasi di belakang Nginx yang melakukan TLS termination membuat link absolut yang diawali `http://`. Mengapa, dan bagaimana memperbaikinya dengan aman?
-- **Pertanyaan varian:** Aplikasi yang sama mencatat IP semua pengguna sebagai satu alamat yang sama. Mengapa?
-- **Kriteria tuntas:** Aplikasi hanya melihat koneksi HTTP dari proxy; proxy harus meneruskan informasi asli (misalnya `X-Forwarded-Proto`) dan aplikasi hanya mempercayainya dari proxy tersebut. Varian: IP koneksi adalah IP proxy; teruskan `X-Forwarded-For` dengan syarat kepercayaan yang sama.
+- **Pertanyaan:** Senin pagi semua pengguna mendapat error sertifikat saat membuka sebuah situs. Tidak ada
+  yang mengubah apa pun sejak Jumat. Apa dugaan Anda, dan bagaimana memeriksanya?
+- **Pertanyaan varian:** Hanya satu laptop yang mendapat error, sedangkan perangkat lain normal. Apa yang
+  Anda periksa di laptop itu?
+- **Kriteria tuntas:** Menduga masa berlaku habis selama akhir pekan dan membaca tanggalnya (misalnya
+  `openssl x509 -noout -enddate`, atau rincian sertifikat di browser). Varian: jam dan tanggal laptop, atau
+  daftar CA yang dipercayai laptop itu.
 
 ## Hands-on
-- **Prediksi (pertanyaan ke mentee):** Apa yang terjadi bila server dipanggil dengan alamat IP, bukan namanya, padahal `--cacert` diberikan?
+- **Arti perintah:** `openssl x509 -in ... -noout ...` membaca isi sertifikat. `--cacert` (sudah ada di
+  fungsi `k`) memberi tahu `curl` sertifikat mana yang dipercaya. `--connect-to` menyambung ke server lain
+  tanpa mengubah nama yang diperiksa. `grep -E` menyaring baris yang mengandung salah satu kata.
+  `fase` mencetak lama tiap tahap. `--tls-max 1.2` memaksa versi lama. `IP=$(...)` menyimpan hasil perintah.
+- **Prediksi (pertanyaan ke mentee):** Apa yang terjadi bila server dipanggil dengan alamat IP, bukan
+  namanya, padahal `--cacert` diberikan?
 - **Perintah:**
   ```
   cd ~/labs/track8/8-01
@@ -24,5 +41,8 @@
   jarak 50ms; fase https://toko.lab/api/produk/1; fase --tls-max 1.2 https://toko.lab/api/produk/1; dekat
   IP=$(klien dig +short toko.lab); k -sS "https://$IP/api/produk/1"; echo "exit $?"
   ```
-- **Hasil diharapkan:** sertifikat `CN=toko.lab` dengan SAN `DNS:toko.lab`; dua kali `exit 60` (penanda tangan tidak dikenal, lalu nama tidak cocok); `ALPN: server accepted h2` dan `TLSv1.3`. Dengan jarak 50ms, baris `tls` kurang lebih 0.10 (TLS 1.3) dan 0.15 (TLS 1.2), sedangkan `tcp` tetap kurang lebih 0.05. Perintah terakhir: `exit 60`, karena alamat IP tidak ada di SAN.
+- **Hasil diharapkan:** sertifikat `CN=toko.lab` dengan SAN `DNS:toko.lab`; dua kali `exit 60` (penerbit
+  tidak dikenal, lalu nama tidak cocok); `ALPN: server accepted h2` dan `TLSv1.3`. Dengan jarak 50ms, baris
+  `tls` kurang lebih 0.10 (TLS 1.3) dan 0.15 (TLS 1.2), sedangkan `tcp` tetap kurang lebih 0.05. Perintah
+  terakhir: `exit 60`, karena alamat IP tidak ada di SAN.
 - **Gerbang 2:** Minta mentee menghitung berapa RTT yang dipakai sebelum request terkirim.
