@@ -134,6 +134,9 @@ Authorization: Bearer 8f1c0b7e4a...</code></pre>
 <p>Opaque token yang berumur panjang berfungsi seperti password: siapa yang memegangnya diterima. Karena itu database sebaiknya hanya menyimpan hash-nya. Saat token datang, server menghitung hash lalu mencarinya.</p>
 <p>Ada perbedaan menarik dengan password. Token dibuat oleh mesin, panjang, dan acak, sehingga tidak bisa ditebak dari daftar kata. Untuk token seperti itu, hash cepat seperti SHA-256 sudah memadai, dan hasil yang tetap untuk masukan yang sama justru diperlukan agar bisa dicari. Password buatan manusia tidak demikian, dan tetap membutuhkan BCrypt atau Argon2id.</p>
 
+<h3>Apa yang perlu dicatat bersama token</h3>
+<p>Baris token di database sebaiknya tidak hanya berisi hash. Simpan juga pemiliknya, batas izinnya, waktu dibuat, waktu kedaluwarsa, dan nama yang mudah dikenali, misalnya "aplikasi ponsel lama". Dengan catatan itu server dapat menolak token yang sudah lewat masanya atau dipakai di luar izinnya. Pengguna dapat melihat daftar akses yang masih aktif dan menghapus satu tanpa mengganggu yang lain. Waktu terakhir dipakai juga berguna untuk menemukan token terlupakan yang sudah berbulan-bulan tidak menyentuh server. Token asli cukup ditampilkan satu kali saat dibuat. Bila hilang, pemiliknya membuat token baru, karena server tidak dapat menampilkannya lagi dari hash.</p>
+
 <h2 data-pip="Pilih berdasarkan kebutuhan, bukan tren.">Kapan memakai yang mana</h2>
 <table><tr><th>Keadaan</th><th>Pilihan yang wajar</th></tr>
 <tr><td>aplikasi web biasa dengan satu backend</td><td>session dan cookie</td></tr>

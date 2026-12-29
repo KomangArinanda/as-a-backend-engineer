@@ -138,6 +138,9 @@ request.getSession(true)   <span class="c">// ambil yang ada; bila tidak ada, bu
 <p>Ancaman terakhir disebut <b>CSRF</b>. Browser mengirim cookie otomatis, sehingga halaman jahat dapat mencoba menyuruh browser Anda mengirim request ke aplikasi tempat Anda sedang login. <code>SameSite=Lax</code> menahan sebagian besar bentuk serangan itu, tetapi aplikasi web sungguhan biasanya menambahkan token anti-CSRF. Pembahasan lebih jauh ada di modul 6-03.</p>
 <p>Lab berjalan di <code>localhost</code> tanpa HTTPS, sehingga atribut <code>Secure</code> tidak dipasang. Di server sungguhan atribut itu wajib. <code>HttpOnly</code> juga bukan obat segalanya: script jahat tetap bisa menyuruh browser mengirim request, hanya tidak bisa membawa pulang nomornya.</p>
 
+<h3>Ke mana cookie ikut dikirim</h3>
+<p>Selain atribut di atas, browser juga melihat asal cookie. Tanpa atribut <code>Domain</code>, cookie hanya dikirim ke nama host yang membuatnya. Karena itu cookie dari <code>localhost</code> tidak ikut pada request ke <code>127.0.0.1</code>, walaupun keduanya menunjuk komputer yang sama. Atribut <code>Path</code> membatasi alamat mana di host tersebut yang menerima cookie; nilai <code>/</code> berarti semua alamat. Menambahkan <code>Domain</code> memperluas jangkauan ke subdomain, sehingga lakukan hanya bila memang dibutuhkan. Saat mencari masalah login, periksa header request di tab Network pada developer tools: apakah cookie benar-benar ikut dikirim? Bila tidak, server tidak punya bahan untuk mengenali Anda, betapapun benar kode session-nya.</p>
+
 <h2 data-pip="Session yang baik tahu kapan harus mati.">Umur session</h2>
 <p>Session yang hidup selamanya adalah pintu yang tidak pernah dikunci. Ada beberapa saat ketika session harus berubah atau berakhir.</p>
 <h3>Saat login: nomor baru</h3>
