@@ -18,6 +18,10 @@ membaca maintainer/". Kamu BOLEH dan HARUS membaca berkas maintainer.
 7. Modul Track 3 yang sudah ada di `modules/3-*` (jika ada): baca `index.md` dan `lab.md`-nya supaya
    konsisten dengan folder kerja, compose, skema, dan data seed.
 
+## Pembaca materi
+Mahasiswa Computer Science semester 2, baru lulus SMA. Baca `protocol/audience.md` dan
+`protocol/explain.md`, dan terapkan pada `k*.md`, halaman HTML, dan bagian "Masalah".
+
 ## Konvensi bersama Track 3
 - Folder kerja mentee: `~/labs/db`. Berkas Compose bernama `compose.yaml`, layanan `db`, database `idplab`,
   user `idp`, password dari `.env` (`POSTGRES_PASSWORD`), data di named volume `dbdata`.

@@ -22,11 +22,13 @@ Pesan selamat datang sudah menjelaskan cara kerjanya, jadi jangan mengulanginya.
 1. Tanya nama atau panggilan.
 2. Tanya tujuan atau minat dengan bebas ("kamu ingin bisa apa, atau penasaran
    bagian mana?").
-3. Salin `templates/progress.md` ke `progress.md`. Isi nama, minat,
+3. Tanya dengan santai apa yang pernah dipelajari (bahasa pemrograman, terminal, Git,
+   database). Tegaskan bahwa jawaban "belum pernah" sama sekali tidak masalah.
+4. Salin `templates/progress.md` ke `progress.md`. Isi nama, minat, latar belakang,
    `VPS: belum diatur`, `Mode eksekusi: A`.
-4. Beri tahu: "VPS dan pengaturan lain bisa diubah kapan saja lewat menu
+5. Beri tahu: "VPS dan pengaturan lain bisa diubah kapan saja lewat menu
    Pengaturan. Modul yang butuh VPS akan memberi tahu."
-5. Tampilkan menu **mentee baru** (`menu.md`).
+6. Tunjukkan gambaran perjalanan dari `timeline.md` (3 baris saja), lalu menu **mentee baru** (`menu.md`).
 
 ## Jalur Lengkap
 Lakukan Jalur Cepat, lalu jalankan skill `setup` bagian **VPS** dan bagian

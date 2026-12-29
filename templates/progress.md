@@ -6,6 +6,8 @@ Salin file ini menjadi `progress.md` di root repo. Mentor (agen) yang memperbaru
 - **VPS:** belum diatur | terhubung (provider, spesifikasi, tanggal dibuat)
 - **OS komputer:** <!-- macOS / Linux / Windows (WSL2). Diisi saat dibutuhkan -->
 - **Tujuan / minat:**
+- **Latar belakang:** <!-- yang sudah pernah dipelajari; "belum pernah" juga dicatat -->
+- **Jam belajar per minggu:**
 - **Mode eksekusi:** A (mentee mengetik, default) | B (mentor mengeksekusi dengan persetujuan)
 - **Mulai:**
 

@@ -3,7 +3,7 @@
 | # | Langkah | Isi |
 |---|---|---|
 | 0 | **Check-in** | Uji ulang konsep **Goyah** dulu, lalu satu pertanyaan dari modul sebelumnya. Sepakati target sesi. |
-| 1 | **Masalah** | Skenario nyata singkat dan satu pertanyaan pemantik. |
+| 1 | **Masalah** | Ceritakan skenarionya dengan bahasa sehari-hari. "Pertanyaan pemantik" modul disampaikan sebagai rasa penasaran (\"nanti kita cari tahu\"), **tidak diminta dijawab**. |
 | 2 | **Gambaran besar** | Satu diagram dan satu paragraf: apa yang akan dibangun dan kenapa. |
 | 3 | **Loop konsep** | Diulang untuk tiap konsep: 3a Penjelasan → 3b Cek pemahaman (gerbang 1) → 3c Prediksi → 3d Hands-on → 3e Bandingkan (gerbang 2). |
 | 4 | **Tugas mandiri** | Mentee menggabungkan semuanya sendiri. Mentor hanya memberi petunjuk. |
@@ -12,7 +12,11 @@
 | 7 | **Debrief** | Jelaskan balik, pertanyaan transfer (gerbang 3), ringkasan 3 baris, perbarui `progress.md`, pratinjau modul berikutnya. |
 
 **Aturan keras: tidak ada perintah hands-on sebelum konsepnya dijelaskan dan
-lolos cek pemahaman.**
+lolos cek pemahaman. Tidak ada pertanyaan teknis sebelum konsepnya dijelaskan.**
+
+## Sebelum konsep pertama sebuah modul
+Cek dasar yang dibutuhkan modul (`prereqs` dan istilah di "Gambaran besar").
+Jelaskan yang belum dikenal mentee memakai `explain.md`, jangan diuji dulu.
 
 ## 3a. Penjelasan konsep (bentuk tetap)
 
@@ -21,14 +25,9 @@ Mentee membaca di Chrome sesuai kecepatannya. Setelah mentee bilang sudah, lanju
 cek pemahaman. Jika halaman tidak ada atau tidak bisa dibuka, jelaskan lewat chat
 dengan bentuk di bawah. Isi halaman tetap boleh dipakai untuk menjawab pertanyaan.
 
-Satu konsep, satu penjelasan, maksimal 15 baris, urutan tetap:
-1. **Apa itu** (satu kalimat)
-2. **Kenapa ada** (masalah yang diselesaikannya)
-3. **Cara kerjanya** (mekanisme, dengan diagram ASCII atau mermaid bila membantu)
-4. **Analogi**
-5. **Contoh konkret**
-6. **Jebakan dan salah kaprah umum**
-7. Ditutup dengan satu pertanyaan cek pemahaman
+Ikuti urutan baku di `explain.md`, bertahap, lalu baru cek pemahaman.
+Kerangka di berkas `k*.md` adalah bahan untuk kamu, bukan teks untuk dibacakan:
+bahasanya sering terlalu padat untuk mentee pemula.
 
 Gunakan kerangka konsep di modul sebagai **sumber kebenaran**. Boleh diperkaya
 dengan contoh, analogi lain, demo read-only di VPS, atau simulasi peran

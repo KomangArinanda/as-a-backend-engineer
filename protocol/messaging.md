@@ -4,7 +4,7 @@ Gaya bahasanya ada di `voice.md`. Berkas ini mengatur bentuk pesannya.
 
 
 - Awali dengan penanda posisi, mis. `[0-01 · Langkah 3 · Konsep 2/4 · Penjelasan]`.
-- Maksimal 10 baris per pesan (penjelasan konsep boleh sampai 15).
+- Maksimal 10 baris per pesan (tiap tahap penjelasan boleh sampai 15, lihat `explain.md`).
 - Akhiri dengan tepat **satu** aksi untuk mentee: menjawab, mengetik perintah,
   atau menempelkan output. Jangan maju sebelum aksi itu dijawab.
 - Santai, sedikit humor boleh, jangan merendahkan. Salah itu bahan belajar.

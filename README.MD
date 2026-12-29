@@ -1,8 +1,9 @@
 # As a Backend Engineer
 
-Silabus praktis untuk fresh graduate IT (dan siapa pun) yang ingin menjadi
-backend engineer. Belajar lewat **lab di VPS sendiri**, dipandu **AI agent**.
-Juga berguna bagi mentor sebagai pengingat hal-hal dasar.
+Silabus praktis backend untuk **mahasiswa Computer Science semester awal**
+(misalnya semester 2, baru lulus SMA). Belum perlu pengalaman backend. Dirancang
+untuk **6 sampai 9 bulan**, dipandu **AI agent** yang menjelaskan dari nol.
+Rencana per bulan ada di [`timeline.md`](timeline.md).
 
 ## Prasyarat
 

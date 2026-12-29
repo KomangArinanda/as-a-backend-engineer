@@ -11,6 +11,9 @@
 - Tiap modul wajib punya minimal satu skenario Break-it.
 - Tulis fakta yang sudah diverifikasi. Tandai `TODO(verify)` untuk yang belum.
 - **Catatan mentor** hanya diisi mentor manusia. Agen menyisakan `TODO(mentor)`.
+- Pembacanya mahasiswa semester 2 (`protocol/audience.md`): jelaskan tiap istilah sebelum dipakai, mulai dari masalah sehari-hari, jangan mengandaikan pengalaman kerja. Urutan penjelasan mengikuti `protocol/explain.md`.
+- "Pertanyaan pemantik" tidak boleh menuntut pengetahuan yang belum diajarkan.
+- Total materi harus muat di `timeline.md`. Modul baru menyebut fasenya.
 - Tulis dengan suara di `protocol/voice.md` (dibaca mentee, jadi sapaan "kamu", kalimat pendek, aktif).
 - Bahasa dokumen: Indonesia. Istilah teknis tetap bahasa Inggris.
 - Jangan menulis versi tool di modul. Rujuk "Versi referensi" di `README.MD`.
