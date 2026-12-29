@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Request dan Response HTTP · Modul 0-05 · Jaringan dan HTTP Dasar</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T02:36:33Z">
+<meta name="source-file" content="modules/0-05-jaringan-dan-http-dasar/k5-request-dan-response.md">
+<meta name="source-sha" content="a450c0f8c7">
+<meta name="base-commit" content="aaf0bcd+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 0-05 · Jaringan dan HTTP Dasar</div>
+<h1>Request dan Response HTTP</h1>
+<div class="meta">Konsep 5 dari 6 · sekitar 9 menit baca · belum perlu mengetik apa-apa</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+<div class="goal"><b>Setelah membaca ini, Anda akan tahu:</b><ul><li>bagian-bagian sebuah request dan response</li><li>arti method, path, dan header</li><li>cara melihatnya sendiri dengan <code>curl</code></li></ul></div>
+
+<h2 data-pip="Formulir yang rapi memudahkan semua pihak.">Cerita: formulir di loket</h2>
+<div class="story"><p>Di loket akademik Anda tidak cukup berkata "tolong". Anda mengisi formulir: jenis permohonan, dokumen yang diminta, dan keterangan tambahan. Petugas membalas dengan lembar berformat tetap: status permohonan, keterangan, lalu dokumennya.</p>
+<p>Format yang tetap membuat siapa pun dapat membacanya, walau petugasnya berganti. Di web, format itu bernama HTTP.</p></div>
+
+<h2 data-pip="Banyak istilah, tetapi semuanya akan langsung terlihat di contoh.">Istilah baru</h2>
+<div class="terms">
+<div class="term"><b>HTTP</b><span>kesepakatan bentuk percakapan antara client dan server web</span></div>
+<div class="term"><b>URL</b><span>alamat lengkap yang Anda ketik, misalnya http://127.0.0.1:58105/info</span></div>
+<div class="term"><b>Method</b><span>jenis tindakan yang diminta, misalnya GET</span></div>
+<div class="term"><b>Path</b><span>bagian URL yang menyebut hal yang diminta, misalnya /info</span></div>
+<div class="term"><b>Header</b><span>baris keterangan berbentuk Nama: nilai</span></div>
+<div class="term"><b>Body</b><span>isi pesan, misalnya teks jadwalnya</span></div>
+</div>
+
+<h2 data-pip="Urai satu URL. Tiap potongan punya tugas.">Dari URL menjadi request</h2>
+<pre><code>http://127.0.0.1:58105/info
+<span class="h">http</span>         aturan percakapan
+<span class="h">127.0.0.1</span>    komputer tujuan
+<span class="h">58105</span>        program tujuan
+<span class="h">/info</span>        path: hal yang diminta</code></pre>
+<p>Alamat komputer dan port dipakai untuk <b>menyambung</b>. Setelah tersambung, client menulis pesan request lewat sambungan itu. Path masuk ke baris pertama pesan.</p>
+<p>Mengapa dipisah begitu? Server yang sudah menerima sambungan tidak perlu diberi tahu lagi port-nya. Yang ia perlukan adalah apa yang Anda inginkan darinya.</p>
+
+<h2 data-pip="Empat bagian. Cari baris kosongnya.">Bentuk sebuah request</h2>
+<pre><code><span class="h">GET /info HTTP/1.1</span>        <span class="c"># method, path, versi</span>
+Host: 127.0.0.1:58105     <span class="c"># header</span>
+User-Agent: curl/...      <span class="c"># header: program pengirim</span>
+Accept: */*               <span class="c"># header: jenis isi yang diterima</span>
+                          <span class="c"># baris kosong: header selesai</span></code></pre>
+<p><b>Method</b> <code>GET</code> berarti "berikan data ini". <code>POST</code> berarti "terima data ini untuk diolah", misalnya saat mengirim formulir. Permintaan <code>GET</code> biasanya tidak membawa body.</p>
+<p>Mengapa perlu method? Path yang sama dapat diminta dengan maksud berbeda: melihat daftar pendaftar, atau menambah seorang pendaftar. Method memberi tahu maksud itu.</p>
+<p>Mengapa ada baris kosong? Jumlah header tidak tetap. Baris kosong memberi tanda yang pasti bahwa header sudah habis dan yang berikutnya adalah body.</p>
+
+<h2 data-pip="Polanya mirip request. Anda sudah setengah jalan.">Bentuk sebuah response</h2>
+<pre><code><span class="h">HTTP/1.1 200 OK</span>                          <span class="c"># baris status</span>
+Content-type: text/plain; charset=utf-8  <span class="c"># header: jenis isi</span>
+Content-length: 25                       <span class="c"># header: panjang isi</span>
+                                         <span class="c"># baris kosong</span>
+Halo dari Server Kampus!                 <span class="c"># body</span></code></pre>
+<p>Baris status memuat angka ringkasan hasil, dibahas di konsep berikutnya. <code>Content-type</code> menyebut jenis isi: <code>text/plain</code> berarti teks biasa, <code>text/html</code> berarti halaman web yang harus digambar. <code>charset=utf-8</code> menyebut cara huruf disimpan. Nama header tidak membedakan huruf besar dan kecil.</p>
+<p><code>Content-length</code> menyebut panjang body dalam satuan byte, yaitu satuan ukuran data. Dengan angka itu client tahu kapan isi sudah diterima lengkap.</p>
+<aside class="bot"><p><b>Bit:</b> Pola keduanya sama: baris pertama, header, baris kosong, body.</p></aside>
+<p>Aturan ini tidak mengharuskan client dan server ditulis dengan bahasa yang sama. Server latihan memakai Java, sedangkan <code>curl</code> ditulis dengan bahasa lain. Keduanya saling mengerti karena memakai format yang sama.</p>
+<p>Analogi formulir berhenti di satu titik: petugas loket dapat menebak isian yang keliru, sedangkan program hanya memahami bentuk yang disepakati.</p>
+
+<h2 data-pip="Tanda > dan < akan menjadi sahabat Anda.">Contoh nyata: melihat percakapannya</h2>
+<pre><code>curl -v http://127.0.0.1:58105/</code></pre>
+<p>Dengan <code>-v</code>, baris berawalan <code>&gt;</code> adalah yang <b>dikirim</b>, baris berawalan <code>&lt;</code> yang <b>diterima</b>. Baris berawalan <code>*</code> hanyalah catatan <code>curl</code>. Cuplikannya:</p>
+<pre><code>&gt; GET / HTTP/1.1
+&gt; Host: 127.0.0.1:58105
+&gt;
+&lt; HTTP/1.1 200 OK
+&lt; Content-type: text/plain; charset=utf-8
+&lt; Content-length: 25
+&lt;
+Halo dari Server Kampus!</code></pre>
+<p>Bila hanya ingin melihat response beserta headernya, gunakan <code>curl -i</code>.</p>
+<p>Di dalam <code>ServerKampus.java</code>, bagian bertanda <code>(2)</code> membaca method dan path, lalu menyusun header dan body. Anda tidak perlu memahami seluruhnya. Cukup lihat bahwa setiap bagian response memang ditentukan oleh kode server.</p>
+
+<h2 data-pip="Ikuti satu request dari awal sampai akhir.">Menelusuri satu permintaan</h2>
+<div class="stepper"><div class="lanes"><span class="nk">curl</span><span class="arrow"></span><span class="ns">ServerKampus</span></div>
+<ol><li data-a="k" data-s="">Membaca URL: komputer, port, dan path.</li><li data-a="k" data-s="→">Menyambung ke komputer dan port tersebut.</li><li data-a="k" data-s="→">Mengirim baris <code>GET /info HTTP/1.1</code>, header, dan baris kosong.</li><li data-a="s" data-s="">Membaca method dan path, lalu memilih isi.</li><li data-a="s" data-s="←">Mengirim baris status, header, baris kosong, dan body.</li><li data-a="k" data-s="">Menampilkan body di terminal.</li></ol>
+<div class="ctl"><button type="button" data-d="-1">‹ Mundur</button><span class="n"></span><button type="button" data-d="1">Lanjut ›</button></div></div>
+<p>Untuk <code>/info</code>, keluaran dengan <code>curl -i</code> memperlihatkan isi <code>Perpustakaan buka pukul 08.00 sampai 16.00.</code> di bawah baris kosong. Semua baris di atasnya adalah keterangan tentang isi itu, bukan bagian dari isinya.</p>
+<p>Satu request menghasilkan satu response. Bila sebuah halaman web memuat teks, gambar, dan berkas tampilan, browser mengirim beberapa request, satu untuk tiap hal yang diperlukan. Itu sebabnya log server dapat menampilkan lebih dari satu baris saat Anda membuka satu halaman di browser, misalnya permintaan ikon tab <code>/favicon.ico</code>.</p>
+<p>Setiap request juga berdiri sendiri. Secara bawaan server tidak mengingat permintaan sebelumnya. Semua yang perlu diketahui server harus ada di dalam request: method, path, header, dan bila perlu body. Cara aplikasi mengenali pengguna yang sudah masuk dibangun di atas aturan ini, dan dibahas di modul lain.</p>
+<table><tr><th>Bagian</th><th>Request</th><th>Response</th></tr><tr><td>Baris pertama</td><td>method, path, versi</td><td>versi, status, keterangan</td></tr><tr><td>Header</td><td>keterangan dari client</td><td>keterangan dari server</td></tr><tr><td>Body</td><td>data yang dikirim, bila ada</td><td>isi jawaban</td></tr></table>
+
+<h2 data-pip="Dua salah paham yang umum. Periksa dugaan Anda.">Salah kaprah</h2>
+<div class="box bad"><b>"Seluruh URL ditulis di baris pertama request."</b> Pada contoh di atas hanya path yang ditulis; komputer muncul di header <code>Host</code>.</div>
+<div class="box bad"><b>"Isi response selalu halaman web."</b> Isinya bisa teks, gambar, atau data lain. Header <code>Content-type</code> yang menerangkannya.</div>
+
+<h2 data-pip="Petunjuknya ada di header. Tebak dahulu.">Studi kasus: tag yang ikut tampil</h2>
+<h3>Laporan</h3><p>Panitia menambah halaman pengumuman. Di browser muncul tulisan apa adanya, lengkap dengan <code>&lt;h1&gt;</code>, bukan judul besar.</p>
+<h3>Kode yang berjalan</h3><p>Salinan server dengan halaman tambahan. Semua halaman memakai jenis isi yang sama:</p>
+<pre><code>if (path.equals("/pengumuman")) {
+    return "&lt;h1&gt;Ujian dipindah ke ruang B204&lt;/h1&gt;";
+}
+// di bagian (2):
+tukar.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");</code></pre>
+<h3>Gejala</h3><p>Browser menampilkan <code>&lt;h1&gt;Ujian dipindah ke ruang B204&lt;/h1&gt;</code>.</p>
+<div class="quiz"><b>Tebak dulu:</b> apa yang membuat browser tidak menggambarnya sebagai judul?<div class="opts"><button type="button" data-ok="0">Server mati</button><button type="button" data-ok="1">Header menyatakan isinya teks biasa</button><button type="button" data-ok="0">Path-nya terlalu panjang</button></div><p class="why">Browser mempercayai keterangan jenis isi dari server.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3><pre><code>curl -i http://127.0.0.1:58105/pengumuman
+HTTP/1.1 200 OK
+Content-type: text/plain; charset=utf-8
+Content-length: 38
+
+&lt;h1&gt;Ujian dipindah ke ruang B204&lt;/h1&gt;</code></pre>
+<h3>Akar masalah</h3><p>Isinya HTML, tetapi header menyebutnya <code>text/plain</code>.</p>
+<h3>Perbaikan</h3><pre><code>String jenis = "text/plain; charset=utf-8";
+if (path.equals("/pengumuman")) {
+    jenis = "text/html; charset=utf-8";
+}
+tukar.getResponseHeaders().set("Content-Type", jenis);</code></pre>
+<p>Compile ulang dan nyalakan ulang server.</p>
+<h3>Bukti</h3><pre><code>Content-type: text/html; charset=utf-8</code></pre>
+<p>Body-nya tetap sama; browser kini menampilkannya sebagai judul.</p>
+<h3>Pelajaran</h3><p>Saat tampilan aneh, periksa header, bukan hanya isi.</p>
+</div>
+
+<h2 data-pip="Sebut keempat bagian pesan tanpa melihat.">Rangkuman</h2>
+<div class="box good"><ol><li>Request: method, path, header, dan kadang body.</li><li>Response: status, header, dan body.</li><li><code>curl -v</code> memperlihatkan keduanya; <code>Content-type</code> menerangkan jenis isi.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Saat Anda membuka sebuah halaman, menurut Anda apa method yang dipakai browser?</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan kabari mentor. Bila ada bagian yang masih kabur, sampaikan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 10.36 CST · sumber <code>modules/0-05-jaringan-dan-http-dasar/k5-request-dan-response.md</code> (sha a450c0f8c7) · commit dasar aaf0bcd (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Silakan membaca perlahan, tidak ada yang mengejar.','Belum paham itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan dijumpai lagi saat dipakai.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Anda sudah sampai. Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasan Anda juga sama.':'Belum tepat, dan itu bagus: tebakan yang meleset biasanya lebih diingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>
