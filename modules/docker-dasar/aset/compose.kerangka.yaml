@@ -1,0 +1,23 @@
+# Kerangka Compose. Isi empat bagian bertanda ____ (lihat lab.md).
+name: idp-lab-docker-dasar
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8611:____"
+    environment:
+      NAMA_APP: "Buku Tamu Compose"
+      REDIS_HOST: "____"
+    mem_limit: 256m
+    cpus: 0.5
+    depends_on:
+      - db
+  db:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - ____:/data
+    mem_limit: 128m
+    cpus: 0.5
+volumes:
+  ____:

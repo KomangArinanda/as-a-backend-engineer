@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Image dan Container · Docker Dasar</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T09:37:12Z">
+<meta name="source-file" content="modules/docker-dasar/k1-image-dan-container.md">
+<meta name="source-sha" content="8cc661bf1a">
+<meta name="base-commit" content="59531f1+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Docker Dasar</div>
+<h1>Image dan Container</h1>
+<div class="meta">Konsep 1 dari 5</div>
+<div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah baca ini, Anda akan tahu:</b><ul><li>mengapa program yang jalan di satu laptop bisa gagal di laptop lain,</li><li>apa beda image dan container,</li><li>ke mana perginya berkas yang dibuat di dalam container.</li></ul></div>
+
+<h2 data-pip="Cerita ini mungkin pernah Anda alami. Baca pelan saja.">"Di laptop saya jalan"</h2>
+<div class="story"><p>Anda membuat buku tamu digital untuk acara himpunan. Di laptop Anda semuanya lancar. Pagi hari acara, panitia menyalinnya ke laptop mereka. Lalu:</p><ol class="pain"><li>laptop panitia belum punya Java, program yang dibutuhkan untuk menjalankan aplikasi itu,</li><li>setelah Java dipasang, versinya berbeda dari milik Anda,</li><li>ada pengaturan di laptop Anda yang tidak pernah Anda catat, sehingga tidak ada yang tahu harus diisi apa.</li></ol></div>
+<p>Masalahnya bukan pada kode Anda. Sebuah program tidak pernah berjalan sendirian. Ia bergantung pada banyak hal di sekitarnya: program pendukung, versinya, susunan folder, dan pengaturan. Ketika Anda hanya mengirim kode, semua hal di sekitarnya tertinggal di laptop Anda.</p>
+<p>Ide penyelesaiannya sederhana: jangan kirim kodenya saja, kirim <b>sekaligus dengan lingkungannya</b>. Alat yang paling umum untuk membungkus, mengirim, dan menjalankan paket seperti ini bernama <b>Docker</b>.</p>
+
+<h2 data-pip="Empat istilah saja dulu. Anda pasti bisa.">Istilah baru</h2>
+<div class="terms"><div class="term"><b>Docker</b><span>alat untuk membuat dan menjalankan paket aplikasi beserta lingkungannya</span></div><div class="term"><b>Image</b><span>paket beku berisi program dan semua berkas yang ia butuhkan</span></div><div class="term"><b>Container</b><span>image yang sedang (atau pernah) dijalankan</span></div><div class="term"><b>Process</b><span>program yang sedang berjalan di komputer</span></div></div>
+
+<h2 data-pip="Bayangkan cetakan dan kue, lalu baca langkahnya.">Cara kerjanya</h2>
+<div class="flow"><div><b>1. Image tersedia</b>diunduh dari internet atau Anda buat sendiri</div><div class="ar">→</div><div><b>2. Container dibuat</b>Docker menambah lapisan kosong yang bisa ditulisi</div><div class="ar">→</div><div><b>3. Process menyala</b>satu program utama dijalankan</div><div class="ar">→</div><div><b>4. Selesai</b>program berhenti, container ikut berhenti</div></div>
+<p><b>Mengapa image dibuat beku?</b> Supaya isinya sama di mana pun dipakai. Kalau isinya bisa berubah diam-diam, paket yang Anda uji hari Senin belum tentu sama dengan paket yang dipakai panitia hari Sabtu. Image yang sudah jadi tidak diubah lagi. Bila ada perbaikan, Anda membuat image baru.</p>
+<p><b>Mengapa perlu container?</b> Program yang berjalan hampir selalu menulis sesuatu: berkas sementara, catatan kejadian, data. Karena image beku, Docker menyiapkan satu lapisan tambahan yang boleh ditulisi untuk tiap container. Semua tulisan container masuk ke lapisan miliknya sendiri. Container lain dari image yang sama tidak melihatnya, dan image di bawahnya tetap utuh.</p>
+<p><b>Mengapa container berhenti sendiri?</b> Container hidup selama process utamanya hidup. Kalau process itu perintah singkat seperti <code>ls</code> (menampilkan daftar berkas), container selesai dalam hitungan detik. Kalau process itu aplikasi yang terus menunggu permintaan, container tetap menyala.</p>
+<p>Analogi: image adalah cetakan kue, container adalah kue yang dibuat dari cetakan itu. Menghias satu kue tidak mengubah cetakannya, dan kue lain tidak ikut terhias. Analogi ini berhenti di satu titik: kue tidak bisa dimatikan lalu dinyalakan lagi, sedangkan container bisa.</p>
+<aside class="bot"><p><b>Bit:</b> Image itu paketnya, container itu paket yang dijalankan. Keduanya punya daftar sendiri: <code>docker image ls</code> dan <code>docker ps</code>.</p></aside>
+
+<h2 data-pip="Container sering disamakan dengan mesin virtual. Mari luruskan.">Container bukan komputer di dalam komputer</h2>
+<p>Anda mungkin pernah mendengar mesin virtual, yaitu komputer tiruan lengkap yang menyalakan sistem operasinya sendiri. Container berbeda. Ia meminjam inti sistem operasi Linux (disebut <b>kernel</b>) dari komputer yang menjalankannya, lalu diberi pandangan terpisah: folder sendiri, daftar process sendiri, dan jaringan sendiri.</p>
+<p>Akibatnya container ringan dan cepat menyala, karena tidak perlu menghidupkan sistem operasi dari awal. Di macOS dan Windows, Docker menjalankan sebuah mesin virtual Linux kecil di belakang layar, lalu container meminjam kernel mesin itu.</p>
+
+<h2 data-pip="Perintahnya pendek. Baca satu per satu.">Contoh: satu image, dua container</h2>
+<p><code>nginx:alpine</code> adalah image kecil berisi program penyaji halaman web. Bagian sebelum titik dua adalah nama image, bagian sesudahnya disebut <b>tag</b>, semacam label varian.</p>
+<pre><code>docker run --rm nginx:alpine sh -c 'echo halo > /tmp/catatan.txt; ls /tmp'
+<span class="c"># catatan.txt</span>
+docker run --rm nginx:alpine ls /tmp
+<span class="c"># (tidak ada keluaran)</span></code></pre>
+<table><tr><th>Bagian</th><th>Arti</th></tr><tr><td><code>docker run</code></td><td>buat container baru dari sebuah image, lalu jalankan</td></tr><tr><td><code>--rm</code></td><td>hapus container itu otomatis sesudah selesai</td></tr><tr><td><code>sh -c '...'</code></td><td>jalankan baris perintah di dalam container</td></tr></table>
+<p>Telusuri dari awal. Baris pertama membuat container A, menulis <code>catatan.txt</code> di lapisan tulisnya, menampilkannya, lalu A dihapus. Baris kedua membuat container B yang baru, berangkat dari isi image yang sama. Berkas buatan A tidak pernah menjadi bagian dari image, sehingga B tidak mempunyainya.</p>
+<p>Saat pertama kali menjalankan sebuah image, Docker mengunduhnya lebih dulu. Itu sebabnya perintah pertama bisa lebih lama daripada berikutnya.</p>
+<h3>Perintah untuk melihat keadaan</h3>
+<table><tr><th>Perintah</th><th>Menampilkan</th></tr><tr><td><code>docker image ls</code></td><td>image yang ada di komputer</td></tr><tr><td><code>docker ps</code></td><td>container yang sedang jalan</td></tr><tr><td><code>docker ps -a</code></td><td>semua container, termasuk yang sudah berhenti</td></tr><tr><td><code>docker logs &lt;nama&gt;</code></td><td>keluaran program di container</td></tr></table>
+
+<h2 data-pip="Ikuti satu container dari lahir sampai dihapus.">Perjalanan hidup sebuah container</h2>
+<p>Agar kata "container" tidak terasa abstrak, ikuti satu container dari awal sampai akhir. Pertama, Docker memastikan image yang diminta tersedia di komputer. Jika belum ada, image diunduh dari <b>registry</b>, yaitu gudang image di internet. Yang paling sering dipakai bernama Docker Hub. Anda cukup menyebut nama image, lalu Docker yang mencarinya.</p>
+<p>Kedua, Docker membuat container: menyiapkan lapisan tulis yang masih kosong, menyiapkan jaringan, dan mencatat pengaturan yang Anda minta. Pada tahap ini program belum berjalan. Ketiga, program utama dinyalakan dan container berstatus <code>Up</code>. Keempat, program selesai atau dihentikan, lalu status berubah menjadi <code>Exited</code>. Container yang berhenti <b>masih ada</b> di komputer, lengkap dengan lapisan tulis dan catatan keluarannya, sampai Anda menghapusnya.</p>
+<p>Karena itu ada beberapa perintah yang mirip tetapi berbeda arti. <code>docker stop</code> meminta program berhenti. <code>docker start</code> menyalakan kembali container yang sama. <code>docker rm</code> menghapus container. <code>docker run</code> selalu membuat container <b>baru</b>, sehingga menjalankannya lima kali menghasilkan lima container. Opsi <code>--rm</code> meminta Docker langsung menghapus container begitu program selesai, cocok untuk percobaan singkat.</p>
+<p>Satu hal lagi yang berguna di komputer bersama: Anda dapat membatasi sumber daya sebuah container. <code>--memory 256m</code> membatasi memori, dan <code>--cpus 0.5</code> membatasi pemakaian prosesor menjadi setengah inti. Tanpa batas, satu program yang bermasalah dapat menghabiskan sumber daya yang dibutuhkan program lain. Di tugas mandiri Anda akan memakainya.</p>
+
+<h2 data-pip="Dua hal ini paling sering menjebak pemula.">Salah kaprah</h2>
+<div class="box bad"><b>"Container itu mesin virtual."</b> Container tidak menyalakan sistem operasi sendiri. Ia process biasa yang diberi pandangan terpisah.</div>
+<div class="box bad"><b>"Saya sudah mengubah berkas di container, jadi image saya sudah benar."</b> Perubahan itu hanya ada di lapisan container tersebut. Image tidak berubah.</div>
+
+<h2 data-pip="Sekarang coba jadi penyelidik untuk satu laporan.">Studi kasus: sapaan lama yang tidak mau pergi</h2>
+<h3>Laporan</h3>
+<p>"Saya sudah mengganti sapaan menjadi <i>Selamat datang</i> dan sudah membangun ulang image, tetapi yang tampil masih <i>Halo</i>."</p>
+<h3>Kode yang berjalan</h3>
+<p>Aplikasi buku tamu dibungkus menjadi image bernama <code>buku-tamu</code> (cara membuatnya ada di konsep berikutnya, <code>docker build</code>). Container pertama dinyalakan dari image itu di port 8614, yaitu nomor pintu untuk menghubungi aplikasi. Sesudah itu kode diubah dan image dibangun ulang dengan nama yang sama.</p>
+<h3>Gejala</h3>
+<pre><code>curl http://127.0.0.1:8614/
+<span class="c"># Halo dari Buku Tamu          (sesudah build ulang pun tetap begini)</span></code></pre>
+<p><code>curl</code> adalah perintah untuk mengirim permintaan ke aplikasi dan menampilkan jawabannya.</p>
+<div class="quiz"><b>Tebak dulu:</b> apa penyebab yang paling masuk akal?<div class="opts"><button type="button" data-ok="0">Build ulang tidak melakukan apa-apa</button><button type="button" data-ok="1">Container yang menjawab masih dibuat dari image lama</button><button type="button" data-ok="0">curl menyimpan jawaban lama</button></div><p class="why">Periksa daftar container untuk memastikannya.</p></div>
+<div class="reveal">
+<h3>Penyelidikan</h3>
+<pre><code>docker ps
+<span class="c"># kolom IMAGE berisi 7645dce3faf7, bukan nama buku-tamu</span></code></pre>
+<p>Angka acak itu adalah ID image lama. Nama <code>buku-tamu</code> sudah berpindah ke image baru, sehingga Docker hanya bisa menyebut image lama dengan ID-nya.</p>
+<h3>Akar masalah</h3>
+<p>Container yang sedang jalan tetap memakai image yang dipakai saat ia dibuat. Membangun image baru tidak menyentuh container lama.</p>
+<h3>Perbaikan</h3>
+<p>Buat container baru dari image baru. Di kasus ini container baru diberi port 8615 agar keduanya bisa dibandingkan. Pada pemakaian sehari-hari, container lama dihentikan dan dihapus dulu, lalu container baru memakai port yang sama.</p>
+<h3>Bukti</h3>
+<pre><code>curl http://127.0.0.1:8615/
+<span class="c"># Selamat datang di Buku Tamu</span></code></pre>
+<h3>Pelajaran</h3>
+<p>Setelah build, tanyakan: container mana yang sedang menjawab, dan dibuat dari image yang mana?</p>
+</div>
+
+<h2 data-pip="Tiga poin, lalu Anda selesai.">Rangkuman</h2>
+<div class="box good"><ol><li>Image adalah paket beku berisi program beserta lingkungannya.</li><li>Container adalah image yang dijalankan, dengan lapisan tulis miliknya sendiri.</li><li>Perubahan di container tidak mengubah image, dan image baru tidak mengubah container lama.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan dua hal di laptop Anda yang dibutuhkan sebuah program selain kodenya.</p></details>
+<div class="next"><b>Sudah selesai baca?</b> Kembali ke terminal dan beri tahu mentor. Bagian mana yang masih kabur? Sampaikan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 17.37 CST · sumber <code>modules/docker-dasar/k1-image-dan-container.md</code> (sha 8cc661bf1a) · commit dasar 59531f1 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum paham itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti Anda akan bertemu lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+<!-- skala:mulai -->
+<style>#skala{position:fixed;top:60px;right:12px;z-index:10;display:flex;flex-direction:column;gap:6px}#skala button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font:700 14px system-ui}@media (max-width:899px),print{#skala{display:none}}</style>
+<div id="skala"><button type="button" data-z="1.15" title="Perbesar" aria-label="Perbesar">A+</button><button type="button" data-z="0.87" title="Perkecil" aria-label="Perkecil">A−</button></div>
+<script>(function(){
+var user=1;
+function read(){try{user=parseFloat(localStorage.getItem('idp-zoom'))||1}catch(e){}}
+function apply(){
+  // outerWidth tidak berubah oleh zoom browser, jadi Ctrl +/- tetap bekerja.
+  var w=window.outerWidth||innerWidth,z=Math.min(3,Math.max(1,w/1280))*user;
+  z=Math.min(z,Math.max(1,innerWidth/760));
+  document.documentElement.style.zoom=z;
+}
+document.querySelectorAll('#skala button').forEach(function(b){b.onclick=function(){
+  user=Math.min(2.5,Math.max(0.6,user*parseFloat(b.dataset.z)));
+  try{localStorage.setItem('idp-zoom',user)}catch(e){}
+  apply();
+}});
+addEventListener('resize',apply);
+addEventListener('storage',function(e){if(e.key==='idp-zoom'){read();apply()}});
+read();apply();
+})();</script>
+<!-- skala:selesai -->
+</body>
+</html>

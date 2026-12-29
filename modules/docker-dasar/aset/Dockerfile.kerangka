@@ -1,0 +1,10 @@
+# Kerangka Dockerfile. Isi tiga bagian bertanda ____ (lihat lab.md).
+FROM eclipse-temurin:21-jdk
+WORKDIR /app
+# 1. salin kode sumber ke dalam image
+COPY ____ .
+# 2. compile saat image dibangun
+RUN ____
+EXPOSE 8080
+# 3. perintah saat container dinyalakan
+CMD ["java", "____"]
