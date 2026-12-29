@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="idp-template" content="v2">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>TLS: jalur rahasia dengan identitas · Modul 8-01 · HTTP Lifecycle</title>
+<script>
+(function(){var t;try{t=localStorage.getItem('idp-theme')}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})();
+</script>
+<style>
+/* Tema "laboratorium komputer": kertas grid saat terang, layar terminal saat gelap. */
+:root{--bg:#f3f6f4;--grid:#dfe7e2;--fg:#17231d;--muted:#52635a;--card:#fff;--line:#c9d6ce;--accent:#08704a;--accent-bg:#e2f3ea;--ok:#146c43;--ok-bg:#e5f5ec;--warn:#9a3412;--warn-bg:#fdeee6;--code-bg:#0e1712;--code-fg:#d7f5e3}
+:root[data-theme=dark]{--bg:#0a0f0d;--grid:#14211a;--fg:#d9e8df;--muted:#8da598;--card:#101813;--line:#23352b;--accent:#3ddc97;--accent-bg:#10291d;--ok:#5fe0a0;--ok-bg:#0f2619;--warn:#ff9f7a;--warn-bg:#2b1710;--code-bg:#050806;--code-fg:#c6f7d9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--fg);font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px;background:var(--bg);min-height:100vh}
+h1,h2,h3,.kicker,.meta,summary,.term b,button,th{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.kicker{font-size:13px;color:var(--accent);font-weight:700;padding-right:52px}.kicker::before{content:"$ "}
+h1{font-size:28px;line-height:1.3;margin:.4em 0}
+h1::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){h1::after{animation:none}html{scroll-behavior:auto}}
+h2{font-size:20px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px dashed var(--line);scroll-margin-top:60px}h2::before{content:"> ";color:var(--accent)}
+h3{font-size:17px;margin:1.4em 0 .3em}h3::before{content:"# ";color:var(--muted)}
+p{margin:.7em 0}.meta{color:var(--muted);font-size:14px}
+.dots{display:flex;gap:6px;margin:14px 0 4px}.dots i{width:28px;height:6px;border-radius:1px;background:var(--line)}.dots i.on{background:var(--accent)}
+#theme{position:fixed;top:12px;right:12px;z-index:10;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:11}
+.goal{background:var(--accent-bg);border:1px solid var(--accent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.goal ul{margin:.4em 0 0;padding-left:1.2em}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:6px 18px}
+.pain li{margin:.35em 0}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.term{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.term b{display:block;color:var(--accent);font-size:15px}.term span{font-size:15px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:15px}
+.flow div b{display:block}.flow .ar{flex:0 0 auto;background:none;border:0;padding:0;align-self:center;font-size:22px;color:var(--accent)}
+pre{position:relative;background:var(--code-bg);color:var(--code-fg);padding:30px 16px 14px;border:1px solid var(--line);border-radius:8px;overflow:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;margin:14px 0}
+pre::before{content:"● ● ●";position:absolute;top:6px;left:12px;font-size:9px;letter-spacing:2px;opacity:.45}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--accent-bg);padding:1px 5px;border-radius:4px}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:#8fb996}.h{color:#ffcf7a}
+button.cp{position:absolute;top:5px;right:8px;font-size:12px;background:#1f3329;color:#d7f5e3;border:0;border-radius:4px;padding:2px 8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--accent-bg)}
+.box{border-radius:6px;padding:12px 16px;margin:14px 0}
+.bad{background:var(--warn-bg);border-left:4px solid var(--warn)}.bad b{color:var(--warn)}
+.good{background:var(--ok-bg);border-left:4px solid var(--ok)}.good b{color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:10px 0}summary{cursor:pointer;font-weight:600;font-size:15px}
+.toc{position:sticky;top:8px;z-index:8;margin-right:52px}.toc a{display:block;color:var(--fg);padding:4px 0;text-decoration:none}
+.quiz,.stepper{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:16px 0}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button,.ctl button{font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;text-align:left}
+.opts button.yes{background:var(--ok-bg);border-color:var(--ok)}.opts button.no{background:var(--warn-bg);border-color:var(--warn)}
+.lanes{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.lanes span{padding:6px 8px;min-width:0;overflow-wrap:anywhere;border:2px solid var(--line);border-radius:6px}
+.lanes span.on{border-color:var(--accent);background:var(--accent-bg)}
+.lanes .arrow{border:0;font-size:30px;color:var(--accent)}
+.stepper ol{min-height:5.2em;padding-left:1.4em}
+.ctl{display:flex;justify-content:space-between;align-items:center}.ctl button:disabled{opacity:.35}
+.bot{display:flex;gap:12px;align-items:flex-start;margin:18px 0}
+.bot svg{flex:0 0 54px;width:54px;height:62px;color:var(--accent)}
+.bot p{position:relative;margin:4px 0 0;background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.55}
+.bot p::before{content:"";position:absolute;left:-7px;top:16px;width:11px;height:11px;background:var(--card);border-left:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(45deg)}
+.bot b{display:block;font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+#pal{position:fixed;right:10px;bottom:10px;z-index:9;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;--pal:#c2410c}
+:root[data-theme=dark] #pal{--pal:#ffb454}
+#pal button{pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;color:var(--pal)}
+#pal svg{width:52px;height:56px;display:block}
+#pal p{pointer-events:auto;margin:0;max-width:220px;background:var(--card);color:var(--fg);border:1.5px solid var(--pal);border-radius:12px 12px 2px 12px;padding:8px 12px;font-size:14px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+@media print{#pal,#theme,#bar{display:none}}
+td,th,code{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.next{margin-top:40px;background:var(--ok-bg);border:1px solid var(--ok);border-radius:8px;padding:16px 20px}
+.stamp{margin-top:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<!--stamp:head:begin-->
+<meta name="generated-at" content="2026-12-29T00:59:51Z">
+<meta name="source-file" content="modules/8-01-http-lifecycle/k2-tls.md">
+<meta name="source-sha" content="4ba3c6d0f2">
+<meta name="base-commit" content="2a89026+uncommitted">
+<!--stamp:head:end-->
+</head>
+<body>
+<div id="bar"></div>
+<button type="button" id="theme" aria-label="Ganti mode terang atau gelap">◐</button>
+<main>
+<div class="kicker">Modul 8-01 · HTTP Lifecycle</div>
+<h1>TLS: jalur rahasia dengan identitas</h1>
+<div class="meta">Konsep 2 dari 5 · sekitar 12 menit baca · belum perlu mengetik apa pun</div>
+<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+<div class="goal"><b>Setelah membaca halaman ini, Anda akan tahu:</b><ul><li>apa yang dilindungi TLS dan apa yang tidak</li><li>apa saja yang diperiksa klien pada sertifikat</li><li>berapa RTT yang dipakai handshake, dan di mana TLS berakhir pada arsitektur dengan proxy</li></ul></div>
+<h2 data-pip="Jaringan di tengah jalan bukan milik Anda.">Cerita</h2>
+<div class="story"><p>Koneksi TCP sudah terbuka. Request berisi kata sandi atau token akan melewati banyak perangkat: router, jaringan Wi-Fi umum, penyedia internet. Ada dua risiko:</p><ol class="pain"><li>seseorang di tengah jalan membaca atau mengubah isinya;</li><li>seseorang menyamar sebagai server Anda dan menerima data itu secara langsung.</li></ol><p>TLS menjawab keduanya. HTTPS adalah HTTP yang berjalan di atas TLS.</p></div>
+<h2 data-pip="Kenali dulu istilahnya; semuanya dipakai lagi di bawah.">Istilah baru</h2>
+<div class="terms"><div class="term"><b>TLS</b><span>protokol yang mengenkripsi koneksi dan memeriksa identitas server</span></div><div class="term"><b>handshake</b><span>pertukaran pesan awal untuk menyepakati kunci</span></div><div class="term"><b>sertifikat</b><span>berkas berisi nama, kunci publik, masa berlaku, dan tanda tangan penerbit</span></div><div class="term"><b>CA</b><span>pihak penerbit sertifikat yang dipercaya klien</span></div><div class="term"><b>SAN</b><span>Subject Alternative Name: daftar nama yang sah untuk sertifikat</span></div><div class="term"><b>ALPN</b><span>cara memilih protokol aplikasi di dalam handshake</span></div><div class="term"><b>TLS termination</b><span>titik tempat TLS dibuka, misalnya di reverse proxy</span></div></div>
+<h2 data-pip="Empat langkah, satu demi satu.">Cara kerja</h2>
+<div class="flow"><div><b>1. Sapa</b>klien mengirim versi, cipher, nama tujuan, dan bahan kunci</div><div class="ar">→</div><div><b>2. Jawab</b>server memilih, mengirim sertifikat dan bukti memegang kunci privat</div><div class="ar">→</div><div><b>3. Periksa</b>klien memeriksa penerbit, waktu, dan nama</div><div class="ar">→</div><div><b>4. Kunci</b>keduanya memakai kunci sesi untuk semua data</div></div>
+<h3>Mengapa dua jenis kunci</h3><p>Sertifikat memuat kunci publik. Pasangannya, kunci privat, hanya dipegang server. Server membuktikan kepemilikannya dengan menandatangani isi handshake. Data aplikasi sendiri tidak dienkripsi dengan kunci itu. Kedua pihak membentuk kunci sesi yang berbeda untuk tiap koneksi, karena enkripsi simetris jauh lebih murah dan kebocoran satu sesi tidak membuka sesi lain.</p>
+<h3>Tiga pemeriksaan klien</h3><table><tr><th>Pemeriksaan</th><th>Pertanyaan</th></tr><tr><td>Penerbit</td><td>Apakah tanda tangannya berujung pada CA yang saya percayai?</td></tr><tr><td>Waktu</td><td>Apakah hari ini berada di dalam masa berlaku?</td></tr><tr><td>Nama</td><td>Apakah nama yang saya panggil ada di daftar SAN?</td></tr></table>
+<p>Ketiganya harus lolos. Sertifikat yang sah untuk nama lain tidak berguna, karena penyerang juga bisa memiliki sertifikat sah untuk domainnya sendiri. Di lab, sertifikat dibuat sendiri (self-signed), jadi klien tidak mempercayainya sampai Anda memberikannya lewat <code>--cacert</code>.</p>
+<pre><code>$ openssl x509 -in certs/toko.crt -noout -subject -ext subjectAltName
+subject=CN = toko.lab
+X509v3 Subject Alternative Name:
+    DNS:toko.lab</code></pre>
+<aside class="bot"><p><b>Bit:</b> Klien memeriksa tiga hal: siapa yang menandatangani, kapan berlaku, dan untuk nama apa.</p></aside>
+<h3>Biaya handshake</h3><p>Handshake berjalan di atas TCP, jadi urutannya: satu RTT untuk TCP, lalu TLS. TLS 1.3 memerlukan satu RTT karena klien sudah mengirim bahan kunci pada pesan pertama. TLS 1.2 umumnya memerlukan dua. Dengan jarak buatan 50 ms di lab, hasil <code>fase</code> kurang lebih seperti ini:</p>
+<table><tr><th>Titik</th><th>TLS 1.3</th><th>TLS 1.2</th></tr><tr><td>tcp selesai</td><td>0.05</td><td>0.05</td></tr><tr><td>tls selesai</td><td>0.10</td><td>0.15</td></tr><tr><td>byte pertama</td><td>0.16</td><td>0.21</td></tr></table>
+<p>Angka <code>curl</code> bersifat kumulatif sejak awal, jadi lama satu fase adalah selisih dua angka berurutan. Angka Anda bisa sedikit berbeda.</p>
+<h3>ALPN dan versi HTTP</h3><p>Di dalam handshake klien menawarkan <code>h2,http/1.1</code> dan server memilih satu. Karena dipilih di dalam handshake, tidak ada RTT tambahan untuk beralih ke HTTP/2.</p>
+<pre><code>* SSL connection using TLSv1.3 / ...
+* <span class="h">ALPN: server accepted h2</span></code></pre>
+<h3>Di mana TLS berakhir</h3><p>Banyak sistem membuka TLS di reverse proxy atau load balancer, lalu meneruskan request ke aplikasi. Sertifikat cukup dikelola di satu tempat, dan aplikasi tidak perlu tahu tentang kunci privat. Konsekuensinya, koneksi proxy ke aplikasi adalah koneksi lain: ia bisa tanpa enkripsi (hanya pantas di jaringan yang terkendali) atau dienkripsi lagi. Lab ini memakai Nginx sebagai titik itu.</p>
+<h3>Yang tidak dijamin TLS</h3><p>TLS tidak memeriksa apakah aplikasi di ujung bebas celah, apakah pengguna berhak, atau apakah data disimpan dengan aman. Ia menjamin jalur yang tertutup menuju pemegang nama itu, tidak lebih. Pihak di tengah jalan juga masih bisa mengetahui ke alamat mana Anda terhubung dan kira-kira berapa banyak data yang lewat.</p>
+<h3>Menelusuri satu handshake</h3><p>Saat Anda menjalankan <code>k -v</code>, urutan pesannya terlihat satu per satu. <code>Client hello</code> membawa versi yang didukung, nama tujuan (SNI), dan daftar ALPN. <code>Server hello</code> memilih parameter. Sesudah itu server mengirim <code>Certificate</code> dan <code>CERT verify</code>, yaitu bukti bahwa ia memegang kunci privat pasangan sertifikat itu. <code>Finished</code> dari kedua pihak memastikan tidak ada yang mengubah isi handshake di tengah jalan.</p>
+<p>Baru sesudah itu request dikirim. Bila salah satu pemeriksaan gagal, klien memutus koneksi sebelum mengirim satu header pun, sehingga token Anda tidak pernah sampai ke pihak yang tidak dipercaya. Kode keluar <code>curl</code> untuk kegagalan sertifikat adalah <code>60</code>.</p>
+<p>Masa berlaku sertifikat juga berarti tanggung jawab operasional. Sertifikat yang habis menghentikan semua klien sekaligus pada satu titik waktu, tanpa ada perubahan kode. Karena itu pembaruan sertifikat sebaiknya otomatis dan sisa harinya dipantau.</p>
+<div class="box bad"><b>Salah kaprah:</b> "<code>curl -k</code> hanya mematikan peringatan." Ia mematikan pemeriksaan identitas, sehingga koneksi terenkripsi bisa berujung pada penyamar.</div>
+<div class="box bad"><b>Salah kaprah:</b> "Ada gembok berarti situsnya tepercaya." Gembok hanya menyatakan jalur dan nama.</div>
+<p>Analoginya: memeriksa kartu identitas (diterbitkan instansi yang dipercaya, atas nama yang benar, belum kedaluwarsa) sebelum menyerahkan berkas dalam amplop tersegel. Analogi ini berhenti karena kartu identitas dilihat sekali, sedangkan TLS diperiksa pada setiap koneksi baru.</p>
+<h2 data-pip="Baca pesan galatnya dengan teliti.">Studi kasus: nama baru, semua klien menolak</h2>
+<h3>Laporan</h3><p>Tim menambahkan alamat <code>api.toko.lab</code> yang mengarah ke server yang sama. "DNS sudah benar, tetapi semua panggilan gagal."</p>
+<h3>Kode yang berjalan</h3><pre><code>curl --cacert toko.crt --connect-to api.toko.lab:443:toko.lab:443 \
+  https://api.toko.lab/api/produk/1</code></pre><p><code>--connect-to</code> mengarahkan koneksi ke server yang sama tanpa mengubah nama yang diperiksa.</p>
+<h3>Gejala</h3><pre><code>curl: (60) SSL: no alternative certificate subject name matches target hostname 'api.toko.lab'</code></pre>
+<div class="quiz"><b>Tebak dulu:</b> Pemeriksaan mana yang gagal?<div class="opts"><button type="button" data-ok="0">Penerbit tidak dipercaya</button><button type="button" data-ok="0">Masa berlaku habis</button><button type="button" data-ok="1">Nama tidak ada di SAN</button></div><p class="why">Pesannya menyebut tidak ada nama sertifikat yang cocok dengan hostname tujuan.</p></div>
+<div class="reveal"><h3>Penyelidikan</h3><pre><code>$ openssl x509 -in certs/toko.crt -noout -ext subjectAltName
+    DNS:toko.lab</code></pre><h3>Akar masalah</h3><p>Sertifikat hanya berlaku untuk <code>toko.lab</code>.</p><h3>Perbaikan</h3><p>Terbitkan sertifikat yang memuat kedua nama, pasang, lalu muat ulang Nginx. Di produksi, mintalah ke CA Anda.</p><pre><code>openssl req -x509 ... -subj /CN=toko.lab \
+  -addext subjectAltName=DNS:toko.lab,DNS:api.toko.lab ...
+nginx -s reload</code></pre><h3>Bukti</h3><pre><code>    DNS:toko.lab, DNS:api.toko.lab
+{"id":1,"nama":"Kopi Arabika 250g",...} 200</code></pre><h3>Pelajaran</h3><p>Nama baru memerlukan sertifikat yang mencakupnya. Menambahkan <code>-k</code> akan menyembunyikan gejala sekaligus membuang perlindungan.</p></div>
+<h2 data-pip="Coba sebutkan tiga poinnya sebelum membaca.">Rangkuman</h2>
+<div class="box good"><ol><li>TLS mengenkripsi jalur dan memeriksa identitas server.</li><li>Klien memeriksa penerbit, masa berlaku, dan nama (SAN).</li><li>TLS 1.3 menambah satu RTT di atas TCP; TLS bisa berakhir di proxy.</li></ol></div>
+<details><summary>Pemanasan kecil</summary><p>Sebutkan dua hal yang masih bisa salah pada sistem yang seluruhnya memakai HTTPS.</p></details>
+<div class="next"><b>Sudah selesai membaca?</b> Kembali ke terminal dan beri tahu mentor. Bila ada bagian yang belum jelas, sampaikan saja.</div>
+
+<!--stamp:foot:begin-->
+<p class="stamp">Dibuat 29 Des 2026, 08.59 CST · sumber <code>modules/8-01-http-lifecycle/k2-tls.md</code> (sha 4ba3c6d0f2) · commit dasar 2a89026 (sumber belum di-commit)</p>
+<!--stamp:foot:end-->
+</main>
+<div id="pal"><p aria-live="polite" hidden></p><button type="button" aria-label="Pesan penyemangat"><svg viewBox="0 0 54 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 12V6"/><circle cx="27" cy="4" r="2.5" fill="currentColor"/><circle cx="27" cy="31" r="19" fill="var(--card)"/><path d="M8 26H4v10h4M46 26h4v10h-4M19 27q3-4 6 0M29 27q3-4 6 0M18 36q9 10 18 0M20 50l-3 6M34 50l3 6"/></svg></button></div>
+<script>
+(function(){
+var root=document.documentElement,$=function(s,e){return [].slice.call((e||document).querySelectorAll(s))};
+document.getElementById('theme').onclick=function(){
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try{localStorage.setItem('idp-theme',root.dataset.theme)}catch(e){}};
+addEventListener('scroll',function(){
+  document.getElementById('bar').style.width=100*root.scrollTop/(root.scrollHeight-root.clientHeight||1)+'%'});
+// daftar isi otomatis dari <h2>
+var h=$('main h2');
+if(h.length>2){
+  var nav=document.createElement('nav');nav.className='toc';
+  var d=nav.appendChild(document.createElement('details'));
+  d.appendChild(document.createElement('summary')).textContent='Daftar isi';
+  h.forEach(function(x,i){x.id=x.id||'s'+i;var a=d.appendChild(document.createElement('a'));
+    a.href='#'+x.id;a.textContent=x.textContent;a.onclick=function(){d.open=false}});
+  var dots=document.querySelector('.dots');dots.parentNode.insertBefore(nav,dots.nextSibling);
+}
+// tebak dulu: .quiz, hasil di .reveal sesudahnya
+$('.quiz').forEach(function(q){
+  var why=q.querySelector('.why'),next=q.nextElementSibling;
+  var reveal=next&&next.classList.contains('reveal')?next:null;
+  if(why)why.hidden=true;if(reveal)reveal.hidden=true;
+  $('.opts button',q).forEach(function(b){b.onclick=function(){
+    $('.opts button',q).forEach(function(x){x.disabled=true;if(x.dataset.ok==='1')x.className='yes'});
+    if(b.dataset.ok!=='1')b.className='no';
+    if(why)why.hidden=false;if(reveal)reveal.hidden=false}})});
+// diagram per langkah: .stepper
+$('.stepper').forEach(function(s){
+  var li=$('li',s),btn=$('.ctl button',s),i=0;
+  function draw(){
+    li.forEach(function(x,n){x.hidden=n!==i;x.value=n+1});
+    var c=li[i];s.querySelector('.arrow').textContent=c.dataset.s;
+    s.querySelector('.nk').classList.toggle('on',c.dataset.a==='k');
+    s.querySelector('.ns').classList.toggle('on',c.dataset.a==='s');
+    s.querySelector('.n').textContent=(i+1)+' / '+li.length;
+    btn[0].disabled=i===0;btn[1].disabled=i===li.length-1}
+  btn.forEach(function(b){b.onclick=function(){i+=+b.dataset.d;draw()}});draw()});
+// robot Bit: gambar ditambahkan ke tiap .bot
+var robot='<svg viewBox="0 0 54 62" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M27 10V4"/><circle cx="27" cy="3" r="2" fill="currentColor"/><rect x="4" y="10" width="46" height="34" rx="7"/><rect x="10" y="16" width="34" height="22" rx="3" fill="currentColor" fill-opacity=".12"/><path d="M17 23v4M37 23v4M17 32l5-2 5 3 5-3 5 2"/><path d="M27 44v8M15 58h24l-4-6H19z"/></svg>';
+$('.bot').forEach(function(b){b.insertAdjacentHTML('afterbegin',robot)});
+// robot penyemangat: pesan mengikuti section yang sedang dibaca (data-pip pada <h2>)
+(function(){
+var pal=document.getElementById('pal'),p=pal.querySelector('p'),timer,current=null,seen=[];
+var general=['Baca pelan-pelan saja, tidak ada yang mengejar.','Belum jelas itu wajar. Coba baca ulang sekali.','Coba jelaskan ulang dengan kata-kata Anda sendiri.'];
+// cadangan menurut jenis section, dipakai bila <h2> tidak punya data-pip
+var kinds=[[/^cerita/i,'Bayangkan ini terjadi di aplikasi Anda.'],[/^istilah/i,'Tidak perlu dihafal. Nanti akan dipakai lagi dalam pemakaian.'],[/^salah/i,'Pernah terpikir begitu? Wajar, banyak yang begitu.'],[/^studi kasus/i,'Waktunya jadi detektif. Tebak dulu sebelum membuka.'],[/^rangkuman/i,'Sampai juga! Coba sebutkan poinnya sebelum membaca.']];
+function say(text){p.textContent=text;p.hidden=false;clearTimeout(timer);timer=setTimeout(function(){p.hidden=true},20000)}
+function message(h,i){if(h.dataset.pip)return h.dataset.pip;
+  var k=kinds.filter(function(k){return k[0].test(h.textContent)})[0];return k?k[1]:general[i%general.length]}
+var heads=$('main h2');
+addEventListener('scroll',function(){
+  var found=-1;heads.forEach(function(h,i){if(h.getBoundingClientRect().top<innerHeight*.5)found=i});
+  if(found<0||heads[found]===current)return;
+  current=heads[found];
+  if(seen.indexOf(current)<0){seen.push(current);say(message(current,found))}else p.hidden=true});
+$('.quiz .opts button').forEach(function(b){b.addEventListener('click',function(){
+  say(b.dataset.ok==='1'?'Tepat! Sekarang cek apakah alasanmu juga sama.':'Belum tepat, dan itu bagus: yang salah tebak biasanya lebih ingat.')})});
+pal.querySelector('button').onclick=function(){if(!p.hidden){p.hidden=true;return}
+  say(current?message(current,heads.indexOf(current)):'Halo! Saya Pip. Saya temani sampai selesai.')};
+setTimeout(function(){if(!current)say('Halo! Saya Pip. Saya temani sampai selesai.')},1200);
+})();
+// tombol salin
+$('pre').forEach(function(p){
+  var src=p.querySelector('code')||p,text=src.textContent,b=document.createElement('button');
+  b.type='button';b.className='cp';b.textContent='Salin';
+  b.onclick=function(){navigator.clipboard.writeText(text).then(function(){
+    b.textContent='Tersalin';setTimeout(function(){b.textContent='Salin'},1500)})};
+  p.appendChild(b)});
+})();
+</script>
+</body>
+</html>

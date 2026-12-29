@@ -1,0 +1,1 @@
+dns     %{time_namelookup}\ntcp     %{time_connect}\ntls     %{time_appconnect}\nkirim   %{time_pretransfer}\nbyte-1  %{time_starttransfer}\ntotal   %{time_total}\nstatus  %{http_code}  HTTP/%{http_version}\n
