@@ -45,7 +45,7 @@ Benang merah: satu service nyata tumbuh di VPS sepanjang program.
 | 7 Kafka | Event-driven, partisi, delivery semantics, idempotency, DLQ |
 
 Track berikutnya (Docker dan Compose lanjut, VPS, reverse proxy, TLS, CI/CD, operasi,
-code review) nomornya menyusul. Rencana Track 3 sampai 7 ada di `maintainer/roadmap-track-3-6.md`.
+code review) nomornya menyusul. Rencana Track 3 sampai 7 ada di `maintainer/roadmap-track-3-6.md`, Track 8 sampai 10 di `maintainer/roadmap-track-8-10.md`.
 
 Daftar modul akan mengisi folder `modules/` (satu file per modul, format di `templates/module.md`).
 
@@ -60,6 +60,9 @@ Satu-satunya tempat versi ditulis. Modul tidak boleh menyebut versi sendiri.
 | Spring Boot | 4.2.1 |
 | PostgreSQL | 18 |
 | Redis | TODO(verify) |
+| MongoDB | TODO(verify) |
+| Elasticsearch | TODO(verify) |
+| Nginx | TODO(verify) |
 | Apache Kafka (image `apache/kafka`, mode KRaft) | 4.4.0 |
 | Kafka UI (image `ghcr.io/kafbat/kafka-ui`) | v1.5.1 |
 | Spring for Apache Kafka | 4.2.1 (ikut BOM Spring Boot 4.2.1, terukur di modul 7-04) |
